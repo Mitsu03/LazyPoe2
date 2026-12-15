@@ -159,7 +159,9 @@ function lineValue(line: string): { value?: number; range?: [number, number] } {
 
 /** Lowest value to search: the item's, or a share of it (whole numbers unless the value is small). */
 export function minimum(value: number, percent: number): number {
-  if (percent >= 100 || Math.abs(value) < 10) return Math.round(value * 100) / 100;
+  if (Math.abs(value) < 10) return Math.round(value * 100) / 100;
+  // Whole numbers from 10 up (83.22 DPS → 83), toward zero so the item itself still matches.
+  if (percent >= 100) return Math.trunc(value);
   return Math.floor(value * (percent / 100));
 }
 

@@ -409,7 +409,7 @@ function age(iso: string) {
 .note { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
 .tier { font-size: 0.75em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
 .min {
-  width: 3.4rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
+  width: 3.9rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
 }
 .slider { width: calc(100% - 1.6rem); margin: 0.1rem 0 0.1rem 1.4rem; accent-color: #2fd6a6; display: block; }
 .counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
