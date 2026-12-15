@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { exchangeUrl, marketName } from "./market";
+import { exchangeOffers, exchangeQuery, exchangeUrl, marketName } from "./market";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -33,6 +33,39 @@ describe("market items", () => {
   it("opens the exchange in the league", () => {
     const url = exchangeUrl("Liquid Disgust", data, "Standard")!;
     expect(url.startsWith("https://www.pathofexile.com/trade2/exchange/poe2/Standard?q=")).toBe(true);
-    expect(JSON.parse(decodeURIComponent(url.split("?q=")[1]))).toEqual({ exchange: { status: { option: "online" }, want: ["liquid-disgust"] } });
+    expect(JSON.parse(decodeURIComponent(url.split("?q=")[1]))).toEqual({
+      exchange: { status: { option: "online" }, have: ["exalted", "divine", "chaos"], want: ["liquid-disgust"] },
+    });
+  });
+});
+
+describe("exchange sellers", () => {
+  it("asks for Instant Buyout sellers when the price check is set to it", () => {
+    expect(exchangeQuery("breach-splinter", "securable")).toMatchObject({
+      query: { status: { option: "securable" }, want: ["breach-splinter"] },
+      sort: { have: "asc" },
+    });
+  });
+
+  it("reads each offer: price for one, stock, seller", () => {
+    const answer = {
+      total: 562,
+      result: {
+        a: {
+          id: "a",
+          listing: {
+            indexed: "2026-12-15T08:39:01+00:00",
+            account: { name: "Soulheal#6397", lastCharacterName: "No_sleep_again" },
+            offers: [{ exchange: { currency: "exalted", amount: 3 }, item: { currency: "breach-splinter", amount: 10, stock: 61 } }],
+          },
+        },
+      },
+    };
+    expect(exchangeOffers(answer)).toEqual([
+      {
+        id: "a-0", price: 0.3, currency: "exalted", pay: 3, get: 10, stock: 61,
+        seller: "No_sleep_again", account: "Soulheal#6397", indexed: "2026-12-15T08:39:01+00:00", hideoutToken: undefined,
+      },
+    ]);
   });
 });

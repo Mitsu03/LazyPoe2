@@ -22,7 +22,7 @@ import {
   type TradeRow,
 } from "../item/trade";
 import { debugLog } from "../debug";
-import { CURRENCIES as CRAFT_CURRENCIES } from "../item/currency";
+import { age, currencyIcon, currencyName, errorText } from "../item/listing";
 
 const props = defineProps<{ item: ParsedItem; options?: Partial<TradeOptions>; league: string }>();
 const emit = defineEmits<{ back: []; layout: [] }>();
@@ -147,11 +147,6 @@ const priceError = ref("");
 /** The ticks changed since the prices were searched. */
 const stale = computed(() => !!results.value && results.value.query !== JSON.stringify(currentQuery()));
 
-function errorText(e: unknown) {
-  const text = String(e);
-  const wait = /^wait:(\d+)/.exec(text);
-  return wait ? t("The trade site limits searches: try again in {secs} s.", { secs: wait[1] }) : t("Prices unavailable: {error}", { error: text });
-}
 
 async function fetchMore() {
   const r = results.value;
@@ -246,28 +241,6 @@ function openListing(l: Listing) {
   openUrl(tradeUrl(query, props.league));
 }
 
-const CURRENCIES: Record<string, string> = {
-  divine: "Divine", exalted: "Exalted", chaos: "Chaos", annul: "Annul", regal: "Regal", alch: "Alch", aug: "Aug",
-  transmute: "Transmute", vaal: "Vaal", mirror: "Mirror", chance: "Chance", "greater-exalted": "Greater Exalted",
-  "perfect-exalted": "Perfect Exalted", "greater-chaos": "Greater Chaos", "perfect-chaos": "Perfect Chaos",
-};
-const currencyName = (id: string) => CURRENCIES[id] ?? id;
-/** Full game names, for the icons of currencies the crafting list doesn't have. */
-const FULL_NAMES: Record<string, string> = {
-  "greater-exalted": "Greater Exalted Orb", "perfect-exalted": "Perfect Exalted Orb",
-  "greater-chaos": "Greater Chaos Orb", "perfect-chaos": "Perfect Chaos Orb", mirror: "Mirror of Kalandra",
-};
-/** The same icons as the currencies to craft with (official CDN). */
-const currencyIcon = (id: string): string | undefined =>
-  CRAFT_CURRENCIES.find((c) => c.id === id)?.icon ?? modData.icons?.[FULL_NAMES[id] ?? ""];
-/** "3 min", "5 h", "2 d": how long ago the item was listed. */
-function age(iso: string) {
-  const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  if (!Number.isFinite(mins)) return "";
-  if (mins < 60) return `${mins} min`;
-  if (mins < 48 * 60) return `${Math.round(mins / 60)} h`;
-  return `${Math.round(mins / 1440)} d`;
-}
 </script>
 
 <template>

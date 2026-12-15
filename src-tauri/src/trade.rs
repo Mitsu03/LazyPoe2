@@ -95,6 +95,7 @@ struct Limits {
     search: Limiter,
     fetch: Limiter,
     whisper: Limiter,
+    exchange: Limiter,
 }
 
 /// The kinds of request, each with its own limits on the trade site.
@@ -103,6 +104,7 @@ enum Kind {
     Search,
     Fetch,
     Whisper,
+    Exchange,
 }
 
 static LIMITS: Mutex<Option<Limits>> = Mutex::new(None);
@@ -114,11 +116,13 @@ fn with_limiter<T>(kind: Kind, f: impl FnOnce(&mut Limiter) -> T) -> T {
         search: Limiter::new(&[(5, 10), (15, 60), (30, 300)]),
         fetch: Limiter::new(&[(12, 4), (16, 12)]),
         whisper: Limiter::new(&[(10, 10)]),
+        exchange: Limiter::new(&[(5, 15), (10, 90), (30, 300)]),
     });
     f(match kind {
         Kind::Search => &mut limits.search,
         Kind::Fetch => &mut limits.fetch,
         Kind::Whisper => &mut limits.whisper,
+        Kind::Exchange => &mut limits.exchange,
     })
 }
 
@@ -161,6 +165,19 @@ pub async fn trade_search(league: String, query: Value) -> Result<Value, String>
     crate::debug::line(format!("[trade] search in {league}"));
     let result = send(Kind::Search, client()?.post(url).header("Content-Type", "application/json").body(query.to_string())).await?;
     crate::debug::line(format!("[trade] {} results", result["total"]));
+    Ok(result)
+}
+
+/// The sellers of a currency-like item on the trade site's exchange (cheapest first, up to 100,
+/// with their offers): { total, result: { id: listing } }. With the user's login, the Instant
+/// Buyout ones may carry a hideout ticket.
+#[tauri::command]
+pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
+    let url = format!("{API}/exchange/poe2/{}", urlencode(&league));
+    crate::debug::line(format!("[trade] exchange in {league}"));
+    let request = client()?.post(url).header("Content-Type", "application/json").body(query.to_string());
+    let result = send(Kind::Exchange, with_login(&app, request)).await?;
+    crate::debug::line(format!("[trade] {} exchange offers", result["total"]));
     Ok(result)
 }
 

@@ -79,13 +79,31 @@ mockIPC(
             { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy" },
           ],
           lines: [
-            { id: "divine", primaryValue: 1 }, { id: "exalted", primaryValue: 0.00667 }, { id: "chaos", primaryValue: 0.0383 },
+            { id: "divine", primaryValue: 1, volumePrimaryValue: 4.8, sparkline: { totalChange: 12.4, data: [0, 1.5, 3, 2.2, 6, 9.1, 12.4] } },
+            { id: "exalted", primaryValue: 0.00667 }, { id: "chaos", primaryValue: 0.0383 },
             { id: "greater-chaos", primaryValue: 0.21 }, { id: "annul", primaryValue: 0.12 },
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
           ],
         };
       case "trade_login_status":
         return params.get("login") === "1";
+      case "trade_exchange":
+        return {
+          total: 562,
+          result: Object.fromEntries(
+            ["Oswald", "MistyRain", "Kiwi_Bow", "Tarn", "Farrow"].map((name, i) => [
+              `x${i}`,
+              {
+                id: `x${i}`,
+                listing: {
+                  indexed: new Date(Date.now() - (i + 1) * 33 * 60000).toISOString(),
+                  account: { name: `${name}#1234`, lastCharacterName: name },
+                  offers: [{ exchange: { currency: "exalted", amount: [148, 149, 150, 152, 155][i] }, item: { currency: "divine", amount: 1, stock: [3, 12, 40, 7, 25][i] } }],
+                },
+              },
+            ]),
+          ),
+        };
       case "trade_search":
         return { id: "demo", total: 1234, result: Array.from({ length: 30 }, (_, i) => `l${i}`) };
       case "trade_fetch":

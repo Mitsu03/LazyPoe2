@@ -26,7 +26,12 @@ const STORAGE_KEY = "lazypoe2-prices";
 
 interface Overview {
   items?: { id: string; name: string }[];
-  lines?: { id: string; primaryValue: number }[];
+  lines?: {
+    id: string;
+    primaryValue: number;
+    volumePrimaryValue?: number;
+    sparkline?: { totalChange?: number; data?: (number | null)[] };
+  }[];
 }
 interface Snapshot {
   league: string;
@@ -37,6 +42,17 @@ interface Snapshot {
   units: Partial<Record<PriceUnit, number>>;
   /** How many categories it was fetched from: fewer than now, it is fetched again. */
   categories?: number;
+  /** By name: the last 7 days (change in % each day, from the first known one) and the trade volume an hour. */
+  trends?: Record<string, Trend>;
+}
+
+export interface Trend {
+  /** Change over the 7 days, in %. */
+  change: number;
+  /** Change each day, in % (null: no data that day). */
+  days: (number | null)[];
+  /** Traded an hour, in the league's primary currency. */
+  volume?: number;
 }
 
 export const prices = reactive<{ snapshot: Snapshot | null; leagues: PriceLeague[]; error: string }>({
@@ -92,7 +108,7 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       adoptNewer();
       const league = await resolveLeague(settings.league ?? "");
       const s = prices.snapshot;
-      if (!force && s && s.league === league && s.categories === CATEGORIES.length && Date.now() - s.fetchedAt < MAX_AGE) return;
+      if (!force && s && s.league === league && s.categories === CATEGORIES.length && s.trends && Date.now() - s.fetchedAt < MAX_AGE) return;
       const overviews = await Promise.all(
         CATEGORIES.map((category) =>
           invoke<Overview>("price_overview", { league, category }).catch((e) => {
@@ -102,6 +118,7 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
         ),
       );
       const values: Record<string, number> = {};
+      const trends: Record<string, Trend> = {};
       const byId: Record<string, number> = {};
       for (const o of overviews) {
         const names = new Map((o.items ?? []).map((i) => [i.id, i.name]));
@@ -109,12 +126,14 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
           byId[line.id] ??= line.primaryValue;
           const name = names.get(line.id);
           if (name) values[name] = line.primaryValue;
+          if (name && line.sparkline)
+            trends[name] = { change: line.sparkline.totalChange ?? 0, days: line.sparkline.data ?? [], volume: line.volumePrimaryValue };
         }
       }
       if (!Object.keys(values).length) throw new Error("no prices for this league");
       const units: Snapshot["units"] = {};
       for (const u of PRICE_UNITS) if (byId[u.id]) units[u.id] = byId[u.id];
-      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length };
+      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length, trends };
       prices.error = "";
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
       debugLog(`prices: ${Object.keys(values).length} prices of ${league} fetched (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
@@ -143,4 +162,11 @@ export function formatPrice(v: number): string {
   if (v >= 10) return v.toFixed(1).replace(/\.0$/, "");
   if (v >= 1) return v.toFixed(2).replace(/\.?0+$/, "");
   return v.toPrecision(2).replace(/\.?0+$/, "");
+}
+
+/** "722 ex": an amount of the league's primary currency, in the first of the chosen units. */
+export function valueLabel(value: number, units: string[]): string {
+  const s = prices.snapshot;
+  const u = PRICE_UNITS.find((x) => units.includes(x.id) && s?.units[x.id]);
+  return s && u ? `${formatPrice(value / s.units[u.id]!)} ${u.short}` : "";
 }

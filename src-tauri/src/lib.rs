@@ -152,6 +152,7 @@ pub fn run() {
             overlay::fit_overlay_height,
             overlay::overlay_ready,
             trade::trade_search,
+            trade::trade_exchange,
             trade::trade_fetch,
             trade::trade_travel,
             trade_session::trade_login_status,

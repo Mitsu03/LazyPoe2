@@ -259,6 +259,7 @@ const forMe = (target?: string | null) => !target || target === myLabel;
 const tradePanel = ref<InstanceType<typeof TradePanel> | null>(null);
 /** Magnifier: opens the price check; once in it, searches the ticked rows on the trade site. */
 async function onMagnifier() {
+  if (tradeMode.value && market.value) return openExchange();
   if (tradeMode.value && tradePanel.value) return tradePanel.value.search();
   await toggleTrade();
 }
@@ -299,7 +300,7 @@ onMounted(async () => {
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
-        tradeMode.value = payload.trade === "panel" && !!item.value && tradeable.value;
+        tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
         if (payload.trade === "site" && item.value && tradeable.value) searchTrade();
         if (payload.trade === "site" && market.value) openExchange();
       } else if (item.value && shown.value) {
@@ -332,7 +333,7 @@ async function toggleTrade() {
 async function openExchange() {
   if (!market.value) return;
   await refreshLeague();
-  const url = exchangeUrl(market.value, modData, league.value);
+  const url = exchangeUrl(market.value, modData, league.value, settings.value?.trade?.saleType);
   if (url) await openUrl(url);
 }
 
@@ -375,7 +376,7 @@ async function searchTrade() {
         </svg>
       </button>
       <button
-        v-if="item && tradeable"
+        v-if="item && (tradeable || market)"
         class="icon trade"
         :class="{ active: tradeMode }"
         :title="t(tradeMode ? 'Search on the trade site (opens your browser)' : 'Price check: tick what to search on the trade site')"
@@ -424,6 +425,8 @@ async function searchTrade() {
       :name="market"
       :units="settings?.prices?.units"
       :league="league"
+      :sellers="tradeMode"
+      :options="settings?.trade"
       @layout="onLayout"
     />
     <TradePanel
