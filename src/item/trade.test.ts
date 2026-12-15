@@ -6,6 +6,7 @@ import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows,
 
 /** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
+import uniqueHelmet from "./fixtures/unique-helmet.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
@@ -88,6 +89,20 @@ describe("presets", () => {
     const exact = presetPicks(found, "exact", OPTIONS);
     expect(exact["t-pseudo.pseudo_total_fire_resistance"]).toEqual({ checked: true, min: 24 });
     expect(checked(presetPicks(found, "base", OPTIONS))).toEqual([]);
+  });
+});
+
+describe("unique", () => {
+  it("ticks the lines whose value was rolled", () => {
+    const found = tradeRows(parseItem(uniqueHelmet)!, data);
+    const picks = presetPicks(found, "similar", OPTIONS);
+    const ticked = found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
+    expect(ticked).toEqual([
+      "295(200-300)% increased Armour",
+      "30(30-40)% increased Critical Hit Chance",
+      "+15(10-20) to all Attributes",
+    ]);
+    expect(presetPicks(found, "base", OPTIONS)[found.rows[0].key].checked).toBe(false);
   });
 });
 

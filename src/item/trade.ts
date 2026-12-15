@@ -386,7 +386,10 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
   const ownRow = (r: TradeRow) => !r.partOf?.length || totals !== "total";
   for (const r of found.rows) {
     let checked = false;
-    if (preset !== "base" && !found.unique) {
+    if (preset !== "base" && found.unique) {
+      // A unique: its name fixes the item, so the lines whose value was rolled are what tell copies apart.
+      checked = r.group === "unique" && !!r.range && r.range[0] !== r.range[1];
+    } else if (preset !== "base") {
       if (r.parts) {
         // A total, a defence or a DPS: ticked when one of its modifiers is, unless the user searches the modifiers alone.
         checked = totals !== "mods" && r.parts.some((k) => {
