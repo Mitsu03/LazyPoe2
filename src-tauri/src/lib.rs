@@ -23,9 +23,35 @@ enum ItemCopyEvent {
 }
 
 /// Mod check: copies the hovered item (one in-game action) and shows the overlay.
+/// A mod check closer than this to the previous trigger is the same key press repeated (key
+/// repeat, or mouse software that repeats a key while its button is held): ignored, so one
+/// press makes one copy. Each ignored repeat extends the wait, so a held key fires once.
+const REPEAT_WINDOW: std::time::Duration = std::time::Duration::from_millis(400);
+static LAST_TRIGGER: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+/// The mod check shortcut is still being repeated (mouse software repeating a key while its
+/// button is held): counts as held, so the overlay stays open.
+pub fn mod_check_repeating() -> bool {
+    LAST_TRIGGER.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at.elapsed() < REPEAT_WINDOW)
+}
+
+/// A copy is in progress: another one would fight over the clipboard.
+static COPYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
 pub fn on_mod_check(app: &AppHandle, sticky: bool) {
     if !win::is_game_focused() {
+        return;
+    }
+    {
+        let mut last = LAST_TRIGGER.lock().unwrap_or_else(|e| e.into_inner());
+        let now = std::time::Instant::now();
+        let repeat = last.is_some_and(|at| now.duration_since(at) < REPEAT_WINDOW);
+        *last = Some(now);
+        if repeat {
+            return;
+        }
+    }
+    if COPYING.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return;
     }
     let Some(game) = win::game_client_rect() else { return };
@@ -34,7 +60,9 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool) {
     let app = app.clone();
     // Clipboard polling blocks, so keep it off the shortcut thread.
     std::thread::spawn(move || {
-        let event = match item_copy::copy_hovered_item() {
+        let copied = item_copy::copy_hovered_item();
+        COPYING.store(false, std::sync::atomic::Ordering::SeqCst);
+        let event = match copied {
             Ok(text) => ItemCopyEvent::Copied { text },
             Err(error) => {
                 log::line(format!("Mod check: {error}"));

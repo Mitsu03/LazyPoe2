@@ -1,6 +1,6 @@
 // In-app updates from the GitHub releases (Tauri updater: signed installers only).
 
-import { reactive } from "vue";
+import { markRaw, reactive } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -26,7 +26,9 @@ export async function checkForUpdate(manual: boolean): Promise<void> {
   updateState.message = "";
   try {
     const update = await check();
-    updateState.available = update;
+    // markRaw: the Update object uses private class fields, which fail through Vue's proxy
+    // ("Cannot read private member…": the 0.1.0 and 0.2.0 updates failed so).
+    updateState.available = update ? markRaw(update) : null;
     updateState.message = update ? `Version ${update.version} is available.` : "LazyPoe2 is up to date.";
     const settings = await getSettings();
     await saveSettings({ ...settings, lastUpdateCheck: Math.floor(Date.now() / 1000) });

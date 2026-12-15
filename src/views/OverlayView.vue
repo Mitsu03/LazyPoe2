@@ -55,7 +55,11 @@ function measure(): number {
   return Math.ceil(el.scrollHeight + (el.offsetHeight - el.clientHeight)) + 1;
 }
 
+/** The overlay is on screen. */
+const shown = ref(false);
+
 async function show() {
+  shown.value = true;
   if (pinned.value) {
     // Pinned: keep the user's position, size and layout (the backend ignores the size).
     await invoke("show_overlay", { contentWidth: window.innerWidth, contentHeight: window.innerHeight });
@@ -176,6 +180,7 @@ onMounted(async () => {
   unlisteners.push(await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload)));
   unlisteners.push(
     await listen("overlay-hidden", () => {
+      shown.value = false;
       pinned.value = false;
       detached.value = false;
       dragging.value = false;
@@ -186,6 +191,9 @@ onMounted(async () => {
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
+      } else if (item.value && shown.value) {
+        // A failed copy while an item is shown (the cursor left the item): keep it.
+        return;
       } else {
         item.value = null;
         error.value = payload.error;

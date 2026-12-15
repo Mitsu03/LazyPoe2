@@ -210,7 +210,8 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
             reason = "click outside";
             break;
         }
-        if fg == overlay || inside || anchor.sticky || is_key_down(keep_open) || opener_held() {
+        let held = is_key_down(keep_open) || opener_held() || crate::mod_check_repeating();
+        if fg == overlay || inside || anchor.sticky || held {
             continue; // Interacting with the overlay, opened to stay, or a keep-open key held.
         }
         let distance = (((cx - origin.0).pow(2) + (cy - origin.1).pow(2)) as f64).sqrt();

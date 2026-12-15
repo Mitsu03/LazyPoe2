@@ -224,6 +224,15 @@ function stripSuffix(line: string, suffix: string): string {
   return line.slice(0, -suffix.length);
 }
 
+/**
+ * Copied with Ctrl+C instead of Ctrl+Alt+C: affix types and tiers are missing. The advanced
+ * copy is recognised by its modifier headers, so a Normal item (no modifiers, hence no
+ * headers) is never flagged.
+ */
+export function isSimpleCopy(item: ParsedItem): boolean {
+  return !item.isAdvancedCopy && item.rarity !== "Normal";
+}
+
 export interface AffixSlots {
   prefixes: { used: number; max: number };
   suffixes: { used: number; max: number };

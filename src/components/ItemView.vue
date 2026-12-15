@@ -4,7 +4,7 @@ import { modData } from "../mod-data";
 import { gameName, language, modText, t } from "../i18n";
 import type { ItemSection } from "../settings";
 import { familyChances, familyKey, formatChance, tierShares } from "../item/chances";
-import { affixSlots, canBeRare, type ParsedItem } from "../item/parser";
+import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
 import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../tooltip";
 import {
@@ -336,7 +336,7 @@ const dpsTitle = computed(() =>
         · {{ t("Physical at 20% quality: {dps}", { dps: formatDps(dps.physicalAtQ20) }) }}</span
       >
     </p>
-    <p v-if="!item.isAdvancedCopy" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
+    <p v-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
     <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
 
     <div v-for="p in picked" :key="p.currency.id" class="currency-info">

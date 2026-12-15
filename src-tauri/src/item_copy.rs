@@ -29,7 +29,7 @@ pub fn copy_hovered_item() -> Result<String, String> {
     let started = Instant::now();
     let result = loop {
         if let Ok(text) = clipboard.get_text()
-            && text.starts_with("Item Class:")
+            && (text.starts_with("Item Class:") || text.starts_with("Classe d"))
         {
             break Ok(text);
         }
