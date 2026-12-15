@@ -293,7 +293,14 @@ const FR: Record<string, string> = {
   "{percent}% of it": "{percent} % de celle-ci",
   "For example, +100 to maximum Life is searched from {value}. Small values (under 10) are always searched as they are.":
     "Par exemple, +100 à la Vie maximale est cherché à partir de {value}. Les petites valeurs (sous 10) sont toujours cherchées telles quelles.",
-  "Only sellers who are online": "Seulement les vendeurs en ligne",
+  Listings: "Annonces",
+  "Instant Buyout and In Person": "Achat immédiat et en personne",
+  "Instant Buyout": "Achat immédiat",
+  "In Person (Online in League)": "En personne (en ligne dans la ligue)",
+  "In Person (Online)": "En personne (en ligne)",
+  Any: "Toutes",
+  "As on the trade site. Instant Buyout: items you can buy right away, without whispering the seller.":
+    "Comme sur le site d'échange. Achat immédiat : les objets que vous pouvez acheter tout de suite, sans écrire au vendeur.",
   "Click a title to collapse it; drag it, use its arrows or right-click it to move it.":
     "Cliquez sur un titre pour le replier ; faites-le glisser, utilisez ses flèches ou faites un clic droit pour le déplacer.",
   "Expand": "Déplier",

@@ -10,7 +10,7 @@ const data = modData as unknown as ModData;
 
 describe("tradeSearch", () => {
   it("searches the gloves' base and every explicit modifier, a bit lowered", () => {
-    const search = tradeSearch(parseItem(rareGloves)!, data, { sameBase: true, minPercent: 90, onlineOnly: true });
+    const search = tradeSearch(parseItem(rareGloves)!, data, { sameBase: true, minPercent: 90, saleType: "securable" });
     const q = (search.query as { query: Record<string, any> }).query;
     expect(q.type).toBe("Utility Wraps");
     expect(q.filters.type_filters.filters.rarity.option).toBe("nonunique");
@@ -43,7 +43,7 @@ describe("tradeSearch", () => {
   it("opens the search on the trade site for the league", () => {
     const url = tradeUrl(tradeSearch(parseItem(rareGloves)!, data), "Conquerors of Wraeclast");
     expect(url.startsWith("https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=")).toBe(true);
-    expect(JSON.parse(decodeURIComponent(url.split("?q=")[1])).query.status.option).toBe("online");
+    expect(JSON.parse(decodeURIComponent(url.split("?q=")[1])).query.status.option).toBe("securable");
   });
 
   it("searches any gloves by default, and exact values at 100%", () => {
@@ -51,7 +51,7 @@ describe("tradeSearch", () => {
     const q = (tradeSearch(item, data).query as { query: Record<string, any> }).query;
     expect(q.type).toBeUndefined();
     expect(q.filters.type_filters.filters.category.option).toBe("armour.gloves");
-    const exact = (tradeSearch(item, data, { sameBase: false, minPercent: 100, onlineOnly: false }).query as { query: Record<string, any> }).query;
+    const exact = (tradeSearch(item, data, { sameBase: false, minPercent: 100, saleType: "any" }).query as { query: Record<string, any> }).query;
     expect(exact.status.option).toBe("any");
     expect(exact.stats[0].filters).toContainEqual({ id: "explicit.stat_3299347043", value: { min: 36 }, disabled: false });
   });

@@ -192,13 +192,14 @@ pub struct TradeSettings {
     pub same_base: bool,
     /// Each modifier is searched from this share of the item's value, in percent (50 to 100).
     pub min_percent: u32,
-    /// Only sellers online (in person) or everyone.
-    pub online_only: bool,
+    /// Which listings: the trade site's "status" ("securable" = Instant Buyout, "available" =
+    /// Instant Buyout and In Person, "onlineleague", "online" = In Person (Online), "any").
+    pub sale_type: String,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 90, online_only: true }
+        Self { same_base: false, min_percent: 90, sale_type: "securable".into() }
     }
 }
 

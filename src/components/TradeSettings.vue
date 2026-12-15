@@ -3,14 +3,15 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { DEFAULT_TRADE_OPTIONS } from "../item/trade";
+import { DEFAULT_TRADE_OPTIONS, SALE_TYPES } from "../item/trade";
+import type { SaleType } from "../settings";
 import { t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
 /** The "close to it" share, kept while "exact" is picked so switching back restores it. */
 const closePercent = ref(90);
 
-const trade = () => settings.value?.trade ?? DEFAULT_TRADE_OPTIONS;
+const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
 
 async function update(change: Partial<Settings["trade"]>) {
   if (!settings.value) return;
@@ -66,10 +67,13 @@ onUnmounted(() => unlisten?.());
     </label>
     <p class="help">{{ t("For example, +100 to maximum Life is searched from {value}. Small values (under 10) are always searched as they are.", { value: trade().minPercent >= 100 ? 100 : closePercent }) }}</p>
 
-    <label class="check next">
-      <input type="checkbox" :checked="trade().onlineOnly" @change="update({ onlineOnly: !trade().onlineOnly })" />
-      {{ t("Only sellers who are online") }}
+    <label class="row next">
+      <span class="name">{{ t("Listings") }}</span>
+      <select :value="trade().saleType" @change="update({ saleType: ($event.target as HTMLSelectElement).value as SaleType })">
+        <option v-for="s in SALE_TYPES" :key="s.id" :value="s.id">{{ t(s.label) }}</option>
+      </select>
     </label>
+    <p class="help">{{ t("As on the trade site. Instant Buyout: items you can buy right away, without whispering the seller.") }}</p>
   </section>
 </template>
 
@@ -82,5 +86,7 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .slider { display: grid; grid-template-columns: 4rem 1fr 6rem; align-items: center; gap: 0.6rem; max-width: 32rem; margin: 0.3rem 0 0 1.6rem; }
 .slider input { accent-color: #2fd6a6; }
 .value { color: #c9c2ad; text-align: right; }
+.row { display: flex; align-items: center; gap: 0.8rem; }
+select { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
 .help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
 </style>

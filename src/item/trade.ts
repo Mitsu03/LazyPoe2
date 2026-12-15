@@ -5,6 +5,7 @@
 import { statKey } from "./french";
 import type { ParsedItem } from "./parser";
 import { findBaseName, type ModData, type TradeStatIds } from "./possible-mods";
+import type { SaleType } from "../settings";
 
 export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 
@@ -32,11 +33,20 @@ export interface TradeOptions {
   sameBase: boolean;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
   minPercent: number;
-  /** Only sellers online, or everyone. */
-  onlineOnly: boolean;
+  /** Which listings (the trade site's "status"); Instant Buyout by default. */
+  saleType: SaleType;
 }
 
-export const DEFAULT_TRADE_OPTIONS: TradeOptions = { sameBase: false, minPercent: 90, onlineOnly: true };
+export const DEFAULT_TRADE_OPTIONS: TradeOptions = { sameBase: false, minPercent: 90, saleType: "securable" };
+
+/** The listing types, in the trade site's order, with its names. */
+export const SALE_TYPES: { id: SaleType; label: string }[] = [
+  { id: "available", label: "Instant Buyout and In Person" },
+  { id: "securable", label: "Instant Buyout" },
+  { id: "onlineleague", label: "In Person (Online in League)" },
+  { id: "online", label: "In Person (Online)" },
+  { id: "any", label: "Any" },
+];
 
 /** Trade site category of each item class (the mod data's classes). */
 const CATEGORIES: Record<string, string> = {
@@ -157,7 +167,7 @@ export function tradeSearch(item: ParsedItem, data: ModData, options: TradeOptio
   const typeFilters: Record<string, unknown> = { rarity: { option: unique ? "unique" : "nonunique" } };
   if (byCategory) typeFilters.category = { option: category };
   const query: Record<string, unknown> = {
-    status: { option: options.onlineOnly ? "online" : "any" },
+    status: { option: SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType },
     stats: [{ type: "and", filters }],
     filters: {
       type_filters: { filters: typeFilters },

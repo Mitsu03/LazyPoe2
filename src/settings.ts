@@ -78,8 +78,8 @@ export interface Settings {
   defaultCurrencies: CurrencyId[];
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
-  /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), online sellers only. */
-  trade: { sameBase: boolean; minPercent: number; onlineOnly: boolean };
+  /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
+  trade: { sameBase: boolean; minPercent: number; saleType: SaleType };
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */
@@ -91,6 +91,9 @@ export interface Settings {
   /** Donor name and code (hides the donate button). */
   supporter: { name: string; code: string } | null;
 }
+
+/** The trade site's listing types ("status"): Instant Buyout, Instant Buyout and In Person, In Person… */
+export type SaleType = "securable" | "available" | "onlineleague" | "online" | "any";
 
 export type ShortcutId = keyof Settings["shortcuts"];
 
