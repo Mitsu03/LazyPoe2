@@ -12,7 +12,7 @@ mod tray;
 mod win;
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_global_shortcut::ShortcutState;
 
 /// Event sent to the frontend after each mod check.
@@ -123,7 +123,8 @@ pub fn run() {
             log::line(format!("LazyPoe2 {} started.", handle.package_info().version));
             crash::install(&handle);
             tray::create(app)?;
-            *app.state::<settings::SettingsState>().0.lock().unwrap() = settings::load(&handle);
+            // Loaded here unless a window already asked for them (see SettingsState).
+            settings::current(&handle);
             hotkeys::start_mouse_hook(handle.clone());
             hot_corner::start(handle.clone());
             std::thread::spawn(move || hotkeys::sync_keyboard_shortcuts(handle));

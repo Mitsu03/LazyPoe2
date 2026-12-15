@@ -16,6 +16,9 @@ static PATH: OnceLock<PathBuf> = OnceLock::new();
 static WRITE: Mutex<()> = Mutex::new(());
 
 pub fn init(app: &AppHandle) {
+    if PATH.get().is_some() {
+        return;
+    }
     let Ok(dir) = app.path().app_log_dir() else { return };
     let _ = fs::create_dir_all(&dir);
     let path = dir.join("lazypoe2.log");

@@ -110,12 +110,15 @@ let saveTimer: number | undefined;
  * width, and the size is saved once they stop. Not pinned, the height then fits the content again.
  */
 function onResize() {
-  if (!detached.value && performance.now() < autoResizeUntil) return;
+  // Only the user resizes a shown overlay: a hidden one (at startup…) is never saved.
+  if (!shown.value || (!detached.value && performance.now() < autoResizeUntil)) return;
   zoom.value = window.innerWidth / contentWidth();
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(async () => {
-    if (settings.value && Math.abs(settings.value.overlay.scale - zoom.value) > 0.01) {
-      const next = { ...settings.value, overlay: { ...settings.value.overlay, scale: zoom.value } };
+    // Saved over the settings as they are now (never over an older copy of this window's).
+    const fresh = await getSettings();
+    if (Number.isFinite(zoom.value) && Math.abs(fresh.overlay.scale - zoom.value) > 0.01) {
+      const next = { ...fresh, overlay: { ...fresh.overlay, scale: zoom.value } };
       settings.value = next;
       await saveSettings(next);
     }

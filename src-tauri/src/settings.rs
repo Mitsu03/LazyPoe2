@@ -224,7 +224,10 @@ impl Default for Settings {
 }
 
 #[derive(Default)]
-pub struct SettingsState(pub Mutex<Settings>);
+/// The settings in memory: None until first read. The windows are created (and can ask for the
+/// settings) before the app's setup runs, so whoever reads them first loads them from the file:
+/// never the defaults, which a save would then write over the user's settings.
+pub struct SettingsState(pub Mutex<Option<Settings>>);
 
 fn settings_path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|dir| dir.join("settings.json"))
@@ -257,6 +260,8 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
 /// as settings.broken.json, and the copy of the last good one (settings.backup.json, made at
 /// each start) is used instead. Every step goes to the log.
 pub fn load(app: &AppHandle) -> Settings {
+    // Can run before the app's setup (a window asked first): the log must be ready.
+    log::init(app);
     if let (Some(path), Some(legacy)) = (settings_path(app), legacy_settings_path(app))
         && !path.exists()
         && legacy.exists()
@@ -295,7 +300,9 @@ pub fn load(app: &AppHandle) -> Settings {
 }
 
 pub fn current(app: &AppHandle) -> Settings {
-    app.state::<SettingsState>().0.lock().unwrap().clone()
+    let state = app.state::<SettingsState>();
+    let mut settings = state.0.lock().unwrap();
+    settings.get_or_insert_with(|| load(app)).clone()
 }
 
 #[tauri::command]
@@ -310,6 +317,19 @@ pub fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
 
 /// Saves settings to disk, updates the in-memory copy and notifies the windows.
 pub fn persist(app: &AppHandle, settings: Settings) -> Result<(), String> {
+    let result = write_settings(app, settings);
+    match &result {
+        Ok(()) if !SAVED_ONCE.swap(true, std::sync::atomic::Ordering::Relaxed) => log::line("Settings saved."),
+        Ok(()) => {}
+        Err(e) => log::line(format!("Settings NOT saved: {e}")),
+    }
+    result
+}
+
+/// First save of this run already logged (the next ones aren't, only failures).
+static SAVED_ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn write_settings(app: &AppHandle, settings: Settings) -> Result<(), String> {
     let path = settings_path(app).ok_or("no config folder")?;
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -318,8 +338,17 @@ pub fn persist(app: &AppHandle, settings: Settings) -> Result<(), String> {
     // Write then rename, so a crash mid-write never leaves a truncated settings file.
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, json).map_err(|e| e.to_string())?;
-    fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
-    *app.state::<SettingsState>().0.lock().unwrap() = settings.clone();
+    // An antivirus scanning the new file can hold it a moment: try the rename again.
+    let mut renamed = fs::rename(&tmp, &path);
+    for _ in 0..10 {
+        if renamed.is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        renamed = fs::rename(&tmp, &path);
+    }
+    renamed.map_err(|e| e.to_string())?;
+    *app.state::<SettingsState>().0.lock().unwrap() = Some(settings.clone());
     let _ = app.emit("settings-changed", settings);
     Ok(())
 }

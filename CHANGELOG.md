@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3
+
+- Settings: fixed all settings going back to the defaults at a restart. On a slow start, a window could read the settings before they were loaded from the file, and save those defaults over them (the daily update check did). Settings are now loaded by whoever reads them first.
+- Overlay: a hidden overlay never saves its size, and a size is saved over the current settings.
+- Settings: a save is tried again when the file is held a moment (an antivirus scanning it); the first save of each run, and any failed save, are written to the log.
+
 ## 0.3.2
 
 - Settings: a copy of the last good settings (settings.backup.json) is made at each start and used if settings.json is missing, empty or unreadable; a briefly locked file is read again; each step is written to the log.
