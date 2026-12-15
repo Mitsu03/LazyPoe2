@@ -14,9 +14,11 @@ const itemText = fixtures[`../../src/item/fixtures/${params.get("item") ?? "rare
 
 const settings = {
   shortcuts: {
-    // ?modkey=F5: the mod check on a plain key, to show the warning in the options.
+    // ?modkey=F5: the mod check on a plain key, to show the warning in the options (&modctrl=1: with Ctrl).
     modCheck: params.get("modkey")
-      ? { code: params.get("modkey")!, vk: 0x74, modifiers: [], label: params.get("modkey")! }
+      ? params.get("modctrl")
+        ? { code: params.get("modkey")!, vk: 0x56, modifiers: ["Ctrl"], label: `Ctrl + ${params.get("modkey")!.replace("Key", "")}` }
+        : { code: params.get("modkey")!, vk: 0x74, modifiers: [], label: params.get("modkey")! }
       : { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
     modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
     tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },

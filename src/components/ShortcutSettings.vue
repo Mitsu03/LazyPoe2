@@ -128,15 +128,37 @@ async function resetDefaults() {
   message.value = t("Shortcuts reset to defaults.");
 }
 
+/** Windows' own editing shortcuts: the game chat and other tools (Exiled Exchange pastes its chat commands with Ctrl + V) use them. */
+const WINDOWS_KEYS: Record<string, string> = {
+  KeyC: "copy",
+  KeyV: "paste",
+  KeyX: "cut",
+  KeyA: "select all",
+  KeyZ: "undo",
+  KeyY: "redo",
+};
+
 /**
- * A crafting shortcut keeps its key while the game is in front (one press, one action in the
- * game): on a plain key, the game and the other tools (Exiled Exchange's F5 for /hideout…)
- * stop getting that key. Warn about it, under the shortcut.
+ * Warns under a shortcut that will get in the way: one of Windows' own shortcuts (Ctrl + V…),
+ * the game's item copy, or (crafting shortcuts) a key without Ctrl, Alt or Shift, which the game
+ * and other tools stop getting while the game is in front.
  */
 function keyWarning(id: ShortcutId): string {
-  if (id !== "modCheck" && id !== "modCheckSticky" && id !== "tradeSearch") return "";
+  const row = ROWS.find((r) => r.id === id);
   const b = settings.value?.shortcuts[id];
-  if (!b?.code || b.code.startsWith("Mouse") || b.modifiers.length) return "";
+  if (!row || row.hold || !b?.code || b.code.startsWith("Mouse")) return "";
+  const mods = [...b.modifiers].sort().join("+");
+  if (mods === "Ctrl" && WINDOWS_KEYS[b.code]) {
+    return t(
+      "{key} is Windows' own \"{action}\" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.",
+      { key: b.label, action: t(WINDOWS_KEYS[b.code]) },
+    );
+  }
+  if (mods === "Alt+Ctrl" && b.code === "KeyC") {
+    return t("{key} is the game's own item copy, which LazyPoe2 sends itself. Pick another key.", { key: b.label });
+  }
+  if (id !== "modCheck" && id !== "modCheckSticky" && id !== "tradeSearch") return "";
+  if (b.modifiers.length) return "";
   const known = b.code === "F5" ? t(" Exiled Exchange uses F5 to go to your hideout.") : "";
   return t(
     "While the game is in front, {key} is kept for this shortcut: the game and other tools (Exiled Exchange…) no longer receive it. GGG's rules allow one action in the game per key press, and this one already copies the item. Add Ctrl, Alt or Shift to avoid that.{known}",
@@ -163,6 +185,9 @@ onUnmounted(() => {
 <template>
   <section v-if="settings" class="shortcuts">
     <h2>{{ t("Shortcuts") }}</h2>
+    <p class="tip">
+      {{ t("Tip: use keys that no other overlay or tool already uses (Exiled Exchange, Path of Building…). Two programs listening to the same key can get in each other's way.") }}
+    </p>
     <table>
       <tbody>
         <tr v-for="row in ROWS" :key="row.id">
@@ -206,6 +231,7 @@ td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertic
 .name { color: #e8e2d0; }
 .help { color: #8a8170; font-size: 0.85em; }
 .warning { color: #e0a84a; font-size: 0.85em; margin-top: 0.2rem; }
+.tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.4rem; }
 .binding { width: 11rem; }
 kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
 kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }
