@@ -131,7 +131,7 @@ function keyWarning(id: ShortcutId): string {
   if (!b?.code || b.code.startsWith("Mouse") || b.modifiers.length) return "";
   const known = b.code === "F5" ? t(" Exiled Exchange uses F5 to go to your hideout.") : "";
   return t(
-    "While the game is in front, {key} is kept for this shortcut: the game and other tools (Exiled Exchange…) no longer receive it. Add Ctrl, Alt or Shift to avoid that.{known}",
+    "While the game is in front, {key} is kept for this shortcut: the game and other tools (Exiled Exchange…) no longer receive it. GGG's rules allow one action in the game per key press, and this one already copies the item. Add Ctrl, Alt or Shift to avoid that.{known}",
     { key: b.label, known },
   );
 }
