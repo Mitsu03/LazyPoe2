@@ -7,6 +7,7 @@ import ItemView from "../components/ItemView.vue";
 import type { ParsedItem } from "../item/parser";
 import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
+import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { refreshPrices } from "../prices";
@@ -221,6 +222,7 @@ async function togglePin() {
 
 const unlisteners: UnlistenFn[] = [];
 onMounted(async () => {
+  watchDebugState();
   document.documentElement.classList.add("overlay");
   window.addEventListener("blur", onBlur);
   window.addEventListener("resize", onResize);
@@ -278,6 +280,7 @@ onUnmounted(() => {
     @pointerup="onPointerUp"
     @pointercancel="onPointerUp"
   >
+    <span v-if="debugState.recording" class="recording" :title="t('Recording a problem')"></span>
     <div class="actions">
       <button
         v-if="item"
@@ -365,6 +368,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel.dragging { cursor: move; }
 .error { color: #e07a5f; margin: 0; padding-right: 8.4rem; }
 .panel { position: relative; min-height: 2.8rem; }
+.recording {
+  position: absolute; top: 4px; left: 4px; z-index: 5; width: 8px; height: 8px; border-radius: 50%;
+  background: #ff4b3e; pointer-events: none; animation: blink 1.2s infinite;
+}
+@keyframes blink { 50% { opacity: 0.25; } }
 .panel :deep(h2) { padding-right: 8.4rem; }
 /* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
 .actions {

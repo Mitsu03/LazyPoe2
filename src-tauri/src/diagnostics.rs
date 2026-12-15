@@ -43,9 +43,9 @@ fn windows_version() -> String {
     format!("{product} {display} (build {build})")
 }
 
-#[tauri::command]
-pub fn diagnostic_info(app: AppHandle) -> String {
-    let s = settings::current(&app);
+/// Version, system, game window and settings: the head of both reports.
+pub fn summary(app: &AppHandle) -> String {
+    let s = settings::current(app);
     let shortcuts = &s.shortcuts;
     let game = match win::game_client_rect() {
         Some(r) => format!("found, client area {}x{}", r.width, r.height),
@@ -70,11 +70,30 @@ pub fn diagnostic_info(app: AppHandle) -> String {
         format!("Default currencies: {}", s.default_currencies.join(", ")),
         format!("Update check: {}", if s.check_updates { "daily" } else { "off" }),
         format!("Supporter: {}", if supporter::is_supporter(&s) { "yes" } else { "no" }),
-        String::new(),
-        "--- End of the log ---".into(),
-        log::tail(60),
+        format!(
+            "Shortcuts (codes): mod check = {}, stays open = {}, keep open = {}, close = {}, show window = {}",
+            shortcut_code(&shortcuts.mod_check),
+            shortcut_code(&shortcuts.mod_check_sticky),
+            shortcut_code(&shortcuts.keep_open),
+            shortcut_code(&shortcuts.close_overlay),
+            shortcut_code(&shortcuts.show_window)
+        ),
+        format!("Language: {}", s.language),
     ]
     .join("\n")
+}
+
+fn shortcut_code(binding: &settings::Binding) -> String {
+    if binding.is_set() {
+        format!("{} ({}, vk {})", binding.label, binding.code, binding.vk)
+    } else {
+        "none".into()
+    }
+}
+
+#[tauri::command]
+pub fn diagnostic_info(app: AppHandle) -> String {
+    [summary(&app), String::new(), "--- End of the log ---".into(), log::tail(60)].join("\n")
 }
 
 /// Opens the log file in the default text editor.

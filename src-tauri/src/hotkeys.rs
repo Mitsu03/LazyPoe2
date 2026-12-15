@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
-use crate::overlay;
+use crate::{debug, overlay};
 use crate::settings::{self, Binding};
 use crate::win::{is_game_focused, is_key_down};
 
@@ -79,6 +79,7 @@ pub fn run_action(app: &AppHandle, action: Action) {
 /// Called by the global-shortcut plugin when a registered key is pressed.
 pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
     let action = app.state::<Registered>().0.lock().unwrap().iter().find(|(s, _)| s == shortcut).map(|(_, a)| *a);
+    debug::line(format!("[keys] shortcut received: {shortcut} -> {action:?}"));
     if let Some(action) = action {
         run_action(app, action);
     }
@@ -86,7 +87,17 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
 
 /// Keeps the registered keyboard shortcuts in sync with focus and settings.
 pub fn sync_keyboard_shortcuts(app: AppHandle) {
+    let mut last_front = String::new();
     loop {
+        if debug::on() {
+            let front = front_window(&app);
+            if front != last_front {
+                debug::line(format!("[focus] in front: {front}"));
+                last_front = front;
+            }
+        } else {
+            last_front.clear();
+        }
         let desired: Vec<(Shortcut, Action)> = active_bindings(&app)
             .iter()
             .filter_map(|(binding, action)| to_shortcut(binding).map(|s| (s, *action)))
@@ -95,12 +106,23 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
         let mut registered = state.0.lock().unwrap();
         if *registered != desired {
             let shortcuts = app.global_shortcut();
-            for (shortcut, _) in registered.iter() {
+            for (shortcut, action) in registered.iter() {
                 let _ = shortcuts.unregister(*shortcut);
+                if !desired.iter().any(|(s, _)| s == shortcut) {
+                    debug::line(format!("[keys] freed {shortcut} ({action:?}): other apps get this key again"));
+                }
             }
             for (shortcut, action) in &desired {
-                if let Err(e) = shortcuts.register(*shortcut) {
-                    crate::log::line(format!("[hotkeys] cannot register {action:?}: {e}"));
+                match shortcuts.register(*shortcut) {
+                    Err(e) => {
+                        crate::log::line(format!("[hotkeys] cannot register {action:?}: {e}"));
+                        debug::line(format!("[keys] CANNOT reserve {shortcut} ({action:?}): {e} (another app may hold this key)"));
+                    }
+                    Ok(()) if !registered.iter().any(|(s, _)| s == shortcut) => debug::line(format!(
+                        "[keys] reserved {shortcut} ({action:?}): other apps don't get this key while it is reserved ({})",
+                        reserve_reason(&app, *action)
+                    )),
+                    Ok(()) => {}
                 }
             }
             *registered = desired;
@@ -151,6 +173,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
                     .find(|(b, _)| b.code == button && modifiers_match(b))
                     .map(|(_, a)| a);
                 if let Some(action) = action {
+                    debug::line(format!("[keys] mouse button {button} -> {action:?} (the click is kept from other apps)"));
                     SWALLOW_UP.store(up_msg, Ordering::SeqCst);
                     let app = app.clone();
                     std::thread::spawn(move || run_action(&app, action));
@@ -164,6 +187,42 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     }
     // SAFETY: forwarding the hook call unchanged.
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
+}
+
+/// Why a shortcut is reserved now (for the problem recording).
+fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
+    match action {
+        Action::ShowWindow => "always, everywhere",
+        Action::CloseOverlay => "the overlay is shown and the game is in front",
+        _ if overlay::is_focused(app) => "the overlay is in front",
+        _ => "the game is in front",
+    }
+}
+
+/// Which kind of window is in front: never its title (it could be anything personal).
+fn front_window(app: &AppHandle) -> String {
+    let fg = crate::win::foreground();
+    if crate::win::find_game_window().is_some_and(|g| g.0 as isize == fg) {
+        let size = crate::win::game_client_rect().map(|r| format!(", client area {}x{}", r.width, r.height)).unwrap_or_default();
+        return format!("the game{size}");
+    }
+    if overlay::is_focused(app) {
+        return "the LazyPoe2 overlay".into();
+    }
+    if let Some(main) = app.get_webview_window("main")
+        && main.hwnd().is_ok_and(|h| h.0 as isize == fg)
+    {
+        return "the LazyPoe2 window".into();
+    }
+    let game = if crate::win::find_game_window().is_some() { "running" } else { "not found" };
+    format!("another window (game window {game})")
+}
+
+/// Writes the shortcuts reserved right now, and the mouse bindings, to the problem recording.
+pub fn log_registered(app: &AppHandle) {
+    let registered = app.state::<Registered>().0.lock().unwrap().clone();
+    let list = registered.iter().map(|(s, a)| format!("{s} ({a:?})")).collect::<Vec<_>>().join(", ");
+    debug::line(format!("[keys] reserved now: {}", if list.is_empty() { "none".into() } else { list }));
 }
 
 /// Installs the low-level mouse hook on its own thread (it needs a message loop).

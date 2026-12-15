@@ -34,6 +34,7 @@ import {
   type Grade,
 } from "../item/currency";
 import { priceLabel, prices } from "../prices";
+import { debugLog, debugState } from "../debug";
 
 const props = withDefaults(
   defineProps<{
@@ -310,6 +311,51 @@ const chancesBy = computed(() => {
     return { id, chances: familyChances(own) };
   });
 });
+/** What the overlay shows, for the problem recording: written once things settle after a change. */
+function describeShown(): string {
+  const item = props.item;
+  const out = [
+    `item: ${item.rarity} ${item.name ? item.name + ", " : ""}${item.baseType} (class ${item.itemClass}, item level ${item.itemLevel ?? "?"}, base found: ${possible.value?.baseName ?? "NO"})` +
+      `${item.corrupted ? ", corrupted" : ""}${item.sanctified ? ", sanctified" : ""}${item.mirrored ? ", mirrored" : ""}`,
+    `ticked: ${selected.value.map((id) => `${id}(${gradeOf(id)})`).join(", ") || "none"}; omens: ${omens.value.join(", ") || "none"}`,
+  ];
+  const errors = Object.entries(currencyErrors.value).filter(([, e]) => e);
+  if (errors.length) out.push(`can't be used: ${errors.map(([id, e]) => `${id} (${e})`).join("; ")}`);
+  for (const p of picked.value) {
+    if (p.outcome.error) out.push(`${p.currency.id}: ${p.outcome.error}`);
+  }
+  if (noneApplies.value) out.push("shown: 'None of your ticked currencies can be used on this item.'");
+  for (const g of groups.value) {
+    out.push(`${g.label} ${g.slot.used}/${g.slot.max}:`);
+    for (const { mod, tiers } of g.mods) {
+      const current = tiers?.find((t) => t.name === mod.name);
+      out.push(`  has: ${mod.lines.join(" / ")} [${mod.qualifier ? mod.qualifier + " " : ""}${mod.name ?? "?"}, T${mod.tier ?? "?"}${current ? `, level ${current.level}` : ""}]`);
+    }
+    if (!showPossible(g)) {
+      out.push("  possible mods: not listed");
+      continue;
+    }
+    for (const f of g.possible ?? []) {
+      const from = chances.value ?? undefined;
+      const chance = chances.value ? chanceLabel(f, from) : chancesBy.value ? chancesBy.value.map((c) => `${c.id} ${c.chances ? chanceLabel(f, c.chances) : "-"}`).join(", ") : "";
+      const tiers = f.tiers.map((t) => `T${t.tier}(lvl ${t.level}, w ${t.weight ?? "?"})`).join(" ");
+      out.push(`  can roll: ${f.tiers[0]?.text ?? f.type}${f.by ? ` [by ${f.by.join(", ")}]` : ""}${chance ? ` chance ${chance}` : ""} — ${tiers}`);
+    }
+  }
+  if (essences.value.length) out.push(`essences listed: ${essences.value.length}`);
+  return out.join("\n");
+}
+let describeTimer: number | undefined;
+watch(
+  [() => props.item, selected, grades, omens, () => debugState.recording],
+  () => {
+    if (!debugState.recording) return;
+    window.clearTimeout(describeTimer);
+    describeTimer = window.setTimeout(() => debugLog(() => `shown:\n${describeShown()}`), 300);
+  },
+  { deep: true, immediate: true },
+);
+
 const chanceOf = (family: CombinedFamily, from: Chances | null | undefined = chances.value) => from?.families.get(familyKey(family));
 const chanceLabel = (family: CombinedFamily, from?: Chances | null) => {
   const c = chanceOf(family, from);

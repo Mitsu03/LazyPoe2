@@ -8,6 +8,7 @@ import { getSettings, saveSettings, type Settings } from "../settings";
 import { checkForUpdate, installUpdate, updateState } from "../updates";
 import { DISCORD_URL, DONATE_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
+import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
 
 /** Opens the donor code form at once (from the donate bar's "I have a code"). */
 const props = defineProps<{ startUnlock?: boolean }>();
@@ -43,6 +44,52 @@ async function copyDiagnostic() {
   }
 }
 
+/** Minutes left of the recording, refreshed while it runs. */
+const minutesLeft = ref(0);
+let countdown: number | undefined;
+watch(
+  () => [debugState.recording, debugState.secondsLeft] as const,
+  ([recording, seconds]) => {
+    window.clearInterval(countdown);
+    if (!recording) return;
+    const end = Date.now() + seconds * 1000;
+    const tick = () => (minutesLeft.value = Math.max(1, Math.ceil((end - Date.now()) / 60000)));
+    tick();
+    countdown = window.setInterval(tick, 10000);
+  },
+  { immediate: true },
+);
+
+async function toggleRecording() {
+  try {
+    await setRecording(!debugState.recording);
+    message.value = debugState.recording
+      ? t("Recording. Now do what causes the problem, then come back here and click Stop.")
+      : t("Recording stopped. Click \"Copy the report\" and paste it (Ctrl + V) on Discord or GitHub.");
+  } catch (e) {
+    message.value = `Couldn't change the recording: ${e}`;
+  }
+}
+
+async function copyReport() {
+  try {
+    await navigator.clipboard.writeText(await debugReport());
+    message.value = t(
+      "Report copied. Paste it (Ctrl + V) on Discord or GitHub. It holds what LazyPoe2 did and the items you checked, nothing else: read it before posting.",
+    );
+  } catch (e) {
+    message.value = `Couldn't copy the report: ${e}`;
+  }
+}
+
+async function openReport() {
+  try {
+    await openDebugReport();
+  } catch (e) {
+    message.value = `Couldn't open the report: ${e}`;
+  }
+}
+
 async function openLog() {
   try {
     await invoke("open_log");
@@ -67,9 +114,13 @@ onMounted(async () => {
   version.value = await getVersion();
   settings.value = await getSettings();
   supporter.value = await invoke<boolean>("supporter_status");
+  watchDebugState();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
 });
-onUnmounted(() => unlisten?.());
+onUnmounted(() => {
+  unlisten?.();
+  window.clearInterval(countdown);
+});
 </script>
 
 <template>
@@ -101,6 +152,28 @@ onUnmounted(() => unlisten?.());
       <button @click="openUrl(`${REPO}/issues`)">{{ t("Send feedback") }}</button>
       <button @click="copyDiagnostic">{{ t("Copy diagnostic info") }}</button>
       <button @click="openLog">{{ t("Open the log") }}</button>
+    </div>
+
+    <div class="record" :class="{ on: debugState.recording }">
+      <p>
+        <strong>{{ t("Record a problem") }}</strong>
+        <span class="muted">
+          {{
+            t(
+              " · something goes wrong? Start a recording, do it again, stop, and send the report. It notes what LazyPoe2 does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.",
+            )
+          }}
+        </span>
+      </p>
+      <div class="row">
+        <button :class="debugState.recording ? 'stop' : 'primary'" @click="toggleRecording">
+          <span v-if="debugState.recording" class="dot" />
+          {{ debugState.recording ? t("Stop the recording") : t("Start recording") }}
+        </button>
+        <button :disabled="debugState.recording || !debugState.lines" @click="copyReport">{{ t("Copy the report") }}</button>
+        <button :disabled="!debugState.lines" @click="openReport">{{ t("Open the report") }}</button>
+        <span v-if="debugState.recording" class="muted">{{ t("Stops by itself in {minutes} min.", { minutes: minutesLeft }) }}</span>
+      </div>
     </div>
 
     <div v-if="!supporter" class="donate">
@@ -138,6 +211,12 @@ button:hover { border-color: #8a7c60; }
 button:disabled { opacity: 0.6; cursor: default; }
 button.primary { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
 .check { display: flex; align-items: center; gap: 0.3rem; color: #c9c2ad; }
+.record { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
+.record.on { border-color: #c0392b; }
+.record p { margin: 0 0 0.3rem; color: #c9c2ad; }
+button.stop { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
+.dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: #ff4b3e; margin-right: 0.3em; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
 .donate { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
 .donate p { margin: 0 0 0.3rem; color: #c9c2ad; }
 .unlock { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }

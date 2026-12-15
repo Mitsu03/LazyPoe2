@@ -103,6 +103,11 @@ pub fn show_overlay(app: AppHandle, content_width: f64, content_height: f64) -> 
         None => (game.left + panel, game.top),
     };
 
+    crate::debug::line(format!(
+        "[overlay] shown{}: {width}x{height} at {x},{y} (content {content_width:.0}x{content_height:.0}, display scale {scale}, position {})",
+        if state.pinned.load(Ordering::SeqCst) { " (pinned, kept as is)" } else { "" },
+        if settings::current(&app).overlay.position.is_some() { "saved by the user" } else { "default" }
+    ));
     // A pinned overlay keeps the position and size the user gave it.
     if !state.pinned.load(Ordering::SeqCst) {
         window.set_size(PhysicalSize::new(width, height)).map_err(|e| e.to_string())?;
@@ -166,6 +171,9 @@ pub fn hide_overlay(app: AppHandle) {
 }
 
 pub fn hide(app: &AppHandle) {
+    if is_visible(app) {
+        crate::debug::line("[overlay] hidden");
+    }
     let state = app.state::<OverlayState>();
     state.generation.fetch_add(1, Ordering::SeqCst);
     state.pinned.store(false, Ordering::SeqCst);
@@ -254,6 +262,7 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     if cfg!(debug_assertions) {
         eprintln!("[overlay] hidden: {reason}");
     }
+    crate::debug::line(format!("[overlay] closing: {reason}"));
     if is_current() {
         hide(&app);
     }

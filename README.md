@@ -60,6 +60,7 @@ LazyPoe2 follows Grinding Gear Games' rules for third-party tools:
 - ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers.
 - 🧭 Equipment, jewels, flasks, charms, waystones and tablets.
 - ⬆️ **Updates in one click**, a log and a "Copy diagnostic info" button for bug reports.
+- 🎙️ **Record a problem** — something goes wrong? Start a recording in Options → About, do it again, stop, and copy the report: it shows what LazyPoe2 did (shortcuts, the game window, the item read, what the overlay showed). Questions and reports are welcome on [Discord](https://discord.gg/97XVhFRtr5).
 - 🇫🇷 **English and French** — the interface (⚙ Options → Language, Windows language by default), and items copied from a French game client.
 - 🪶 **Lives in the system tray**, starts with Windows if you want, opens from a hot corner or a shortcut, and only one copy runs at a time.
 - 🔄 **Up to date without new versions** — the mod data is refreshed every day and downloaded by the app.

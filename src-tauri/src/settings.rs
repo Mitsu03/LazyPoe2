@@ -323,6 +323,12 @@ pub fn persist(app: &AppHandle, settings: Settings) -> Result<(), String> {
         Ok(()) => {}
         Err(e) => log::line(format!("Settings NOT saved: {e}")),
     }
+    if crate::debug::on() {
+        match &result {
+            Ok(()) => crate::debug::line("[settings] saved"),
+            Err(e) => crate::debug::line(format!("[settings] NOT saved: {e}")),
+        }
+    }
     result
 }
 

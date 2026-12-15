@@ -2,6 +2,7 @@
 // Refreshed at most once an hour per league; the last prices are kept between launches.
 import { reactive } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import { debugLog } from "./debug";
 import type { Settings } from "./settings";
 
 export interface PriceLeague {
@@ -91,7 +92,12 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       const s = prices.snapshot;
       if (!force && s && s.league === league && Date.now() - s.fetchedAt < MAX_AGE) return;
       const overviews = await Promise.all(
-        CATEGORIES.map((category) => invoke<Overview>("price_overview", { league, category }).catch(() => ({}) as Overview)),
+        CATEGORIES.map((category) =>
+          invoke<Overview>("price_overview", { league, category }).catch((e) => {
+            debugLog(`prices: ${category} of ${league} failed: ${e}`);
+            return {} as Overview;
+          }),
+        ),
       );
       const values: Record<string, number> = {};
       const byId: Record<string, number> = {};
@@ -109,8 +115,10 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       prices.snapshot = { league, fetchedAt: Date.now(), values, units };
       prices.error = "";
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
+      debugLog(`prices: ${Object.keys(values).length} prices of ${league} fetched (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
     } catch (e) {
       prices.error = String(e);
+      debugLog(`prices: failed: ${e}`);
     } finally {
       loading = null;
     }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from "vue";
 import { applyLanguage, t } from "../i18n";
+import { debugState, watchDebugState } from "../debug";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import ShortcutSettings from "../components/ShortcutSettings.vue";
@@ -53,6 +54,7 @@ let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
 onMounted(async () => {
+  watchDebugState();
   try {
     settings.value = await getSettings();
     dailyUpdateCheck();
@@ -87,6 +89,10 @@ onUnmounted(() => {
   <div class="window">
   <TitleBar :options-open="optionsOpen" @toggle-options="optionsOpen = !optionsOpen; enterCode = false" />
   <main class="container">
+    <div v-if="debugState.recording" class="recording-banner">
+      <span class="dot"></span> {{ t("Recording a problem") }}
+      <button @click="optionsOpen = true">{{ t("Options") }}</button>
+    </div>
     <div v-if="updateState.available" class="update-banner">
       {{ t("LazyPoe2 {version} is available.", { version: updateState.available.version }) }}
       <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
@@ -133,6 +139,13 @@ onUnmounted(() => {
 .window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
 .container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
 .hint { color: #a59d8a; margin: 0 0 0.4rem; }
+.recording-banner {
+  display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; padding: 0.35rem 0.7rem;
+  border: 1px solid #e0574a; background: #2a1210; color: #ff8a7e; border-radius: 4px;
+}
+.recording-banner button { margin-left: auto; background: #3a1512; color: #ff8a7e; border: 1px solid #e0574a; padding: 0.1rem 0.6rem; cursor: pointer; }
+.recording-banner .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: #ff4b3e; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
 .update-banner {
   display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
   border: 1px solid #2fd6a6; border-radius: 4px; background: #10302a; color: #e8e2d0;

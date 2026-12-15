@@ -1,4 +1,5 @@
 mod crash;
+mod debug;
 mod diagnostics;
 mod hot_corner;
 mod hotkeys;
@@ -40,7 +41,9 @@ static COPYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 
 /// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
 pub fn on_mod_check(app: &AppHandle, sticky: bool) {
+    debug::line(format!("[copy] mod check{} pressed", if sticky { " (stays open)" } else { "" }));
     if !win::is_game_focused() {
+        debug::line("[copy] ignored: the game isn't in front");
         return;
     }
     {
@@ -49,13 +52,26 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool) {
         let repeat = last.is_some_and(|at| now.duration_since(at) < REPEAT_WINDOW);
         *last = Some(now);
         if repeat {
+            debug::line("[copy] ignored: same key press repeated (key repeat or mouse software)");
             return;
         }
     }
     if COPYING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        debug::line("[copy] ignored: a copy is already in progress");
         return;
     }
-    let Some(game) = win::game_client_rect() else { return };
+    let Some(game) = win::game_client_rect() else {
+        debug::line("[copy] ignored: no game window");
+        return;
+    };
+    debug::line(format!(
+        "[copy] sending the game's item copy (Ctrl+Alt+C); cursor {:?}, game area {}x{} at {},{}",
+        win::cursor_pos(),
+        game.width,
+        game.height,
+        game.left,
+        game.top
+    ));
     overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky });
 
     let app = app.clone();
@@ -64,8 +80,12 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool) {
         let copied = item_copy::copy_hovered_item();
         COPYING.store(false, std::sync::atomic::Ordering::SeqCst);
         let event = match copied {
-            Ok(text) => ItemCopyEvent::Copied { text },
+            Ok(text) => {
+                debug::line(format!("[copy] item text received:\n{text}"));
+                ItemCopyEvent::Copied { text }
+            }
             Err(error) => {
+                debug::line(format!("[copy] failed: {error}"));
                 log::line(format!("Mod check: {error}"));
                 ItemCopyEvent::Failed { error }
             }
@@ -114,6 +134,11 @@ pub fn run() {
             crash::test_crash,
             diagnostics::diagnostic_info,
             diagnostics::open_log,
+            debug::debug_status,
+            debug::debug_record,
+            debug::debug_line,
+            debug::debug_report,
+            debug::open_debug_report,
             supporter::supporter_status,
             supporter::unlock_supporter,
         ])

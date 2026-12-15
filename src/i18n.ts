@@ -186,6 +186,21 @@ const FR: Record<string, string> = {
   "Install {version} and restart": "Installer {version} et redémarrer",
   "GitHub page": "Page GitHub",
   "Discord server": "Serveur Discord",
+  "Record a problem": "Enregistrer un problème",
+  " · something goes wrong? Start a recording, do it again, stop, and send the report. It notes what LazyPoe2 does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.":
+    " · quelque chose ne va pas ? Lancez un enregistrement, refaites la manipulation, arrêtez, et envoyez le rapport. Il note ce que fait LazyPoe2 (raccourcis, fenêtre du jeu, objets vérifiés, ce qu'affiche l'overlay), jamais ce que vous tapez.",
+  "Start recording": "Lancer l'enregistrement",
+  "Stop the recording": "Arrêter l'enregistrement",
+  "Copy the report": "Copier le rapport",
+  "Open the report": "Ouvrir le rapport",
+  "Stops by itself in {minutes} min.": "S'arrête tout seul dans {minutes} min.",
+  "Recording. Now do what causes the problem, then come back here and click Stop.":
+    "Enregistrement en cours. Refaites maintenant ce qui pose problème, puis revenez ici et cliquez sur Arrêter.",
+  'Recording stopped. Click "Copy the report" and paste it (Ctrl + V) on Discord or GitHub.':
+    "Enregistrement arrêté. Cliquez sur « Copier le rapport » et collez-le (Ctrl + V) sur Discord ou GitHub.",
+  "Report copied. Paste it (Ctrl + V) on Discord or GitHub. It holds what LazyPoe2 did and the items you checked, nothing else: read it before posting.":
+    "Rapport copié. Collez-le (Ctrl + V) sur Discord ou GitHub. Il contient ce qu'a fait LazyPoe2 et les objets vérifiés, rien d'autre : relisez-le avant de l'envoyer.",
+  "Recording a problem": "Enregistrement d'un problème en cours",
   "Send feedback": "Donner mon avis",
   "Copy diagnostic info": "Copier les infos de diagnostic",
   "Open the log": "Ouvrir le journal",

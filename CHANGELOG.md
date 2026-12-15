@@ -2,6 +2,7 @@
 
 ## Next
 
+- About: "Record a problem". While it records (15 minutes at most, never kept on after a restart), a separate report notes the shortcuts LazyPoe2 reserves and receives, the window in front, the item copies, where the overlay opens and why it closes, the item read, the ticked currencies and the mods and chances shown, settings saves, prices and update checks. "Copy the report" puts it on the clipboard with the system summary; the Windows user name is removed from paths.
 - About: a "Discord server" button (https://discord.gg/97XVhFRtr5).
 
 ## 0.3.3
