@@ -74,7 +74,7 @@ export interface ParsedItem {
 export const SECTION_SEPARATOR = "--------";
 
 const MOD_HEADER =
-  /^\{ (?:(.+?) )?(Prefix|Suffix|Implicit|Unique) Modifier(?: "([^"]*)")?(?: \((?:Tier|Rank): (\d+)\))?(?: — (.+?))? \}$/;
+  /^\{ (?:(.+?) )?(Prefix|Suffix|Implicit|Unique) Modifier(?: "([^"]*)")?(?: \((?:Tier|Rank): (\d+)\))?(?: [—–-] (.+?))? \}$/;
 
 /** Words of the copied text, per game language. */
 interface Labels {
