@@ -8,6 +8,7 @@ import { t } from "../i18n";
 defineProps<{ optionsOpen?: boolean }>();
 defineEmits<{ toggleOptions: [] }>();
 
+const edition = __EDITION__;
 const win = () => getCurrentWindow();
 const minimize = () => win().minimize();
 const toggleMaximize = () => win().toggleMaximize();
@@ -18,7 +19,7 @@ const close = () => win().close();
 <template>
   <header class="titlebar" data-tauri-drag-region>
     <img :src="icon" alt="" class="icon" data-tauri-drag-region />
-    <span class="title" data-tauri-drag-region>LazyPoe2</span>
+    <span class="title" data-tauri-drag-region>LazyPoe2<span v-if="edition" class="edition"> - {{ edition }}</span></span>
     <div class="buttons">
       <button
         class="gear"
@@ -48,6 +49,7 @@ const close = () => win().close();
 </template>
 
 <style scoped>
+.edition { color: #2fd6a6; }
 .titlebar {
   display: flex; align-items: center; gap: 0.5rem; height: 2.4rem; flex: none;
   padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid #2a251e; user-select: none;
