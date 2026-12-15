@@ -2,6 +2,7 @@
 
 ## 0.3.1
 
+- Omen of Whittling (Chaos Orb): only your lowest level modifier is struck through, with its level (a tie: one of them at random, with the chance), instead of every modifier.
 - Settings are never lost silently: a settings file the app can't read is kept aside as settings.broken.json before the defaults are used (it used to be overwritten at the next save). A test checks that settings written by older versions load with every value.
 
 ## 0.3.0

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem, type ParsedItem } from "./parser";
-import { corruptionFamilies, desecratedMods, possibleMods, type ModData } from "./possible-mods";
+import { corruptionFamilies, currentModTiers, desecratedMods, possibleMods, type ModData } from "./possible-mods";
 import { applyCurrency, combineOutcomes } from "./currency";
 
 const data = modData as unknown as ModData;
@@ -147,6 +147,24 @@ describe("currencies that don't add an affix", () => {
     const chaos = run(gloves, "chaos");
     expect(chaos.removable).toHaveLength(6);
     expect(chaos.removal).toMatch(/at random/);
+    // Omen of Whittling: only the lowest level modifier (ties at random, unknown levels kept).
+    const whittle = (levels: (number | undefined)[]) =>
+      applyCurrency(gloves, possibleMods(gloves, data)!, "chaos", "normal", { omens: ["Omen of Whittling"], modLevels: levels });
+    const levels = gloves.mods.map((_, i) => 30 + i * 5);
+    const one = whittle(levels);
+    expect(one.removable).toHaveLength(1);
+    expect(one.removeChance).toBe(1);
+    expect(one.removal).toMatch(/level 30/);
+    const lowest = Math.min(...one.removable!.map((i) => levels[i]));
+    expect(lowest).toBe(30);
+    const tie = whittle(levels.map((l, i) => (i < 2 ? 10 : l)));
+    expect(tie.removable).toHaveLength(2);
+    expect(tie.removeChance).toBe(0.5);
+    expect(whittle([]).removable).toHaveLength(6);
+    // The real levels of the gloves' modifiers are found from the data.
+    const real = currentModTiers(gloves, data).map((tiers, i) => tiers?.find((t) => t.name === gloves.mods[i].name)?.level);
+    expect(real.filter((l) => l !== undefined).length).toBe(6);
+    expect(whittle(real).removable!.length).toBeLessThan(6);
     expect(run(gloves, "exalted").removable).toBeUndefined();
   });
 

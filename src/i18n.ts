@@ -282,7 +282,12 @@ const FR: Record<string, string> = {
   "Desecrated modifiers": "modificateurs profanés",
   "Then adds the guaranteed modifier.": "Puis ajoute le modificateur garanti.",
   "Removes all your modifiers: the item gets 4 new random ones.": "Retire tous vos modificateurs : l'objet en reçoit 4 nouveaux au hasard.",
-  "Removes the lowest level modifier first (Omen of Whittling).": "Retire d'abord le modificateur de plus bas niveau (Omen of Whittling).",
+  "Removes your lowest level modifier (level {n}, Omen of Whittling).":
+    "Retire votre modificateur de plus bas niveau (niveau {n}, Omen of Whittling).",
+  "Removes your lowest level modifier (Omen of Whittling): one of these {n} at random ({chance} each).":
+    "Retire votre modificateur de plus bas niveau (Omen of Whittling) : un de ces {n} au hasard ({chance} chacun).",
+  "Removes the lowest level modifier (Omen of Whittling): levels unknown here.":
+    "Retire le modificateur de plus bas niveau (Omen of Whittling) : niveaux inconnus ici.",
   "The removed modifier's family can come back too.": "La famille du modificateur retiré peut revenir aussi.",
   "Removes only a Desecrated modifier.": "Retire seulement un modificateur profané.",
   "No {side} modifier to remove.": "Aucun modificateur {side} à retirer.",

@@ -67,6 +67,7 @@ const baseContext = computed<CurrencyContext>(() => ({
   essences: data.essences,
   itemClass: itemClass.value,
   fresh: props.item.rarity === "Magic" ? (possibleMods({ ...props.item, mods: [] }, data) ?? undefined) : undefined,
+  modLevels: modTiers.value.map((tiers, i) => tiers?.find((t) => t.name === props.item.mods[i].name)?.level),
 }));
 /** Number of ticked currencies that can add an affix (one icon column each). */
 /** Picked currencies that add a modifier, in the bar's order. */

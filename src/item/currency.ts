@@ -251,6 +251,8 @@ export interface CurrencyContext {
   /** Essences: every essence, and the item's class. */
   essences?: EssenceDef[];
   itemClass?: string;
+  /** Level of each of the item's modifiers (same order as item.mods), when known: Omen of Whittling. */
+  modLevels?: (number | undefined)[];
 }
 
 const MAGIC_ESSENCE_TIERS: EssenceDef["tier"][] = ["lesser", "normal", "greater"];
@@ -319,6 +321,25 @@ export function applyCurrency(
       ? `Removes two of your ${mods.length} ${what} at random.`
       : `Removes one of your ${mods.length} ${what} at random (${chance(mods.length)} each).`,
   });
+  /**
+   * Omen of Whittling: the lowest level modifier is the one removed. Modifiers of unknown level
+   * stay candidates; a tie is broken at random.
+   */
+  const whittled = (mods: number[]) => {
+    const levels = mods.map((i) => ctx.modLevels?.[i]);
+    const known = levels.filter((l): l is number => l !== undefined);
+    if (!known.length) return { removable: mods, removal: "Removes the lowest level modifier (Omen of Whittling): levels unknown here." };
+    const lowest = Math.min(...known);
+    const picked = mods.filter((_, k) => levels[k] === undefined || levels[k] === lowest);
+    return {
+      removable: picked,
+      removeChance: 1 / picked.length,
+      removal:
+        picked.length === 1
+          ? `Removes your lowest level modifier (level ${lowest}, Omen of Whittling).`
+          : `Removes your lowest level modifier (Omen of Whittling): one of these ${picked.length} at random (${chance(picked.length)} each).`,
+    };
+  };
   const only = (info: string, extra: Partial<CurrencyOutcome> = {}): CurrencyOutcome => ({
     prefixes: null,
     suffixes: null,
@@ -511,9 +532,7 @@ export function applyCurrency(
       canSuffix = used("suffix") < rareMax || (used("suffix") > 0 && side !== "prefix");
       destructive = true;
       const mods = removableAffixes((m) => !side || m.kind === side);
-      removal = omen("Whittling")
-        ? { removable: mods, removal: "Removes the lowest level modifier first (Omen of Whittling)." }
-        : randomRemoval(mods, sideWords(side));
+      removal = omen("Whittling") ? whittled(mods) : randomRemoval(mods, sideWords(side));
       note = "The removed modifier's family can come back too.";
       break;
     }
