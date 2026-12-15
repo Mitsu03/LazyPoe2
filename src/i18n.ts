@@ -54,7 +54,7 @@ const FR: Record<string, string> = {
   "Close overlay": "Fermer l'overlay",
   "Only active while the overlay is shown.": "Actif seulement quand l'overlay est affiché.",
   "Open the LazyPoe2 window": "Ouvrir la fenêtre LazyPoe2",
-  "Works anywhere, even outside the game. Not set by default.": "Marche partout, même hors du jeu. Aucun par défaut.",
+  "Works anywhere, even outside the game, and the key keeps working in other apps and in the game. Not set by default.": "Marche partout, même hors du jeu, et la touche continue de fonctionner dans les autres applis et dans le jeu. Aucun par défaut.",
   "Not set": "Aucun",
   "Press a key…": "Appuyez sur une touche…",
   Cancel: "Annuler",

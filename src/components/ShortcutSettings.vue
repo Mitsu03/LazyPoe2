@@ -37,7 +37,7 @@ const ROWS: ShortcutRow[] = [
   {
     id: "showWindow",
     name: "Open the LazyPoe2 window",
-    help: "Works anywhere, even outside the game. Not set by default.",
+    help: "Works anywhere, even outside the game, and the key keeps working in other apps and in the game. Not set by default.",
     hold: false,
     optional: true,
   },

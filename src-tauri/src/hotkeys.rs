@@ -1,7 +1,9 @@
 //! Configurable shortcuts: keyboard keys (RegisterHotKey, via the global-shortcut
-//! plugin) and mouse buttons (low-level mouse hook). Shortcuts are only active
-//! while the game (or the overlay) is in front, so they never interfere with
-//! other applications.
+//! plugin) and mouse buttons (low-level mouse hook). The crafting shortcuts are only
+//! active while the game (or the overlay) is in front, and keep their key from other apps
+//! then: one press makes one action in the game (the item copy), never two.
+//! "Open the LazyPoe2 window" acts nowhere in the game, so its key is only watched, never
+//! reserved: it still reaches the game and other apps (Exiled Exchange's F5, a browser…).
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -60,8 +62,9 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
             active.push((shortcuts.close_overlay, Action::CloseOverlay));
         }
     }
-    // Works anywhere, not only in the game.
-    if shortcuts.show_window.is_set() {
+    // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
+    // (never reserved); a mouse button goes through the mouse hook.
+    if shortcuts.show_window.is_set() && shortcuts.show_window.is_mouse() {
         active.push((shortcuts.show_window, Action::ShowWindow));
     }
     active
@@ -189,10 +192,39 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
+/// "Open the LazyPoe2 window" on a keyboard key: the key state is read every few milliseconds,
+/// like any app checking whether a key is held, so the key keeps working everywhere else.
+/// One press opens the window once (holding the key doesn't repeat it).
+pub fn watch_show_window_key(app: AppHandle) {
+    let mut binding: Option<Binding> = None;
+    let mut refreshed = std::time::Instant::now() - Duration::from_secs(1);
+    let mut was_down = false;
+    loop {
+        std::thread::sleep(Duration::from_millis(20));
+        // The settings are read twice a second, not at each poll.
+        if refreshed.elapsed() >= Duration::from_millis(500) {
+            let b = settings::current(&app).shortcuts.show_window;
+            binding = (b.is_set() && !b.is_mouse()).then_some(b);
+            refreshed = std::time::Instant::now();
+        }
+        let Some(b) = &binding else {
+            was_down = false;
+            continue;
+        };
+        let down = is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(b.vk as u16));
+        if down && !was_down && modifiers_match(b) {
+            debug::line(format!("[keys] {} seen: opening the LazyPoe2 window (the key still reaches other apps)", b.label));
+            let app = app.clone();
+            std::thread::spawn(move || run_action(&app, Action::ShowWindow));
+        }
+        was_down = down;
+    }
+}
+
 /// Why a shortcut is reserved now (for the problem recording).
 fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
     match action {
-        Action::ShowWindow => "always, everywhere",
+        Action::ShowWindow => "a mouse button, always",
         Action::CloseOverlay => "the overlay is shown and the game is in front",
         _ if overlay::is_focused(app) => "the overlay is in front",
         _ => "the game is in front",

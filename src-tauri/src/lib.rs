@@ -152,6 +152,8 @@ pub fn run() {
             settings::current(&handle);
             hotkeys::start_mouse_hook(handle.clone());
             hot_corner::start(handle.clone());
+            let watch = handle.clone();
+            std::thread::spawn(move || hotkeys::watch_show_window_key(watch));
             std::thread::spawn(move || hotkeys::sync_keyboard_shortcuts(handle));
             Ok(())
         })
