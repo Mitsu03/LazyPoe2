@@ -241,6 +241,23 @@ async function togglePin() {
   await invoke("set_overlay_pinned", { pinned: pinned.value });
 }
 
+/** Several overlay windows can be open (pinned ones stay): each event says which one it is for. */
+const myLabel = (() => {
+  try {
+    return getCurrentWindow().label;
+  } catch {
+    return "overlay";
+  }
+})();
+const forMe = (target?: string | null) => !target || target === myLabel;
+
+const tradePanel = ref<InstanceType<typeof TradePanel> | null>(null);
+/** Magnifier: opens the price check; once in it, searches the ticked rows on the trade site. */
+async function onMagnifier() {
+  if (tradeMode.value && tradePanel.value) return tradePanel.value.search();
+  await toggleTrade();
+}
+
 const unlisteners: UnlistenFn[] = [];
 onMounted(async () => {
   watchDebugState();
@@ -263,7 +280,8 @@ onMounted(async () => {
     }),
   );
   unlisteners.push(
-    await listen("overlay-hidden", () => {
+    await listen<string | null>("overlay-hidden", ({ payload }) => {
+      if (!forMe(payload)) return;
       shown.value = false;
       pinned.value = false;
       detached.value = false;
@@ -272,6 +290,7 @@ onMounted(async () => {
   );
   unlisteners.push(
     await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
+      if (!forMe(payload.window)) return;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
@@ -287,6 +306,8 @@ onMounted(async () => {
       show();
     }),
   );
+  // Listening: checks can be sent to this window.
+  invoke("overlay_ready").catch(() => {});
 });
 onUnmounted(() => {
   unlisteners.forEach((unlisten) => unlisten());
@@ -344,9 +365,9 @@ async function searchTrade() {
         v-if="item && tradeable"
         class="icon trade"
         :class="{ active: tradeMode }"
-        :title="t(tradeMode ? 'Back to the mods' : 'Price check: tick what to search on the trade site')"
-        :aria-label="t('Price check')"
-        @click="toggleTrade"
+        :title="t(tradeMode ? 'Search on the trade site (opens your browser)' : 'Price check: tick what to search on the trade site')"
+        :aria-label="t(tradeMode ? 'Search on the trade site (opens your browser)' : 'Price check')"
+        @click="onMagnifier"
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <!-- A magnifying glass -->
@@ -386,6 +407,7 @@ async function searchTrade() {
     <p v-if="error" class="error">{{ error }}</p>
     <TradePanel
       v-if="item && tradeMode"
+      ref="tradePanel"
       :item="item"
       :options="settings?.trade"
       :league="league"

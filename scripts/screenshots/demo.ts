@@ -29,7 +29,7 @@ const settings = {
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
   hotCorner: { enabled: true, corner: "topLeft", delayMs: 450, inGame: false },
-  overlay: { scale: 1, position: null, opacity: 0.96, hiddenSections: [], twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0" },
+  overlay: { scale: 1, position: null, opacity: 0.96, hiddenSections: [], twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true },
   language: params.get("lang") ?? "en",
   showChances: true,
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" },

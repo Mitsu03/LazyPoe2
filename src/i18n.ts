@@ -268,6 +268,10 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  "A new check while an overlay is pinned": "Un nouveau check quand un overlay est épinglé",
+  "Opens another overlay: the pinned one stays, to compare items (pin the new one too to keep both)":
+    "Ouvre un autre overlay : l'épinglé reste, pour comparer des objets (épinglez aussi le nouveau pour garder les deux)",
+  "Shows the new item in the pinned overlay": "Affiche le nouvel objet dans l'overlay épinglé",
   "Modifiers ticked at first (price check, Alt + F)": "Modificateurs cochés au départ (price check, Alt + F)",
   Tier: "Tier",
   Otherwise: "Sinon",

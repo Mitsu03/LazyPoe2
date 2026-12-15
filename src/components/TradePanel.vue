@@ -91,6 +91,7 @@ function setMin(r: TradeRow, raw: string) {
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 
+defineExpose({ search });
 async function search() {
   const options = { ...opts.value, sameBase: sameBase.value };
   const query = tradeQuery(found.value, picks.value, options, props.item);

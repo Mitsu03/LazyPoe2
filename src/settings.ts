@@ -71,6 +71,8 @@ export interface Settings {
     twoColumns: boolean;
     /** The currency bar (the coin button at the top): shown until the user hides it. */
     currencyBar: boolean;
+    /** A check while the overlay is pinned opens another overlay (true, default) or replaces the pinned one's item. */
+    pinnedStays: boolean;
   };
   /** Interface language. */
   language: "auto" | "en" | "fr";

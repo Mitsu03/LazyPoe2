@@ -22,8 +22,8 @@ use tauri_plugin_global_shortcut::ShortcutState;
 #[serde(tag = "status", rename_all = "camelCase")]
 enum ItemCopyEvent {
     /// trade: "panel" (price check in the overlay) or "site" (search opened in the browser).
-    Copied { text: String, trade: Option<&'static str> },
-    Failed { error: String },
+    Copied { text: String, trade: Option<&'static str>, window: String },
+    Failed { error: String, window: String },
 }
 
 /// Mod check: copies the hovered item (one in-game action) and shows the overlay.
@@ -105,12 +105,14 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
                     Trade::Panel => Some("panel"),
                     Trade::Site => Some("site"),
                 };
-                ItemCopyEvent::Copied { text, trade }
+                // Pinned overlay: shown in another overlay window, if the user wants the pinned one kept.
+                let window = overlay::target_for_new_item(&app);
+                ItemCopyEvent::Copied { text, trade, window }
             }
             Err(error) => {
                 debug::line(format!("[copy] failed: {error}"));
                 log::line(format!("Mod check: {error}"));
-                ItemCopyEvent::Failed { error }
+                ItemCopyEvent::Failed { error, window: overlay::current_label(&app) }
             }
         };
         let _ = app.emit("item-copy", event);
@@ -146,6 +148,7 @@ pub fn run() {
             overlay::set_overlay_pinned,
             overlay::remember_overlay_position,
             overlay::fit_overlay_height,
+            overlay::overlay_ready,
             prices::price_leagues,
             prices::price_overview,
             tray::open_options,

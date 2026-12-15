@@ -99,6 +99,16 @@ onUnmounted(() => unlisten?.());
       {{ t("One column: keep the width and scroll") }}
     </label>
 
+    <p class="name sections-title">{{ t("A new check while an overlay is pinned") }}</p>
+    <label class="check">
+      <input type="radio" name="pinned" :checked="settings.overlay.pinnedStays !== false" @change="update({ pinnedStays: true })" />
+      {{ t("Opens another overlay: the pinned one stays, to compare items (pin the new one too to keep both)") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="pinned" :checked="settings.overlay.pinnedStays === false" @change="update({ pinnedStays: false })" />
+      {{ t("Shows the new item in the pinned overlay") }}
+    </label>
+
     <p class="name sections-title">{{ t("Text colours") }}</p>
     <div class="colors">
       <label v-for="row in COLOR_ROWS" :key="row.key" class="color">

@@ -131,11 +131,13 @@ pub struct OverlaySettings {
     pub two_columns: bool,
     /// The currency bar (the coin button at the top): shown until the user hides it.
     pub currency_bar: bool,
+    /// A check while the overlay is pinned opens another overlay (true) or replaces the pinned one's item.
+    pub pinned_stays: bool,
 }
 
 impl Default for OverlaySettings {
     fn default() -> Self {
-        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new(), two_columns: true, currency_bar: true }
+        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new(), two_columns: true, currency_bar: true, pinned_stays: true }
     }
 }
 

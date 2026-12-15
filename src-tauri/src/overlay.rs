@@ -4,14 +4,20 @@
 //! - hidden on a click outside it, when the cursor moves away from where the hotkey was
 //!   pressed (unless the keep-open key is held or the cursor is over the overlay), with the
 //!   close shortcut, or when the game loses focus.
+//!
+//! One overlay window is "current": it shows the checks. When it is pinned and the user wants
+//! pinned overlays kept (Options → Overlay), the next check goes to another overlay window,
+//! prepared hidden as soon as the overlay was pinned, which becomes the current one; the pinned
+//! window stays on screen, on its own, until its close button (or unpin) closes it.
 
+use std::collections::HashSet;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::sleep;
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
-use windows::Win32::Foundation::HWND;
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
@@ -37,8 +43,14 @@ pub struct Anchor {
     pub trade: bool,
 }
 
-#[derive(Default)]
 pub struct OverlayState {
+    /// The overlay window that shows the checks.
+    current: Mutex<String>,
+    /// A hidden overlay window prepared for the next check, while the current one is pinned.
+    spare: Mutex<Option<String>>,
+    /// Overlay windows whose page is loaded (listening for checks).
+    ready: Mutex<HashSet<String>>,
+    next_id: AtomicU64,
     anchor: Mutex<Option<Anchor>>,
     /// Bumped on each show/hide; stops stale cursor watchers.
     generation: AtomicU64,
@@ -47,13 +59,113 @@ pub struct OverlayState {
     visible: AtomicBool,
 }
 
+impl Default for OverlayState {
+    fn default() -> Self {
+        Self {
+            current: Mutex::new(OVERLAY_LABEL.into()),
+            spare: Mutex::new(None),
+            ready: Mutex::new(HashSet::new()),
+            next_id: AtomicU64::new(1),
+            anchor: Mutex::new(None),
+            generation: AtomicU64::new(0),
+            pinned: AtomicBool::new(false),
+            visible: AtomicBool::new(false),
+        }
+    }
+}
+
+pub fn current_label(app: &AppHandle) -> String {
+    app.state::<OverlayState>().current.lock().unwrap().clone()
+}
+
+fn is_current(app: &AppHandle, window: &WebviewWindow) -> bool {
+    window.label() == current_label(app)
+}
+
+/// Every overlay window: the current one and the pinned ones left on screen.
+fn overlay_windows(app: &AppHandle) -> Vec<WebviewWindow> {
+    app.webview_windows().into_iter().filter(|(label, _)| label.starts_with(OVERLAY_LABEL)).map(|(_, w)| w).collect()
+}
+
+/// The overlay window a new item goes to. The current one, unless it is pinned and the user
+/// keeps pinned overlays: then the prepared window takes over and the pinned one is left as is.
+pub fn target_for_new_item(app: &AppHandle) -> String {
+    let state = app.state::<OverlayState>();
+    let keep = settings::current(app).overlay.pinned_stays;
+    if keep && state.pinned.load(Ordering::SeqCst) && state.visible.load(Ordering::SeqCst) {
+        let spare = state.spare.lock().unwrap().clone();
+        match spare {
+            Some(spare) if state.ready.lock().unwrap().contains(&spare) => {
+                let mut current = state.current.lock().unwrap();
+                crate::debug::line(format!("[overlay] {} stays pinned; new checks go to {spare}", *current));
+                *current = spare;
+                *state.spare.lock().unwrap() = None;
+                // The pinned window lives on by itself: no watcher, no longer "the overlay".
+                state.generation.fetch_add(1, Ordering::SeqCst);
+                state.pinned.store(false, Ordering::SeqCst);
+                state.visible.store(false, Ordering::SeqCst);
+            }
+            _ => crate::debug::line("[overlay] pinned, but no other overlay window is ready yet: the pinned one is reused"),
+        }
+    }
+    current_label(app)
+}
+
+/// Prepares a hidden overlay window for the next check (when the current one gets pinned).
+fn prepare_spare(app: &AppHandle) {
+    let state = app.state::<OverlayState>();
+    if state.spare.lock().unwrap().is_some() {
+        return;
+    }
+    let label = format!("{OVERLAY_LABEL}-{}", state.next_id.fetch_add(1, Ordering::SeqCst));
+    *state.spare.lock().unwrap() = Some(label.clone());
+    let app = app.clone();
+    // Not on the command's thread: building a window there can deadlock on Windows.
+    std::thread::spawn(move || {
+        let built = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html?view=overlay".into()))
+            .title("LazyPoe2 Overlay")
+            .inner_size(460.0, 600.0)
+            .min_inner_size(280.0, 120.0)
+            .visible(false)
+            .transparent(true)
+            .decorations(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .focused(false)
+            .resizable(true)
+            .shadow(false)
+            .build();
+        match built {
+            Ok(_) => crate::debug::line(format!("[overlay] {label} prepared for the next check")),
+            Err(e) => {
+                crate::debug::line(format!("[overlay] could not prepare another overlay window: {e}"));
+                *app.state::<OverlayState>().spare.lock().unwrap() = None;
+            }
+        }
+    });
+}
+
+/// An overlay window's page is loaded and listening for checks.
+#[tauri::command]
+pub fn overlay_ready(app: AppHandle, window: WebviewWindow) {
+    app.state::<OverlayState>().ready.lock().unwrap().insert(window.label().to_string());
+}
+
+/// Closes a pinned overlay left on screen (not the current one).
+fn close_left_behind(app: &AppHandle, window: &WebviewWindow) {
+    crate::debug::line(format!("[overlay] {} closed", window.label()));
+    app.state::<OverlayState>().ready.lock().unwrap().remove(window.label());
+    let _ = window.close();
+}
+
 pub fn is_visible(app: &AppHandle) -> bool {
     app.state::<OverlayState>().visible.load(Ordering::SeqCst)
 }
 
-/// True when the overlay window itself is in front (the user clicked into it).
+/// True when an overlay window itself is in front (the user clicked into it).
 pub fn is_focused(app: &AppHandle) -> bool {
-    app.get_webview_window(OVERLAY_LABEL).and_then(|w| overlay_hwnd(&w)).is_some_and(|hwnd| hwnd == foreground())
+    let fg = foreground();
+    overlay_windows(app).iter().filter_map(overlay_hwnd).any(|hwnd| hwnd == fg)
 }
 
 pub fn set_anchor(app: &AppHandle, anchor: Anchor) {
@@ -61,7 +173,7 @@ pub fn set_anchor(app: &AppHandle, anchor: Anchor) {
 }
 
 fn overlay_window(app: &AppHandle) -> Result<WebviewWindow, String> {
-    app.get_webview_window(OVERLAY_LABEL).ok_or_else(|| "overlay window missing".into())
+    app.get_webview_window(&current_label(app)).ok_or_else(|| "overlay window missing".into())
 }
 
 fn overlay_hwnd(window: &WebviewWindow) -> Option<isize> {
@@ -83,8 +195,10 @@ pub fn overlay_max_height(app: AppHandle) -> Result<f64, String> {
 
 /// Positions and shows the overlay, sized to its content (logical pixels).
 #[tauri::command]
-pub fn show_overlay(app: AppHandle, content_width: f64, content_height: f64) -> Result<(), String> {
-    let window = overlay_window(&app)?;
+pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, content_height: f64) -> Result<(), String> {
+    if !is_current(&app, &window) {
+        return Ok(()); // A pinned overlay left on screen: it stays where the user put it.
+    }
     let state = app.state::<OverlayState>();
     let anchor = state.anchor.lock().unwrap().ok_or("no anchor")?;
     let scale = window.scale_factor().map_err(|e| e.to_string())?;
@@ -104,6 +218,7 @@ pub fn show_overlay(app: AppHandle, content_width: f64, content_height: f64) -> 
         None if anchor.cursor.0 - game.left > game.width / 2 => (game.left + game.width - panel - width, game.top),
         None => (game.left + panel, game.top),
     };
+    let (x, y) = beside_pinned(&app, &window, (x, y), width, height, game);
 
     crate::debug::line(format!(
         "[overlay] shown{}: {width}x{height} at {x},{y} (content {content_width:.0}x{content_height:.0}, display scale {scale}, position {})",
@@ -135,10 +250,30 @@ pub fn show_overlay(app: AppHandle, content_width: f64, content_height: f64) -> 
     Ok(())
 }
 
+/// The overlays left pinned on screen: the new one goes beside them rather than over them
+/// (right of the one it would cover, or left of it when there's no room), inside the game.
+fn beside_pinned(app: &AppHandle, window: &WebviewWindow, at: (i32, i32), width: i32, height: i32, game: Rect) -> (i32, i32) {
+    let others: Vec<RECT> = overlay_windows(app)
+        .iter()
+        .filter(|w| w.label() != window.label() && w.is_visible().unwrap_or(false))
+        .filter_map(overlay_hwnd)
+        .map(win::window_rect)
+        .collect();
+    let overlaps = |x: i32, y: i32, r: &RECT| x < r.right && x + width > r.left && y < r.bottom && y + height > r.top;
+    let (mut x, y) = at;
+    for _ in 0..others.len() {
+        let Some(hit) = others.iter().find(|r| overlaps(x, y, r)) else { break };
+        x = if hit.right + width <= game.left + game.width { hit.right } else { (hit.left - width).max(game.left) };
+    }
+    (x, y)
+}
+
 /// Saves the overlay's current position (relative to the game window) for next time.
 #[tauri::command]
-pub fn remember_overlay_position(app: AppHandle) -> Result<(), String> {
-    let window = overlay_window(&app)?;
+pub fn remember_overlay_position(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    if !is_current(&app, &window) {
+        return Ok(()); // A pinned overlay left on screen: its place is its own.
+    }
     let game = win::game_client_rect().ok_or("game window not found")?;
     let pos = window.outer_position().map_err(|e| e.to_string())?;
     let mut current = settings::current(&app);
@@ -149,8 +284,7 @@ pub fn remember_overlay_position(app: AppHandle) -> Result<(), String> {
 /// Pinned overlay whose content changed (a currency ticked…): its height follows the content
 /// (logical pixels), as far as the bottom of the game window. Position and width are kept.
 #[tauri::command]
-pub fn fit_overlay_height(app: AppHandle, content_height: f64) -> Result<(), String> {
-    let window = overlay_window(&app)?;
+pub fn fit_overlay_height(window: WebviewWindow, content_height: f64) -> Result<(), String> {
     let scale = window.scale_factor().map_err(|e| e.to_string())?;
     let pos = window.outer_position().map_err(|e| e.to_string())?;
     let size = window.outer_size().map_err(|e| e.to_string())?;
@@ -163,13 +297,27 @@ pub fn fit_overlay_height(app: AppHandle, content_height: f64) -> Result<(), Str
 }
 
 #[tauri::command]
-pub fn set_overlay_pinned(app: AppHandle, pinned: bool) {
+pub fn set_overlay_pinned(app: AppHandle, window: WebviewWindow, pinned: bool) {
+    if !is_current(&app, &window) {
+        // A pinned overlay left on screen has nothing to come back to: unpinned, it goes.
+        if !pinned {
+            close_left_behind(&app, &window);
+        }
+        return;
+    }
     app.state::<OverlayState>().pinned.store(pinned, Ordering::SeqCst);
+    if pinned && settings::current(&app).overlay.pinned_stays {
+        prepare_spare(&app);
+    }
 }
 
 #[tauri::command]
-pub fn hide_overlay(app: AppHandle) {
-    hide(&app);
+pub fn hide_overlay(app: AppHandle, window: WebviewWindow) {
+    if is_current(&app, &window) {
+        hide(&app);
+    } else {
+        close_left_behind(&app, &window);
+    }
 }
 
 pub fn hide(app: &AppHandle) {
@@ -180,8 +328,9 @@ pub fn hide(app: &AppHandle) {
     state.generation.fetch_add(1, Ordering::SeqCst);
     state.pinned.store(false, Ordering::SeqCst);
     state.visible.store(false, Ordering::SeqCst);
-    let _ = app.emit_to(OVERLAY_LABEL, "overlay-hidden", ());
-    let Some(window) = app.get_webview_window(OVERLAY_LABEL) else { return };
+    let label = current_label(app);
+    let _ = app.emit("overlay-hidden", &label);
+    let Some(window) = app.get_webview_window(&label) else { return };
     // Shown with ShowWindow (to avoid stealing focus), so Tauri doesn't know it is
     // visible and its hide() would be a no-op: hide it the same way.
     if let Some(hwnd) = overlay_hwnd(&window) {
@@ -191,7 +340,7 @@ pub fn hide(app: &AppHandle) {
 }
 
 fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
-    let Some(window) = app.get_webview_window(OVERLAY_LABEL) else { return };
+    let Some(window) = app.get_webview_window(&current_label(&app)) else { return };
     let overlay = overlay_hwnd(&window).unwrap_or_default();
     let game = win::find_game_window().map(|h| h.0 as isize).unwrap_or_default();
     let threshold = CLOSE_DISTANCE * scale;
