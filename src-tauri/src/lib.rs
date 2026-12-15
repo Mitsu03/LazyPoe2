@@ -1,0 +1,96 @@
+mod diagnostics;
+mod hot_corner;
+mod hotkeys;
+mod item_copy;
+mod log;
+mod overlay;
+mod settings;
+mod supporter;
+mod tray;
+mod win;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_global_shortcut::ShortcutState;
+
+/// Event sent to the frontend after each mod check.
+#[derive(Clone, Serialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+enum ItemCopyEvent {
+    Copied { text: String },
+    Failed { error: String },
+}
+
+/// Mod check: copies the hovered item (one in-game action) and shows the overlay.
+pub fn on_mod_check(app: &AppHandle) {
+    if !win::is_game_focused() {
+        return;
+    }
+    let Some(game) = win::game_client_rect() else { return };
+    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game });
+
+    let app = app.clone();
+    // Clipboard polling blocks, so keep it off the shortcut thread.
+    std::thread::spawn(move || {
+        let event = match item_copy::copy_hovered_item() {
+            Ok(text) => ItemCopyEvent::Copied { text },
+            Err(error) => {
+                log::line(format!("Mod check: {error}"));
+                ItemCopyEvent::Failed { error }
+            }
+        };
+        let _ = app.emit("item-copy", event);
+    });
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        // Must be the first plugin: a second launch just shows the running copy's window.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
+        .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        hotkeys::on_shortcut(app, shortcut);
+                    }
+                })
+                .build(),
+        )
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_opener::init())
+        .on_window_event(tray::on_window_event)
+        .manage(overlay::OverlayState::default())
+        .manage(settings::SettingsState::default())
+        .manage(hotkeys::Registered::default())
+        .invoke_handler(tauri::generate_handler![
+            overlay::show_overlay,
+            overlay::hide_overlay,
+            overlay::overlay_max_height,
+            overlay::set_overlay_pinned,
+            overlay::remember_overlay_position,
+            tray::open_options,
+            settings::get_settings,
+            settings::save_settings,
+            log::log_message,
+            diagnostics::diagnostic_info,
+            diagnostics::open_log,
+            supporter::supporter_status,
+            supporter::unlock_supporter,
+        ])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            log::init(&handle);
+            log::line(format!("LazyPoe2 {} started.", handle.package_info().version));
+            tray::create(app)?;
+            *app.state::<settings::SettingsState>().0.lock().unwrap() = settings::load(&handle);
+            hotkeys::start_mouse_hook(handle.clone());
+            hot_corner::start(handle.clone());
+            std::thread::spawn(move || hotkeys::sync_keyboard_shortcuts(handle));
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- Mod check overlay: prefixes and suffixes with tiers, free affix slots, the mods that can still roll and their tier ranges at the item's level; every tier on hover, for mods and bases.
+- Equipment, jewels, flasks, charms, waystones and tablets.
+- Currency bar in two columns (basic orbs, then the others): Transmutation, Augmentation, Regal, Alchemy, Exalted, Chaos, Divine, Annulment, Fracturing, Vaal and Chance, with their Greater and Perfect versions. The tooltip of each line shows the tiers each ticked currency can roll.
+- Essences, abyssal bones (desecration) and omens.
+- Default currencies picked in the settings (the basic orbs at first).
+- Overlay that never takes the focus, closes by itself, and can be pinned, moved and resized; size and position are saved.
+- Configurable shortcuts (keyboard keys or mouse buttons, with modifiers).
+- System tray app, dark window with its own title bar.
+- Options screen (⚙): shortcuts, start with Windows, hot corner (top left or top right) and an optional shortcut to open the window, default currencies, about.
+- Mod data refreshed daily on GitHub and downloaded by the app, so a game patch doesn't need a new version.
+- Only one copy runs at a time.
+- Experimental, on by default: chance of each possible mod and of each tier, from poe2db's spawn weights (Options → Experimental).
+- "Can roll" titles in red when the currency removes or replaces existing mods.
+- Overlay options: text size, background opacity, text colours, and which parts of the item view it shows. A ⚙ button in the overlay opens the options.
+- English and French: interface language in the options (Windows language by default), and items copied from a French game client are read (bases, tiers and possible mods).
+- Updates from GitHub in one click (signed installers), log file, "Copy diagnostic info", donation and donor codes.

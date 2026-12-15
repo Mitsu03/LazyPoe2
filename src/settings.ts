@@ -1,0 +1,139 @@
+// User settings, stored by the Rust backend (settings.rs) in the app config folder.
+
+import { invoke } from "@tauri-apps/api/core";
+import type { CurrencyId } from "./item/currency";
+
+export interface Binding {
+  /** W3C key code ("KeyV", "F5", "AltLeft"…) or "MouseLeft/Right/Middle/Back/Forward". */
+  code: string;
+  /** Windows virtual-key code (mouse buttons included). */
+  vk: number;
+  modifiers: Modifier[];
+  label: string;
+}
+
+export type Modifier = "Ctrl" | "Alt" | "Shift";
+
+/** Parts of the item view that can be hidden in the overlay. */
+export type ItemSection = "possible" | "enchants" | "essences" | "source";
+export const ITEM_SECTIONS: { id: ItemSection; name: string }[] = [
+  { id: "possible", name: "Possible mods (Can roll…)" },
+  { id: "enchants", name: "Vaal Orb enchantments" },
+  { id: "essences", name: "Essences" },
+  { id: "source", name: "Note on the values shown" },
+];
+
+export const DEFAULT_TEXT_COLORS = { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" };
+
+/** Puts the text colours in CSS variables, used by the item view. */
+export function applyTextColors(colors: Settings["textColors"] | undefined) {
+  const c = { ...DEFAULT_TEXT_COLORS, ...colors };
+  document.documentElement.style.setProperty("--current-mods", c.currentMods);
+  document.documentElement.style.setProperty("--possible-mods", c.possibleMods);
+  document.documentElement.style.setProperty("--can-roll", c.canRoll);
+  document.documentElement.style.setProperty("--destructive", c.destructive);
+}
+
+export interface Settings {
+  shortcuts: {
+    modCheck: Binding;
+    keepOpen: Binding;
+    closeOverlay: Binding;
+    /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
+    showWindow: Binding;
+  };
+  /** Opening the window by keeping the mouse in a screen corner. */
+  hotCorner: {
+    enabled: boolean;
+    corner: "topLeft" | "topRight";
+    delayMs: number;
+    /** Also while the game is in front. */
+    inGame: boolean;
+  };
+  overlay: {
+    /** Overlay size relative to the default, set by resizing a pinned overlay. */
+    scale: number;
+    /** Last position chosen by the user, relative to the game window (physical pixels). */
+    position: { x: number; y: number } | null;
+    /** Background opacity, 0.3 to 1. */
+    opacity: number;
+    /** Parts of the item view the overlay hides. */
+    hiddenSections: ItemSection[];
+  };
+  /** Interface language. */
+  language: "auto" | "en" | "fr";
+  /** Experimental: chance of each possible mod (poe2db weights). */
+  showChances: boolean;
+  /** Text colours of the item view ("#rrggbb"). */
+  textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string };
+  /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */
+  defaultCurrencies: CurrencyId[];
+  /** Looks for a new version on GitHub once a day. */
+  checkUpdates: boolean;
+  /** Last update check, in seconds since 1970. */
+  lastUpdateCheck: number;
+  /** Donor name and code (hides the donate button). */
+  supporter: { name: string; code: string } | null;
+}
+
+export type ShortcutId = keyof Settings["shortcuts"];
+
+export const NO_BINDING: Binding = { code: "", vk: 0, modifiers: [], label: "Not set" };
+
+export const getSettings = () => invoke<Settings>("get_settings");
+export const saveSettings = (settings: Settings) => invoke("save_settings", { settings });
+
+const MOUSE_BUTTONS: Record<number, { code: string; vk: number; label: string }> = {
+  0: { code: "MouseLeft", vk: 0x01, label: "Left click" },
+  1: { code: "MouseMiddle", vk: 0x04, label: "Middle click" },
+  2: { code: "MouseRight", vk: 0x02, label: "Right click" },
+  3: { code: "MouseBack", vk: 0x05, label: "Mouse back" },
+  4: { code: "MouseForward", vk: 0x06, label: "Mouse forward" },
+};
+
+const MODIFIER_CODES = ["ControlLeft", "ControlRight", "AltLeft", "AltRight", "ShiftLeft", "ShiftRight"];
+
+export function isModifierCode(code: string): boolean {
+  return MODIFIER_CODES.includes(code);
+}
+
+function heldModifiers(e: KeyboardEvent | MouseEvent): Modifier[] {
+  const mods: Modifier[] = [];
+  if (e.ctrlKey) mods.push("Ctrl");
+  if (e.altKey) mods.push("Alt");
+  if (e.shiftKey) mods.push("Shift");
+  return mods;
+}
+
+function keyLabel(e: KeyboardEvent): string {
+  const code = e.code;
+  if (code.startsWith("Key")) return code.slice(3);
+  if (code.startsWith("Digit")) return code.slice(5);
+  if (code.startsWith("Numpad")) return `Num ${code.slice(6)}`;
+  if (code.startsWith("Control")) return "Ctrl";
+  if (code.startsWith("Alt")) return "Alt";
+  if (code.startsWith("Shift")) return "Shift";
+  if (code === "Space") return "Space";
+  return e.key.length === 1 ? e.key.toUpperCase() : code;
+}
+
+const withModifiers = (mods: Modifier[], label: string) => [...mods, label].join(" + ");
+
+/** Binding from a key press. A lone modifier is only allowed when `allowModifierOnly`. */
+export function bindingFromKey(e: KeyboardEvent, allowModifierOnly: boolean): Binding | null {
+  if (isModifierCode(e.code)) {
+    if (!allowModifierOnly) return null;
+    return { code: e.code, vk: e.keyCode, modifiers: [], label: keyLabel(e) };
+  }
+  const modifiers = allowModifierOnly ? [] : heldModifiers(e);
+  return { code: e.code, vk: e.keyCode, modifiers, label: withModifiers(modifiers, keyLabel(e)) };
+}
+
+/** Binding from a mouse button. Plain left/right clicks are refused (they would block the game). */
+export function bindingFromMouse(e: MouseEvent, allowModifierOnly: boolean): Binding | null {
+  const button = MOUSE_BUTTONS[e.button];
+  if (!button) return null;
+  const modifiers = allowModifierOnly ? [] : heldModifiers(e);
+  if (!allowModifierOnly && (e.button === 0 || e.button === 2) && modifiers.length === 0) return null;
+  return { code: button.code, vk: button.vk, modifiers, label: withModifiers(modifiers, button.label) };
+}

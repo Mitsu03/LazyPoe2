@@ -1,0 +1,34 @@
+import { expect, it } from "vitest";
+import modData from "./data/mod-data.json";
+import rareGloves from "./item/fixtures/rare-gloves.txt?raw";
+import { parseItem } from "./item/parser";
+import { desecratedMods, possibleMods, type ModData } from "./item/possible-mods";
+import { CURRENCIES, applyCurrency, omensFor, type Grade } from "./item/currency";
+import { language, t } from "./i18n";
+
+it("every currency message has a French version", () => {
+  language.value = "fr";
+  const data = modData as unknown as ModData;
+  const gloves = parseItem(rareGloves)!;
+  const items = [gloves, { ...gloves, rarity: "Magic", mods: gloves.mods.slice(0, 1) }, { ...gloves, rarity: "Normal", mods: [] }, { ...gloves, corrupted: true }];
+  const missing = new Set<string>();
+  for (const item of items) {
+    const possible = possibleMods(item, data)!;
+    for (const c of CURRENCIES) {
+      for (const g of (c.grades?.map((x) => x.id) ?? ["normal"]) as Grade[]) {
+        const omenSets = [[], ...omensFor(c.id).map((o) => [o.name])];
+        for (const omens of omenSets) {
+          const out = applyCurrency(item, possible, c.id, g, { omens, desecrated: desecratedMods(item, data), essences: data.essences, itemClass: "Gloves" });
+          for (const text of [out.error, out.note, out.info]) {
+            if (!text) continue;
+            const fr = t(text);
+            // Translated sentence by sentence: what stays English is missing.
+            for (const s of text.split(/(?<=[.!?])\s+/)) if (fr.includes(s) && t(s) === s) missing.add(s);
+          }
+        }
+      }
+      if (t(c.effect) === c.effect) missing.add(c.effect);
+    }
+  }
+  expect([...missing]).toEqual([]);
+});

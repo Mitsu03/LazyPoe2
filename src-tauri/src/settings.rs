@@ -1,0 +1,250 @@
+//! User settings, stored as JSON in the app's config folder.
+
+use std::fs;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
+
+/// A keyboard key or mouse button, with optional modifiers.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Binding {
+    /// W3C key code ("KeyV", "F5", "AltLeft"…) or a mouse button
+    /// ("MouseLeft", "MouseRight", "MouseMiddle", "MouseBack", "MouseForward").
+    pub code: String,
+    /// Windows virtual-key code of `code` (mouse buttons included).
+    pub vk: u32,
+    /// Any of "Ctrl", "Alt", "Shift".
+    #[serde(default)]
+    pub modifiers: Vec<String>,
+    /// Human-readable name, e.g. "Alt + V".
+    pub label: String,
+}
+
+impl Binding {
+    fn key(code: &str, vk: u32, modifiers: &[&str], label: &str) -> Self {
+        Self {
+            code: code.into(),
+            vk,
+            modifiers: modifiers.iter().map(|m| m.to_string()).collect(),
+            label: label.into(),
+        }
+    }
+
+    /// No key: the shortcut is off.
+    pub fn none() -> Self {
+        Self { code: String::new(), vk: 0, modifiers: Vec::new(), label: "Not set".into() }
+    }
+
+    pub fn is_set(&self) -> bool {
+        !self.code.is_empty()
+    }
+
+    pub fn is_mouse(&self) -> bool {
+        self.code.starts_with("Mouse")
+    }
+
+    pub fn has(&self, modifier: &str) -> bool {
+        self.modifiers.iter().any(|m| m == modifier)
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Shortcuts {
+    /// Copy the hovered item and show its possible mods.
+    pub mod_check: Binding,
+    /// Held: keeps the overlay open while the mouse moves away.
+    pub keep_open: Binding,
+    /// Closes the overlay (only active while it is shown).
+    pub close_overlay: Binding,
+    /// Opens the LazyPoe2 window, from anywhere. Not set by default.
+    pub show_window: Binding,
+}
+
+impl Default for Shortcuts {
+    fn default() -> Self {
+        Self {
+            mod_check: Binding::key("KeyV", 0x56, &["Alt"], "Alt + V"),
+            keep_open: Binding::key("AltLeft", 0x12, &[], "Alt"),
+            close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
+            show_window: Binding::none(),
+        }
+    }
+}
+
+/// Overlay position, in physical pixels, relative to the game window's top-left corner.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Offset {
+    pub x: i32,
+    pub y: i32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct OverlaySettings {
+    /// Overlay size relative to the default, set by resizing a pinned overlay.
+    pub scale: f64,
+    /// Where the user last moved the overlay; None = next to the game's side panel.
+    pub position: Option<Offset>,
+    /// Background opacity, 0.3 to 1.
+    pub opacity: f64,
+    /// Parts of the item view the overlay hides: "possible", "enchants", "essences", "source".
+    pub hidden_sections: Vec<String>,
+}
+
+impl Default for OverlaySettings {
+    fn default() -> Self {
+        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new() }
+    }
+}
+
+/// Text colours of the item view (CSS colours, "#rrggbb").
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TextColors {
+    /// The item's own modifiers.
+    pub current_mods: String,
+    /// Modifiers that can roll.
+    pub possible_mods: String,
+    /// Titles of the "can roll" lists.
+    pub can_roll: String,
+    /// Those titles when the currency removes or replaces existing modifiers.
+    pub destructive: String,
+}
+
+impl Default for TextColors {
+    fn default() -> Self {
+        Self {
+            current_mods: "#8888ff".into(),
+            possible_mods: "#c9c2ad".into(),
+            can_roll: "#7bc67b".into(),
+            destructive: "#e05a4f".into(),
+        }
+    }
+}
+
+/// Opening the main window by pushing the mouse into a screen corner.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HotCorner {
+    pub enabled: bool,
+    /// "topLeft" or "topRight", on any screen.
+    pub corner: String,
+    /// Time in the corner before the window opens, in milliseconds.
+    pub delay_ms: u32,
+    /// Also while the game is in front (off: the corner never pulls you out of the game).
+    pub in_game: bool,
+}
+
+impl Default for HotCorner {
+    fn default() -> Self {
+        Self { enabled: false, corner: "topLeft".into(), delay_ms: 450, in_game: false }
+    }
+}
+
+/// Currencies ticked by default on each new item: the basic crafting orbs.
+pub const BASIC_CURRENCIES: [&str; 6] = ["transmute", "aug", "regal", "alch", "exalted", "chaos"];
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub shortcuts: Shortcuts,
+    pub overlay: OverlaySettings,
+    pub hot_corner: HotCorner,
+    /// Interface language: "auto" (Windows language), "en" or "fr".
+    pub language: String,
+    /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
+    pub show_chances: bool,
+    pub text_colors: TextColors,
+    /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
+    pub default_currencies: Vec<String>,
+    /// Looks for a new version on GitHub once a day.
+    pub check_updates: bool,
+    /// Last update check, in seconds since 1970.
+    pub last_update_check: u64,
+    /// Name or e-mail used for a donation, and the code received for it (hides the donate button).
+    pub supporter: Option<SupporterCode>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SupporterCode {
+    pub name: String,
+    pub code: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            shortcuts: Shortcuts::default(),
+            overlay: OverlaySettings::default(),
+            hot_corner: HotCorner::default(),
+            language: "auto".into(),
+            show_chances: true,
+            text_colors: TextColors::default(),
+            default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
+            check_updates: true,
+            last_update_check: 0,
+            supporter: None,
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct SettingsState(pub Mutex<Settings>);
+
+fn settings_path(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok().map(|dir| dir.join("settings.json"))
+}
+
+/// Settings file of the app's former name (OverlayPoe2), copied over on first run.
+fn legacy_settings_path(app: &AppHandle) -> Option<PathBuf> {
+    let dir = app.path().app_config_dir().ok()?;
+    Some(dir.parent()?.join("com.overlaypoe2.app").join("settings.json"))
+}
+
+pub fn load(app: &AppHandle) -> Settings {
+    if let (Some(path), Some(legacy)) = (settings_path(app), legacy_settings_path(app))
+        && !path.exists()
+        && legacy.exists()
+    {
+        let _ = path.parent().map(fs::create_dir_all);
+        let _ = fs::copy(&legacy, &path);
+    }
+    settings_path(app)
+        .and_then(|path| fs::read_to_string(path).ok())
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+pub fn current(app: &AppHandle) -> Settings {
+    app.state::<SettingsState>().0.lock().unwrap().clone()
+}
+
+#[tauri::command]
+pub fn get_settings(app: AppHandle) -> Settings {
+    current(&app)
+}
+
+#[tauri::command]
+pub fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
+    persist(&app, settings)
+}
+
+/// Saves settings to disk, updates the in-memory copy and notifies the windows.
+pub fn persist(app: &AppHandle, settings: Settings) -> Result<(), String> {
+    let path = settings_path(app).ok_or("no config folder")?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    // Write then rename, so a crash mid-write never leaves a truncated settings file.
+    let tmp = path.with_extension("json.tmp");
+    fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    *app.state::<SettingsState>().0.lock().unwrap() = settings.clone();
+    let _ = app.emit("settings-changed", settings);
+    Ok(())
+}

@@ -1,0 +1,182 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from "vue";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { t } from "../i18n";
+import {
+  bindingFromKey,
+  bindingFromMouse,
+  getSettings,
+  NO_BINDING,
+  saveSettings,
+  type Binding,
+  type Settings,
+  type ShortcutId,
+} from "../settings";
+
+interface ShortcutRow {
+  id: ShortcutId;
+  name: string;
+  help: string;
+  /** Hold-type shortcut: a single key or button, modifiers alone allowed. */
+  hold: boolean;
+  /** Can be left without a key. */
+  optional?: boolean;
+}
+
+const ROWS: ShortcutRow[] = [
+  { id: "modCheck", name: "Mod check", help: "Copies the hovered item and shows the overlay.", hold: false },
+  { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it while moving the mouse away.", hold: true },
+  { id: "closeOverlay", name: "Close overlay", help: "Only active while the overlay is shown.", hold: false },
+  {
+    id: "showWindow",
+    name: "Open the LazyPoe2 window",
+    help: "Works anywhere, even outside the game. Not set by default.",
+    hold: false,
+    optional: true,
+  },
+];
+
+const settings = ref<Settings | null>(null);
+const recording = ref<ShortcutId | null>(null);
+const message = ref<string | null>(null);
+
+async function setBinding(id: ShortcutId, binding: Binding) {
+  if (!settings.value) return;
+  const row = ROWS.find((r) => r.id === id)!;
+  const clash = row.hold
+    ? undefined
+    : ROWS.find(
+        (r) => r.id !== id && !r.hold && binding.code !== "" && settings.value!.shortcuts[r.id].label === binding.label,
+      );
+  if (clash) {
+    message.value = t('"{key}" is already used by "{name}".', { key: binding.label, name: t(clash.name) });
+    return;
+  }
+  const next: Settings = { ...settings.value, shortcuts: { ...settings.value.shortcuts, [id]: binding } };
+  await saveSettings(next);
+  settings.value = next;
+  message.value = binding.code
+    ? t("Saved: {name} = {key}", { name: t(row.name), key: binding.label })
+    : t("{name}: no shortcut.", { name: t(row.name) });
+  recording.value = null;
+}
+
+function onKeyDown(e: KeyboardEvent) {
+  if (!recording.value) return;
+  e.preventDefault();
+  const row = ROWS.find((r) => r.id === recording.value)!;
+  const binding = bindingFromKey(e, row.hold);
+  if (binding) setBinding(row.id, binding);
+}
+
+function onMouseDown(e: MouseEvent) {
+  if (!recording.value) return;
+  // The record button's own click starts recording; ignore clicks on buttons.
+  if ((e.target as HTMLElement).closest("button")) return;
+  e.preventDefault();
+  const row = ROWS.find((r) => r.id === recording.value)!;
+  const binding = bindingFromMouse(e, row.hold);
+  if (binding) setBinding(row.id, binding);
+  else message.value = t("Plain left/right clicks need a modifier (Ctrl, Alt or Shift).");
+}
+
+/** Mouse back/forward would otherwise navigate the page. */
+const blockMouseNav = (e: MouseEvent) => (e.button === 3 || e.button === 4) && e.preventDefault();
+
+function startRecording(id: ShortcutId) {
+  recording.value = id;
+  message.value = t("Press a key or mouse button… (click Cancel to stop)");
+}
+
+async function resetOverlayLayout() {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, overlay: { ...settings.value.overlay, scale: 1, position: null } };
+  await saveSettings(next);
+  settings.value = next;
+  message.value = t("Overlay size and position reset.");
+}
+
+async function resetDefaults() {
+  if (!settings.value) return;
+  const next: Settings = {
+    ...settings.value,
+    shortcuts: {
+      modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
+      keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
+      closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
+      showWindow: NO_BINDING,
+    },
+  };
+  await saveSettings(next);
+  settings.value = next;
+  message.value = t("Shortcuts reset to defaults.");
+}
+
+let unlisten: UnlistenFn | undefined;
+onMounted(async () => {
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("mousedown", onMouseDown, true);
+  window.addEventListener("mouseup", blockMouseNav, true);
+  settings.value = await getSettings();
+  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
+});
+onUnmounted(() => {
+  unlisten?.();
+  window.removeEventListener("keydown", onKeyDown, true);
+  window.removeEventListener("mousedown", onMouseDown, true);
+  window.removeEventListener("mouseup", blockMouseNav, true);
+});
+</script>
+
+<template>
+  <section v-if="settings" class="shortcuts">
+    <h2>{{ t("Shortcuts") }}</h2>
+    <table>
+      <tbody>
+        <tr v-for="row in ROWS" :key="row.id">
+          <td>
+            <div class="name">{{ t(row.name) }}</div>
+            <div class="help">{{ t(row.help) }}</div>
+          </td>
+          <td class="binding">
+            <kbd :class="{ recording: recording === row.id, unset: !settings.shortcuts[row.id].code }">
+              {{ recording === row.id ? t("Press a key…") : settings.shortcuts[row.id].code || row.optional ? t(settings.shortcuts[row.id].label) : settings.shortcuts[row.id].label }}
+            </kbd>
+          </td>
+          <td>
+            <button v-if="recording === row.id" @click="recording = null; message = null">{{ t("Cancel") }}</button>
+            <button v-else @click="startRecording(row.id)">{{ t("Change") }}</button>
+            <button
+              v-if="row.optional && settings.shortcuts[row.id].code && recording !== row.id"
+              class="clear"
+              @click="setBinding(row.id, NO_BINDING)"
+            >
+              {{ t("Clear") }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p v-if="message" class="message">{{ message }}</p>
+    <button class="reset" @click="resetDefaults">{{ t("Reset shortcuts") }}</button>
+    <button class="reset" @click="resetOverlayLayout">{{ t("Reset overlay size and position") }}</button>
+  </section>
+</template>
+
+<style scoped>
+.shortcuts { margin-top: 0.4rem; }
+h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertical-align: middle; }
+.name { color: #e8e2d0; }
+.help { color: #8a8170; font-size: 0.85em; }
+.binding { width: 11rem; }
+kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
+kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }
+kbd.unset { color: #6b604c; font-style: italic; }
+.clear { margin-left: 0.3rem; }
+button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
+button:hover { border-color: #8a7c60; }
+.message { color: #a59d8a; font-size: 0.9em; }
+.reset { margin: 0.5rem 0.5rem 0 0; }
+</style>

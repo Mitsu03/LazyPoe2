@@ -1,0 +1,53 @@
+<script setup lang="ts">
+// Features still being tested (marked beta).
+import { onMounted, onUnmounted, ref } from "vue";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getSettings, saveSettings, type Settings } from "../settings";
+import { t } from "../i18n";
+
+const settings = ref<Settings | null>(null);
+
+async function toggleChances() {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, showChances: !settings.value.showChances };
+  await saveSettings(next);
+  settings.value = next;
+}
+
+let unlisten: UnlistenFn | undefined;
+onMounted(async () => {
+  settings.value = await getSettings();
+  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
+});
+onUnmounted(() => unlisten?.());
+</script>
+
+<template>
+  <section v-if="settings" class="experimental">
+    <h2>{{ t("Experimental") }} <span class="badge">{{ t("beta") }}</span></h2>
+    <label class="check">
+      <input type="checkbox" :checked="settings.showChances" @change="toggleChances" />
+      <span>
+        <span class="name">{{ t("Show the chance of each possible mod") }}</span>
+        <span class="help">{{
+          t(
+            "From the spawn weights published by poe2db. The chance is for one modifier added by the picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.",
+          )
+        }}</span>
+      </span>
+    </label>
+  </section>
+</template>
+
+<style scoped>
+.experimental { margin-top: 1.2rem; }
+h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+.badge {
+  font-size: 0.65em; vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
+  color: #14110e; background: #e0a84a; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
+.check input { margin-top: 0.25rem; }
+.name { display: block; color: #e8e2d0; }
+.help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; }
+</style>

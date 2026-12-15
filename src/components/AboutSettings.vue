@@ -1,0 +1,145 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, watch } from "vue";
+import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { getSettings, saveSettings, type Settings } from "../settings";
+import { checkForUpdate, installUpdate, updateState } from "../updates";
+import { DONATE_URL, REPO_URL as REPO } from "../links";
+import { t } from "../i18n";
+
+/** Opens the donor code form at once (from the donate bar's "I have a code"). */
+const props = defineProps<{ startUnlock?: boolean }>();
+
+const version = ref("");
+const settings = ref<Settings | null>(null);
+const supporter = ref(true);
+const message = ref("");
+const showUnlock = ref(props.startUnlock ?? false);
+watch(
+  () => props.startUnlock,
+  (start) => start && (showUnlock.value = true),
+);
+const donorName = ref("");
+const donorCode = ref("");
+
+async function toggleDailyCheck() {
+  if (!settings.value) return;
+  const next = { ...settings.value, checkUpdates: !settings.value.checkUpdates };
+  await saveSettings(next);
+  settings.value = next;
+}
+
+async function copyDiagnostic() {
+  try {
+    const text = await invoke<string>("diagnostic_info");
+    await navigator.clipboard.writeText(text);
+    message.value = t(
+      "Diagnostic info copied. Paste it (Ctrl + V) in your bug report on GitHub. It has your settings and the end of the log, nothing personal: read it before posting.",
+    );
+  } catch (e) {
+    message.value = `Couldn't copy the diagnostic info: ${e}`;
+  }
+}
+
+async function openLog() {
+  try {
+    await invoke("open_log");
+  } catch (e) {
+    message.value = `Couldn't open the log: ${e}`;
+  }
+}
+
+async function unlock() {
+  const ok = await invoke<boolean>("unlock_supporter", { name: donorName.value, code: donorCode.value });
+  if (ok) {
+    supporter.value = true;
+    showUnlock.value = false;
+    message.value = t("Donate button removed. Thanks a lot for supporting LazyPoe2!");
+  } else {
+    message.value = t("This code doesn't match this name or e-mail. Check both, as written in the e-mail you received.");
+  }
+}
+
+let unlisten: UnlistenFn | undefined;
+onMounted(async () => {
+  version.value = await getVersion();
+  settings.value = await getSettings();
+  supporter.value = await invoke<boolean>("supporter_status");
+  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
+});
+onUnmounted(() => unlisten?.());
+</script>
+
+<template>
+  <section v-if="settings" class="about">
+    <h2>{{ t("About") }}</h2>
+    <p class="line">
+      <strong>LazyPoe2 {{ version }}</strong>
+      <span class="muted">{{ t(" · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs") }}</span>
+    </p>
+
+    <div class="row">
+      <button :disabled="updateState.checking" @click="checkForUpdate(true)">
+        {{ t(updateState.checking ? "Checking…" : "Check for updates") }}
+      </button>
+      <label class="check">
+        <input type="checkbox" :checked="settings.checkUpdates" @change="toggleDailyCheck" />
+        {{ t("Check once a day") }}
+      </label>
+      <span v-if="updateState.message" class="muted">{{ t(updateState.message) }}</span>
+      <button v-if="updateState.available && updateState.progress === null" class="primary" @click="installUpdate">
+        {{ t("Install {version} and restart", { version: updateState.available.version }) }}
+      </button>
+      <span v-if="updateState.progress !== null" class="muted">{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
+    </div>
+
+    <div class="row">
+      <button @click="openUrl(REPO)">{{ t("GitHub page") }}</button>
+      <button @click="openUrl(`${REPO}/issues`)">{{ t("Send feedback") }}</button>
+      <button @click="copyDiagnostic">{{ t("Copy diagnostic info") }}</button>
+      <button @click="openLog">{{ t("Open the log") }}</button>
+    </div>
+
+    <div v-if="!supporter" class="donate">
+      <p>
+        {{
+          t(
+            "LazyPoe2 is free. If it saves you time, a small donation of any amount helps keep it going, and gets you a code that removes this button.",
+          )
+        }}
+      </p>
+      <div class="row">
+        <button class="primary" @click="openUrl(DONATE_URL)">{{ t("Donate with PayPal") }}</button>
+        <button @click="showUnlock = !showUnlock">{{ t("I donated: remove the button") }}</button>
+      </div>
+      <div v-if="showUnlock" class="unlock">
+        <input v-model="donorName" :placeholder="t('Name or e-mail used for the donation')" />
+        <input v-model="donorCode" placeholder="XXXX-XXXX-XXXX-XXXX" />
+        <button @click="unlock">{{ t("Remove the button") }}</button>
+      </div>
+    </div>
+    <p v-if="message" class="message">{{ message }}</p>
+  </section>
+</template>
+
+<style scoped>
+.about { margin-top: 1.2rem; }
+h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+.line { margin: 0 0 0.5rem; }
+.muted { color: #8a8170; font-size: 0.9em; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
+button {
+  background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer;
+}
+button:hover { border-color: #8a7c60; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.primary { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
+.check { display: flex; align-items: center; gap: 0.3rem; color: #c9c2ad; }
+.donate { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
+.donate p { margin: 0 0 0.3rem; color: #c9c2ad; }
+.unlock { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.unlock input { flex: 1; min-width: 12rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.25rem 0.5rem; }
+.message { color: #a59d8a; font-size: 0.9em; }
+</style>

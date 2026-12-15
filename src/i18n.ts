@@ -1,0 +1,357 @@
+// Interface language: English (default) or French. Texts are written in English in the code;
+// t() gives their French version. Templates use {name} for values; texts built in code (currency
+// notes…) are matched against the templates, sentence by sentence.
+
+import { ref } from "vue";
+import { modData } from "./mod-data";
+import { frenchModText } from "./item/french";
+
+export type Language = "en" | "fr";
+export type LanguageSetting = "auto" | Language;
+
+export const language = ref<Language>("en");
+
+export function applyLanguage(setting: LanguageSetting | undefined) {
+  language.value = setting === "en" || setting === "fr" ? setting : navigator.language.startsWith("fr") ? "fr" : "en";
+  document.documentElement.lang = language.value;
+}
+
+const FR: Record<string, string> = {
+  // ---- Title bar, main window, donate bar
+  Options: "Options",
+  Back: "Retour",
+  Minimize: "Réduire",
+  Maximize: "Agrandir",
+  "Close to the tray": "Fermer dans la zone de notification",
+  "LazyPoe2 {version} is available.": "LazyPoe2 {version} est disponible.",
+  "Install and restart": "Installer et redémarrer",
+  "Downloading… {percent}%": "Téléchargement… {percent} %",
+  "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key to prevent it), use the close shortcut, or leave the game. Pin it to keep it open, move it and resize it.":
+    "Survolez un objet dans Path of Exile 2 et appuyez sur le raccourci d'analyse. L'overlay se ferme quand vous cliquez à côté, éloignez la souris (maintenez la touche « garder ouvert » pour l'éviter), utilisez le raccourci de fermeture ou quittez le jeu. Épinglez-le pour le garder ouvert, le déplacer et le redimensionner.",
+  "Mod data: RePoE PoE2 {version} ({date})": "Données des mods : RePoE PoE2 {version} ({date})",
+  "This text is not a Path of Exile 2 item.": "Ce texte n'est pas un objet de Path of Exile 2.",
+  "Test without the game: paste item text": "Tester sans le jeu : coller le texte d'un objet",
+  "Paste the text copied with Ctrl+Alt+C": "Collez le texte copié avec Ctrl+Alt+C",
+  Parse: "Analyser",
+  "Support LazyPoe2": "Soutenir LazyPoe2",
+  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going, and removes this bar for good:":
+    "LazyPoe2 est gratuit. S'il vous aide, un petit don, quel que soit le montant, le fait vivre et retire cette barre pour de bon :",
+  "Donate with PayPal (any amount).": "Faites un don avec PayPal (le montant de votre choix).",
+  "You'll receive a personal code by e-mail, at the address of your PayPal account.":
+    "Vous recevrez un code personnel par e-mail, à l'adresse de votre compte PayPal.",
+  'Click "I have a code" and enter that e-mail and the code.': "Cliquez sur « J'ai un code » et entrez cet e-mail et le code.",
+  "Thank you!": "Merci !",
+  Donate: "Faire un don",
+  "I have a code": "J'ai un code",
+  Close: "Fermer",
+
+  // ---- Options: shortcuts
+  Shortcuts: "Raccourcis",
+  "Mod check": "Analyse des mods",
+  "Copies the hovered item and shows the overlay.": "Copie l'objet survolé et affiche l'overlay.",
+  "Keep overlay open (hold)": "Garder l'overlay ouvert (maintenir)",
+  "Hold it while moving the mouse away.": "Maintenez-la en éloignant la souris.",
+  "Close overlay": "Fermer l'overlay",
+  "Only active while the overlay is shown.": "Actif seulement quand l'overlay est affiché.",
+  "Open the LazyPoe2 window": "Ouvrir la fenêtre LazyPoe2",
+  "Works anywhere, even outside the game. Not set by default.": "Marche partout, même hors du jeu. Aucun par défaut.",
+  "Not set": "Aucun",
+  "Press a key…": "Appuyez sur une touche…",
+  Cancel: "Annuler",
+  Change: "Modifier",
+  Clear: "Effacer",
+  "Reset shortcuts": "Réinitialiser les raccourcis",
+  "Reset overlay size and position": "Réinitialiser la taille et la position de l'overlay",
+  '"{key}" is already used by "{name}".': "« {key} » est déjà utilisé par « {name} ».",
+  "Saved: {name} = {key}": "Enregistré : {name} = {key}",
+  "{name}: no shortcut.": "{name} : aucun raccourci.",
+  "Press a key or mouse button… (click Cancel to stop)": "Appuyez sur une touche ou un bouton de souris… (Annuler pour arrêter)",
+  "Plain left/right clicks need a modifier (Ctrl, Alt or Shift).": "Les clics gauche et droit seuls demandent un modificateur (Ctrl, Alt ou Maj).",
+  "Overlay size and position reset.": "Taille et position de l'overlay réinitialisées.",
+  "Shortcuts reset to defaults.": "Raccourcis réinitialisés.",
+
+  // ---- Options: startup and window, language
+  "Startup and window": "Démarrage et fenêtre",
+  "Start with Windows": "Démarrer avec Windows",
+  "LazyPoe2 waits in the tray, ready when you start the game.": "LazyPoe2 attend dans la zone de notification, prêt quand vous lancez le jeu.",
+  "Hot corner": "Coin actif",
+  "Keep the mouse in a corner of any screen to open LazyPoe2.": "Gardez la souris dans un coin de n'importe quel écran pour ouvrir LazyPoe2.",
+  "↖ Top left": "↖ Haut gauche",
+  "Top right ↗": "Haut droite ↗",
+  After: "Après",
+  "Also while the game is in front": "Aussi quand le jeu est au premier plan",
+  "You can also set a shortcut to open the window, under Shortcuts, or click the tray icon.":
+    "Vous pouvez aussi définir un raccourci pour ouvrir la fenêtre (section Raccourcis), ou cliquer sur l'icône de la zone de notification.",
+  Language: "Langue",
+  "Automatic (Windows language)": "Automatique (langue de Windows)",
+  "Items copied from a French game client are read too, whatever this setting.":
+    "Les objets copiés depuis un jeu en français sont aussi lus, quel que soit ce réglage.",
+
+  // ---- Options: overlay
+  Overlay: "Overlay",
+  "Text size": "Taille du texte",
+  "Background opacity": "Opacité du fond",
+  "You can also resize a pinned overlay with the mouse: the text size follows.":
+    "Vous pouvez aussi redimensionner un overlay épinglé à la souris : la taille du texte suit.",
+  "Shown in the overlay": "Affiché dans l'overlay",
+  "Text colours": "Couleurs du texte",
+  "Item's modifiers": "Modificateurs de l'objet",
+  "Possible modifiers": "Modificateurs possibles",
+  '"Can roll" titles': "Titres « Peut apparaître »",
+  "Titles when a mod is lost": "Titres quand un mod est perdu",
+  "Default colours": "Couleurs par défaut",
+  "In the overlay and the main window.": "Dans l'overlay et la fenêtre principale.",
+  "Possible mods (Can roll…)": "Mods possibles (Peut apparaître…)",
+  "Vaal Orb enchantments": "Améliorations de l'Orbe vaal",
+  "Note on the values shown": "Note sur les valeurs affichées",
+  "The main window always shows everything.": "La fenêtre principale affiche toujours tout.",
+
+  // ---- Options: experimental, chances
+  Experimental: "Expérimental",
+  beta: "bêta",
+  "Show the chance of each possible mod": "Afficher la probabilité de chaque mod possible",
+  "From the spawn weights published by poe2db. The chance is for one modifier added by the picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.":
+    "D'après les poids publiés par poe2db. La probabilité porte sur un modificateur ajouté par la currency cochée (ou par n'importe laquelle si aucune n'est cochée). Approximatif : certains modificateurs n'ont pas de poids connu, et le jeu a pu changer.",
+  "Chance when one modifier is added (experimental, from poe2db's weights).":
+    "Probabilité quand un modificateur est ajouté (expérimental, d'après les poids de poe2db).",
+  "Some modifiers have no known weight (?): the other chances are a little too high.":
+    "Certains modificateurs n'ont pas de poids connu (?) : les autres probabilités sont un peu trop hautes.",
+  "Tier odds within this mod:": "Chances de chaque tier pour ce mod :",
+
+  // ---- Options: default currencies
+  "Default currencies": "Currencies par défaut",
+  "Ticked in the overlay's currency bar when an item is shown, if they can be used on it.":
+    "Cochées dans la barre de currencies de l'overlay quand un objet s'affiche (si elles s'utilisent dessus).",
+  "Reset to basic currencies": "Revenir aux currencies de base",
+
+  // ---- Options: about
+  About: "À propos",
+  " · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs":
+    " · gratuit et open source (GPL-3.0) · ne lit que le presse-papiers, Client.txt et des API publiques",
+  "Checking…": "Vérification…",
+  "Check for updates": "Rechercher des mises à jour",
+  "Check once a day": "Vérifier une fois par jour",
+  "Install {version} and restart": "Installer {version} et redémarrer",
+  "GitHub page": "Page GitHub",
+  "Send feedback": "Donner mon avis",
+  "Copy diagnostic info": "Copier les infos de diagnostic",
+  "Open the log": "Ouvrir le journal",
+  "LazyPoe2 is free. If it saves you time, a small donation of any amount helps keep it going, and gets you a code that removes this button.":
+    "LazyPoe2 est gratuit. S'il vous fait gagner du temps, un petit don, quel que soit le montant, aide à le faire vivre et vous donne un code qui retire ce bouton.",
+  "Donate with PayPal": "Faire un don avec PayPal",
+  "I donated: remove the button": "J'ai fait un don : retirer le bouton",
+  "Name or e-mail used for the donation": "Nom ou e-mail utilisé pour le don",
+  "Remove the button": "Retirer le bouton",
+  "Diagnostic info copied. Paste it (Ctrl + V) in your bug report on GitHub. It has your settings and the end of the log, nothing personal: read it before posting.":
+    "Infos de diagnostic copiées. Collez-les (Ctrl + V) dans votre rapport de bug sur GitHub. Elles contiennent vos réglages et la fin du journal, rien de personnel : relisez-les avant de publier.",
+  "Donate button removed. Thanks a lot for supporting LazyPoe2!": "Bouton de don retiré. Merci beaucoup de soutenir LazyPoe2 !",
+  "This code doesn't match this name or e-mail. Check both, as written in the e-mail you received.":
+    "Ce code ne correspond pas à ce nom ou cet e-mail. Vérifiez les deux, tels qu'écrits dans l'e-mail reçu.",
+  "Version {version} is available.": "La version {version} est disponible.",
+  "LazyPoe2 is up to date.": "LazyPoe2 est à jour.",
+  "Couldn't check for updates.": "Impossible de rechercher les mises à jour.",
+  "The update failed. Download it from the GitHub page instead.": "La mise à jour a échoué. Téléchargez-la depuis la page GitHub.",
+
+  // ---- Item view
+  "Base: {base} · ": "Base : {base} · ",
+  Corrupted: "Corrompu",
+  Normal: "Normal",
+  Magic: "Magique",
+  Rare: "Rare",
+  Unique: "Unique",
+  "Simple copy: affix types and tiers are missing.": "Copie simple : les types d'affixes et les tiers manquent.",
+  "Unknown base type: possible mods unavailable.": "Base inconnue : mods possibles indisponibles.",
+  "Omens:": "Omens :",
+  "Use: {bone}": "Utiliser : {bone}",
+  Prefixes: "Préfixes",
+  Suffixes: "Suffixes",
+  "{n} free": "{n} libre(s)",
+  full: "plein",
+  "Picked currencies can add": "Les currencies cochées peuvent ajouter",
+  "Can roll": "Peut apparaître",
+  "Can roll after an upgrade (Transmutation or Alchemy Orb)": "Peut apparaître après une amélioration (Orbe de transmutation ou d'alchimie)",
+  "Can roll after removing a mod (Orb of Annulment)": "Peut apparaître après le retrait d'un mod (Orbe d'annulation)",
+  "Can roll after an upgrade (Regal Orb)": "Peut apparaître après une amélioration (Orbe royal)",
+  "Can roll by replacing a mod (Chaos Orb)": "Peut apparaître en remplaçant un mod (Orbe du chaos)",
+  "Vaal Orb: corruption enchantments": "Orbe vaal : améliorations de corruption",
+  "One of these can be added ({n}):": "L'une d'elles peut être ajoutée ({n}) :",
+  "Essences: guaranteed modifier ({n})": "Essences : modificateur garanti ({n})",
+  special: "spécial",
+  prefix: "préfixe",
+  suffix: "suffixe",
+  "Values shown: best tier this item level ({level}) can roll. Hover a line to see every tier.":
+    "Valeurs affichées : meilleur tier possible à ce niveau d'objet ({level}). Survolez une ligne pour voir tous les tiers.",
+  "Data: {source} {version}.": "Données : {source} {version}.",
+  "◀ this item": "◀ cet objet",
+  "(needs item level {level})": "(demande le niveau d'objet {level})",
+  "All tiers (this item: level {level})": "Tous les tiers (cet objet : niveau {level})",
+  "{n} bases of this type (base values, before quality and mods)": "{n} bases de ce type (valeurs de base, avant qualité et mods)",
+  "Abyssal modifier ({lord}): only from desecration": "Modificateur abyssal ({lord}) : seulement par profanation",
+  "Abyssal modifier: only from desecration": "Modificateur abyssal : seulement par profanation",
+  "Can be added by:": "Peut être ajouté par :",
+  "can't add (no tier of level {level}+)": "ne peut pas l'ajouter (aucun tier de niveau {level}+)",
+  "can't add (not in its pool)": "ne peut pas l'ajouter (absent de ses mods)",
+  "Hide currencies": "Masquer les currencies",
+  "Currencies: see what each one can add": "Currencies : voir ce que chacune peut ajouter",
+  "Unpin (close automatically again)": "Désépingler (se refermer à nouveau tout seul)",
+  "Pin: keep this window open": "Épingler : garder cette fenêtre ouverte",
+  Greater: "Supérieur",
+  Perfect: "Parfait",
+  Gnawed: "Rongé",
+  Preserved: "Préservé",
+  Ancient: "Ancien",
+  "Only modifiers of level {level} or more": "Seulement des modificateurs de niveau {level} ou plus",
+  "Only on items of level {level} or less": "Seulement sur les objets de niveau {level} ou moins",
+
+  // ---- Currencies: names and effects
+  Essences: "Essences",
+  "Abyssal bones (Desecration)": "Os abyssaux (profanation)",
+  "Upgrades a Normal item to a Magic item with 1 modifier": "Améliore un objet normal en objet magique avec 1 modificateur",
+  "Augments a Magic item with a new random modifier": "Ajoute un modificateur aléatoire à un objet magique",
+  "Upgrades a Magic item to a Rare item, adding 1 modifier": "Améliore un objet magique en objet rare en ajoutant 1 modificateur",
+  "Upgrades a Normal item to a Rare item with 4 modifiers": "Améliore un objet normal en objet rare avec 4 modificateurs",
+  "Augments a Rare item with a new random modifier": "Ajoute un modificateur aléatoire à un objet rare",
+  "Removes a random modifier and augments a Rare item with a new random modifier":
+    "Retire un modificateur aléatoire d'un objet rare et en ajoute un nouveau",
+  "Randomises the numeric values of modifiers on an item": "Relance les valeurs des modificateurs d'un objet",
+  "Removes a random modifier from an item": "Retire un modificateur aléatoire d'un objet",
+  "Fractures a random modifier on a Rare item with at least 4 modifiers, locking it in place":
+    "Fissure un modificateur aléatoire d'un objet rare ayant au moins 4 modificateurs, et le fige",
+  "Modifies an item unpredictably and Corrupts it": "Modifie un objet de façon imprévisible et le corrompt",
+  "Unpredictably either upgrades a Normal item to Unique rarity or destroys it":
+    "Améliore un objet normal en objet unique, ou le détruit",
+  "Magic to Rare with a guaranteed modifier, or Perfect/Corrupted: replace a modifier on a Rare":
+    "Magique vers Rare avec un modificateur garanti, ou Parfaite/corrompue : remplace un modificateur d'un objet rare",
+  "Adds an Unrevealed Desecrated modifier to a Rare item, revealed at the Well of Souls":
+    "Ajoute un modificateur profané non révélé à un objet rare, révélé au Puits des âmes",
+
+  // ---- Currency rules (errors, notes)
+  "Corrupted items can't be modified.": "Les objets corrompus ne peuvent pas être modifiés.",
+  "Sanctified items can't be modified.": "Les objets sanctifiés ne peuvent pas être modifiés.",
+  "Mirrored items can't be modified.": "Les objets reflétés ne peuvent pas être modifiés.",
+  "Unknown base type.": "Base inconnue.",
+  "No modifier to reroll.": "Aucun modificateur à relancer.",
+  "Rerolls only the values of the implicit modifiers.": "Relance seulement les valeurs des modificateurs implicites.",
+  "Sanctifies the item: its modifier values are rerolled and then can't be changed again.":
+    "Sanctifie l'objet : les valeurs de ses modificateurs sont relancées puis ne peuvent plus changer.",
+  "Rerolls the value of every modifier within its tier range (the range in brackets). Tiers don't change.":
+    "Relance la valeur de chaque modificateur dans la plage de son tier (entre parenthèses). Les tiers ne changent pas.",
+  "Needs a Magic or Rare item.": "Demande un objet magique ou rare.",
+  "Needs a Magic item.": "Demande un objet magique.",
+  "Needs a Rare item.": "Demande un objet rare.",
+  "Needs a Normal item.": "Demande un objet normal.",
+  "Needs a Normal or Magic item.": "Demande un objet normal ou magique.",
+  "Removes only a Desecrated modifier.": "Retire seulement un modificateur profané.",
+  "No {side} modifier to remove.": "Aucun modificateur {side} à retirer.",
+  "No modifier to remove.": "Aucun modificateur à retirer.",
+  "Removes two of your {n} {what} at random.": "Retire deux de vos {n} {what} au hasard.",
+  "Removes one of your {n} {what} at random ({chance} each).": "Retire un de vos {n} {what} au hasard ({chance} chacun).",
+  modifiers: "modificateurs",
+  "prefix modifiers": "préfixes",
+  "suffix modifiers": "suffixes",
+  "Already fractured.": "Déjà fissuré.",
+  "Needs at least 4 modifiers that can be fractured (this item has {n}; Desecrated ones don't count).":
+    "Demande au moins 4 modificateurs fissurables (cet objet en a {n} ; les profanés ne comptent pas).",
+  "Fractures one of your {n} modifiers at random ({chance} each).": "Fissure un de vos {n} modificateurs au hasard ({chance} chacun).",
+  "Corrupts the item and always changes it (Omen of Corruption), then it can't be modified again.":
+    "Corrompt l'objet et le change à coup sûr (Omen of Corruption) ; il ne peut ensuite plus être modifié.",
+  "Corrupts the item: unpredictable, it may change it for better or worse, then it can't be modified again.":
+    "Corrompt l'objet : imprévisible, il peut le changer en mieux ou en pire ; il ne peut ensuite plus être modifié.",
+  "Turns the item into a random Unique of the same item class.": "Transforme l'objet en un unique aléatoire de la même classe.",
+  "Turns the item into a Unique of this base; the item is not destroyed.": "Transforme l'objet en un unique de cette base ; l'objet n'est pas détruit.",
+  "Turns the item into a Unique of this base, or destroys it.": "Transforme l'objet en un unique de cette base, ou le détruit.",
+  "Flasks, charms and tablets can't be made Rare.": "Les flacons, charmes et tablettes ne peuvent pas devenir rares.",
+  "No essence applies to this item.": "Aucune essence ne s'applique à cet objet.",
+  "No Perfect or Corrupted essence applies to this item.": "Aucune essence parfaite ou corrompue ne s'applique à cet objet.",
+  "Turns the item Rare and adds the guaranteed modifier.": "Rend l'objet rare et ajoute le modificateur garanti.",
+  "Removes {side} at random, then adds the guaranteed modifier.": "Retire {side} au hasard, puis ajoute le modificateur garanti.",
+  "a prefix": "un préfixe",
+  "a suffix": "un suffixe",
+  "a modifier": "un modificateur",
+  "Items with a Desecrated modifier can't be desecrated again.": "Un objet avec un modificateur profané ne peut pas être profané à nouveau.",
+  "This item can't be desecrated.": "Cet objet ne peut pas être profané.",
+  "Only the Preserved {bone} exists for this item.": "Seul l'os préservé ({bone}) existe pour cet objet.",
+  "Only on items of level {level} or less.": "Seulement sur les objets de niveau {level} ou moins.",
+  "The {lord} omen only works on weapons and jewellery.": "L'omen de {lord} ne marche que sur les armes et les bijoux.",
+  "No desecrated modifier fits these options.": "Aucun modificateur profané ne correspond à ces options.",
+  "Revealed at the Well of Souls: you pick one of the options offered (regular or Abyssal modifiers, marked ◆).":
+    "Révélé au Puits des âmes : vous choisissez une des options proposées (modificateurs normaux ou abyssaux, marqués ◆).",
+  "The item is full: a random modifier is removed first.": "L'objet est plein : un modificateur aléatoire est d'abord retiré.",
+  "Omen of Abyssal Echoes: you can reroll the options once.": "Omen of Abyssal Echoes : vous pouvez relancer les options une fois.",
+  "Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item.":
+    "Omen of Putrefaction : remplace tous les modificateurs par jusqu'à 6 non révélés et corrompt l'objet.",
+  "Guaranteed {lord} modifier (weapons and jewellery).": "Modificateur de {lord} garanti (armes et bijoux).",
+  "The current modifiers are replaced: the item gets 4 new random ones.": "Les modificateurs actuels sont remplacés : l'objet en reçoit 4 nouveaux.",
+  "Omen: the item gets the maximum number of prefixes.": "Omen : l'objet reçoit le nombre maximal de préfixes.",
+  "Omen: the item gets the maximum number of suffixes.": "Omen : l'objet reçoit le nombre maximal de suffixes.",
+  "No free affix: a Magic item has 1 prefix and 1 suffix at most.": "Aucun affixe libre : un objet magique a au plus 1 préfixe et 1 suffixe.",
+  "Omen: adds a modifier of the same type as an existing one.": "Omen : ajoute un modificateur du même type qu'un existant.",
+  "No free affix on the side the omens allow.": "Aucun affixe libre du côté permis par les omens.",
+  "No free affix: {n} prefixes and {n2} suffixes at most.": "Aucun affixe libre : au plus {n} préfixes et {n2} suffixes.",
+  "Omen: adds two modifiers, but only one affix is free here: the second one may not fit.":
+    "Omen : ajoute deux modificateurs, mais un seul affixe est libre ici : le second risque de ne pas rentrer.",
+  "Omen: adds two modifiers.": "Omen : ajoute deux modificateurs.",
+  "Omen: catalyst quality is consumed to favour its modifier type.": "Omen : la qualité de catalyseur est consommée pour favoriser son type de modificateur.",
+  "No {side} to remove.": "Aucun {side} à retirer.",
+  "Removes the lowest level modifier first: its family can come back too.":
+    "Retire d'abord le modificateur de plus bas niveau : sa famille peut revenir aussi.",
+  "Removes a random {side} first: the removed one's family can come back too.":
+    "Retire d'abord un {side} aléatoire : la famille retirée peut revenir aussi.",
+  modifier: "modificateur",
+  "No modifier of level {level}+ can roll on this item.": "Aucun modificateur de niveau {level}+ ne peut apparaître sur cet objet.",
+};
+
+/** Templates with values, as regular expressions (built once). */
+const TEMPLATES = Object.keys(FR)
+  .filter((k) => k.includes("{"))
+  .map((k) => {
+    const names: string[] = [];
+    const source = k
+      .split(/(\{\w+\})/)
+      .map((part) => {
+        const m = /^\{(\w+)\}$/.exec(part);
+        if (m) {
+          names.push(m[1]);
+          return "(.+?)";
+        }
+        return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      })
+      .join("");
+    return { key: k, names, re: new RegExp(`^${source}$`) };
+  });
+
+const fill = (text: string, vars: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
+
+/** French version of one sentence built in code, found through the templates; values are translated too. */
+function matchSentence(sentence: string): string | undefined {
+  if (FR[sentence]) return FR[sentence];
+  for (const { key, names, re } of TEMPLATES) {
+    const m = re.exec(sentence);
+    if (!m) continue;
+    const vars = Object.fromEntries(names.map((n, i) => [n, FR[m[i + 1]] ?? m[i + 1]]));
+    return fill(FR[key], vars);
+  }
+  return undefined;
+}
+
+/**
+ * Interface text in the current language. Pass the English text as written in the code
+ * (with {name} placeholders and their values), or a text built elsewhere: it is translated
+ * sentence by sentence when it matches the dictionary, and kept in English otherwise.
+ */
+export function t(english: string, vars?: Record<string, string | number>): string {
+  if (language.value !== "fr") return vars ? fill(english, vars) : english;
+  if (vars) return fill(FR[english] ?? english, vars);
+  const whole = matchSentence(english);
+  if (whole) return whole;
+  const sentences = english.split(/(?<=[.!?])\s+/);
+  if (sentences.length < 2) return english;
+  return sentences.map((s) => matchSentence(s) ?? s).join(" ");
+}
+
+/** Game name (currency, omen, essence, bone) in the current language. */
+export const gameName = (english: string) => (language.value === "fr" ? (modData.fr?.names[english] ?? english) : english);
+
+/** Mod text in the current language. */
+export const modText = (english: string) => (language.value === "fr" ? frenchModText(english, modData.fr) : english);

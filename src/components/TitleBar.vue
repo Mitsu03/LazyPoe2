@@ -1,0 +1,67 @@
+<script setup lang="ts">
+// Title bar of the main window, which has no system frame (decorations: false).
+// Dragging the bar moves the window; double-clicking it maximises.
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import icon from "../assets/app-icon.png";
+import { t } from "../i18n";
+
+defineProps<{ optionsOpen?: boolean }>();
+defineEmits<{ toggleOptions: [] }>();
+
+const win = () => getCurrentWindow();
+const minimize = () => win().minimize();
+const toggleMaximize = () => win().toggleMaximize();
+// Closing hides the window to the tray (handled in tray.rs).
+const close = () => win().close();
+</script>
+
+<template>
+  <header class="titlebar" data-tauri-drag-region>
+    <img :src="icon" alt="" class="icon" data-tauri-drag-region />
+    <span class="title" data-tauri-drag-region>LazyPoe2</span>
+    <div class="buttons">
+      <button
+        class="gear"
+        :class="{ on: optionsOpen }"
+        :title="t(optionsOpen ? 'Back' : 'Options')"
+        :aria-label="t(optionsOpen ? 'Back' : 'Options')"
+        @click="$emit('toggleOptions')"
+      >
+        <svg v-if="!optionsOpen" viewBox="0 0 24 24" class="big">
+          <path
+            d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7.4-2.2.1-1-.1-1 2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6-.1 1 .1 1-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6Z"
+          />
+        </svg>
+        <svg v-else viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg>
+      </button>
+      <button :title="t('Minimize')" :aria-label="t('Minimize')" @click="minimize">
+        <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
+      </button>
+      <button :title="t('Maximize')" :aria-label="t('Maximize')" @click="toggleMaximize">
+        <svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" /></svg>
+      </button>
+      <button class="close" :title="t('Close to the tray')" :aria-label="t('Close')" @click="close">
+        <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+      </button>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.titlebar {
+  display: flex; align-items: center; gap: 0.5rem; height: 2.4rem; flex: none;
+  padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid #2a251e; user-select: none;
+}
+.icon { width: 1.3rem; height: 1.3rem; }
+.title { flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
+.buttons { display: flex; height: 100%; }
+button {
+  width: 2.9rem; height: 100%; display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: #a59d8a; cursor: pointer;
+}
+button:hover { background: #2a251e; color: #e8e2d0; }
+button.close:hover { background: #b3302a; color: #fff; }
+button.gear.on { color: #d8b36a; }
+svg.big { width: 1.05rem; height: 1.05rem; }
+svg { width: 0.75rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1.2; }
+</style>

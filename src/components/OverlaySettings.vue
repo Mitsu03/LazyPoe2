@@ -1,0 +1,125 @@
+<script setup lang="ts">
+// How the overlay looks: text size, background opacity and which parts of the item view it shows.
+import { onMounted, onUnmounted, ref } from "vue";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, type ItemSection, type Settings } from "../settings";
+import { t } from "../i18n";
+
+const settings = ref<Settings | null>(null);
+
+let saveTimer: number | undefined;
+/** Shown at once; saved (and sent to the overlay) a moment after the last change, while dragging too. */
+function update(change: Partial<Settings["overlay"]>, delay = 0) {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, overlay: { ...settings.value.overlay, ...change } };
+  settings.value = next;
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
+    saveTimer = undefined;
+    saveSettings(next);
+  }, delay);
+}
+
+/** Text colours: shown at once while picking, saved a moment after. */
+function setColor(key: keyof Settings["textColors"], e: Event) {
+  if (!settings.value) return;
+  const next: Settings = {
+    ...settings.value,
+    textColors: { ...settings.value.textColors, [key]: (e.target as HTMLInputElement).value },
+  };
+  settings.value = next;
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
+    saveTimer = undefined;
+    saveSettings(next);
+  }, 60);
+}
+function resetColors() {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, textColors: { ...DEFAULT_TEXT_COLORS } };
+  settings.value = next;
+  saveSettings(next);
+}
+const COLOR_ROWS: { key: keyof Settings["textColors"]; name: string }[] = [
+  { key: "currentMods", name: "Item's modifiers" },
+  { key: "possibleMods", name: "Possible modifiers" },
+  { key: "canRoll", name: '"Can roll" titles' },
+  { key: "destructive", name: "Titles when a mod is lost" },
+];
+
+const percent = (v: number) => `${Math.round(v * 100)} %`;
+const sliderValue = (e: Event) => Number((e.target as HTMLInputElement).value) / 100;
+
+function toggleSection(id: ItemSection) {
+  const hidden = settings.value!.overlay.hiddenSections;
+  update({ hiddenSections: hidden.includes(id) ? hidden.filter((s) => s !== id) : [...hidden, id] });
+}
+
+let unlisten: UnlistenFn | undefined;
+onMounted(async () => {
+  settings.value = await getSettings();
+  // While a slider is moving, an older saved value coming back mustn't make it jump.
+  unlisten = await listen<Settings>("settings-changed", ({ payload }) => {
+    if (saveTimer === undefined) settings.value = payload;
+  });
+});
+onUnmounted(() => unlisten?.());
+</script>
+
+<template>
+  <section v-if="settings" class="overlay-settings">
+    <h2>{{ t("Overlay") }}</h2>
+    <label class="slider">
+      <span class="name">{{ t("Text size") }}</span>
+      <input
+        type="range" min="60" max="200" step="1"
+        :value="Math.round(settings.overlay.scale * 100)"
+        @input="update({ scale: sliderValue($event) }, 60)"
+      />
+      <span class="value">{{ percent(settings.overlay.scale) }}</span>
+    </label>
+    <label class="slider">
+      <span class="name">{{ t("Background opacity") }}</span>
+      <input
+        type="range" min="30" max="100" step="1"
+        :value="Math.round(settings.overlay.opacity * 100)"
+        @input="update({ opacity: sliderValue($event) }, 60)"
+      />
+      <span class="value">{{ percent(settings.overlay.opacity) }}</span>
+    </label>
+    <p class="help">{{ t("You can also resize a pinned overlay with the mouse: the text size follows.") }}</p>
+
+    <p class="name sections-title">{{ t("Text colours") }}</p>
+    <div class="colors">
+      <label v-for="row in COLOR_ROWS" :key="row.key" class="color">
+        <input type="color" :value="settings.textColors[row.key]" @input="setColor(row.key, $event)" />
+        <span :style="{ color: settings.textColors[row.key] }">{{ t(row.name) }}</span>
+      </label>
+      <button class="reset" @click="resetColors">{{ t("Default colours") }}</button>
+    </div>
+    <p class="help">{{ t("In the overlay and the main window.") }}</p>
+
+    <p class="name sections-title">{{ t("Shown in the overlay") }}</p>
+    <label v-for="s in ITEM_SECTIONS" :key="s.id" class="check">
+      <input type="checkbox" :checked="!settings.overlay.hiddenSections.includes(s.id)" @change="toggleSection(s.id)" />
+      {{ t(s.name) }}
+    </label>
+    <p class="help">{{ t("The main window always shows everything.") }}</p>
+  </section>
+</template>
+
+<style scoped>
+.overlay-settings { margin-top: 1.2rem; }
+h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+.name { color: #e8e2d0; }
+.slider { display: grid; grid-template-columns: 11rem 1fr 4rem; align-items: center; gap: 0.6rem; max-width: 32rem; margin-bottom: 0.3rem; }
+.slider input { accent-color: #2fd6a6; }
+.value { color: #c9c2ad; text-align: right; }
+.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+.sections-title { margin: 0.4rem 0 0.2rem; }
+.colors { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.color { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.color input { width: 2rem; height: 1.5rem; padding: 0; border: 1px solid #3a342a; background: none; cursor: pointer; }
+.reset { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.2rem 0.7rem; cursor: pointer; }
+.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
+</style>

@@ -1,0 +1,514 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { modData } from "../mod-data";
+import { gameName, language, modText, t } from "../i18n";
+import type { ItemSection } from "../settings";
+import { familyChances, familyKey, formatChance, tierShares } from "../item/chances";
+import { affixSlots, canBeRare, type ParsedItem } from "../item/parser";
+import {
+  baseTiers,
+  corruptionFamilies,
+  currentModTiers,
+  desecratedMods,
+  possibleMods,
+  type BaseProps,
+  type ModFamily,
+  type ModTier,
+} from "../item/possible-mods";
+import {
+  applyCurrency,
+  combineOutcomes,
+  CURRENCIES,
+  currencyById,
+  defaultGrade,
+  omensFor,
+  type CombinedFamily,
+  type CurrencyContext,
+  type GradeDef,
+  BASIC_CURRENCIES,
+  type CurrencyId,
+  type Grade,
+} from "../item/currency";
+
+const props = withDefaults(
+  defineProps<{
+    item: ParsedItem;
+    columns?: number;
+    currencyBar?: boolean;
+    defaultCurrencies?: CurrencyId[];
+    /** Parts left out (overlay settings). */
+    hidden?: ItemSection[];
+    /** Experimental: chance of each possible mod. */
+    showChances?: boolean;
+  }>(),
+  { columns: 1, currencyBar: false, defaultCurrencies: () => BASIC_CURRENCIES, hidden: () => [], showChances: false },
+);
+/** Emitted when the content height may change (another currency picked). */
+const emit = defineEmits<{ layout: [] }>();
+const data = modData;
+
+const slots = computed(() => affixSlots(props.item));
+const possible = computed(() => possibleMods(props.item, data));
+
+const corruptions = computed(() => (possible.value ? corruptionFamilies(possible.value.baseName, data) : []));
+const desecrated = computed(() => desecratedMods(props.item, data));
+const itemClass = computed(() => (possible.value ? data.bases[possible.value.baseName]?.itemClass : undefined));
+/** Active omens (they change what the next currency of their kind does). */
+const omens = ref<string[]>([]);
+/** Everything applyCurrency needs besides the item; without omens for the bar's "can't be used" check. */
+const baseContext = computed<CurrencyContext>(() => ({
+  corruptions: corruptions.value,
+  desecrated: desecrated.value,
+  essences: data.essences,
+  itemClass: itemClass.value,
+  fresh: props.item.rarity === "Magic" ? (possibleMods({ ...props.item, mods: [] }, data) ?? undefined) : undefined,
+}));
+/** Number of ticked currencies that can add an affix (one icon column each). */
+const adders = computed(() => picked.value.filter((p) => !p.outcome.error && (p.outcome.prefixes || p.outcome.suffixes)).length);
+/** Vaal Orb enchantments, when it is ticked and usable. */
+const enchants = computed(() => picked.value.find((p) => p.outcome.enchants && !p.outcome.error)?.outcome.enchants ?? []);
+/** Essences usable on the item, when ticked. */
+const essences = computed(() => picked.value.find((p) => p.outcome.essences && !p.outcome.error)?.outcome.essences ?? []);
+
+// Currencies ticked in the side bar: the "Can roll" lists then show what they can add.
+const selected = ref<CurrencyId[]>([]);
+const grades = ref<Partial<Record<CurrencyId, Grade>>>({});
+const gradeOf = (id: CurrencyId): Grade => grades.value[id] ?? defaultGrade(currencyById(id));
+/** Ticked currencies, in the bar's order, with what each can add. */
+const picked = computed(() =>
+  props.currencyBar && possible.value
+    ? CURRENCIES.filter((c) => selected.value.includes(c.id)).map((c) => ({
+        currency: c,
+        grade: gradeOf(c.id),
+        outcome: applyCurrency(props.item, possible.value!, c.id, gradeOf(c.id), { ...baseContext.value, omens: omens.value }),
+      }))
+    : [],
+);
+const combined = computed(() =>
+  picked.value.length ? combineOutcomes(picked.value.map((p) => ({ id: p.currency.id, outcome: p.outcome }))) : null,
+);
+/** Why each currency can't be used on this item (greyed out in the bar). */
+const currencyErrors = computed(() =>
+  Object.fromEntries(
+    CURRENCIES.map((c) => [
+      c.id,
+      possible.value ? applyCurrency(props.item, possible.value, c.id, defaultGrade(c), baseContext.value).error : "Unknown base type.",
+    ]),
+  ),
+);
+// Each new item starts with the default currencies (options) that are usable on it ticked.
+// The list is watched by content: every settings save (a resize too) sends a fresh array.
+watch(
+  [() => props.item, () => props.defaultCurrencies.join()],
+  () => {
+    selected.value = CURRENCIES.filter((c) => props.defaultCurrencies.includes(c.id) && !currencyErrors.value[c.id]).map(
+      (c) => c.id,
+    );
+    omens.value = [];
+  },
+  { immediate: true },
+);
+function toggle(id: CurrencyId) {
+  selected.value = selected.value.includes(id) ? selected.value.filter((c) => c !== id) : [...selected.value, id];
+}
+function toggleOmen(name: string) {
+  omens.value = omens.value.includes(name) ? omens.value.filter((o) => o !== name) : [...omens.value, name];
+}
+const gradeTitle = (g: GradeDef) =>
+  g.minLevel
+    ? t("Only modifiers of level {level} or more", { level: g.minLevel })
+    : g.maxItemLevel
+      ? t("Only on items of level {level} or less", { level: g.maxItemLevel })
+      : "";
+/** Grade shown after a currency's name, when it isn't the default one. */
+function gradeSuffix(id: CurrencyId): string {
+  const currency = currencyById(id);
+  const grade = gradeOf(id);
+  if (grade === defaultGrade(currency)) return "";
+  return ` (${t(currency.grades?.find((g) => g.id === grade)?.label ?? grade)})`;
+}
+const iconOf = (id: CurrencyId) => currencyById(id).icon;
+/** Side bar: basic crafting orbs in the first column, the other currencies in the second. */
+const barColumns = [
+  CURRENCIES.filter((c) => BASIC_CURRENCIES.includes(c.id)),
+  CURRENCIES.filter((c) => !BASIC_CURRENCIES.includes(c.id)),
+];
+const tierSpan = (tiers: ModTier[]) => {
+  const best = tiers[0].tier;
+  const worst = tiers[tiers.length - 1].tier;
+  return best === worst ? `T${best}` : `T${best}–T${worst}`;
+};
+/** Tiers each picked currency that adds on this side can roll for the family, or why it can't add it. */
+function byTitle(f: CombinedFamily, side: "prefixes" | "suffixes"): string {
+  const lines = picked.value
+    .filter((p) => !p.outcome.error && p.outcome[side] !== null)
+    .map((p) => {
+      const name = t(gameName(p.currency.name)) + gradeSuffix(p.currency.id);
+      const tiers = f.tiersBy?.[p.currency.id];
+      if (tiers?.length) return `  ${name}: ${tierSpan(tiers)}`;
+      const why =
+        p.outcome.minLevel > 0
+          ? t("can't add (no tier of level {level}+)", { level: p.outcome.minLevel })
+          : t("can't add (not in its pool)");
+      return `  ${name}: ${why}`;
+    });
+  return [t("Can be added by:"), ...lines].join("\n");
+}
+/** "Greater Essence of the Body" -> "Greater Body" (French: the full name). */
+const essenceLabel = (name: string) => (gameName(name) !== name ? gameName(name) : name.replace(/Essence of (the )?/, ""));
+watch([selected, grades, omens, () => props.currencyBar], () => emit("layout"), { flush: "post", deep: true });
+
+const modTiers = computed(() => currentModTiers(props.item, data));
+const withTiers = (kind: "prefix" | "suffix") =>
+  props.item.mods
+    .map((mod, i) => ({ mod, tiers: modTiers.value[i] }))
+    .filter(({ mod }) => mod.kind === kind);
+
+const groups = computed(() => [
+  {
+    label: "Prefixes",
+    key: "prefixes" as const,
+    mods: withTiers("prefix"),
+    slot: slots.value.prefixes,
+    possible: (combined.value ? combined.value.prefixes : possible.value?.prefixes ?? []) as CombinedFamily[] | null,
+  },
+  {
+    label: "Suffixes",
+    key: "suffixes" as const,
+    mods: withTiers("suffix"),
+    slot: slots.value.suffixes,
+    possible: (combined.value ? combined.value.suffixes : possible.value?.suffixes ?? []) as CombinedFamily[] | null,
+  },
+]);
+
+/** Whether to list what can roll in a group. */
+function showPossible(group: (typeof groups.value)[number]): boolean {
+  if (!group.possible?.length) return false;
+  if (combined.value) return true;
+  // A full side can still change: a Regal Orb turns a Magic item Rare, a Chaos Orb replaces a mod.
+  return !props.item.corrupted && !props.item.sanctified && !props.item.mirrored && props.item.rarity !== "Unique";
+}
+
+/**
+ * Chance of each listed family when one modifier is added (experimental). Only for one adding
+ * currency at a time (or none picked), and not for desecration, whose weights are unknown.
+ */
+const chances = computed(() => {
+  if (!props.showChances) return null;
+  const adding = picked.value.filter((p) => !p.outcome.error && (p.outcome.prefixes || p.outcome.suffixes));
+  if (adding.length > 1 || adding.some((p) => p.currency.id === "desecrate")) return null;
+  const families = groups.value.filter((g) => showPossible(g)).flatMap((g) => g.possible ?? []);
+  return familyChances(families);
+});
+const chanceOf = (family: CombinedFamily) => chances.value?.families.get(familyKey(family));
+const chanceTitle = computed(() => {
+  if (!chances.value) return "";
+  const lines = [t("Chance when one modifier is added (experimental, from poe2db's weights).")];
+  if (chances.value.incomplete) lines.push(t("Some modifiers have no known weight (?): the other chances are a little too high."));
+  return lines.join("\n");
+});
+/** Tier shares within the family, for the tooltip. */
+function sharesTitle(family: CombinedFamily): string {
+  if (!chances.value) return "";
+  const shares = tierShares(family);
+  if (!shares.size) return "";
+  const parts = family.tiers.map((tier) => `T${tier.tier} ${shares.has(tier.tier) ? formatChance(shares.get(tier.tier)!) : "?"}`);
+  return `\n\n${t("Tier odds within this mod:")} ${parts.join(" · ")}`;
+}
+
+/** Title of the "can roll" list when no currency is picked. */
+function possibleTitle(group: (typeof groups.value)[number]): string {
+  if (group.slot.used < group.slot.max) return t("Can roll");
+  if (props.item.rarity === "Normal") return t("Can roll after an upgrade (Transmutation or Alchemy Orb)");
+  if (!canBeRare(props.item)) return t("Can roll after removing a mod (Orb of Annulment)");
+  if (props.item.rarity === "Magic") return t("Can roll after an upgrade (Regal Orb)");
+  return t("Can roll by replacing a mod (Chaos Orb)");
+}
+
+/**
+ * The list's title in red: the mods listed come at the cost of existing ones
+ * (Chaos Orb, Orb of Annulment, Alchemy on a Magic item, essence or bone on a full Rare…).
+ */
+function destructiveTitle(group: (typeof groups.value)[number]): boolean {
+  if (combined.value)
+    return picked.value.some((p) => !p.outcome.error && p.outcome[group.key] !== null && p.outcome.destructive);
+  if (group.slot.used < group.slot.max || props.item.rarity === "Normal") return false;
+  return !canBeRare(props.item) || props.item.rarity === "Rare";
+}
+
+/** Base type name (for magic items, the name without its affixes). */
+const baseName = computed(() => possible.value?.baseName ?? props.item.baseType);
+/** Base name in the interface language. */
+const baseLabel = (english: string) => gameName(english);
+
+const DEFENCES: Record<string, string> = {
+  str: "Armour",
+  dex: "Evasion",
+  int: "Energy Shield",
+};
+
+/** Defence type of armour bases, e.g. "Evasion / Energy Shield", from tags like "dex_int_armour". */
+const defenceType = computed(() => {
+  const tags = data.bases[baseName.value]?.tags ?? [];
+  const tag = tags.find((t) => /^(str|dex|int)(_(str|dex|int))*_(armour|shield)$/.test(t));
+  if (!tag) return undefined;
+  return tag.split("_").slice(0, -1).map((a) => DEFENCES[a]).join(" / ");
+});
+
+/** Hover text listing every tier of a mod family. */
+function tiersTooltip(tiers: ModTier[] | undefined, currentTier?: number): string {
+  if (!tiers?.length) return "";
+  const itemLevel = props.item.itemLevel ?? 100;
+  const lines = tiers.map((tier) => {
+    const marks = [
+      tier.tier === currentTier ? t("◀ this item") : "",
+      tier.level > itemLevel ? t("(needs item level {level})", { level: tier.level }) : "",
+    ].filter(Boolean);
+    const name = props.item.language === "fr" ? "" : `  ${tier.name}`;
+    return `T${tier.tier}${name}  (ilvl ${tier.level}):  ${modText(tier.text).replace(/\n/g, " / ")}  ${marks.join(" ")}`.trimEnd();
+  });
+  return [t("All tiers (this item: level {level})", { level: itemLevel }), ...lines].join("\n");
+}
+
+function formatBaseProps(p: BaseProps): string {
+  const parts: string[] = [];
+  if (p.armour) parts.push(`${p.armour} Armour`);
+  if (p.evasion) parts.push(`${p.evasion} Evasion`);
+  if (p.energyShield) parts.push(`${p.energyShield} ES`);
+  if (p.physical) parts.push(`${p.physical[0]}-${p.physical[1]} Phys`);
+  if (p.attacksPerSecond) parts.push(`${p.attacksPerSecond} APS`);
+  if (p.critChance) parts.push(`${p.critChance}% Crit`);
+  return parts.join(", ");
+}
+
+/** Hover text listing the bases of the same kind, by level. */
+const baseTooltip = computed(() => {
+  const list = baseTiers(baseName.value, data);
+  if (list.length === 0) return "";
+  const lines = list.map(({ name, base }) => {
+    const mark = name === baseName.value ? `  ${t("◀ this item")}` : "";
+    const stats = formatBaseProps(base.props);
+    return `Lv ${base.level}  ${baseLabel(name)}${stats ? `:  ${stats}` : ""}${mark}`;
+  });
+  return [t("{n} bases of this type (base values, before quality and mods)", { n: list.length }), ...lines].join("\n");
+});
+
+const tierRange = (family: ModFamily) => tierSpan(family.tiers);
+</script>
+
+<template>
+  <div class="layout">
+  <section class="item">
+    <h2 v-if="item.name">{{ item.name }}</h2>
+    <h2 class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">
+      {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
+    </h2>
+    <p class="meta">
+      <span v-if="item.rarity === 'Magic' && baseName !== item.baseType">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
+      <span v-else-if="item.baseLabel && item.rarity === 'Magic'">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
+      {{ item.language === "fr" || language === "fr" ? (item.itemClassLabel ?? item.itemClass) : item.itemClass
+      }}<span v-if="defenceType"> ({{ defenceType }})</span> · {{ t(item.rarity) }}
+      <span v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</span>
+      <span v-if="item.corrupted" class="warn"> · {{ t("Corrupted") }}</span>
+    </p>
+    <p v-if="!item.isAdvancedCopy" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
+    <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
+
+    <div v-for="p in picked" :key="p.currency.id" class="currency-info">
+      <div class="currency-head">
+        <img :src="p.currency.icon" alt="" />
+        <span class="currency-name"
+          ><strong>{{ t(gameName(p.currency.name)) }}</strong><br /><span class="effect">{{ t(p.currency.effect) }}</span></span
+        >
+        <span v-if="p.currency.grades" class="grades">
+          <button
+            v-for="g in p.currency.grades"
+            :key="g.id"
+            :class="{ active: p.grade === g.id }"
+            :title="gradeTitle(g)"
+            @click="grades[p.currency.id] = g.id"
+          >
+            {{ t(g.label) }}<span v-if="g.minLevel" class="lvl"> {{ g.minLevel }}+</span
+            ><span v-else-if="g.maxItemLevel" class="lvl"> ≤{{ g.maxItemLevel }}</span>
+          </button>
+        </span>
+      </div>
+      <div v-if="omensFor(p.currency.id).length" class="omens">
+        <span class="effect">{{ t("Omens:") }}</span>
+        <button
+          v-for="o in omensFor(p.currency.id)"
+          :key="o.name"
+          class="omen"
+          :class="{ active: omens.includes(o.name) }"
+          :title="`${gameName(o.name)}\n${o.effect}`"
+          @click="toggleOmen(o.name)"
+        >
+          <img :src="o.icon" :alt="o.name" />
+        </button>
+        <span v-if="omens.length" class="effect active-omens">{{
+          omensFor(p.currency.id).filter((o) => omens.includes(o.name)).map((o) => gameName(o.name).replace('Omen of ', '')).join(', ')
+        }}</span>
+      </div>
+      <p v-if="!p.outcome.error && p.outcome.bone" class="info bone">
+        <img :src="p.outcome.bone.icon" alt="" /> {{ t("Use: {bone}", { bone: gameName(p.outcome.bone.name) }) }}
+      </p>
+      <p v-if="p.outcome.error" class="warn">{{ t(p.outcome.error) }}</p>
+      <p v-if="!p.outcome.error && p.outcome.note" class="effect">{{ t(p.outcome.note) }}</p>
+      <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
+    </div>
+
+    <div class="groups" :style="{ gridTemplateColumns: `repeat(${columns}, 1fr)` }">
+    <div v-for="group in groups" :key="group.label" class="group">
+      <h3>
+        {{ t(group.label) }} {{ group.slot.used }}/{{ group.slot.max }}
+        <span v-if="group.slot.used < group.slot.max" class="free">{{ t("{n} free", { n: group.slot.max - group.slot.used }) }}</span>
+        <span v-else class="muted">{{ t("full") }}</span>
+      </h3>
+      <ul class="current">
+        <li v-for="({ mod, tiers }, i) in group.mods" :key="i" :class="{ hint: tiers }" :title="tiersTooltip(tiers, mod.tier)">
+          <span class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
+          <span class="mod-lines"><span v-for="line in mod.lines" :key="line">{{ line }}</span></span>
+        </li>
+      </ul>
+      <template v-if="!hidden.includes('possible') && showPossible(group)">
+        <p class="possible-title" :class="{ destructive: destructiveTitle(group) }">
+          <template v-if="combined">{{ t("Picked currencies can add") }}</template>
+          <template v-else>{{ possibleTitle(group) }}</template>
+          ({{ group.possible!.length }}):
+        </p>
+        <ul class="possible">
+          <li
+            v-for="family in group.possible!"
+            :key="family.type"
+            :title="
+              tiersTooltip(family.allTiers) +
+              (family.abyssal
+                ? `\n\n${family.lord ? t('Abyssal modifier ({lord}): only from desecration', { lord: family.lord }) : t('Abyssal modifier: only from desecration')}`
+                : '') +
+              (family.by ? `\n\n${byTitle(family, group.key)}` : '') +
+              sharesTitle(family) +
+              (chances ? `\n\n${chanceTitle}` : '')
+            "
+          >
+            <span class="tier">{{ tierRange(family) }}</span>
+            <span v-if="chances" class="chance" :class="{ unknown: chanceOf(family)?.chance === undefined }">{{
+              chanceOf(family)?.chance === undefined ? "?" : (chanceOf(family)!.partial ? "≥ " : "") + formatChance(chanceOf(family)!.chance!)
+            }}</span>
+            <span v-if="adders > 1" class="by" :style="{ width: `${adders * 1.25}em` }"><img v-for="id in family.by" :key="id" :src="iconOf(id)" alt="" /></span>
+            <span class="mod-lines" :class="{ abyssal: family.abyssal }"
+              ><span v-for="(line, i) in modText(family.tiers[0].text).split('\n')" :key="line"
+                ><template v-if="family.abyssal && i === 0">◆ </template>{{ line }}</span
+              ></span
+            >
+          </li>
+        </ul>
+      </template>
+    </div>
+    </div>
+    <template v-if="enchants.length && !hidden.includes('enchants')">
+      <h3>{{ t("Vaal Orb: corruption enchantments") }}</h3>
+      <p class="possible-title corrupt">{{ t("One of these can be added ({n}):", { n: enchants.length }) }}</p>
+      <ul class="possible">
+        <li v-for="family in enchants" :key="family.type">
+          <span class="mod-lines corrupt"><span v-for="line in modText(family.tiers[0].text).split('\n')" :key="line">{{ line }}</span></span>
+        </li>
+      </ul>
+    </template>
+    <template v-if="essences.length && !hidden.includes('essences')">
+      <h3>{{ t("Essences: guaranteed modifier ({n})", { n: essences.length }) }}</h3>
+      <ul class="possible">
+        <li v-for="e in essences" :key="e.name + e.text" :title="gameName(e.name)">
+          <img class="essence-icon" :src="e.icon" alt="" />
+          <span class="essence-name">{{ essenceLabel(e.name) }}</span>
+          <span class="tier">{{ t(e.kind ?? "special") }}</span>
+          <span class="mod-lines">{{ modText(e.text) }}</span>
+        </li>
+      </ul>
+    </template>
+    <p v-if="possible && !hidden.includes('source')" class="source">
+      {{ t("Values shown: best tier this item level ({level}) can roll. Hover a line to see every tier.", { level: item.itemLevel ?? "?" }) }}
+      {{ t("Data: {source} {version}.", { source: data.source, version: data.version }) }}
+    </p>
+  </section>
+  <aside v-if="currencyBar" class="currency-bar">
+    <div v-for="(column, i) in barColumns" :key="i" class="bar-column">
+    <button
+      v-for="c in column"
+      :key="c.id"
+      class="currency"
+      :class="{ active: selected.includes(c.id), unusable: currencyErrors[c.id] }"
+      :title="`${t(gameName(c.name))}\n${t(c.effect)}${currencyErrors[c.id] ? `\n\n${t(currencyErrors[c.id]!)}` : ''}`"
+      @click="toggle(c.id)"
+    >
+      <img :src="c.icon" :alt="gameName(c.name)" />
+    </button>
+    </div>
+  </aside>
+  </div>
+</template>
+
+<style scoped>
+.layout { display: flex; gap: 0.5em; }
+.item { flex: 1; min-width: 0; }
+.currency-bar { display: flex; gap: 0.25em; flex: none; margin-top: 2.2em; align-items: flex-start; }
+.bar-column { display: flex; flex-direction: column; gap: 0.25em; width: 2.6em; }
+.currency {
+  width: 2.6em; height: 2.6em; padding: 0.15em; cursor: pointer;
+  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+}
+.currency img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.currency:hover { border-color: #8a7c60; }
+.currency.unusable img { filter: grayscale(1); opacity: 0.4; }
+.currency.active { border-color: #2fd6a6; background: #10302a; }
+.currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid #3a342a; border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
+.currency-head { display: flex; align-items: center; gap: 0.5em; }
+.currency-head img { width: 2em; height: 2em; }
+.currency-info p { margin: 0.25em 0 0; }
+.effect { color: #a59d8a; font-size: 0.85em; }
+.currency-name { flex: 1; min-width: 0; }
+.grades { display: flex; gap: 0.3em; flex: none; }
+.by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
+.by img { width: 1.15em; height: 1.15em; }
+.grades button {
+  font: inherit; font-size: 0.85em; padding: 0.15em 0.6em; cursor: pointer;
+  color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+}
+.grades button.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
+.lvl { color: #7d725d; }
+.grades button.active .lvl { color: #2fd6a6; }
+h2 { margin: 0; color: #f0d98a; font-size: 1.05em; line-height: 1.25; }
+h2.base { color: #e8e2d0; }
+.hint { cursor: help; }
+h2.hint { width: fit-content; text-decoration: underline dotted #6b604c; text-underline-offset: 3px; }
+.of { color: #6b604c; }
+.meta { color: #a59d8a; margin: 0.15em 0 0.4em; }
+.warn { color: #e07a5f; margin: 0.2em 0; }
+.groups { display: grid; column-gap: 1em; }
+.group h3, .item > h3 { font-size: 0.95em; margin: 0.6em 0 0.25em; border-bottom: 1px solid #3a342a; padding-bottom: 0.15em; }
+ul { list-style: none; padding: 0; margin: 0; }
+/* fit-content: the hover area (tooltip) stops at the end of the text. */
+li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bottom: 0.15em; }
+.mod-lines { display: flex; flex-direction: column; }
+.current .mod-lines { color: var(--current-mods, #8888ff); }
+.possible .mod-lines { color: var(--possible-mods, #c9c2ad); }
+.possible .mod-lines.abyssal { color: #b48ae0; }
+.tier { color: #a59d8a; font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }
+.chance { color: #e0a84a; font-size: 0.85em; min-width: 3.4em; padding-top: 0.1em; text-align: right; flex: none; }
+.chance.unknown { color: #6b604c; }
+.free { color: #7bc67b; font-size: 0.85em; margin-left: 0.3em; }
+.muted { color: #a59d8a; font-size: 0.85em; margin-left: 0.3em; }
+.info { color: #c9c2ad; font-size: 0.9em; }
+.possible-title.corrupt, .possible .mod-lines.corrupt { color: #d65a5a; }
+.possible-title { color: var(--can-roll, #7bc67b); font-size: 0.85em; margin: 0.3em 0 0.15em; }
+.possible-title.destructive { color: var(--destructive, #e05a4f); }
+.source { color: #7d725d; font-size: 0.8em; margin: 0.5em 0 0; }
+.omens { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25em; margin-top: 0.3em; }
+.omen { width: 1.8em; height: 1.8em; padding: 0.1em; cursor: pointer; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; }
+.omen img { width: 100%; height: 100%; object-fit: contain; display: block; filter: grayscale(0.7); opacity: 0.7; }
+.omen.active { border-color: #2fd6a6; background: #10302a; }
+.omen.active img { filter: none; opacity: 1; }
+.active-omens { color: #2fd6a6; }
+.bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
+.essence-icon { width: 1.2em; height: 1.2em; flex: none; }
+.essence-name { color: #a59d8a; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
+</style>
