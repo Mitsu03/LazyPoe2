@@ -67,9 +67,12 @@ pub struct Shortcuts {
     pub close_overlay: Binding,
     /// Opens the LazyPoe2 window, from anywhere. Not set by default.
     pub show_window: Binding,
-    /// Copies the hovered item, shows the overlay and opens its search on the trade site.
+    /// Copies the hovered item and shows the price check in the overlay.
     #[serde(default = "default_trade_search")]
     pub trade_search: Binding,
+    /// Copies the hovered item and opens its search on the trade site, in the browser.
+    #[serde(default = "default_trade_site")]
+    pub trade_site: Binding,
     /// Chat command: types /hideout in the game (only while chat commands are turned on).
     #[serde(default = "default_hideout")]
     pub hideout: Binding,
@@ -84,6 +87,7 @@ impl Default for Shortcuts {
             close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
             show_window: Binding::none(),
             trade_search: default_trade_search(),
+            trade_site: default_trade_site(),
             hideout: default_hideout(),
         }
     }
@@ -91,6 +95,10 @@ impl Default for Shortcuts {
 
 fn default_hideout() -> Binding {
     Binding::key("F5", 0x74, &[], "F5")
+}
+
+fn default_trade_site() -> Binding {
+    Binding::key("KeyT", 0x54, &["Alt"], "Alt + T")
 }
 
 fn default_trade_search() -> Binding {

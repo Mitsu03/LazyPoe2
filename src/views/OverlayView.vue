@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
+import TradePanel from "../components/TradePanel.vue";
 import type { ParsedItem } from "../item/parser";
 import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
@@ -51,12 +52,19 @@ const detached = ref(false);
 const zoom = ref(1);
 const dragging = ref(false);
 const currencyBar = ref(false);
+/** The price check is shown instead of the mods (Alt + F, or the magnifier). */
+const tradeMode = ref(false);
+/** The league searched (the one chosen at the top of the options; "" = the current one). */
+const league = ref("Standard");
+async function refreshLeague() {
+  league.value = await resolveLeague(settings.value?.prices?.league ?? "").catch(() => "Standard");
+}
 /** Donors don't see the "Support LazyPoe2" line at the bottom. */
 const supporter = ref(true);
 const refreshSupporter = async () => (supporter.value = await invoke<boolean>("supporter_status"));
 
 /** Unscaled width of the content: columns, plus the currency bar when open. */
-const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value ? CURRENCY_BAR_WIDTH : 0);
+const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value && !tradeMode.value ? CURRENCY_BAR_WIDTH : 0);
 
 const savedScale = () => settings.value?.overlay.scale ?? 1;
 
@@ -104,7 +112,7 @@ async function show() {
   await nextTick();
   const maxHeight = await invoke<number>("overlay_max_height");
   let height = measure();
-  if (height > maxHeight && settings.value?.overlay.twoColumns !== false) {
+  if (height > maxHeight && settings.value?.overlay.twoColumns !== false && !tradeMode.value) {
     // Too tall for the game window: prefixes and suffixes side by side.
     columns.value = 2;
     await nextTick();
@@ -241,12 +249,14 @@ onMounted(async () => {
   window.addEventListener("resize", onResize);
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
+  refreshLeague();
   currencyBar.value = settings.value.overlay.currencyBar !== false;
   await refreshSupporter();
   refreshPrices(settings.value.prices);
   unlisteners.push(
     await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
+      refreshLeague();
       currencyBar.value = payload.overlay.currencyBar !== false;
       refreshSupporter();
       refreshPrices(payload.prices);
@@ -265,7 +275,8 @@ onMounted(async () => {
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
-        if (payload.trade && item.value && tradeable.value) searchTrade();
+        tradeMode.value = payload.trade === "panel" && !!item.value && tradeable.value;
+        if (payload.trade === "site" && item.value && tradeable.value) searchTrade();
       } else if (item.value && shown.value) {
         // A failed copy while an item is shown (the cursor left the item): keep it.
         return;
@@ -283,14 +294,21 @@ onUnmounted(() => {
   window.removeEventListener("resize", onResize);
   window.removeEventListener("tooltip-space", onTooltipSpace);
 });
-/** Opens the item's search on the official trade site, in the league chosen for prices. */
+/** Magnifier: the price check instead of the mods, and back. */
+async function toggleTrade() {
+  tradeMode.value = !tradeMode.value;
+  await nextTick();
+  onLayout();
+}
+
+/** Opens the item's search on the official trade site with the usual ticks (Alt + T). */
 async function searchTrade() {
   if (!item.value) return;
-  const league = await resolveLeague(settings.value?.prices?.league ?? "").catch(() => "Standard");
+  await refreshLeague();
   const search = tradeSearch(item.value, modData, settings.value?.trade);
   const unknown = search.found.unknown;
-  debugLog(`trade search in ${league}: ${JSON.stringify(search.query)}${unknown.length ? ` (not on the trade site: ${unknown.join(" | ")})` : ""}`);
-  await openUrl(tradeUrl(search.query, league));
+  debugLog(`trade search in ${league.value}: ${JSON.stringify(search.query)}${unknown.length ? ` (not on the trade site: ${unknown.join(" | ")})` : ""}`);
+  await openUrl(tradeUrl(search.query, league.value));
 }
 </script>
 
@@ -308,7 +326,7 @@ async function searchTrade() {
     <span v-if="debugState.recording" class="recording" :title="t('Recording a problem')"></span>
     <div class="actions">
       <button
-        v-if="item"
+        v-if="item && !tradeMode"
         class="icon currency-toggle"
         :class="{ active: currencyBar }"
         :title="t(currencyBar ? 'Hide currencies' : 'Currencies: see what each one can add')"
@@ -325,9 +343,10 @@ async function searchTrade() {
       <button
         v-if="item && tradeable"
         class="icon trade"
-        :title="t('Search on the trade site (opens your browser)')"
-        :aria-label="t('Search on the trade site (opens your browser)')"
-        @click="searchTrade"
+        :class="{ active: tradeMode }"
+        :title="t(tradeMode ? 'Back to the mods' : 'Price check: tick what to search on the trade site')"
+        :aria-label="t('Price check')"
+        @click="toggleTrade"
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <!-- A magnifying glass -->
@@ -365,7 +384,15 @@ async function searchTrade() {
       </button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
-    <ItemView v-if="item" :item="item" :columns="columns" :currency-bar="currencyBar"
+    <TradePanel
+      v-if="item && tradeMode"
+      :item="item"
+      :options="settings?.trade"
+      :league="league"
+      @back="toggleTrade"
+      @layout="onLayout"
+    />
+    <ItemView v-else-if="item" :item="item" :columns="columns" :currency-bar="currencyBar"
       :default-currencies="settings?.defaultCurrencies"
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :hidden="settings?.overlay.hiddenSections"

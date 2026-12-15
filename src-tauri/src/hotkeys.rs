@@ -29,8 +29,10 @@ pub enum Action {
     ModCheckSticky,
     CloseOverlay,
     ShowWindow,
-    /// Mod check that also opens the item's search on the trade site.
+    /// Mod check that shows the price check in the overlay.
     TradeSearch,
+    /// Mod check that opens the item's search on the trade site, in the browser.
+    TradeSite,
     /// Chat command /hideout (opt-in, against GGG's one-action rule: see chat_command.rs).
     Hideout,
 }
@@ -63,6 +65,7 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
         active.push((shortcuts.mod_check, Action::ModCheck));
         active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
         active.push((shortcuts.trade_search, Action::TradeSearch));
+        active.push((shortcuts.trade_site, Action::TradeSite));
     }
     // Chat commands: only when turned on, and only to the game itself (the chat is there).
     if settings::current(app).chat_commands && is_game_focused() {
@@ -81,9 +84,10 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
 
 pub fn run_action(app: &AppHandle, action: Action) {
     match action {
-        Action::ModCheck => crate::on_mod_check(app, false, false),
-        Action::ModCheckSticky => crate::on_mod_check(app, true, false),
-        Action::TradeSearch => crate::on_mod_check(app, false, true),
+        Action::ModCheck => crate::on_mod_check(app, false, crate::Trade::No),
+        Action::ModCheckSticky => crate::on_mod_check(app, true, crate::Trade::No),
+        Action::TradeSearch => crate::on_mod_check(app, true, crate::Trade::Panel),
+        Action::TradeSite => crate::on_mod_check(app, false, crate::Trade::Site),
         Action::Hideout => {
             debug::line("[chat] /hideout pressed");
             std::thread::spawn(|| {

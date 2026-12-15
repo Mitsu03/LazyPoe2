@@ -41,6 +41,8 @@ export interface Settings {
     modCheckSticky: Binding;
     /** Copies the hovered item and opens its search on the trade site. */
     tradeSearch: Binding;
+    /** Copies the hovered item and opens its search straight on the trade site. */
+    tradeSite: Binding;
     /** Chat command /hideout (only while chatCommands is on). */
     hideout: Binding;
     keepOpen: Binding;

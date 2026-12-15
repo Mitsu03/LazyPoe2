@@ -33,7 +33,7 @@ pub struct Anchor {
     pub game: Rect,
     /// Opened with the "stays open" mod check: moving the mouse away doesn't close it.
     pub sticky: bool,
-    /// Opened with the trade search shortcut.
+    /// Opened with a price check shortcut (the panel when sticky, the trade site otherwise).
     pub trade: bool,
 }
 
@@ -200,7 +200,7 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     // Holding the shortcut that opened the overlay keeps it open too (a mouse button bound to
     // a key, for instance): a mouse button is swallowed by the hook, so the hook tracks it.
     let opener = if anchor.trade {
-        &shortcuts.trade_search
+        if anchor.sticky { &shortcuts.trade_search } else { &shortcuts.trade_site }
     } else if anchor.sticky {
         &shortcuts.mod_check_sticky
     } else {

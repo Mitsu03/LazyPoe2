@@ -21,8 +21,8 @@ use tauri_plugin_global_shortcut::ShortcutState;
 #[derive(Clone, Serialize)]
 #[serde(tag = "status", rename_all = "camelCase")]
 enum ItemCopyEvent {
-    /// trade: also open the item's search on the trade site.
-    Copied { text: String, trade: bool },
+    /// trade: "panel" (price check in the overlay) or "site" (search opened in the browser).
+    Copied { text: String, trade: Option<&'static str> },
     Failed { error: String },
 }
 
@@ -42,8 +42,23 @@ pub fn mod_check_repeating() -> bool {
 static COPYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
-pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: bool) {
-    let which = if trade { " (trade search)" } else if sticky { " (stays open)" } else { "" };
+/// What a mod check is for, besides showing the item.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Trade {
+    No,
+    /// The price check in the overlay (stays open, to tick what to search).
+    Panel,
+    /// The search opened on the trade site, in the browser.
+    Site,
+}
+
+pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
+    let which = match trade {
+        Trade::Panel => " (price check)",
+        Trade::Site => " (trade site)",
+        Trade::No if sticky => " (stays open)",
+        Trade::No => "",
+    };
     debug::line(format!("[copy] mod check{which} pressed"));
     if !win::is_game_focused() {
         debug::line("[copy] ignored: the game isn't in front");
@@ -75,7 +90,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: bool) {
         game.left,
         game.top
     ));
-    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade });
+    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade: trade != Trade::No });
 
     let app = app.clone();
     // Clipboard polling blocks, so keep it off the shortcut thread.
@@ -85,6 +100,11 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: bool) {
         let event = match copied {
             Ok(text) => {
                 debug::line(format!("[copy] item text received:\n{text}"));
+                let trade = match trade {
+                    Trade::No => None,
+                    Trade::Panel => Some("panel"),
+                    Trade::Site => Some("site"),
+                };
                 ItemCopyEvent::Copied { text, trade }
             }
             Err(error) => {

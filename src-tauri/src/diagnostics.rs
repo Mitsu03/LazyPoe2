@@ -56,10 +56,11 @@ pub fn summary(app: &AppHandle) -> String {
         format!("System: {}", windows_version()),
         format!("Game window: {game}"),
         format!(
-            "Shortcuts: mod check = {}, stays open = {}, trade search = {}, keep open = {}, close = {}",
+            "Shortcuts: mod check = {}, stays open = {}, price check = {}, trade site = {}, keep open = {}, close = {}",
             shortcuts.mod_check.label,
             shortcuts.mod_check_sticky.label,
             shortcuts.trade_search.label,
+            shortcuts.trade_site.label,
             shortcuts.keep_open.label,
             shortcuts.close_overlay.label
         ),
@@ -72,10 +73,11 @@ pub fn summary(app: &AppHandle) -> String {
         format!("Update check: {}", if s.check_updates { "daily" } else { "off" }),
         format!("Supporter: {}", if supporter::is_supporter(&s) { "yes" } else { "no" }),
         format!(
-            "Shortcuts (codes): mod check = {}, stays open = {}, trade search = {}, keep open = {}, close = {}, show window = {}",
+            "Shortcuts (codes): mod check = {}, stays open = {}, price check = {}, trade site = {}, keep open = {}, close = {}, show window = {}",
             shortcut_code(&shortcuts.mod_check),
             shortcut_code(&shortcuts.mod_check_sticky),
             shortcut_code(&shortcuts.trade_search),
+            shortcut_code(&shortcuts.trade_site),
             shortcut_code(&shortcuts.keep_open),
             shortcut_code(&shortcuts.close_overlay),
             shortcut_code(&shortcuts.show_window)

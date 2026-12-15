@@ -22,6 +22,7 @@ const settings = {
       : { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
     modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
     tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
+    tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
     hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
@@ -103,7 +104,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   if (params.get("options")) {
     (document.querySelector(".gear") as HTMLElement | null)?.click();
   } else {
-    await emit("item-copy", { status: "copied", text: itemText });
+    await emit("item-copy", { status: "copied", text: itemText, trade: (params.get("trade") as "panel" | null) ?? undefined });
     await wait(200);
     if (view === "overlay") (document.querySelector(".currency-toggle") as HTMLElement | null)?.click();
   }

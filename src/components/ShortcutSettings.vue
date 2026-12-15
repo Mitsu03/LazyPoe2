@@ -39,8 +39,15 @@ const ROWS: ShortcutRow[] = [
   },
   {
     id: "tradeSearch",
+    name: "Price check",
+    help: "Copies the hovered item and shows the price check in the overlay: tick what to search, then open it on the trade site.",
+    hold: false,
+    optional: true,
+  },
+  {
+    id: "tradeSite",
     name: "Search on the trade site",
-    help: "Copies the hovered item, shows the overlay and opens the item's search on the official trade site, in your browser.",
+    help: "Copies the hovered item and opens its search straight on the official trade site, in your browser, with the price check's usual ticks.",
     hold: false,
     optional: true,
   },
@@ -131,6 +138,7 @@ async function resetDefaults() {
       modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
       modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
       tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
+      tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
       keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
       closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
       showWindow: NO_BINDING,
@@ -171,7 +179,7 @@ function keyWarning(id: ShortcutId): string {
   if (mods === "Alt+Ctrl" && b.code === "KeyC") {
     return t("{key} is the game's own item copy, which LazyPoe2 sends itself. Pick another key.", { key: b.label });
   }
-  if (id !== "modCheck" && id !== "modCheckSticky" && id !== "tradeSearch") return "";
+  if (!["modCheck", "modCheckSticky", "tradeSearch", "tradeSite"].includes(id)) return "";
   if (b.modifiers.length) return "";
   const known = b.code === "F5" ? t(" Exiled Exchange uses F5 to go to your hideout.") : "";
   return t(

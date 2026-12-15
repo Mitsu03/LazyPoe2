@@ -38,7 +38,7 @@ onUnmounted(() => unlisten?.());
   <section v-if="settings" class="trade-settings">
     <h2>{{ t("Price check") }}</h2>
     <p class="help">
-      {{ t("Search on the trade site: press the shortcut (Alt + F by default) on an item in game, or click the magnifier at the top of the overlay. The search opens in your browser, in the league chosen at the top of the options.") }}
+      {{ t("Price check: press Alt + F on an item in game (or click the magnifier at the top of the overlay) and tick, in the overlay, what to search; then open it on the trade site. Alt + T opens the search straight in your browser. Both search in the league chosen at the top of the options.") }}
     </p>
 
     <p class="name">{{ t("Items searched") }}</p>
@@ -74,6 +74,21 @@ onUnmounted(() => unlisten?.());
       </select>
     </label>
     <p class="help">{{ t("As on the trade site. Instant Buyout: items you can buy right away, without whispering the seller.") }}</p>
+
+    <p class="name next">{{ t("Modifiers ticked at first (price check, Alt + F)") }}</p>
+    <label class="row">
+      <span class="name">{{ t("Tier") }}</span>
+      <select :value="trade().tickTier" @change="update({ tickTier: Number(($event.target as HTMLSelectElement).value) })">
+        <option v-for="n in 5" :key="n" :value="n">{{ n === 1 ? "T1" : `T1 – T${n}` }}</option>
+      </select>
+    </label>
+    <label class="row">
+      <span class="name">{{ t("Otherwise") }}</span>
+      <select :value="trade().bestTiers" @change="update({ bestTiers: Number(($event.target as HTMLSelectElement).value) })">
+        <option v-for="n in 4" :key="n" :value="n">{{ t(n === 1 ? "the item's best tier" : "the item's {n} best tiers", { n }) }}</option>
+      </select>
+    </label>
+    <p class="help">{{ t("When the item has no modifier of these tiers. For example with 2 best tiers, an item with T4, T3 and T9 modifiers gets its T3 and T4 ones ticked.") }}</p>
   </section>
 </template>
 
