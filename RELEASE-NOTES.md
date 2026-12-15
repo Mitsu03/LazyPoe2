@@ -1,7 +1,7 @@
 ## LazyPoe2 0.3.1
 
 ### New
-- 💰 **Currency prices**: a ticked currency shows its price next to its name (at its grade: Greater and Perfect included), from poe.ninja. **Options → Prices**: the league (the current one by default, which follows the next league by itself; Hardcore, Standard…) and the currencies prices are shown in (Exalted, Chaos, Divine, several at once). Refreshed at most once an hour.
+- 💰 **Currency prices**: a ticked currency shows its price next to its name (at its grade: Greater and Perfect included), from poe.ninja. **Options → Prices**: the league (the current one by default, which follows the next league by itself; Hardcore, Standard…) and the currencies prices are shown in (Exalted, Chaos, Divine, several at once). Refreshed every hour, or right away with **Refresh prices now**.
 - 📐 **One or two columns**: when the overlay is too tall for the game window, choose prefixes and suffixes side by side (as before) or one column that scrolls (Options → Overlay).
 
 ### Fixed

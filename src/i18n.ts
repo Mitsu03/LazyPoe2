@@ -130,6 +130,8 @@ const FR: Record<string, string> = {
   League: "Ligue",
   "Current league (softcore)": "Ligue en cours (softcore)",
   "Current league: {league}": "Ligue en cours : {league}",
+  "Refresh prices now": "Mettre à jour les prix maintenant",
+  "Refreshing…": "Mise à jour…",
   "Follows the new league by itself when it starts.": "Passe toute seule à la nouvelle ligue quand elle démarre.",
   "Shown in": "Affiché en",
   "Couldn't get the prices:": "Impossible de récupérer les prix :",

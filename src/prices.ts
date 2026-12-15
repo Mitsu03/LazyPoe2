@@ -51,6 +51,17 @@ function loadSnapshot(): Snapshot | null {
 }
 
 /** Trade leagues, without the leftovers of the game's Early Access. */
+// Prices fetched in another window (the options' refresh button): shown here too.
+window.addEventListener("storage", (e) => {
+  if (e.key === STORAGE_KEY) prices.snapshot = loadSnapshot();
+});
+
+/** Prices another window saved more recently than ours. */
+function adoptNewer() {
+  const stored = loadSnapshot();
+  if (stored && (!prices.snapshot || stored.fetchedAt > prices.snapshot.fetchedAt)) prices.snapshot = stored;
+}
+
 export async function loadLeagues(): Promise<PriceLeague[]> {
   if (!prices.leagues.length) {
     const all = await invoke<PriceLeague[]>("price_leagues");
@@ -70,14 +81,15 @@ async function resolveLeague(league: string): Promise<string> {
 }
 
 let loading: Promise<void> | null = null;
-/** Fetches the prices if they are missing, older than an hour or for another league. */
-export function refreshPrices(settings: Settings["prices"] | undefined): Promise<void> {
+/** Fetches the prices if they are missing, older than an hour or for another league (or now: force). */
+export function refreshPrices(settings: Settings["prices"] | undefined, force = false): Promise<void> {
   if (!settings?.enabled) return Promise.resolve();
   loading ??= (async () => {
     try {
+      adoptNewer();
       const league = await resolveLeague(settings.league ?? "");
       const s = prices.snapshot;
-      if (s && s.league === league && Date.now() - s.fetchedAt < MAX_AGE) return;
+      if (!force && s && s.league === league && Date.now() - s.fetchedAt < MAX_AGE) return;
       const overviews = await Promise.all(
         CATEGORIES.map((category) => invoke<Overview>("price_overview", { league, category }).catch(() => ({}) as Overview)),
       );

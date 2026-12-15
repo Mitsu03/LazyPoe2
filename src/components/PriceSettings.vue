@@ -8,6 +8,18 @@ import { gameName, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
 const leagueError = ref("");
+const refreshing = ref(false);
+
+/** Fetches the prices now, without waiting for the hourly refresh. */
+async function refreshNow() {
+  if (!settings.value || refreshing.value) return;
+  refreshing.value = true;
+  try {
+    await refreshPrices(settings.value.prices, true);
+  } finally {
+    refreshing.value = false;
+  }
+}
 
 async function update(change: Partial<Settings["prices"]>) {
   if (!settings.value) return;
@@ -67,6 +79,9 @@ onUnmounted(() => unlisten?.());
           {{ t(gameName(u.name)) }}
         </label>
       </div>
+      <button class="refresh" :disabled="refreshing" @click="refreshNow">
+        {{ refreshing ? t("Refreshing…") : t("Refresh prices now") }}
+      </button>
       <p class="help">
         <template v-if="prices.error">{{ t("Couldn't get the prices:") }} {{ prices.error }}</template>
         <template v-else-if="prices.snapshot">{{ t("Prices of {league}, updated at {time}. Refreshed every hour.", { league: prices.snapshot.league, time: updated }) }}</template>
@@ -83,6 +98,7 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0; flex-wrap: wrap; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
 .unit { gap: 0.3rem; }
+.refresh { margin: 0.3rem 0 0; }
 select { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
 .help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
 </style>
