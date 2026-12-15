@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- With a mod check shortcut without Alt (a key like 8, or a mouse button bound to a key), the item's detailed tooltip stayed open and stuck in game: the Ctrl+Alt+C copy was sent too fast for the game to see Alt released. The keys are now spaced out (same single copy).
+
 ## 0.2.1
 
 - In-app updates failed ("Cannot read private member…"): fixed. From 0.1.0 or 0.2.0, install this version from the GitHub page once.
