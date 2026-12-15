@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- Overlay: the currency bar (the coin button at the top) is shown by default. Hide it with the button: LazyPoe2 remembers it, and shows it again only when you click it again.
+
 ## 0.3.4
 
 - Shortcuts: a warning under "Mod check" and "Mod check (stays open)" when they are set to a key without Ctrl, Alt or Shift: while the game is in front, the game and other tools no longer receive that key (F5 is Exiled Exchange's hideout key).
