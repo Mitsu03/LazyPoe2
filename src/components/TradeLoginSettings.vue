@@ -16,6 +16,9 @@ const editing = ref(false);
 const input = ref("");
 const message = ref("");
 const showGuide = ref(false);
+/** The account name is shown as ****** once saved, like the login; Change shows the field again. */
+const editingAccount = ref(false);
+const accountInput = ref("");
 /** The site's account page: the account name is at the top left, and the POESESSID cookie is set there. */
 const openSite = () => openUrl("https://www.pathofexile.com/my-account");
 
@@ -28,6 +31,22 @@ async function setAccount(account: string) {
   await saveSettings(next);
 }
 
+function changeAccount() {
+  accountInput.value = trade().account;
+  editingAccount.value = true;
+}
+
+async function saveAccount() {
+  await setAccount(accountInput.value);
+  accountInput.value = "";
+  editingAccount.value = false;
+}
+
+async function removeAccount() {
+  await setAccount("");
+  editingAccount.value = false;
+}
+
 async function saveLogin() {
   message.value = "";
   try {
@@ -37,7 +56,7 @@ async function saveLogin() {
     editing.value = false;
     if (account) {
       await setAccount(account);
-      message.value = t("Saved. Account found: {account}", { account });
+      message.value = t("Saved. Your account was found.");
     } else {
       message.value = t("Saved. Type your account name below to hide your own items.");
     }
@@ -65,17 +84,27 @@ onUnmounted(() => unlisten?.());
 <template>
   <div v-if="settings" class="login">
     <p class="name">{{ t("Your account") }}</p>
-    <label class="row">
-      <input
-        class="account"
-        type="text"
-        :value="trade().account"
-        placeholder="Name#1234"
-        spellcheck="false"
-        @change="setAccount(($event.target as HTMLInputElement).value)"
-      />
+    <div class="row">
+      <template v-if="trade().account && !editingAccount">
+        <input class="account" type="text" value="******" readonly />
+        <button @click="changeAccount">{{ t("Change") }}</button>
+        <button @click="removeAccount">{{ t("Remove") }}</button>
+      </template>
+      <template v-else>
+        <input
+          v-model="accountInput"
+          class="account"
+          type="text"
+          placeholder="Name#1234"
+          autocomplete="off"
+          spellcheck="false"
+          @keydown.enter="saveAccount"
+        />
+        <button :disabled="!accountInput.trim()" @click="saveAccount">{{ t("Save") }}</button>
+        <button v-if="editingAccount" @click="editingAccount = false">{{ t("Cancel") }}</button>
+      </template>
       <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} ↗</button>
-    </label>
+    </div>
     <p class="help">{{ t("Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.") }}</p>
 
     <p class="name next">{{ t("Travel to hideout from the overlay") }}</p>

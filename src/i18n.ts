@@ -299,7 +299,7 @@ const FR: Record<string, string> = {
   Remove: "Retirer",
   Save: "Enregistrer",
   "Where do I find it?": "Où le trouver ?",
-  "Saved. Account found: {account}": "Enregistré. Compte trouvé : {account}",
+  "Saved. Your account was found.": "Enregistré. Votre compte a été trouvé.",
   "Saved. Type your account name below to hide your own items.": "Enregistré. Saisissez votre nom de compte ci-dessus pour cacher vos propres objets.",
   "Login removed from this PC.": "Connexion retirée de ce PC.",
   "In your browser, open pathofexile.com and log in.": "Dans votre navigateur, ouvrez pathofexile.com et connectez-vous.",
