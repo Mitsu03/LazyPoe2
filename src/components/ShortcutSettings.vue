@@ -120,6 +120,22 @@ async function resetDefaults() {
   message.value = t("Shortcuts reset to defaults.");
 }
 
+/**
+ * A crafting shortcut keeps its key while the game is in front (one press, one action in the
+ * game): on a plain key, the game and the other tools (Exiled Exchange's F5 for /hideout…)
+ * stop getting that key. Warn about it, under the shortcut.
+ */
+function keyWarning(id: ShortcutId): string {
+  if (id !== "modCheck" && id !== "modCheckSticky") return "";
+  const b = settings.value?.shortcuts[id];
+  if (!b?.code || b.code.startsWith("Mouse") || b.modifiers.length) return "";
+  const known = b.code === "F5" ? t(" Exiled Exchange uses F5 to go to your hideout.") : "";
+  return t(
+    "While the game is in front, {key} is kept for this shortcut: the game and other tools (Exiled Exchange…) no longer receive it. Add Ctrl, Alt or Shift to avoid that.{known}",
+    { key: b.label, known },
+  );
+}
+
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   window.addEventListener("keydown", onKeyDown, true);
@@ -145,6 +161,7 @@ onUnmounted(() => {
           <td>
             <div class="name">{{ t(row.name) }}</div>
             <div class="help">{{ t(row.help) }}</div>
+            <div v-if="keyWarning(row.id)" class="warning">⚠ {{ keyWarning(row.id) }}</div>
           </td>
           <td class="binding">
             <kbd :class="{ recording: recording === row.id, unset: !settings.shortcuts[row.id].code }">
@@ -180,6 +197,7 @@ table { border-collapse: collapse; width: 100%; }
 td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertical-align: middle; }
 .name { color: #e8e2d0; }
 .help { color: #8a8170; font-size: 0.85em; }
+.warning { color: #e0a84a; font-size: 0.85em; margin-top: 0.2rem; }
 .binding { width: 11rem; }
 kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
 kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }

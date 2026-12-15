@@ -186,6 +186,9 @@ const FR: Record<string, string> = {
   "Install {version} and restart": "Installer {version} et redémarrer",
   "GitHub page": "Page GitHub",
   "Discord server": "Serveur Discord",
+  "While the game is in front, {key} is kept for this shortcut: the game and other tools (Exiled Exchange…) no longer receive it. Add Ctrl, Alt or Shift to avoid that.{known}":
+    "Quand le jeu est au premier plan, {key} est réservée à ce raccourci : le jeu et les autres outils (Exiled Exchange…) ne la reçoivent plus. Ajoutez Ctrl, Alt ou Shift pour l'éviter.{known}",
+  " Exiled Exchange uses F5 to go to your hideout.": " Exiled Exchange utilise F5 pour aller à votre repaire.",
   "Record a problem": "Enregistrer un problème",
   " · something goes wrong? Start a recording, do it again, stop, and send the report. It notes what LazyPoe2 does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.":
     " · quelque chose ne va pas ? Lancez un enregistrement, refaites la manipulation, arrêtez, et envoyez le rapport. Il note ce que fait LazyPoe2 (raccourcis, fenêtre du jeu, objets vérifiés, ce qu'affiche l'overlay), jamais ce que vous tapez.",
