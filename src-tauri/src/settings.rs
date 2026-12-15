@@ -221,10 +221,18 @@ pub fn load(app: &AppHandle) -> Settings {
         let _ = path.parent().map(fs::create_dir_all);
         let _ = fs::copy(&legacy, &path);
     }
-    settings_path(app)
-        .and_then(|path| fs::read_to_string(path).ok())
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+    let Some(path) = settings_path(app) else { return Settings::default() };
+    let Ok(text) = fs::read_to_string(&path) else { return Settings::default() };
+    match serde_json::from_str(&text) {
+        Ok(settings) => settings,
+        Err(e) => {
+            // Never lose a user's settings silently: keep the unreadable file aside (the next save
+            // overwrites settings.json), then start from the defaults.
+            eprintln!("settings.json unreadable ({e}): kept as settings.broken.json, defaults used");
+            let _ = fs::copy(&path, path.with_file_name("settings.broken.json"));
+            Settings::default()
+        }
+    }
 }
 
 pub fn current(app: &AppHandle) -> Settings {
@@ -255,4 +263,37 @@ pub fn persist(app: &AppHandle, settings: Settings) -> Result<(), String> {
     *app.state::<SettingsState>().0.lock().unwrap() = settings.clone();
     let _ = app.emit("settings-changed", settings);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A settings file written by 0.1.0 (fewer fields) keeps every value after an update.
+    #[test]
+    fn old_settings_file_loads() {
+        let v010 = r##"{
+          "shortcuts": {
+            "modCheck": { "code": "KeyD", "vk": 68, "modifiers": ["Alt"], "label": "Alt + D" },
+            "keepOpen": { "code": "ShiftLeft", "vk": 160, "modifiers": [], "label": "Shift" },
+            "closeOverlay": { "code": "Escape", "vk": 27, "modifiers": [], "label": "Escape" },
+            "showWindow": { "code": "F6", "vk": 117, "modifiers": [], "label": "F6" }
+          },
+          "overlay": { "scale": 1.3, "position": { "x": 40, "y": 80 }, "opacity": 0.8 },
+          "language": "fr",
+          "showChances": false,
+          "unknownFutureField": 1
+        }"##;
+        let s: Settings = serde_json::from_str(v010).expect("0.1.0 settings must load");
+        assert_eq!(s.shortcuts.mod_check.label, "Alt + D");
+        assert_eq!(s.shortcuts.show_window.code, "F6");
+        assert_eq!(s.overlay.scale, 1.3);
+        assert_eq!(s.overlay.position.map(|p| (p.x, p.y)), Some((40, 80)));
+        assert_eq!(s.overlay.opacity, 0.8);
+        assert_eq!(s.language, "fr");
+        assert!(!s.show_chances);
+        // Fields added later take their defaults.
+        assert!(s.check_updates);
+        assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
+    }
 }

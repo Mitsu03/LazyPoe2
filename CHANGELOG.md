@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Settings are never lost silently: a settings file the app can't read is kept aside as settings.broken.json before the defaults are used (it used to be overwritten at the next save). A test checks that settings written by older versions load with every value.
+
 ## 0.3.0
 
 - Abyssal bones (desecration) are back: the desecrated modifiers (regular and Abyssal ◆) the Well of Souls can offer, without chances (their weights aren't published). With only the bones picked, the whole list is purple. On a full item, the red line says a random modifier is removed first.
