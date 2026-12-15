@@ -181,6 +181,11 @@ async function openOptions() {
 
 async function toggleCurrencyBar() {
   currencyBar.value = !currencyBar.value;
+  // Remembered: saved over the settings as they are now.
+  const fresh = await getSettings();
+  const next = { ...fresh, overlay: { ...fresh.overlay, currencyBar: currencyBar.value } };
+  settings.value = next;
+  await saveSettings(next);
   if (detached.value) {
     // Keep the text size: widen or narrow the window by the bar's width.
     markAutoResize();
@@ -236,11 +241,13 @@ onMounted(async () => {
   window.addEventListener("resize", onResize);
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
+  currencyBar.value = settings.value.overlay.currencyBar !== false;
   await refreshSupporter();
   refreshPrices(settings.value.prices);
   unlisteners.push(
     await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
+      currencyBar.value = payload.overlay.currencyBar !== false;
       refreshSupporter();
       refreshPrices(payload.prices);
     }),

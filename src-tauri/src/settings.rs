@@ -105,11 +105,13 @@ pub struct OverlaySettings {
     pub hidden_sections: Vec<String>,
     /// Too tall for the game window: prefixes and suffixes side by side (true) or one column that scrolls.
     pub two_columns: bool,
+    /// The currency bar (the coin button at the top): shown until the user hides it.
+    pub currency_bar: bool,
 }
 
 impl Default for OverlaySettings {
     fn default() -> Self {
-        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new(), two_columns: true }
+        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new(), two_columns: true, currency_bar: true }
     }
 }
 
