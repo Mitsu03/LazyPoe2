@@ -21,7 +21,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 
 use crate::win::is_key_down;
 
-const COPY_TIMEOUT: Duration = Duration::from_millis(500);
+const COPY_TIMEOUT: Duration = Duration::from_millis(1000);
 /// How often the sequence number (not the clipboard) is checked.
 const SEQUENCE_POLL: Duration = Duration::from_millis(10);
 /// Once the number moved, how long it must hold still (the game done writing) before the one read.
@@ -39,6 +39,7 @@ pub fn copy_hovered_item() -> Result<String, String> {
     let mut seen = unsafe { GetClipboardSequenceNumber() };
     while seen == before {
         if started.elapsed() > COPY_TIMEOUT {
+            crate::log::line(format!("Mod check: the game copied nothing in {} ms.", COPY_TIMEOUT.as_millis()));
             return Err("No item text on the clipboard (is the cursor over an item?)".to_string());
         }
         sleep(SEQUENCE_POLL);
@@ -60,6 +61,7 @@ pub fn copy_hovered_item() -> Result<String, String> {
     // The one read of this key press.
     let text = arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(|e| format!("The clipboard couldn't be read ({e})"))?;
     if text.starts_with("Item Class:") || text.starts_with("Classe d") {
+        crate::log::line(format!("Mod check: copied in {} ms ({} lines).", started.elapsed().as_millis(), text.lines().count()));
         Ok(text)
     } else {
         // Only its size in the log: it may be anything the user had copied.
