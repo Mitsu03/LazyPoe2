@@ -4,6 +4,7 @@
 // only shows ******. Also the user's account name, so the price check hides their own listings.
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { DEFAULT_TRADE_OPTIONS } from "../item/trade";
@@ -15,6 +16,8 @@ const editing = ref(false);
 const input = ref("");
 const message = ref("");
 const showGuide = ref(false);
+/** The site's account page: the account name is at the top left, and the POESESSID cookie is set there. */
+const openSite = () => openUrl("https://www.pathofexile.com/my-account");
 
 const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
 
@@ -71,6 +74,7 @@ onUnmounted(() => unlisten?.());
         spellcheck="false"
         @change="setAccount(($event.target as HTMLInputElement).value)"
       />
+      <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} ↗</button>
     </label>
     <p class="help">{{ t("Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.") }}</p>
 
@@ -101,7 +105,10 @@ onUnmounted(() => unlisten?.());
     <p v-if="message" class="message">{{ message }}</p>
 
     <ol v-if="showGuide" class="guide">
-      <li>{{ t("In your browser, open pathofexile.com and log in.") }}</li>
+      <li>
+        {{ t("In your browser, open pathofexile.com and log in.") }}
+        <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} ↗</button>
+      </li>
       <li>{{ t("Press F12 to open the developer tools.") }}</li>
       <li>{{ t("Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.") }}</li>
       <li>{{ t("Find the line named POESESSID and copy its value (32 letters and digits).") }}</li>

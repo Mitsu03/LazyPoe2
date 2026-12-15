@@ -268,6 +268,7 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  "Open pathofexile.com": "Ouvrir pathofexile.com",
   Main: "Principal",
   None: "Aucun",
   Alternate: "Alternatif",
