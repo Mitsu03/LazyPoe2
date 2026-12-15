@@ -1,0 +1,200 @@
+<script setup lang="ts">
+// The options: one section each, collapsible (click its title) and in the order the user likes
+// (arrows on the title, drag a title onto another, or right-click it). Saved in the settings.
+import { computed, onMounted, onUnmounted, ref, type Component } from "vue";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getSettings, saveSettings, type Settings } from "../settings";
+import { t } from "../i18n";
+import ShortcutSettings from "./ShortcutSettings.vue";
+import WindowSettings from "./WindowSettings.vue";
+import OverlaySettings from "./OverlaySettings.vue";
+import CurrencySettings from "./CurrencySettings.vue";
+import PriceSettings from "./PriceSettings.vue";
+import TradeSettings from "./TradeSettings.vue";
+import ExperimentalSettings from "./ExperimentalSettings.vue";
+import AboutSettings from "./AboutSettings.vue";
+
+const props = defineProps<{ startUnlock?: boolean }>();
+
+interface Section {
+  id: string;
+  title: string;
+  component: Component;
+}
+
+const SECTIONS: Section[] = [
+  { id: "shortcuts", title: "Shortcuts", component: ShortcutSettings },
+  { id: "window", title: "Language and window", component: WindowSettings },
+  { id: "overlay", title: "Overlay", component: OverlaySettings },
+  { id: "currencies", title: "Default currencies", component: CurrencySettings },
+  { id: "prices", title: "Prices", component: PriceSettings },
+  { id: "trade", title: "Price check", component: TradeSettings },
+  { id: "experimental", title: "Experimental", component: ExperimentalSettings },
+  { id: "about", title: "About", component: AboutSettings },
+];
+
+const settings = ref<Settings | null>(null);
+
+/** The saved order, then the sections it doesn't name yet (added by a newer version). */
+const ordered = computed(() => {
+  const saved = (settings.value?.optionsOrder ?? []).filter((id) => SECTIONS.some((s) => s.id === id));
+  const ids = [...new Set(saved), ...SECTIONS.map((s) => s.id).filter((id) => !saved.includes(id))];
+  return ids.map((id) => SECTIONS.find((s) => s.id === id)!);
+});
+
+function isCollapsed(id: string): boolean {
+  // Opened to enter a donor code: About stays open.
+  if (id === "about" && props.startUnlock) return false;
+  return settings.value?.optionsCollapsed?.includes(id) ?? false;
+}
+
+/** Saved over the settings as they are now (another section may have just saved its own). */
+async function save(change: Partial<Pick<Settings, "optionsOrder" | "optionsCollapsed">>) {
+  const next = { ...(await getSettings()), ...change };
+  settings.value = next;
+  await saveSettings(next);
+}
+
+function toggle(id: string) {
+  const list = settings.value?.optionsCollapsed ?? [];
+  save({ optionsCollapsed: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] });
+}
+
+type Move = "up" | "down" | "top" | "bottom";
+function move(id: string, how: Move) {
+  const ids = ordered.value.map((s) => s.id);
+  const i = ids.indexOf(id);
+  const j = { up: i - 1, down: i + 1, top: 0, bottom: ids.length - 1 }[how];
+  if (j < 0 || j >= ids.length || j === i) return;
+  ids.splice(i, 1);
+  ids.splice(j, 0, id);
+  save({ optionsOrder: ids });
+}
+
+// Drag a title onto another: the dragged section takes its place.
+const dragged = ref<string | null>(null);
+const over = ref<string | null>(null);
+function drop(target: string) {
+  const id = dragged.value;
+  dragged.value = over.value = null;
+  if (!id || id === target) return;
+  const ids = ordered.value.map((s) => s.id).filter((x) => x !== id);
+  const from = ordered.value.findIndex((s) => s.id === id);
+  const to = ordered.value.findIndex((s) => s.id === target);
+  // Dropped on a section below: goes after it; above: before it.
+  ids.splice(ids.indexOf(target) + (from < to ? 1 : 0), 0, id);
+  save({ optionsOrder: ids });
+}
+
+// Right-click menu on a title.
+const menu = ref<{ id: string; x: number; y: number } | null>(null);
+function openMenu(id: string, event: MouseEvent) {
+  menu.value = { id, x: event.clientX, y: event.clientY };
+}
+const closeMenu = () => (menu.value = null);
+function menuAction(action: Move | "toggle" | "collapseOthers" | "expandAll") {
+  const id = menu.value?.id;
+  closeMenu();
+  if (!id) return;
+  if (action === "toggle") toggle(id);
+  else if (action === "collapseOthers") save({ optionsCollapsed: SECTIONS.map((s) => s.id).filter((x) => x !== id) });
+  else if (action === "expandAll") save({ optionsCollapsed: [] });
+  else move(id, action);
+}
+const indexOf = (id: string) => ordered.value.findIndex((s) => s.id === id);
+
+let unlisten: UnlistenFn | undefined;
+onMounted(async () => {
+  settings.value = await getSettings();
+  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
+  window.addEventListener("click", closeMenu);
+  window.addEventListener("blur", closeMenu);
+});
+onUnmounted(() => {
+  unlisten?.();
+  window.removeEventListener("click", closeMenu);
+  window.removeEventListener("blur", closeMenu);
+});
+</script>
+
+<template>
+  <p class="tip">{{ t("Click a title to collapse it; drag it, use its arrows or right-click it to move it.") }}</p>
+  <div
+    v-for="(s, i) in ordered"
+    :key="s.id"
+    class="option"
+    :class="{ collapsed: isCollapsed(s.id), over: over === s.id && dragged !== s.id, dragging: dragged === s.id }"
+  >
+    <header
+      class="option-head"
+      draggable="true"
+      :title="t(isCollapsed(s.id) ? 'Expand' : 'Collapse')"
+      @click="toggle(s.id)"
+      @contextmenu.prevent.stop="openMenu(s.id, $event)"
+      @dragstart="dragged = s.id"
+      @dragend="dragged = over = null"
+      @dragover.prevent="over = s.id"
+      @dragleave="over === s.id && (over = null)"
+      @drop.prevent="drop(s.id)"
+    >
+      <span class="chevron" aria-hidden="true">{{ isCollapsed(s.id) ? "▸" : "▾" }}</span>
+      <h2>{{ t(s.title) }}<span v-if="s.id === 'experimental'" class="badge">{{ t("beta") }}</span></h2>
+      <span class="arrows">
+        <button :disabled="i === 0" :title="t('Move up')" @click.stop="move(s.id, 'up')">▲</button>
+        <button :disabled="i === ordered.length - 1" :title="t('Move down')" @click.stop="move(s.id, 'down')">▼</button>
+      </span>
+    </header>
+    <div v-show="!isCollapsed(s.id)" class="option-body">
+      <component :is="s.component" v-bind="s.id === 'about' ? { startUnlock: props.startUnlock } : {}" />
+    </div>
+  </div>
+
+  <ul v-if="menu" class="menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" @click.stop>
+    <li><button :disabled="indexOf(menu.id) === 0" @click="menuAction('up')">{{ t("Move up") }}</button></li>
+    <li><button :disabled="indexOf(menu.id) === ordered.length - 1" @click="menuAction('down')">{{ t("Move down") }}</button></li>
+    <li class="sep"></li>
+    <li><button :disabled="indexOf(menu.id) === 0" @click="menuAction('top')">{{ t("Move to the top") }}</button></li>
+    <li><button :disabled="indexOf(menu.id) === ordered.length - 1" @click="menuAction('bottom')">{{ t("Move to the bottom") }}</button></li>
+    <li class="sep"></li>
+    <li><button @click="menuAction('toggle')">{{ t(isCollapsed(menu.id) ? "Expand" : "Collapse") }}</button></li>
+    <li><button @click="menuAction('collapseOthers')">{{ t("Collapse all the others") }}</button></li>
+    <li><button @click="menuAction('expandAll')">{{ t("Expand all") }}</button></li>
+  </ul>
+</template>
+
+<style scoped>
+.tip { color: #8a8170; font-size: 0.85em; margin: -0.4rem 0 0.8rem; }
+.option { border: 1px solid #2a251e; border-radius: 6px; margin-bottom: 0.6rem; background: #17140f; }
+.option.over { border-color: #d8b36a; }
+.option.dragging { opacity: 0.5; }
+.option-head {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.7rem;
+  cursor: pointer; user-select: none;
+}
+.option-head:hover { background: #1e1a15; }
+.option-head h2 { flex: 1; font-size: 1.1rem; color: #d8b36a; margin: 0; }
+.chevron { color: #8a7c60; width: 0.8rem; }
+.badge { margin-left: 0.5rem; font-size: 0.7rem; color: #2fd6a6; border: 1px solid #2fd6a6; border-radius: 3px; padding: 0 0.3rem; vertical-align: middle; }
+.arrows { display: flex; gap: 0.2rem; opacity: 0.35; }
+.option-head:hover .arrows { opacity: 1; }
+.arrows button {
+  width: 1.5rem; height: 1.4rem; padding: 0; font-size: 0.7rem; line-height: 1;
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer;
+}
+.arrows button:disabled { opacity: 0.3; cursor: default; }
+.option-body { padding: 0 0.9rem 0.6rem; }
+/* Each section's own first title is the header above. */
+.option-body :deep(> section) { margin-top: 0; }
+.option-body :deep(> section > h2:first-child) { display: none; }
+.menu {
+  position: fixed; z-index: 20; list-style: none; margin: 0; padding: 0.25rem 0; min-width: 12rem;
+  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; box-shadow: 0 4px 12px #0008;
+}
+.menu button {
+  display: block; width: 100%; text-align: left; padding: 0.3rem 0.8rem;
+  background: none; border: none; color: #e8e2d0; cursor: pointer; font: inherit;
+}
+.menu button:hover:not(:disabled) { background: #2a251e; }
+.menu button:disabled { color: #5a5244; cursor: default; }
+.menu .sep { border-top: 1px solid #2a251e; margin: 0.25rem 0; }
+</style>

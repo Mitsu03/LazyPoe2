@@ -184,6 +184,24 @@ impl Default for PriceSettings {
     }
 }
 
+/// "Search on the trade site" (Alt + F, the magnifier in the overlay).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct TradeSettings {
+    /// Only the item's base (true) or any item of its kind ("Body Armour"…).
+    pub same_base: bool,
+    /// Each modifier is searched from this share of the item's value, in percent (50 to 100).
+    pub min_percent: u32,
+    /// Only sellers online (in person) or everyone.
+    pub online_only: bool,
+}
+
+impl Default for TradeSettings {
+    fn default() -> Self {
+        Self { same_base: false, min_percent: 90, online_only: true }
+    }
+}
+
 /// Currencies ticked by default on each new item: the basic crafting orbs that only add (no Chaos Orb).
 pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "exalted"];
 
@@ -201,6 +219,11 @@ pub struct Settings {
     /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
     pub default_currencies: Vec<String>,
     pub prices: PriceSettings,
+    pub trade: TradeSettings,
+    /// Order of the option sections (ids), as the user arranged them; missing ones go last.
+    pub options_order: Vec<String>,
+    /// Option sections the user collapsed.
+    pub options_collapsed: Vec<String>,
     /// Looks for a new version on GitHub once a day.
     pub check_updates: bool,
     /// Last update check, in seconds since 1970.
@@ -226,6 +249,9 @@ impl Default for Settings {
             text_colors: TextColors::default(),
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
             prices: PriceSettings::default(),
+            trade: TradeSettings::default(),
+            options_order: Vec::new(),
+            options_collapsed: Vec::new(),
             check_updates: true,
             last_update_check: 0,
             supporter: None,

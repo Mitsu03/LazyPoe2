@@ -3,15 +3,9 @@ import { onMounted, onUnmounted, ref, watch } from "vue";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import OptionsPanel from "../components/OptionsPanel.vue";
 import ItemView from "../components/ItemView.vue";
-import ShortcutSettings from "../components/ShortcutSettings.vue";
-import CurrencySettings from "../components/CurrencySettings.vue";
-import PriceSettings from "../components/PriceSettings.vue";
 import TitleBar from "../components/TitleBar.vue";
-import AboutSettings from "../components/AboutSettings.vue";
-import WindowSettings from "../components/WindowSettings.vue";
-import OverlaySettings from "../components/OverlaySettings.vue";
-import ExperimentalSettings from "../components/ExperimentalSettings.vue";
 import DonateBar from "../components/DonateBar.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import { invoke } from "@tauri-apps/api/core";
@@ -100,13 +94,7 @@ onUnmounted(() => {
     </div>
     <template v-if="optionsOpen">
       <h1 class="options-title">{{ t("Options") }}</h1>
-      <ShortcutSettings />
-      <WindowSettings />
-      <OverlaySettings />
-      <CurrencySettings />
-      <PriceSettings />
-      <ExperimentalSettings />
-      <AboutSettings :start-unlock="enterCode" />
+      <OptionsPanel :start-unlock="enterCode" />
     </template>
     <template v-else>
     <p class="hint">

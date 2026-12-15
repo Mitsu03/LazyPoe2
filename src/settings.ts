@@ -78,6 +78,12 @@ export interface Settings {
   defaultCurrencies: CurrencyId[];
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
+  /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), online sellers only. */
+  trade: { sameBase: boolean; minPercent: number; onlineOnly: boolean };
+  /** Order of the option sections (ids); missing ones go last. */
+  optionsOrder: string[];
+  /** Option sections the user collapsed. */
+  optionsCollapsed: string[];
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
   /** Last update check, in seconds since 1970. */

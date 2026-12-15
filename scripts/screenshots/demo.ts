@@ -31,6 +31,9 @@ const settings = {
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" },
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
+  trade: { sameBase: false, minPercent: 90, onlineOnly: true },
+  optionsOrder: [],
+  optionsCollapsed: [],
   checkUpdates: true,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
@@ -40,10 +43,14 @@ const settings = {
 if (view === "overlay" && !location.search.includes("view=overlay")) history.replaceState(null, "", `?view=overlay&${location.search.slice(1)}`);
 mockWindows(view === "overlay" ? "overlay" : "main");
 mockIPC(
-  (cmd) => {
+  (cmd, args) => {
     switch (cmd) {
       case "get_settings":
         return settings;
+      case "save_settings":
+        // Kept, so the next read sees it (as the app does).
+        Object.assign(settings, (args as { settings: object }).settings);
+        return null;
       case "price_leagues":
         return [
           { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },

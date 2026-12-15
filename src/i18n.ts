@@ -266,6 +266,32 @@ const FR: Record<string, string> = {
   "Currencies: see what each one can add": "Currencies : voir ce que chacune peut ajouter",
   "Search on the trade site (opens your browser)": "Chercher sur le site d'échange (ouvre votre navigateur)",
   "Search on the trade site": "Chercher sur le site d'échange",
+  "Price check": "Prix (site d'échange)",
+  "Language and window": "Langue et fenêtre",
+  "Search on the trade site: press the shortcut (Alt + F by default) on an item in game, or click the magnifier at the top of the overlay. The search opens in your browser, in the league chosen under Prices.":
+    "Chercher sur le site d'échange : appuyez sur le raccourci (Alt + F par défaut) sur un objet en jeu, ou cliquez sur la loupe en haut de l'overlay. La recherche s'ouvre dans votre navigateur, dans la ligue choisie sous Prix.",
+  "Items searched": "Objets cherchés",
+  "Any item of the same kind (any body armour, any ring…): more results, a better idea of the price":
+    "Tout objet du même type (toute armure, tout anneau…) : plus de résultats, une meilleure idée du prix",
+  "Only the same base (Adorned Coat…)": "Seulement la même base (Adorned Coat…)",
+  "Modifier values searched": "Valeurs des modificateurs cherchées",
+  "At least the item's exact value": "Au moins la valeur exacte de l'objet",
+  "Close to it: from a share of the item's value": "Proche : à partir d'une part de la valeur de l'objet",
+  "From": "À partir de",
+  "{percent}% of it": "{percent} % de celle-ci",
+  "For example, +100 to maximum Life is searched from {value}. Small values (under 10) are always searched as they are.":
+    "Par exemple, +100 à la Vie maximale est cherché à partir de {value}. Les petites valeurs (sous 10) sont toujours cherchées telles quelles.",
+  "Only sellers who are online": "Seulement les vendeurs en ligne",
+  "Click a title to collapse it; drag it, use its arrows or right-click it to move it.":
+    "Cliquez sur un titre pour le replier ; faites-le glisser, utilisez ses flèches ou faites un clic droit pour le déplacer.",
+  "Expand": "Déplier",
+  "Collapse": "Replier",
+  "Move up": "Monter",
+  "Move down": "Descendre",
+  "Move to the top": "Tout en haut",
+  "Move to the bottom": "Tout en bas",
+  "Collapse all the others": "Replier toutes les autres",
+  "Expand all": "Tout déplier",
   "Copies the hovered item, shows the overlay and opens the item's search on the official trade site, in your browser.":
     "Copie l'objet survolé, affiche l'overlay et ouvre sa recherche sur le site d'échange officiel, dans votre navigateur.",
   "Unpin (close automatically again)": "Désépingler (se refermer à nouveau tout seul)",
