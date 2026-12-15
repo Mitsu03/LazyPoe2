@@ -78,6 +78,19 @@ mockIPC(
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
           ],
         };
+      case "trade_search":
+        return { id: "demo", total: 1234, result: Array.from({ length: 30 }, (_, i) => `l${i}`) };
+      case "trade_fetch":
+        return (args as { ids: string[] }).ids.map((id, i) => ({
+          id,
+          listing: {
+            price: { amount: [1, 1, 2, 3, 3, 5, 8, 10, 15, 20][i] ?? 25, currency: i < 7 ? "exalted" : "divine" },
+            account: { name: `${["Oswald", "MistyRain", "Kiwi_Bow", "Tarn"][i % 4]}#1234` },
+            whisper: i % 3 ? undefined : "@Oswald Hi, I would like to buy…",
+            indexed: new Date(Date.now() - (i + 1) * 47 * 60000).toISOString(),
+          },
+          item: { ilvl: 80 },
+        }));
       case "overlay_max_height":
         return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":

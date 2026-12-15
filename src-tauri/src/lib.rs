@@ -10,6 +10,7 @@ mod overlay;
 mod prices;
 mod settings;
 mod supporter;
+mod trade;
 mod tray;
 mod win;
 
@@ -149,6 +150,8 @@ pub fn run() {
             overlay::remember_overlay_position,
             overlay::fit_overlay_height,
             overlay::overlay_ready,
+            trade::trade_search,
+            trade::trade_fetch,
             prices::price_leagues,
             prices::price_overview,
             tray::open_options,

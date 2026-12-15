@@ -4,6 +4,7 @@
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
 import { computed, nextTick, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../mod-data";
 import { t } from "../i18n";
 import type { ParsedItem } from "../item/parser";
@@ -11,6 +12,7 @@ import {
   DEFAULT_TRADE_OPTIONS,
   presetPicks,
   SALE_TYPES,
+  TRADE_SITE,
   tradeQuery,
   tradeRows,
   tradeUrl,
@@ -44,7 +46,11 @@ watch(
   },
   { immediate: true },
 );
-watch([picks, sameBase], () => nextTick(() => emit("layout")), { deep: true });
+// Height changes only when a row is ticked or unticked (its slider shows): not on each value typed or slid.
+watch(
+  () => Object.entries(picks.value).filter(([, p]) => p.checked).map(([k]) => k).join(),
+  () => nextTick(() => emit("layout")),
+);
 
 const GROUPS: { id: RowGroup; title: string }[] = [
   { id: "weapon", title: "Weapon" },
@@ -81,22 +87,117 @@ function toggle(r: TradeRow) {
   const p = picks.value[r.key];
   picks.value[r.key] = { ...p, checked: !p.checked };
 }
-function setMin(r: TradeRow, raw: string) {
-  const p = picks.value[r.key];
+/** The lowest or highest value searched (empty: no bound). Typing one ticks the row. */
+function setBound(r: TradeRow, bound: "min" | "max", raw: string) {
   const n = raw.trim() === "" ? undefined : Number(raw.replace(",", "."));
-  if (p.max !== undefined && r.value < 0) picks.value[r.key] = { ...p, max: n, checked: true };
-  else picks.value[r.key] = { ...p, min: n, checked: true };
+  picks.value[r.key] = { ...picks.value[r.key], [bound]: Number.isFinite(n) ? n : undefined, checked: true };
 }
 
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 
+const currentQuery = () => tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value }, props.item);
+
 defineExpose({ search });
+/** Opens the search on the trade site, in the browser. */
 async function search() {
-  const options = { ...opts.value, sameBase: sameBase.value };
-  const query = tradeQuery(found.value, picks.value, options, props.item);
+  const query = currentQuery();
   debugLog(`price check search in ${props.league}: ${JSON.stringify(query)}`);
   await openUrl(tradeUrl(query, props.league));
+}
+
+// Prices: the same search, sent from the app (the trade site's public API), cheapest first.
+interface Listing {
+  id: string;
+  amount: number;
+  currency: string;
+  seller: string;
+  /** Instant Buyout (the trade site's "Travel to Hideout"). */
+  instant: boolean;
+  indexed: string;
+  ilvl?: number;
+  corrupted?: boolean;
+}
+const results = ref<{ id: string; total: number; ids: string[]; listings: Listing[]; query: string } | null>(null);
+const loading = ref(false);
+const priceError = ref("");
+/** The ticks changed since the prices were searched. */
+const stale = computed(() => !!results.value && results.value.query !== JSON.stringify(currentQuery()));
+
+function errorText(e: unknown) {
+  const text = String(e);
+  const wait = /^wait:(\d+)/.exec(text);
+  return wait ? t("The trade site limits searches: try again in {secs} s.", { secs: wait[1] }) : t("Prices unavailable: {error}", { error: text });
+}
+
+async function fetchMore() {
+  const r = results.value;
+  if (!r) return;
+  const next = r.ids.slice(r.listings.length, r.listings.length + 10);
+  if (!next.length) return;
+  loading.value = true;
+  try {
+    const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
+    r.listings.push(
+      ...raw.filter(Boolean).map((x) => ({
+        id: x.id,
+        amount: x.listing?.price?.amount ?? 0,
+        currency: x.listing?.price?.currency ?? "",
+        seller: (x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
+        // Instant Buyout listings have no whisper: the trade site offers Travel to Hideout instead.
+        instant: !x.listing?.whisper,
+        indexed: x.listing?.indexed ?? "",
+        ilvl: x.item?.ilvl,
+        corrupted: x.item?.corrupted,
+      })),
+    );
+  } catch (e) {
+    priceError.value = errorText(e);
+  } finally {
+    loading.value = false;
+    nextTick(() => emit("layout"));
+  }
+}
+
+async function searchPrices() {
+  if (loading.value) return;
+  const query = currentQuery();
+  loading.value = true;
+  priceError.value = "";
+  try {
+    const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], listings: [], query: JSON.stringify(query) };
+    loading.value = false;
+    await fetchMore();
+  } catch (e) {
+    priceError.value = errorText(e);
+  } finally {
+    loading.value = false;
+    nextTick(() => emit("layout"));
+  }
+}
+// Each new item: its prices searched once, right away (two requests).
+watch(found, () => {
+  results.value = null;
+  searchPrices();
+}, { immediate: true });
+
+/** The search on the trade site (to see the item, or use its Travel to Hideout button). */
+const openResults = () => results.value && openUrl(`${TRADE_SITE}/search/poe2/${encodeURIComponent(props.league)}/${results.value.id}`);
+
+const CURRENCIES: Record<string, string> = {
+  divine: "Divine", exalted: "Exalted", chaos: "Chaos", annul: "Annul", regal: "Regal", alch: "Alch", aug: "Aug",
+  transmute: "Transmute", vaal: "Vaal", mirror: "Mirror", chance: "Chance", "greater-exalted": "Greater Exalted",
+  "perfect-exalted": "Perfect Exalted", "greater-chaos": "Greater Chaos", "perfect-chaos": "Perfect Chaos",
+};
+const currencyName = (id: string) => CURRENCIES[id] ?? id;
+/** "3 min", "5 h", "2 d": how long ago the item was listed. */
+function age(iso: string) {
+  const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (!Number.isFinite(mins)) return "";
+  if (mins < 60) return `${mins} min`;
+  if (mins < 48 * 60) return `${Math.round(mins / 60)} h`;
+  return `${Math.round(mins / 1440)} d`;
 }
 </script>
 
@@ -136,16 +237,27 @@ async function search() {
             <span v-if="r.note" class="note">{{ r.note }}</span>
           </span>
           <span v-if="r.tier" class="tier">T{{ r.tier }}</span>
-          <input
-            v-if="!r.flag"
-            class="min"
-            type="number"
-            :step="step(r)"
-            :value="r.value < 0 ? picks[r.key]?.max : picks[r.key]?.min"
-            :title="t(r.value < 0 ? 'Highest value searched' : 'Lowest value searched')"
-            @change="setMin(r, ($event.target as HTMLInputElement).value)"
-            @click.stop
-          />
+          <template v-if="!r.flag">
+            <input
+              class="min"
+              type="number"
+              :step="step(r)"
+              :value="picks[r.key]?.min"
+              :title="t('Lowest value searched')"
+              @change="setBound(r, 'min', ($event.target as HTMLInputElement).value)"
+              @click.stop
+            />
+            <input
+              class="min"
+              type="number"
+              :step="step(r)"
+              :value="picks[r.key]?.max"
+              :placeholder="t('max')"
+              :title="t('Highest value searched')"
+              @change="setBound(r, 'max', ($event.target as HTMLInputElement).value)"
+              @click.stop
+            />
+          </template>
         </label>
         <input
           v-if="picks[r.key]?.checked && bounds(r)"
@@ -155,7 +267,7 @@ async function search() {
           :max="bounds(r)![1]"
           :step="step(r)"
           :value="picks[r.key]?.min"
-          @input="setMin(r, ($event.target as HTMLInputElement).value)"
+          @input="setBound(r, 'min', ($event.target as HTMLInputElement).value)"
         />
         <p v-if="r.partOf?.length && !picks[r.key]?.checked" class="counted">{{ countedIn(r) }}</p>
       </div>
@@ -164,9 +276,43 @@ async function search() {
     <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
     <footer class="actions">
-      <button class="primary" @click="search">{{ t("Search on the trade site") }} ({{ checkedCount }})</button>
+      <button class="primary" :disabled="loading" @click="searchPrices">
+        {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
+      </button>
+      <button :title="t('Search on the trade site (opens your browser)')" @click="search">{{ t("Trade site") }} ↗</button>
       <button @click="emit('back')">{{ t("Back to the mods") }}</button>
     </footer>
+
+    <section v-if="results || priceError" class="prices">
+      <p v-if="priceError" class="error">{{ priceError }}</p>
+      <template v-if="results">
+        <p class="total">
+          {{ t("{n} results", { n: results.total.toLocaleString() }) }}
+          <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
+        </p>
+        <table v-if="results.listings.length">
+          <tr v-for="l in results.listings" :key="l.id">
+            <td class="amount">{{ l.amount }}</td>
+            <td class="currency">{{ currencyName(l.currency) }}</td>
+            <td class="age">{{ age(l.indexed) }}</td>
+            <td class="seller" :title="l.seller">
+              <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
+            </td>
+            <td class="go">
+              <button
+                :title="t(l.instant ? 'Open on the trade site, to see the item or travel to the seller\'s hideout' : 'Open on the trade site, to see the item and whisper the seller')"
+                @click="openResults"
+              >
+                ↗
+              </button>
+            </td>
+          </tr>
+        </table>
+        <button v-if="results.listings.length < Math.min(results.ids.length, 40)" class="more" :disabled="loading" @click="fetchMore">
+          {{ t("More") }}
+        </button>
+      </template>
+    </section>
   </section>
 </template>
 
@@ -191,11 +337,25 @@ async function search() {
 .note { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
 .tier { font-size: 0.75em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
 .min {
-  width: 4.2rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
+  width: 3.4rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
 }
 .slider { width: calc(100% - 1.6rem); margin: 0.1rem 0 0.1rem 1.4rem; accent-color: #2fd6a6; display: block; }
 .counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
 .unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 .actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
+.min::placeholder { color: #5a5446; }
+.prices { margin-top: 0.4rem; border-top: 1px solid #3a342a; padding-top: 0.3rem; }
+.prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
+.prices .stale { color: #d8b36a; }
+.prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
+.prices table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
+.prices .amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
+.prices .age { color: #8a8170; white-space: nowrap; }
+.prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
+.prices .instant { margin-right: 0.2rem; }
+.prices .go { width: 1.6rem; text-align: right; }
+.prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
+.prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
 </style>
