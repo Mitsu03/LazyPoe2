@@ -22,6 +22,8 @@ export interface TradeOptions {
   tickTier: number;
   /** …or, when the item has none, the modifiers in its N best tiers. */
   bestTiers: number;
+  /** Prices shown in the overlay: 10 or 20 cheapest. */
+  listings: number;
 }
 
 export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
@@ -29,6 +31,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   minPercent: 90,
   saleType: "securable",
   tickTier: 2,
+  listings: 10,
   bestTiers: 2,
 };
 

@@ -168,7 +168,13 @@ async function searchPrices() {
     const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
     results.value = { id: r.id, total: r.total, ids: r.result ?? [], listings: [], query: JSON.stringify(query) };
     loading.value = false;
-    await fetchMore();
+    // The listings chosen in the options: 10 a request.
+    const wanted = opts.value.listings === 20 ? 20 : 10;
+    while (results.value.listings.length < Math.min(wanted, results.value.ids.length) && !priceError.value) {
+      const before = results.value.listings.length;
+      await fetchMore();
+      if (results.value.listings.length === before) break;
+    }
   } catch (e) {
     priceError.value = errorText(e);
   } finally {
@@ -308,9 +314,7 @@ function age(iso: string) {
             </td>
           </tr>
         </table>
-        <button v-if="results.listings.length < Math.min(results.ids.length, 40)" class="more" :disabled="loading" @click="fetchMore">
-          {{ t("More") }}
-        </button>
+
       </template>
     </section>
   </section>

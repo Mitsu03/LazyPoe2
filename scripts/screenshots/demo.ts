@@ -35,7 +35,7 @@ const settings = {
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" },
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 90, saleType: "securable", tickTier: 2, bestTiers: 2 },
+  trade: { sameBase: false, minPercent: 90, saleType: "securable", tickTier: 2, bestTiers: 2, listings: 10 },
   chatCommands: params.get("chat") === "1",
   optionsOrder: [],
   optionsCollapsed: [],

@@ -75,6 +75,15 @@ onUnmounted(() => unlisten?.());
     </label>
     <p class="help">{{ t("As on the trade site. Instant Buyout: items you can buy right away, without whispering the seller.") }}</p>
 
+    <label class="row next">
+      <span class="name">{{ t("Prices shown in the overlay") }}</span>
+      <select :value="trade().listings" @change="update({ listings: Number(($event.target as HTMLSelectElement).value) })">
+        <option :value="10">{{ t("The 10 cheapest (recommended)") }}</option>
+        <option :value="20">{{ t("The 20 cheapest") }}</option>
+      </select>
+    </label>
+    <p class="help">{{ t("Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.") }}</p>
+
     <p class="name next">{{ t("Modifiers ticked at first (price check, Alt + F)") }}</p>
     <label class="row">
       <span class="name">{{ t("Tier") }}</span>

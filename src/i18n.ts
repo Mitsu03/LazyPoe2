@@ -268,6 +268,11 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  "Prices shown in the overlay": "Prix affichés dans l'overlay",
+  "The 10 cheapest (recommended)": "Les 10 moins chers (recommandé)",
+  "The 20 cheapest": "Les 20 moins chers",
+  "Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.":
+    "Chaque price check fait une recherche sur le site d'échange, plus une requête par tranche de 10 prix. Le site limite le nombre de requêtes acceptées : LazyPoe2 reste dans ces limites et indique quand attendre. Pour en voir plus, ouvrez la recherche sur le site d'échange.",
   "The trade site limits searches: try again in {secs} s.": "Le site d'échange limite les recherches : réessayez dans {secs} s.",
   "Prices unavailable: {error}": "Prix indisponibles : {error}",
   "Searching…": "Recherche…",
