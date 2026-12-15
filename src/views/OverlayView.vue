@@ -288,9 +288,9 @@ async function searchTrade() {
   if (!item.value) return;
   const league = await resolveLeague(settings.value?.prices?.league ?? "").catch(() => "Standard");
   const search = tradeSearch(item.value, modData, settings.value?.trade);
-  const unknown = search.stats.filter((s) => s.kind === "explicit" && !s.id).map((s) => s.line);
+  const unknown = search.found.unknown;
   debugLog(`trade search in ${league}: ${JSON.stringify(search.query)}${unknown.length ? ` (not on the trade site: ${unknown.join(" | ")})` : ""}`);
-  await openUrl(tradeUrl(search, league));
+  await openUrl(tradeUrl(search.query, league));
 }
 </script>
 

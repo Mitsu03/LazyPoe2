@@ -2,57 +2,104 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { tradeSearch, tradeUrl } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeRow } from "./trade";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
 const data = modData as unknown as ModData;
+type Query = { query: Record<string, any> };
 
-describe("tradeSearch", () => {
-  it("searches the gloves' base and every explicit modifier, a bit lowered", () => {
-    const search = tradeSearch(parseItem(rareGloves)!, data, { sameBase: true, minPercent: 90, saleType: "securable" });
-    const q = (search.query as { query: Record<string, any> }).query;
-    expect(q.type).toBe("Utility Wraps");
-    expect(q.filters.type_filters.filters.rarity.option).toBe("nonunique");
-    const filters = q.stats[0].filters as { id: string; value: { min?: number } }[];
-    // 8 lines over 6 modifiers (2 hybrids), all known to the trade site.
-    expect(search.stats.filter((s) => s.kind === "explicit")).toHaveLength(8);
-    expect(search.stats.filter((s) => s.kind === "explicit" && !s.id)).toEqual([]);
-    // Two modifiers give "% increased Evasion and Energy Shield" (37 + 88): one filter on the total.
-    expect(filters).toHaveLength(7);
-    expect(filters).toContainEqual({ id: "explicit.stat_1999113824", value: { min: 112 }, disabled: false });
-    // +36 to maximum Life: global; +72 to Evasion Rating on gloves: the local stat.
-    expect(filters).toContainEqual({ id: "explicit.stat_3299347043", value: { min: 32 }, disabled: false });
-    expect(filters).toContainEqual({ id: "explicit.stat_53045048", value: { min: 64 }, disabled: false });
-    // Small values are kept as they are: 5.88% leech.
-    expect(filters).toContainEqual({ id: "explicit.stat_707457662", value: { min: 5.88 }, disabled: false });
+describe("tradeRows", () => {
+  const gloves = parseItem(rareGloves)!;
+  const found = tradeRows(gloves, data);
+  const row = (key: string) => found.rows.find((r) => r.key === key)!;
+  const byLabel = (label: string) => found.rows.find((r) => r.label.startsWith(label))!;
+
+  it("knows every modifier line of the gloves", () => {
+    expect(found.unknown).toEqual([]);
+    expect(found.category).toBe("armour.gloves");
   });
 
-  it("uses the average of 'Adds X to Y' on a weapon", () => {
-    const item = parseItem(rareCrossbow)!;
-    const search = tradeSearch(item, data);
-    const adds = search.stats.find((s) => /^Adds \d+/.test(s.line));
-    if (adds) {
-      const [a, b] = adds.line.replace(/\([^)]*\)/g, "").match(/\d+/g)!.map(Number);
-      expect(adds.value).toBe((a + b) / 2);
-      expect(adds.id).toBeDefined();
-    }
-    expect(search.stats.filter((s) => s.kind === "explicit" && !s.id)).toEqual([]);
+  it("gives the defences (as the trade site counts them) and the modifiers counted in them", () => {
+    expect(gloves.defences).toEqual({ evasion: 402, energyShield: 127 });
+    const ev = row("d-ev");
+    expect(ev.value).toBe(402); // already 20% quality
+    expect(ev.target).toEqual({ kind: "equipment", id: "ev" });
+    // 37% + 88% increased Evasion and Energy Shield are one row, counted in both defences.
+    const both = byLabel("37(33-38)% increased Evasion and Energy Shield");
+    expect(both.value).toBe(125);
+    expect(both.partOf).toEqual(["d-ev", "d-es"]);
+    expect(byLabel("+72(65-78) to Evasion Rating").partOf).toEqual(["d-ev"]);
+  });
+
+  it("adds up life and resistances like the trade site", () => {
+    const life = row("t-pseudo.pseudo_total_life");
+    expect(life.value).toBe(36);
+    expect(life.label).toBe("total maximum Life");
+    expect(row("t-pseudo.pseudo_total_fire_resistance").value).toBe(24);
+  });
+
+  it("reads the tier's roll range", () => {
+    expect(byLabel("+36(33-41) to maximum Life").range).toEqual([33, 41]);
+  });
+});
+
+describe("presets", () => {
+  const gloves = parseItem(rareGloves)!;
+  const found = tradeRows(gloves, data);
+  const checked = (picks: ReturnType<typeof presetPicks>) => found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
+
+  it("similar: ticks the T1-T2 modifiers, through their totals and defences", () => {
+    const picks = presetPicks(found, "similar", DEFAULT_TRADE_OPTIONS);
+    expect(checked(picks).sort()).toEqual(
+      ["Energy Shield", "Evasion Rating", "total maximum Life", "12(11-14)% increased Rarity of Items found"].sort(),
+    );
+    expect(picks["d-ev"].min).toBe(361); // 90% of 402
+    expect(picks["t-pseudo.pseudo_total_life"].min).toBe(32);
+  });
+
+  it("falls back to the item's best tiers when none is good enough", () => {
+    const rows = [5, 4, 9, 4].map((tier, i) => ({ key: `k${i}`, group: "prefix", tier }) as TradeRow);
+    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTier: 2, bestTiers: 2 })].sort()).toEqual([4, 5]);
+    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTier: 4 })]).toEqual([4]);
+  });
+
+  it("exact ticks everything at its value; base only ticks nothing", () => {
+    const exact = presetPicks(found, "exact", DEFAULT_TRADE_OPTIONS);
+    expect(exact["t-pseudo.pseudo_total_fire_resistance"]).toEqual({ checked: true, min: 24 });
+    expect(checked(presetPicks(found, "base", DEFAULT_TRADE_OPTIONS))).toEqual([]);
+  });
+});
+
+describe("tradeQuery", () => {
+  const gloves = parseItem(rareGloves)!;
+
+  it("searches any gloves, with the defences as equipment filters, Instant Buyout", () => {
+    const q = (tradeSearch(gloves, data).query as Query).query;
+    expect(q.type).toBeUndefined();
+    expect(q.status.option).toBe("securable");
+    expect(q.filters.type_filters.filters.category.option).toBe("armour.gloves");
+    expect(q.filters.equipment_filters.filters).toEqual({ ev: { min: 361 }, es: { min: 114 } });
+    expect(q.stats[0].filters).toContainEqual({ id: "pseudo.pseudo_total_life", value: { min: 32 }, disabled: false });
+  });
+
+  it("same base: the base type instead of the category", () => {
+    const found = tradeRows(gloves, data);
+    const opts = { ...DEFAULT_TRADE_OPTIONS, sameBase: true, saleType: "any" as const };
+    const q = (tradeQuery(found, presetPicks(found, "base", opts), opts, gloves) as Query).query;
+    expect(q.type).toBe("Utility Wraps");
+    expect(q.status.option).toBe("any");
+    expect(q.stats[0].filters).toEqual([]);
+  });
+
+  it("gives a weapon its DPS rows", () => {
+    const found = tradeRows(parseItem(rareCrossbow)!, data);
+    expect(found.unknown).toEqual([]);
+    expect(found.rows.some((r) => r.group === "weapon" && r.target.id === "pdps")).toBe(true);
   });
 
   it("opens the search on the trade site for the league", () => {
-    const url = tradeUrl(tradeSearch(parseItem(rareGloves)!, data), "Conquerors of Wraeclast");
+    const url = tradeUrl(tradeSearch(gloves, data).query, "Conquerors of Wraeclast");
     expect(url.startsWith("https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=")).toBe(true);
-    expect(JSON.parse(decodeURIComponent(url.split("?q=")[1])).query.status.option).toBe("securable");
-  });
-
-  it("searches any gloves by default, and exact values at 100%", () => {
-    const item = parseItem(rareGloves)!;
-    const q = (tradeSearch(item, data).query as { query: Record<string, any> }).query;
-    expect(q.type).toBeUndefined();
-    expect(q.filters.type_filters.filters.category.option).toBe("armour.gloves");
-    const exact = (tradeSearch(item, data, { sameBase: false, minPercent: 100, saleType: "any" }).query as { query: Record<string, any> }).query;
-    expect(exact.status.option).toBe("any");
-    expect(exact.stats[0].filters).toContainEqual({ id: "explicit.stat_3299347043", value: { min: 36 }, disabled: false });
   });
 });

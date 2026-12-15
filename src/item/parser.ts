@@ -21,6 +21,19 @@ export interface ParsedMod {
 
 export type GameLanguage = "en" | "fr";
 
+export interface Defences {
+  armour?: number;
+  evasion?: number;
+  energyShield?: number;
+}
+
+/** Defence lines of the properties section, English or French. */
+const DEFENCE_LINES: [keyof Defences, RegExp][] = [
+  ["armour", /^(?:Armour|Armure) ?: (\d+)/],
+  ["evasion", /^(?:Evasion Rating|Score d['’][ée]vasion|[ÉE]vasion) ?: (\d+)/],
+  ["energyShield", /^(?:Energy Shield|Bouclier d['’][ée]nergie) ?: (\d+)/],
+];
+
 export interface ParsedItem {
   /** Language of the game client that copied the item. */
   language?: GameLanguage;
@@ -50,6 +63,8 @@ export interface ParsedItem {
   mods: ParsedMod[];
   /** Damage and attack speed, for weapons. */
   weapon?: WeaponStats;
+  /** Armour, evasion and energy shield as shown (quality and the item's mods included). */
+  defences?: Defences;
 }
 
 export const SECTION_SEPARATOR = "--------";
@@ -169,6 +184,12 @@ export function parseItem(text: string): ParsedItem | null {
   }
   // The properties section comes first, before any modifier.
   item.weapon = sections[1] ? parseWeaponStats(sections[1]) : undefined;
+  for (const line of sections[1] ?? []) {
+    for (const [key, re] of DEFENCE_LINES) {
+      const m = re.exec(line.trim());
+      if (m) (item.defences ??= {})[key] = Number(m[1]);
+    }
+  }
   return item;
 }
 

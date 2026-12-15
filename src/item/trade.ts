@@ -1,31 +1,14 @@
-// "Search on the trade site": builds an official trade site search for an item (its base and
-// its modifiers with their values) and the address that opens it in the browser.
-// Only a link: the browser runs the search, so no request is made by LazyPoe2 itself.
+// Price check: the item as rows you can tick (its modifiers, the totals the trade site adds up,
+// its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
+// Only a link: the browser runs the search, so LazyPoe2 sends no request to the trade site itself.
 
 import { statKey } from "./french";
-import type { ParsedItem } from "./parser";
+import type { Defences, ParsedItem } from "./parser";
 import { findBaseName, type ModData, type TradeStatIds } from "./possible-mods";
+import { weaponDps } from "./weapon";
 import type { SaleType } from "../settings";
 
 export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
-
-/** One modifier line, as a trade filter (or why it couldn't be). */
-export interface TradeStat {
-  /** The line as copied from the game. */
-  line: string;
-  kind: "explicit" | "implicit";
-  /** Trade stat id, e.g. "explicit.stat_3299347043"; undefined when the line isn't known. */
-  id?: string;
-  /** The line's value (the average for "Adds X to Y"), negated for a "reduced" line. */
-  value?: number;
-  /** Lowest value searched. */
-  min?: number;
-}
-
-export interface TradeSearch {
-  query: object;
-  stats: TradeStat[];
-}
 
 /** The search options (Options → Price check). */
 export interface TradeOptions {
@@ -35,9 +18,19 @@ export interface TradeOptions {
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
   saleType: SaleType;
+  /** Pre-ticked: the modifiers of this tier or better (1 = only T1)… */
+  tickTier: number;
+  /** …or, when the item has none, the modifiers in its N best tiers. */
+  bestTiers: number;
 }
 
-export const DEFAULT_TRADE_OPTIONS: TradeOptions = { sameBase: false, minPercent: 90, saleType: "securable" };
+export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
+  sameBase: false,
+  minPercent: 90,
+  saleType: "securable",
+  tickTier: 2,
+  bestTiers: 2,
+};
 
 /** The listing types, in the trade site's order, with its names. */
 export const SALE_TYPES: { id: SaleType; label: string }[] = [
@@ -89,34 +82,94 @@ const CATEGORIES: Record<string, string> = {
   TowerAugmentation: "map.tablet",
 };
 
-/** Numbers of a line, without the advanced copy's "(min-max)" ranges. */
-function numbers(line: string): number[] {
-  return (line.replace(/\([^)]*\)/g, "").match(/[+-]?\d+(?:[.,]\d+)?/g) ?? []).map((n) => Number(n.replace(",", ".")));
+export type RowGroup = "weapon" | "defence" | "total" | "implicit" | "prefix" | "suffix" | "unique";
+
+/** One thing the search can ask for. */
+export interface TradeRow {
+  key: string;
+  group: RowGroup;
+  /** What is shown: the modifier line as copied, or a total ("Evasion Rating", "total maximum Life"). */
+  label: string;
+  /** Trade filter: a stat id ("explicit.stat_…", "pseudo.…") or an equipment filter ("ev", "pdps"…). */
+  target: { kind: "stat"; id: string } | { kind: "equipment"; id: string };
+  /** The item's value (negative for a "reduced" line searched as "increased"). */
+  value: number;
+  /** The tier's roll range, for a modifier from the advanced copy. */
+  range?: [number, number];
+  tier?: number;
+  /** Totals: the rows they add up. Modifiers: the totals they are counted in. */
+  parts?: string[];
+  partOf?: string[];
+  /** Shown next to the value, e.g. "Q20" when the value is the one at 20% quality. */
+  note?: string;
+  /** No value to compare ("You are Immune to Bleeding"): searched as present or not. */
+  flag?: boolean;
 }
 
-/** The value the trade site compares: the only number, or the average of "Adds X to Y". */
-function lineValue(line: string): number | undefined {
-  const n = numbers(line).map(Math.abs);
-  if (!n.length) return undefined;
-  return n.length >= 2 && /\bto\b|à/i.test(line) && /adds|ajoute/i.test(line) ? (n[0] + n[1]) / 2 : n[0];
+/** What the user picked on a row. */
+export interface RowPick {
+  checked: boolean;
+  min?: number;
+  max?: number;
+}
+export type Picks = Record<string, RowPick>;
+
+export interface TradeRows {
+  rows: TradeRow[];
+  /** Modifier lines the trade site doesn't know (left out). */
+  unknown: string[];
+  base: string;
+  /** Trade category of the base, when known (searching "any item of its kind"). */
+  category?: string;
+  unique: boolean;
+}
+
+// --- Values ------------------------------------------------------------------------------------
+
+const NUM = String.raw`[+-]?\d+(?:[.,]\d+)?`;
+const VALUE = new RegExp(String.raw`(${NUM})(?:\((${NUM})-(${NUM})\))?`, "g");
+const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
+
+/** The value the trade site compares (the average for "Adds X to Y") and the tier's roll range. */
+function lineValue(line: string): { value?: number; range?: [number, number] } {
+  const found = [...line.matchAll(VALUE)].map((m) => ({
+    v: num(m[1]),
+    lo: m[2] !== undefined ? num(m[2]) : undefined,
+    hi: m[3] !== undefined ? num(m[3]) : undefined,
+  }));
+  if (!found.length) return {};
+  const pick = found.length >= 2 && /\badds\b|ajoute/i.test(line) ? found.slice(0, 2) : found.slice(0, 1);
+  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const value = avg(pick.map((f) => f.v));
+  const ranged = pick.every((f) => f.lo !== undefined && f.hi !== undefined);
+  const range: [number, number] | undefined = ranged ? [avg(pick.map((f) => f.lo!)), avg(pick.map((f) => f.hi!))] : undefined;
+  return { value, range };
 }
 
 /** Lowest value to search: the item's, or a share of it (whole numbers unless the value is small). */
-function minimum(value: number, percent: number): number {
-  if (percent >= 100 || Math.abs(value) < 10) return value;
+export function minimum(value: number, percent: number): number {
+  if (percent >= 100 || Math.abs(value) < 10) return Math.round(value * 100) / 100;
   return Math.floor(value * (percent / 100));
 }
 
-/** The item's own damage/defence stats are "(Local)" on weapons and armour. */
-function hasLocalStats(item: ParsedItem, data: ModData): boolean {
-  const base = findBaseName(item, data);
-  const tags = base ? data.bases[base]?.tags ?? [] : [];
-  return tags.includes("weapon") || tags.includes("armour");
+const round = (n: number) => Math.round(n * 100) / 100;
+
+// --- Rows ------------------------------------------------------------------------------------
+
+interface StatLine {
+  key: string;
+  line: string;
+  english: string;
+  group: RowGroup;
+  id?: string;
+  value: number;
+  flag: boolean;
+  range?: [number, number];
+  tier?: number;
 }
 
-function statFor(line: string, kind: "explicit" | "implicit", local: boolean, data: ModData, percent: number): TradeStat {
+function statId(english: string, kind: "explicit" | "implicit", local: boolean, data: ModData): { id?: string; sign: number } {
   const trade = data.trade ?? {};
-  const english = data.fr?.toEnglish[statKey(line)] ?? statKey(line);
   let ids: TradeStatIds | undefined = trade[english];
   let sign = 1;
   if (!ids) {
@@ -127,60 +180,259 @@ function statFor(line: string, kind: "explicit" | "implicit", local: boolean, da
       sign = -1;
     }
   }
-  const raw = lineValue(line);
-  const value = raw === undefined ? undefined : raw * sign;
   const short = kind === "explicit" ? (local && ids?.el) || ids?.e : (local && ids?.il) || ids?.i;
-  const id = short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined;
-  return { line, kind, id, value, min: value === undefined ? undefined : minimum(value, percent) };
+  return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign };
 }
 
-/**
- * The trade search for an item: any item of its kind or the same base (the same unique), its
- * explicit modifiers from their value or a share of it, cheapest first. Implicits are listed but not searched (they come with
- * the base). Lines the trade site doesn't know are left out (and listed in `stats`).
- */
-export function tradeSearch(item: ParsedItem, data: ModData, options: TradeOptions = DEFAULT_TRADE_OPTIONS): TradeSearch {
-  const percent = Math.min(100, Math.max(1, options.minPercent));
-  const local = hasLocalStats(item, data);
-  const stats: TradeStat[] = [];
-  for (const mod of item.mods) {
-    const kind = mod.kind === "implicit" ? "implicit" : mod.kind === "prefix" || mod.kind === "suffix" ? "explicit" : undefined;
-    if (!kind) continue;
-    for (const line of mod.lines) stats.push(statFor(line, kind, local, data, percent));
+const DEFENCES: { key: keyof Defences; filter: string; label: string; word: RegExp }[] = [
+  { key: "armour", filter: "ar", label: "Armour", word: /\barmour\b/ },
+  { key: "evasion", filter: "ev", label: "Evasion Rating", word: /\bevasion\b/ },
+  { key: "energyShield", filter: "es", label: "Energy Shield", word: /\benergy shield\b/ },
+];
+
+const ELEMENTS = ["fire", "cold", "lightning"] as const;
+const ATTRIBUTES = ["strength", "dexterity", "intelligence"] as const;
+
+/** The pseudo totals (trade site) an English stat key counts in, with how much of its value. */
+function pseudoTargets(english: string, local: boolean): { id: string; label: string; times?: number }[] {
+  const out: { id: string; label: string }[] = [];
+  if (/^# to maximum life$/.test(english)) out.push({ id: "pseudo.pseudo_total_life", label: "total maximum Life" });
+  if (/^# to maximum mana$/.test(english)) out.push({ id: "pseudo.pseudo_total_mana", label: "total maximum Mana" });
+  if (!local && /^# to maximum energy shield$/.test(english))
+    out.push({ id: "pseudo.pseudo_total_energy_shield", label: "total maximum Energy Shield" });
+  if (/^#% to (?:all )?.*resistances?$/.test(english) && !/maximum/.test(english)) {
+    const all = /all elemental resistances/.test(english);
+    for (const e of ELEMENTS) {
+      if (all || new RegExp(`\\b${e}\\b`).test(english))
+        out.push({ id: `pseudo.pseudo_total_${e}_resistance`, label: `total to ${e[0].toUpperCase()}${e.slice(1)} Resistance` });
+    }
+    if (/\bchaos\b/.test(english)) out.push({ id: "pseudo.pseudo_total_chaos_resistance", label: "total to Chaos Resistance" });
   }
-  const unique = item.rarity === "Unique";
+  if (/^# to (?:all attributes|strength|dexterity|intelligence)/.test(english)) {
+    const all = /all attributes/.test(english);
+    for (const a of ATTRIBUTES) {
+      if (all || new RegExp(`\\b${a}\\b`).test(english))
+        out.push({ id: `pseudo.pseudo_total_${a}`, label: `total to ${a[0].toUpperCase()}${a.slice(1)}` });
+    }
+  }
+  return out;
+}
+
+/** The item as rows to tick, nothing ticked yet (see `preTick`). */
+export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   const base = findBaseName(item, data) ?? item.baseType;
-  // The trade site adds up a stat found on several modifiers (a hybrid and a pure one…):
-  // one filter per stat, on the total.
-  const totals = new Map<string, number | undefined>();
-  for (const st of stats) {
-    if (st.kind !== "explicit" || !st.id || unique) continue;
-    const before = totals.get(st.id);
-    totals.set(st.id, totals.has(st.id) && before !== undefined && st.value !== undefined ? before + st.value : st.value);
-  }
-  const filters = [...totals].map(([id, total]) => {
-    const min = total === undefined ? undefined : minimum(Math.round(total * 100) / 100, percent);
-    return { id, value: min === undefined ? {} : min < 0 ? { max: min } : { min }, disabled: false };
+  const tags = data.bases[base]?.tags ?? [];
+  const isArmour = tags.includes("armour");
+  const isWeapon = tags.includes("weapon");
+  const local = isArmour || isWeapon;
+  const unique = item.rarity === "Unique";
+  const unknown: string[] = [];
+
+  // Every stat line; the same stat on several modifiers (a hybrid and a pure one) is one row.
+  const lines: StatLine[] = [];
+  item.mods.forEach((mod, m) => {
+    const group: RowGroup | undefined =
+      mod.kind === "implicit" ? "implicit" : mod.kind === "prefix" || mod.kind === "suffix" || mod.kind === "unique" ? mod.kind : undefined;
+    if (!group) return;
+    mod.lines.forEach((line, l) => {
+      // "(implicit)", "(rune)"… the game adds after some lines.
+      const bare = line.replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
+      const english = data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
+      const { id, sign } = statId(english, group === "implicit" ? "implicit" : "explicit", local, data);
+      const { value, range } = lineValue(line);
+      if (!id) unknown.push(line);
+      const same = id ? lines.find((x) => x.id === id && x.group === group) : undefined;
+      if (same && value !== undefined) {
+        same.value = round(same.value + value * sign);
+        same.line += ` + ${line}`;
+        same.range = same.range && range ? [same.range[0] + range[0], same.range[1] + range[1]] : undefined;
+        same.tier = Math.min(same.tier ?? 99, mod.tier ?? 99);
+        return;
+      }
+      lines.push({ key: `m${m}l${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier });
+    });
   });
-  const category = CATEGORIES[data.bases[base]?.itemClass ?? ""];
-  const byCategory = !unique && !options.sameBase && !!category;
-  const typeFilters: Record<string, unknown> = { rarity: { option: unique ? "unique" : "nonunique" } };
-  if (byCategory) typeFilters.category = { option: category };
+
+  const rows: TradeRow[] = [];
+  const modRows: TradeRow[] = lines
+    .filter((x) => x.id)
+    .map((x) => ({
+      key: x.key,
+      group: x.group,
+      label: x.line,
+      target: { kind: "stat", id: x.id! },
+      value: x.value,
+      range: x.range,
+      tier: x.tier,
+      flag: x.flag || undefined,
+    }));
+  const linkTo = (total: TradeRow, parts: StatLine[]) => {
+    total.parts = parts.map((p) => p.key);
+    for (const p of parts) {
+      const row = modRows.find((r) => r.key === p.key);
+      if (row) row.partOf = [...(row.partOf ?? []), total.key];
+    }
+  };
+
+  // Weapon: DPS (physical at 20% quality), from the damage and attack speed modifiers.
+  const dps = isWeapon ? weaponDps(item) : undefined;
+  if (dps) {
+    const dmg = (re: RegExp) => lines.filter((x) => x.group !== "implicit" && x.id && re.test(x.english));
+    const speed = dmg(/^#% increased attack speed$/);
+    const physical = [...dmg(/^(?:#% increased physical damage|adds # to # physical damage)$/), ...speed];
+    const elemental = [...dmg(/^adds # to # (?:fire|cold|lightning) damage$/), ...speed];
+    const add = (id: string, label: string, value: number, parts: StatLine[], note?: string) => {
+      if (value <= 0) return;
+      const row: TradeRow = { key: `w-${id}`, group: "weapon", label, target: { kind: "equipment", id }, value: round(value), note };
+      linkTo(row, parts);
+      rows.push(row);
+    };
+    add("pdps", "Physical DPS", dps.physicalAtQ20 ?? dps.physical, physical, dps.physicalAtQ20 ? "Q20" : undefined);
+    add("edps", "Elemental DPS", dps.elemental, elemental);
+    add("dps", "Total DPS", dps.total - dps.physical + (dps.physicalAtQ20 ?? dps.physical), [...new Set([...physical, ...elemental])]);
+  }
+
+  // Armour pieces: the defence values (at 20% quality, as the trade site counts them), from the
+  // item's local defence modifiers.
+  if (isArmour && item.defences) {
+    const quality = item.quality ?? 0;
+    const canQuality = quality < 20 && !item.corrupted && !item.mirrored && !item.sanctified;
+    for (const d of DEFENCES) {
+      const shown = item.defences[d.key];
+      if (!shown) continue;
+      const parts = lines.filter((x) => x.group !== "implicit" && x.id && d.word.test(x.english) && !/^#% to/.test(x.english));
+      const increased = parts.filter((x) => /increased/.test(x.english)).reduce((a, x) => a + x.value, 0);
+      const value = canQuality ? (shown * (100 + 20 + increased)) / (100 + quality + increased) : shown;
+      const row: TradeRow = {
+        key: `d-${d.filter}`,
+        group: "defence",
+        label: d.label,
+        target: { kind: "equipment", id: d.filter },
+        value: Math.round(value),
+        note: canQuality ? "Q20" : undefined,
+      };
+      linkTo(row, parts);
+      rows.push(row);
+    }
+  }
+
+  // Totals the trade site adds up (life, resistances, attributes…), implicits included.
+  const totals = new Map<string, { label: string; parts: StatLine[]; value: number }>();
+  for (const x of lines) {
+    if (!x.id) continue;
+    const isLocalDefence = isArmour && DEFENCES.some((d) => d.word.test(x.english)) && !/^#% to/.test(x.english);
+    for (const p of pseudoTargets(x.english, isLocalDefence)) {
+      const t = totals.get(p.id) ?? { label: p.label, parts: [], value: 0 };
+      t.parts.push(x);
+      t.value += x.value;
+      totals.set(p.id, t);
+    }
+  }
+  // Two elements or more: one "total Elemental Resistance" row instead of one per element.
+  const elementIds = ELEMENTS.map((e) => `pseudo.pseudo_total_${e}_resistance`).filter((id) => totals.has(id));
+  if (elementIds.length >= 2) {
+    const parts = [...new Set(elementIds.flatMap((id) => totals.get(id)!.parts))];
+    const value = elementIds.reduce((a, id) => a + totals.get(id)!.value, 0);
+    elementIds.forEach((id) => totals.delete(id));
+    totals.set("pseudo.pseudo_total_elemental_resistance", { label: "total Elemental Resistance", parts, value });
+  }
+  for (const [id, t] of totals) {
+    const row: TradeRow = { key: `t-${id}`, group: "total", label: t.label, target: { kind: "stat", id }, value: round(t.value) };
+    linkTo(row, t.parts);
+    rows.push(row);
+  }
+
+  rows.push(...modRows);
+  return { rows, unknown, base, category: CATEGORIES[data.bases[base]?.itemClass ?? ""], unique };
+}
+
+// --- Picks ------------------------------------------------------------------------------------
+
+export type Preset = "similar" | "exact" | "base";
+
+const isMod = (r: TradeRow) => r.group === "prefix" || r.group === "suffix";
+
+/** The tiers ticked by "similar": T1 to T`tickTier`, or the item's `bestTiers` best tiers when it has none of those. */
+export function tickedTiers(rows: TradeRow[], options: TradeOptions): Set<number> {
+  const tiers = [...new Set(rows.filter(isMod).map((r) => r.tier).filter((t): t is number => !!t))].sort((a, b) => a - b);
+  const good = tiers.filter((t) => t <= options.tickTier);
+  return new Set(good.length ? good : tiers.slice(0, Math.max(0, options.bestTiers)));
+}
+
+/** The picks of a preset: similar (by tier, values a bit lowered), exact (all, exact values) or base only. */
+export function presetPicks(found: TradeRows, preset: Preset, options: TradeOptions): Picks {
+  const picks: Picks = {};
+  const percent = preset === "exact" ? 100 : Math.min(100, Math.max(1, options.minPercent));
+  const tiers = tickedTiers(found.rows, options);
+  const wanted = (r: TradeRow) => (preset === "exact" ? true : r.tier !== undefined && tiers.has(r.tier));
+  for (const r of found.rows) {
+    let checked = false;
+    if (preset !== "base" && !found.unique) {
+      if (r.parts) {
+        // A total or a defence: ticked when one of its modifiers is.
+        checked = r.parts.some((k) => {
+          const part = found.rows.find((x) => x.key === k);
+          return !!part && isMod(part) && wanted(part);
+        });
+      } else if (isMod(r)) {
+        checked = !r.partOf?.length && wanted(r);
+      } else if (r.group === "implicit") {
+        // With any base of its kind, the implicit tells items apart (Immune to Bleeding…).
+        checked = !r.partOf?.length && !options.sameBase;
+      }
+    }
+    if (r.flag) {
+      picks[r.key] = { checked };
+      continue;
+    }
+    const min = minimum(r.value, percent);
+    picks[r.key] = min < 0 ? { checked, max: min } : { checked, min };
+  }
+  return picks;
+}
+
+// --- Search ------------------------------------------------------------------------------------
+
+/** The trade site search for the ticked rows. */
+export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
+  const filters: object[] = [];
+  const equipment: Record<string, { min?: number; max?: number }> = {};
+  for (const r of found.rows) {
+    const p = picks[r.key];
+    if (!p?.checked) continue;
+    const value: { min?: number; max?: number } = {};
+    if (p.min !== undefined && Number.isFinite(p.min)) value.min = p.min;
+    if (p.max !== undefined && Number.isFinite(p.max)) value.max = p.max;
+    if (r.target.kind === "equipment") equipment[r.target.id] = value;
+    else filters.push({ id: r.target.id, value, disabled: false });
+  }
+  const byCategory = !found.unique && !options.sameBase && !!found.category;
+  const typeFilters: Record<string, unknown> = { rarity: { option: found.unique ? "unique" : "nonunique" } };
+  if (byCategory) typeFilters.category = { option: found.category };
+  const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const query: Record<string, unknown> = {
-    status: { option: SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType },
+    status: { option: status },
     stats: [{ type: "and", filters }],
     filters: {
       type_filters: { filters: typeFilters },
       // Corruption changes what an item can still become: search the same state.
       misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" } } },
+      ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },
   };
-  if (!byCategory) query.type = base;
-  if (unique && item.name) query.name = item.name;
-  return { query: { query, sort: { price: "asc" } }, stats };
+  if (!byCategory) query.type = found.base;
+  if (found.unique && item.name) query.name = item.name;
+  return { query, sort: { price: "asc" } };
 }
 
-/** Address opening the search on the official trade site, for a league ("Standard"…). */
-export function tradeUrl(search: TradeSearch, league: string): string {
-  return `${TRADE_SITE}/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(search.query))}`;
+/** The search with the "similar" preset (Alt + F before the panel, tests). */
+export function tradeSearch(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): { query: object; found: TradeRows } {
+  const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
+  const found = tradeRows(item, data);
+  return { query: tradeQuery(found, presetPicks(found, "similar", opts), opts, item), found };
+}
+
+/** Address opening a search on the official trade site, for a league ("Standard"…). */
+export function tradeUrl(query: object, league: string): string {
+  return `${TRADE_SITE}/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(query))}`;
 }
