@@ -23,6 +23,7 @@ import {
   type TradeRow,
 } from "../item/trade";
 import { debugLog } from "../debug";
+import { CURRENCIES as CRAFT_CURRENCIES } from "../item/currency";
 
 const props = defineProps<{ item: ParsedItem; options?: Partial<TradeOptions>; league: string }>();
 const emit = defineEmits<{ back: []; layout: [] }>();
@@ -197,6 +198,14 @@ const CURRENCIES: Record<string, string> = {
   "perfect-exalted": "Perfect Exalted", "greater-chaos": "Greater Chaos", "perfect-chaos": "Perfect Chaos",
 };
 const currencyName = (id: string) => CURRENCIES[id] ?? id;
+/** Full game names, for the icons of currencies the crafting list doesn't have. */
+const FULL_NAMES: Record<string, string> = {
+  "greater-exalted": "Greater Exalted Orb", "perfect-exalted": "Perfect Exalted Orb",
+  "greater-chaos": "Greater Chaos Orb", "perfect-chaos": "Perfect Chaos Orb", mirror: "Mirror of Kalandra",
+};
+/** The same icons as the currencies to craft with (official CDN). */
+const currencyIcon = (id: string): string | undefined =>
+  CRAFT_CURRENCIES.find((c) => c.id === id)?.icon ?? modData.icons?.[FULL_NAMES[id] ?? ""];
 /** "3 min", "5 h", "2 d": how long ago the item was listed. */
 function age(iso: string) {
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -299,7 +308,9 @@ function age(iso: string) {
         <table v-if="results.listings.length">
           <tr v-for="l in results.listings" :key="l.id">
             <td class="amount">{{ l.amount }}</td>
-            <td class="currency">{{ currencyName(l.currency) }}</td>
+            <td class="currency">
+              <img v-if="currencyIcon(l.currency)" :src="currencyIcon(l.currency)" alt="" />{{ currencyName(l.currency) }}
+            </td>
             <td class="age">{{ age(l.indexed) }}</td>
             <td class="seller" :title="l.seller">
               <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
@@ -356,6 +367,8 @@ function age(iso: string) {
 .prices table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
 .prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
 .prices .amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
+.prices .currency { white-space: nowrap; }
+.prices .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
 .prices .age { color: #8a8170; white-space: nowrap; }
 .prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
 .prices .instant { margin-right: 0.2rem; }
