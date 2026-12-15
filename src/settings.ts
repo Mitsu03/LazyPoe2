@@ -63,6 +63,8 @@ export interface Settings {
     hiddenSections: ItemSection[];
     /** Too tall for the game window: prefixes and suffixes side by side (true) or one column that scrolls. */
     twoColumns: boolean;
+    /** The currency bar (the coin button at the top): shown until the user hides it. */
+    currencyBar: boolean;
   };
   /** Interface language. */
   language: "auto" | "en" | "fr";
