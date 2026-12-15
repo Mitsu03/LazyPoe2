@@ -72,7 +72,7 @@ onUnmounted(() => unlisten?.());
         @change="setAccount(($event.target as HTMLInputElement).value)"
       />
     </label>
-    <p class="help">{{ t("Your items for sale are left out of the prices. As on the trade site: Name#1234.") }}</p>
+    <p class="help">{{ t("Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.") }}</p>
 
     <p class="name next">{{ t("Travel to hideout from the overlay") }}</p>
     <div class="danger">

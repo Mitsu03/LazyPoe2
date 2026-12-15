@@ -276,7 +276,8 @@ const FR: Record<string, string> = {
   "Travelling…": "Voyage…",
   "Travel to the seller's hideout (with your trade-site login)": "Aller au repaire du vendeur (avec votre connexion au site d'échange)",
   "Your account": "Votre compte",
-  "Your items for sale are left out of the prices. As on the trade site: Name#1234.": "Vos objets en vente sont exclus des prix. Comme sur le site d'échange : Nom#1234.",
+  "Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.":
+    "Votre nom de compte Path of Exile, avec son # et ses 4 chiffres : pathofexile.com l'affiche en haut à gauche une fois connecté (« Logged in as Nom#1234 »). Utilisé seulement sur ce PC, pour exclure vos propres objets en vente des prix : il n'est envoyé nulle part et personne ne le voit.",
   "Travel to hideout from the overlay": "Aller au repaire depuis l'overlay",
   "This uses your login to the Path of Exile website (POESESSID).": "Ceci utilise votre connexion au site de Path of Exile (POESESSID).",
   "Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; LazyPoe2 can't be held responsible.":
