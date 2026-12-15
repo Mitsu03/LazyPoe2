@@ -18,7 +18,8 @@ export interface TradeOptions {
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
   saleType: SaleType;
-  /** Pre-ticked: the modifiers of this tier or better (1 = only T1)… */
+  /** Pre-ticked: the modifiers from tier `tickTierMin` to tier `tickTier` (T1–T2 by default)… */
+  tickTierMin: number;
   tickTier: number;
   /** …or, when the item has none, the modifiers in its N best tiers. */
   bestTiers: number;
@@ -36,6 +37,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   sameBase: false,
   minPercent: 90,
   saleType: "securable",
+  tickTierMin: 1,
   tickTier: 2,
   listings: 10,
   totals: "total",
@@ -365,10 +367,11 @@ export type Preset = "similar" | "exact" | "base";
 
 const isMod = (r: TradeRow) => r.group === "prefix" || r.group === "suffix";
 
-/** The tiers ticked by "similar": T1 to T`tickTier`, or the item's `bestTiers` best tiers when it has none of those. */
+/** The tiers ticked by "similar": T`tickTierMin` to T`tickTier`, or the item's `bestTiers` best tiers when it has none of those. */
 export function tickedTiers(rows: TradeRow[], options: TradeOptions): Set<number> {
   const tiers = [...new Set(rows.filter(isMod).map((r) => r.tier).filter((t): t is number => !!t))].sort((a, b) => a - b);
-  const good = tiers.filter((t) => t <= options.tickTier);
+  const min = Math.min(options.tickTierMin ?? 1, options.tickTier);
+  const good = tiers.filter((t) => t >= min && t <= options.tickTier);
   return new Set(good.length ? good : tiers.slice(0, Math.max(0, options.bestTiers)));
 }
 

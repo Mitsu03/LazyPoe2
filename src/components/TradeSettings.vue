@@ -21,6 +21,11 @@ async function update(change: Partial<Settings["trade"]>) {
   await saveSettings(next);
 }
 
+/** From / to: kept in order (from T4 to T2 becomes T2 to T4). */
+function setTierRange(from: number, to: number) {
+  update({ tickTierMin: Math.min(from, to), tickTier: Math.max(from, to) });
+}
+
 function setClose(event: Event) {
   closePercent.value = Number((event.target as HTMLInputElement).value);
   update({ minPercent: closePercent.value });
@@ -102,15 +107,27 @@ onUnmounted(() => unlisten?.());
     <p class="name next">{{ t("Modifiers ticked at first (price check, Alt + F)") }}</p>
     <div class="row">
       <span class="name">{{ t("Tier") }}</span>
-      <select :value="trade().tickTier" @change="update({ tickTier: Number(($event.target as HTMLSelectElement).value) })">
-        <option v-for="n in 5" :key="n" :value="n">{{ n === 1 ? "T1" : `T1 – T${n}` }}</option>
+      <span>{{ t("from") }}</span>
+      <select :value="trade().tickTierMin" @change="setTierRange(Number(($event.target as HTMLSelectElement).value), trade().tickTier)">
+        <option v-for="n in 10" :key="n" :value="n">T{{ n }}</option>
+      </select>
+      <span>{{ t("to") }}</span>
+      <select :value="trade().tickTier" @change="setTierRange(trade().tickTierMin, Number(($event.target as HTMLSelectElement).value))">
+        <option v-for="n in 10" :key="n" :value="n">T{{ n }}</option>
       </select>
     </div>
     <div class="row">
       <span class="name">{{ t("Otherwise") }}</span>
-      <select :value="trade().bestTiers" @change="update({ bestTiers: Number(($event.target as HTMLSelectElement).value) })">
-        <option v-for="n in 4" :key="n" :value="n">{{ t(n === 1 ? "the item's best tier" : "the item's {n} best tiers", { n }) }}</option>
-      </select>
+      <span>{{ t("the item's") }}</span>
+      <input
+        class="count"
+        type="number"
+        min="0"
+        max="20"
+        :value="trade().bestTiers"
+        @change="update({ bestTiers: Math.max(0, Math.min(20, Math.round(Number(($event.target as HTMLInputElement).value) || 0))) })"
+      />
+      <span>{{ t("best tiers (0: none)") }}</span>
     </div>
     <p class="help">{{ t("When the item has no modifier of these tiers. For example with 2 best tiers, an item with T4, T3 and T9 modifiers gets its T3 and T4 ones ticked.") }}</p>
 
@@ -128,6 +145,7 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .slider input { accent-color: #2fd6a6; }
 .value { color: #c9c2ad; text-align: right; }
 .row { display: flex; align-items: center; gap: 0.8rem; }
+.count { width: 3.5rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit; }
 select { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
 .help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
 </style>

@@ -229,7 +229,9 @@ pub struct TradeSettings {
     /// Which listings: the trade site's "status" ("securable" = Instant Buyout, "available" =
     /// Instant Buyout and In Person, "onlineleague", "online" = In Person (Online), "any").
     pub sale_type: String,
-    /// Pre-ticked: the modifiers of this tier or better…
+    /// Pre-ticked: the modifiers from this tier…
+    pub tick_tier_min: u32,
+    /// …to this one (T1–T2 by default)…
     pub tick_tier: u32,
     /// …or, when the item has none, the modifiers in its N best tiers.
     pub best_tiers: u32,
@@ -243,7 +245,7 @@ pub struct TradeSettings {
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 90, sale_type: "securable".into(), tick_tier: 2, best_tiers: 2, listings: 10, totals: "total".into(), account: String::new() }
+        Self { same_base: false, min_percent: 90, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "total".into(), account: String::new() }
     }
 }
 

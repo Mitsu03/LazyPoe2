@@ -62,6 +62,9 @@ describe("presets", () => {
     const rows = [5, 4, 9, 4].map((tier, i) => ({ key: `k${i}`, group: "prefix", tier }) as TradeRow);
     expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTier: 2, bestTiers: 2 })].sort()).toEqual([4, 5]);
     expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTier: 4 })]).toEqual([4]);
+    // T5–T9 only: the T4 modifiers aren't ticked.
+    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTierMin: 5, tickTier: 9 })].sort()).toEqual([5, 9]);
+    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, bestTiers: 3 })].sort()).toEqual([4, 5, 9]);
   });
 
   it("ticks the modifiers instead of their totals, or both, when asked", () => {
