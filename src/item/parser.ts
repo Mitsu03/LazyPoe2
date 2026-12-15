@@ -60,11 +60,15 @@ export interface ParsedItem {
   isAdvancedCopy: boolean;
   runes: string[];
   enchants: string[];
+  /** "Grants Skill: Level 17 Withering Presence" lines (some uniques), outside the modifiers. */
+  grantedSkills?: string[];
   mods: ParsedMod[];
   /** Damage and attack speed, for weapons. */
   weapon?: WeaponStats;
   /** Armour, evasion and energy shield as shown (quality and the item's mods included). */
   defences?: Defences;
+  /** Stackable items (currency, essences…): how many are in the stack. */
+  stackSize?: number;
 }
 
 export const SECTION_SEPARATOR = "--------";
@@ -199,6 +203,8 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   for (const line of section) {
     const itemLevel = labels.itemLevel.exec(line);
     if (itemLevel) item.itemLevel = Number(itemLevel[1]);
+    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
+    if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
     if (line === labels.corrupted) item.corrupted = true;
@@ -218,7 +224,9 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     return;
   }
 
-  // Sections without modifier headers: runes, enchants, or plain (simple copy) mods.
+  // Sections without modifier headers: granted skills, runes, enchants, or plain (simple copy) mods.
+  const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence)\s*:/.test(l));
+  if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));
   } else if (section.every((l) => l.endsWith(" (enchant)"))) {

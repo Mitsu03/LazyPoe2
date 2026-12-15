@@ -6,6 +6,7 @@ import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows,
 
 /** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
+import uniqueBody from "./fixtures/unique-body.txt?raw";
 import uniqueHelmet from "./fixtures/unique-helmet.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
@@ -40,7 +41,8 @@ describe("tradeRows", () => {
     const life = row("t-pseudo.pseudo_total_life");
     expect(life.value).toBe(36);
     expect(life.label).toBe("total maximum Life");
-    expect(row("t-pseudo.pseudo_total_fire_resistance").value).toBe(24);
+    // Fire (24) and the socketed Lightning rune (18): one elemental total, as the trade site adds them.
+    expect(row("t-pseudo.pseudo_total_elemental_resistance").value).toBe(42);
   });
 
   it("reads the tier's roll range", () => {
@@ -87,7 +89,7 @@ describe("presets", () => {
 
   it("exact ticks everything at its value; base only ticks nothing", () => {
     const exact = presetPicks(found, "exact", OPTIONS);
-    expect(exact["t-pseudo.pseudo_total_fire_resistance"]).toEqual({ checked: true, min: 24 });
+    expect(exact["t-pseudo.pseudo_total_elemental_resistance"]).toEqual({ checked: true, min: 42 });
     expect(checked(presetPicks(found, "base", OPTIONS))).toEqual([]);
   });
 });
@@ -103,6 +105,30 @@ describe("unique", () => {
       "+15(10-20) to all Attributes",
     ]);
     expect(presetPicks(found, "base", OPTIONS)[found.rows[0].key].checked).toBe(false);
+  });
+});
+
+describe("unique with runes and a granted skill", () => {
+  const found = tradeRows(parseItem(uniqueBody)!, data);
+  const row = (start: string) => found.rows.find((r) => r.label.startsWith(start))!;
+  const ticked = (o: Partial<typeof OPTIONS>) => {
+    const picks = presetPicks(found, "similar", { ...OPTIONS, ...o });
+    return found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
+  };
+
+  it("shows the runes and the skill, with their own trade ids", () => {
+    expect(row("+75 to maximum Life")).toMatchObject({ group: "rune", target: { id: "rune.stat_3299347043" }, value: 75 });
+    expect(row("+18% to Lightning Resistance").group).toBe("rune");
+    expect(row("Grants Skill")).toMatchObject({ group: "skill", target: { id: "skill.withering_presence" }, value: 17 });
+  });
+
+  it("ticks the rolled lines, all of them, or none, as the options say", () => {
+    const rolled = ["181(150-200)% increased Evasion and Energy Shield", "+24(23-29)% to Chaos Resistance"];
+    expect(ticked({})).toEqual(rolled);
+    expect(ticked({ uniqueTicks: "none" })).toEqual([]);
+    // "All": every modifier line the trade site knows, never the runes or the skill.
+    expect(ticked({ uniqueTicks: "all" })).toEqual(expect.arrayContaining(rolled));
+    expect(ticked({ uniqueTicks: "all" }).some((l) => l.includes("(rune)") || l.startsWith("+75") || l.startsWith("Grants"))).toBe(false);
   });
 });
 

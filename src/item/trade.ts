@@ -27,11 +27,14 @@ export interface TradeOptions {
   listings: number;
   /** Totals (life, resistances…), defences and DPS: ticked as such, as the modifiers in them, or both. */
   totals: TotalsMode;
+  /** A unique's lines ticked at first: the rolled ones (they tell copies apart), all of them, or none. */
+  uniqueTicks: UniqueTicks;
   /** The user's account ("Name#1234"): their own listings are left out of the prices. */
   account: string;
 }
 
 export type TotalsMode = "total" | "mods" | "both";
+export type UniqueTicks = "rolled" | "all" | "none";
 
 export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   sameBase: false,
@@ -41,6 +44,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   tickTier: 2,
   listings: 10,
   totals: "both",
+  uniqueTicks: "rolled",
   account: "",
   bestTiers: 2,
 };
@@ -95,7 +99,7 @@ const CATEGORIES: Record<string, string> = {
   TowerAugmentation: "map.tablet",
 };
 
-export type RowGroup = "weapon" | "defence" | "total" | "implicit" | "prefix" | "suffix" | "unique";
+export type RowGroup = "weapon" | "defence" | "total" | "implicit" | "prefix" | "suffix" | "unique" | "skill" | "rune";
 
 /** One thing the search can ask for. */
 export interface TradeRow {
@@ -183,7 +187,7 @@ interface StatLine {
   tier?: number;
 }
 
-function statId(english: string, kind: "explicit" | "implicit", local: boolean, data: ModData): { id?: string; sign: number } {
+function statId(english: string, kind: "explicit" | "implicit" | "rune", local: boolean, data: ModData): { id?: string; sign: number } {
   const trade = data.trade ?? {};
   let ids: TradeStatIds | undefined = trade[english];
   let sign = 1;
@@ -195,6 +199,9 @@ function statId(english: string, kind: "explicit" | "implicit", local: boolean, 
       sign = -1;
     }
   }
+  // "Grants Skill: Level # X": the skill's own filter. Runes: the explicit stat, as an augment.
+  if (ids?.s) return { id: ids.s, sign };
+  if (kind === "rune") return { id: ids?.e && !ids.e.includes(".") ? `rune.stat_${ids.e}` : undefined, sign };
   const short = kind === "explicit" ? (local && ids?.el) || ids?.e : (local && ids?.il) || ids?.i;
   return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign };
 }
@@ -267,6 +274,18 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       lines.push({ key: `m${m}l${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier });
     });
   });
+
+  // Granted skills (their level) and socketed runes: shown with the modifiers, searched if ticked.
+  const extra = (group: "skill" | "rune", list: string[] | undefined, kind: "explicit" | "rune") =>
+    (list ?? []).forEach((line, l) => {
+      const english = data.fr?.toEnglish[statKey(line)] ?? statKey(line);
+      const { id, sign } = statId(english, kind, local, data);
+      const { value } = lineValue(line);
+      if (!id) return unknown.push(line);
+      lines.push({ key: `${group}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined });
+    });
+  extra("skill", item.grantedSkills, "explicit");
+  extra("rune", item.runes, "rune");
 
   const rows: TradeRow[] = [];
   const modRows: TradeRow[] = lines
@@ -388,7 +407,9 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
     let checked = false;
     if (preset !== "base" && found.unique) {
       // A unique: its name fixes the item, so the lines whose value was rolled are what tell copies apart.
-      checked = r.group === "unique" && !!r.range && r.range[0] !== r.range[1];
+      // Granted skills and runes stay unticked (runes can be swapped).
+      const ticks = preset === "exact" ? "all" : (options.uniqueTicks ?? "rolled");
+      checked = r.group === "unique" && (ticks === "all" || (ticks === "rolled" && !!r.range && r.range[0] !== r.range[1]));
     } else if (preset !== "base") {
       if (r.parts) {
         // A total, a defence or a DPS: ticked when one of its modifiers is, unless the user searches the modifiers alone.

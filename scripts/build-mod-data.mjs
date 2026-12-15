@@ -233,6 +233,22 @@ async function loadIcons(wanted) {
   return icons;
 }
 
+// --- Currency exchange ----------------------------------------------------------------------
+// Currency, essences, fragments, soul cores, runes…: the trade site prices them on its exchange,
+// not in the item search. Name -> exchange id ("Lesser Essence of Sorcery" -> "lesser-essence-of-sorcery").
+
+async function loadExchange() {
+  const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  if (!res.ok) throw new Error(`trade static data: HTTP ${res.status}`);
+  const exchange = {};
+  for (const group of (await res.json()).result) {
+    for (const e of group.entries) if (e.id && e.text && e.id !== "sep") exchange[e.text] ??= e.id;
+  }
+  if (Object.keys(exchange).length < 200) throw new Error(`exchange ids look incomplete (${Object.keys(exchange).length})`);
+  return exchange;
+}
+const exchange = await loadExchange();
+
 // --- Output ---------------------------------------------------------------------------------
 
 const usedDesecrated = desecratedMods.filter((m) => baseList.some((b) => spawnable(m, b)));
@@ -325,6 +341,11 @@ async function loadTradeStats() {
   [...usedMods, ...usedDesecrated].forEach((m) => addText(m.text));
   const trade = {};
   for (const group of groups) {
+    // "Grants Skill: Level # X" lines (uniques): their own ids, kept whole ("skill.withering_presence").
+    if (group.id === "skill") {
+      for (const e of group.entries) (trade[statKey(e.text)] ??= {}).s ??= e.id;
+      continue;
+    }
     if (group.id !== "explicit" && group.id !== "implicit") continue;
     for (const e of group.entries) {
       const local = / \(local\)$/i.test(e.text);
@@ -485,6 +506,7 @@ const data = {
   fr,
   weights,
   trade,
+  exchange,
 };
 await mkdir(dirname(OUTPUT), { recursive: true });
 // Write then rename, so a running dev server never reads a half-written file.

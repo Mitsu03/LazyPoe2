@@ -5,13 +5,15 @@ import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import TradePanel from "../components/TradePanel.vue";
+import MarketView from "../components/MarketView.vue";
+import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
 import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
-import { refreshPrices, resolveLeague } from "../prices";
+import { prices, refreshPrices, resolveLeague } from "../prices";
 import { modData } from "../mod-data";
 import { tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
@@ -42,9 +44,11 @@ watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep
 const columns = ref(1);
 const pinned = ref(false);
 /** Equipment, jewels and flasks: the items the trade search knows how to describe. */
+/** Currency, essences, fragments…: priced by name (poe.ninja, the exchange), not searched by modifiers. */
+const market = computed(() => (item.value ? marketName(item.value, modData, prices.snapshot?.values) : undefined));
 const tradeable = computed(() => {
   const i = item.value;
-  return !!i && ["Normal", "Magic", "Rare", "Unique"].includes(i.rarity) && !i.unidentified;
+  return !!i && ["Normal", "Magic", "Rare", "Unique"].includes(i.rarity) && !i.unidentified && !market.value;
 });
 /** Set once pinned: the user owns the window's position and size until it closes. */
 const detached = ref(false);
@@ -297,6 +301,7 @@ onMounted(async () => {
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && tradeable.value;
         if (payload.trade === "site" && item.value && tradeable.value) searchTrade();
+        if (payload.trade === "site" && market.value) openExchange();
       } else if (item.value && shown.value) {
         // A failed copy while an item is shown (the cursor left the item): keep it.
         return;
@@ -324,6 +329,13 @@ async function toggleTrade() {
 }
 
 /** Opens the item's search on the official trade site with the usual ticks (Alt + T). */
+async function openExchange() {
+  if (!market.value) return;
+  await refreshLeague();
+  const url = exchangeUrl(market.value, modData, league.value);
+  if (url) await openUrl(url);
+}
+
 async function searchTrade() {
   if (!item.value) return;
   await refreshLeague();
@@ -406,8 +418,16 @@ async function searchTrade() {
       </button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
+    <MarketView
+      v-if="item && market"
+      :item="item"
+      :name="market"
+      :units="settings?.prices?.units"
+      :league="league"
+      @layout="onLayout"
+    />
     <TradePanel
-      v-if="item && tradeMode"
+      v-else-if="item && tradeMode"
       ref="tradePanel"
       :item="item"
       :options="settings?.trade"

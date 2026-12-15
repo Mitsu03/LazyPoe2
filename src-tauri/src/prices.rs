@@ -5,8 +5,10 @@ use serde_json::Value;
 use tauri_plugin_http::reqwest;
 
 const API: &str = "https://poe.ninja/poe2/api";
-/// Overviews the app reads: currencies, omens (Ritual), essences and abyssal bones.
-const CATEGORIES: [&str; 4] = ["Currency", "Ritual", "Essences", "Abyss"];
+/// Overviews the app reads: every category of poe.ninja's PoE2 economy (currency, fragments,
+/// abyssal bones, uncut and lineage gems, essences, soul cores, idols, runes, omens, expedition,
+/// liquid emotions, catalysts, verisium, forgemarks).
+const CATEGORIES: [&str; 15] = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium", "Forgemarks"];
 
 async fn get(url: reqwest::Url) -> Result<Value, String> {
     let client = reqwest::Client::builder()

@@ -19,8 +19,8 @@ export const PRICE_UNITS: { id: PriceUnit; name: string; short: string }[] = [
   { id: "divine", name: "Divine Orb", short: "div" },
 ];
 
-/** Overviews read: currencies, omens, essences, abyssal bones. */
-const CATEGORIES = ["Currency", "Ritual", "Essences", "Abyss"];
+/** Overviews read: every category of poe.ninja's PoE2 economy (must match prices.rs). */
+const CATEGORIES = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium", "Forgemarks"];
 const MAX_AGE = 60 * 60 * 1000;
 const STORAGE_KEY = "lazypoe2-prices";
 
@@ -35,6 +35,8 @@ interface Snapshot {
   values: Record<string, number>;
   /** Value of each price unit in that same currency. */
   units: Partial<Record<PriceUnit, number>>;
+  /** How many categories it was fetched from: fewer than now, it is fetched again. */
+  categories?: number;
 }
 
 export const prices = reactive<{ snapshot: Snapshot | null; leagues: PriceLeague[]; error: string }>({
@@ -90,7 +92,7 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       adoptNewer();
       const league = await resolveLeague(settings.league ?? "");
       const s = prices.snapshot;
-      if (!force && s && s.league === league && Date.now() - s.fetchedAt < MAX_AGE) return;
+      if (!force && s && s.league === league && s.categories === CATEGORIES.length && Date.now() - s.fetchedAt < MAX_AGE) return;
       const overviews = await Promise.all(
         CATEGORIES.map((category) =>
           invoke<Overview>("price_overview", { league, category }).catch((e) => {
@@ -112,7 +114,7 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       if (!Object.keys(values).length) throw new Error("no prices for this league");
       const units: Snapshot["units"] = {};
       for (const u of PRICE_UNITS) if (byId[u.id]) units[u.id] = byId[u.id];
-      prices.snapshot = { league, fetchedAt: Date.now(), values, units };
+      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length };
       prices.error = "";
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
       debugLog(`prices: ${Object.keys(values).length} prices of ${league} fetched (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
@@ -126,13 +128,13 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
   return loading;
 }
 
-/** "0.17 ex · 0.03 div": the price of an item (English name) in the chosen units, or "". */
-export function priceLabel(name: string, units: string[]): string {
+/** "0.17 ex · 0.03 div": the price of an item (English name) in the chosen units, or "" (count: a stack). */
+export function priceLabel(name: string, units: string[], count = 1): string {
   const s = prices.snapshot;
   const value = s?.values[name];
   if (!s || value === undefined) return "";
   return PRICE_UNITS.filter((u) => units.includes(u.id) && s.units[u.id])
-    .map((u) => `${formatPrice(value / s.units[u.id]!)} ${u.short}`)
+    .map((u) => `${formatPrice((value * count) / s.units[u.id]!)} ${u.short}`)
     .join(" · ");
 }
 

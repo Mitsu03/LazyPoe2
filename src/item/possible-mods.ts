@@ -82,6 +82,8 @@ export interface ModData {
   weights?: ModWeights;
   /** Stat key -> official trade API stat ids, for "Search on the trade site" (see trade.ts). */
   trade?: Record<string, TradeStatIds>;
+  /** The trade site's exchange: item name -> exchange id (currency, essences, fragments…). */
+  exchange?: Record<string, string>;
 }
 
 /** Trade stat ids of one stat text, without their "explicit.stat_" / "implicit.stat_" prefix. */
@@ -92,6 +94,8 @@ export interface TradeStatIds {
   /** Implicit, and its local version. */
   i?: string;
   il?: string;
+  /** "Grants Skill: Level # X": the trade site's skill filter, whole ("skill.withering_presence"). */
+  s?: string;
 }
 
 export interface ModWeights {

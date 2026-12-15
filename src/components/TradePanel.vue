@@ -60,6 +60,8 @@ const GROUPS: { id: RowGroup; title: string }[] = [
   { id: "prefix", title: "Prefixes" },
   { id: "suffix", title: "Suffixes" },
   { id: "unique", title: "Modifiers" },
+  { id: "skill", title: "Granted skills" },
+  { id: "rune", title: "Runes" },
 ];
 const groups = computed(() =>
   GROUPS.map((g) => ({ ...g, rows: found.value.rows.filter((r) => r.group === g.id) })).filter((g) => g.rows.length),

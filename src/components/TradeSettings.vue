@@ -104,6 +104,20 @@ onUnmounted(() => unlisten?.());
       {{ t("Both: the total and the modifiers (fewest results)") }}
     </label>
 
+    <p class="name next">{{ t("A unique's lines ticked at first") }}</p>
+    <label class="check">
+      <input type="radio" name="trade-unique" :checked="(trade().uniqueTicks ?? 'rolled') === 'rolled'" @change="update({ uniqueTicks: 'rolled' })" />
+      {{ t("Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-unique" :checked="trade().uniqueTicks === 'all'" @change="update({ uniqueTicks: 'all' })" />
+      {{ t("All of them") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-unique" :checked="trade().uniqueTicks === 'none'" @change="update({ uniqueTicks: 'none' })" />
+      {{ t("None: searched by its name only") }}
+    </label>
+
     <p class="name next">{{ t("Modifiers ticked at first (price check, Alt + F)") }}</p>
     <div class="row">
       <span class="name">{{ t("Tier") }}</span>
