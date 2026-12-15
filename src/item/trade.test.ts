@@ -71,8 +71,11 @@ describe("presets", () => {
     expect([mods[life].checked, mods[lifeMod].checked]).toEqual([false, true]);
     const both = presetPicks(found, "similar", { ...DEFAULT_TRADE_OPTIONS, totals: "both" });
     expect([both[life].checked, both[lifeMod].checked]).toEqual([true, true]);
-    // A modifier counted in a defence stays searched through the defence.
-    expect(both[found.rows.find((r) => r.label.startsWith("+72(65-78) to Evasion Rating"))!.key].checked).toBe(false);
+    // Defences too: "+72 to Evasion Rating" (T1) with Evasion Rating, or alone.
+    const evasion = found.rows.find((r) => r.label.startsWith("+72(65-78) to Evasion Rating"))!.key;
+    expect([both["d-ev"].checked, both[evasion].checked]).toEqual([true, true]);
+    expect([mods["d-ev"].checked, mods[evasion].checked]).toEqual([false, true]);
+    expect(presetPicks(found, "similar", DEFAULT_TRADE_OPTIONS)[evasion].checked).toBe(false);
   });
 
   it("exact ticks everything at its value; base only ticks nothing", () => {

@@ -24,7 +24,7 @@ export interface TradeOptions {
   bestTiers: number;
   /** Prices shown in the overlay: 10 or 20 cheapest. */
   listings: number;
-  /** Life, mana, resistances, attributes: ticked as the trade site's totals, as the modifiers themselves, or both. */
+  /** Totals (life, resistances…), defences and DPS: ticked as such, as the modifiers in them, or both. */
   totals: TotalsMode;
   /** The user's account ("Name#1234"): their own listings are left out of the prices. */
   account: string;
@@ -379,15 +379,14 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
   const tiers = tickedTiers(found.rows, options);
   const wanted = (r: TradeRow) => (preset === "exact" ? true : r.tier !== undefined && tiers.has(r.tier));
   const totals = options.totals ?? "total";
-  /** A modifier is ticked itself when it counts in no total, or only in totals and the user wants the modifiers. */
-  const ownRow = (r: TradeRow) =>
-    !r.partOf?.length || (totals !== "total" && r.partOf.every((k) => found.rows.find((x) => x.key === k)?.group === "total"));
+  /** A modifier is ticked itself when it counts in nothing, or when the user wants the modifiers too. */
+  const ownRow = (r: TradeRow) => !r.partOf?.length || totals !== "total";
   for (const r of found.rows) {
     let checked = false;
     if (preset !== "base" && !found.unique) {
       if (r.parts) {
-        // A total or a defence: ticked when one of its modifiers is (totals: unless the user searches the modifiers).
-        checked = !(r.group === "total" && totals === "mods") && r.parts.some((k) => {
+        // A total, a defence or a DPS: ticked when one of its modifiers is, unless the user searches the modifiers alone.
+        checked = totals !== "mods" && r.parts.some((k) => {
           const part = found.rows.find((x) => x.key === k);
           return !!part && isMod(part) && wanted(part);
         });

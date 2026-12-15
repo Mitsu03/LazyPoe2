@@ -305,9 +305,8 @@ const FR: Record<string, string> = {
   "Find the line named POESESSID and copy its value (32 letters and digits).": "Trouvez la ligne nommée POESESSID et copiez sa valeur (32 lettres et chiffres).",
   "Paste it here and click Save. Then a house button shows next to the Instant Buyout prices.":
     "Collez-la ici et cliquez sur Enregistrer. Un bouton maison apparaît alors à côté des prix en achat immédiat.",
-  "Life, mana, resistances and attributes are searched": "Vie, mana, résistances et attributs sont cherchés",
-  "By total: the trade site adds up every source (any item with as much, however it gets it)":
-    "Par total : le site d'échange additionne toutes les sources (tout objet qui en a autant, peu importe comment)",
+  "Totals, defences and DPS are searched": "Totaux, défenses et DPS sont cherchés",
+  "By total: life, resistances, Evasion, DPS… as the trade site adds them up (any item with as much, however it gets it)": "Par total : vie, résistances, évasion, DPS… tels que le site d'échange les additionne (tout objet qui en a autant, peu importe comment)",
   "By modifier: the same modifiers as the item": "Par modificateur : les mêmes modificateurs que l'objet",
   "Both: the total and the modifiers (fewest results)": "Les deux : le total et les modificateurs (le moins de résultats)",
   "Prices shown in the overlay": "Prix affichés dans l'overlay",

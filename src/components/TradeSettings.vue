@@ -85,10 +85,10 @@ onUnmounted(() => unlisten?.());
     </div>
     <p class="help">{{ t("Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.") }}</p>
 
-    <p class="name next">{{ t("Life, mana, resistances and attributes are searched") }}</p>
+    <p class="name next">{{ t("Totals, defences and DPS are searched") }}</p>
     <label class="check">
       <input type="radio" name="trade-totals" :checked="(trade().totals ?? 'total') === 'total'" @change="update({ totals: 'total' })" />
-      {{ t("By total: the trade site adds up every source (any item with as much, however it gets it)") }}
+      {{ t("By total: life, resistances, Evasion, DPS… as the trade site adds them up (any item with as much, however it gets it)") }}
     </label>
     <label class="check">
       <input type="radio" name="trade-totals" :checked="trade().totals === 'mods'" @change="update({ totals: 'mods' })" />
