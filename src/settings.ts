@@ -39,6 +39,8 @@ export interface Settings {
   shortcuts: {
     modCheck: Binding;
     modCheckSticky: Binding;
+    /** Copies the hovered item and opens its search on the trade site. */
+    tradeSearch: Binding;
     keepOpen: Binding;
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */

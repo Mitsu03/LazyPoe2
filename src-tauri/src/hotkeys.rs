@@ -29,6 +29,8 @@ pub enum Action {
     ModCheckSticky,
     CloseOverlay,
     ShowWindow,
+    /// Mod check that also opens the item's search on the trade site.
+    TradeSearch,
 }
 
 /// Keyboard shortcuts currently registered, with their action.
@@ -58,6 +60,7 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
     if in_game {
         active.push((shortcuts.mod_check, Action::ModCheck));
         active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
+        active.push((shortcuts.trade_search, Action::TradeSearch));
         if overlay::is_visible(app) {
             active.push((shortcuts.close_overlay, Action::CloseOverlay));
         }
@@ -72,8 +75,9 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
 
 pub fn run_action(app: &AppHandle, action: Action) {
     match action {
-        Action::ModCheck => crate::on_mod_check(app, false),
-        Action::ModCheckSticky => crate::on_mod_check(app, true),
+        Action::ModCheck => crate::on_mod_check(app, false, false),
+        Action::ModCheckSticky => crate::on_mod_check(app, true, false),
+        Action::TradeSearch => crate::on_mod_check(app, false, true),
         Action::CloseOverlay => overlay::hide(app),
         Action::ShowWindow => crate::tray::show_main_window(app),
     }

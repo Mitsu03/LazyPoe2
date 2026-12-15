@@ -19,6 +19,7 @@ const settings = {
       ? { code: params.get("modkey")!, vk: 0x74, modifiers: [], label: params.get("modkey")! }
       : { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
     modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
+    tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },

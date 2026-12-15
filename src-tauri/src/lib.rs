@@ -20,7 +20,8 @@ use tauri_plugin_global_shortcut::ShortcutState;
 #[derive(Clone, Serialize)]
 #[serde(tag = "status", rename_all = "camelCase")]
 enum ItemCopyEvent {
-    Copied { text: String },
+    /// trade: also open the item's search on the trade site.
+    Copied { text: String, trade: bool },
     Failed { error: String },
 }
 
@@ -40,8 +41,9 @@ pub fn mod_check_repeating() -> bool {
 static COPYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
-pub fn on_mod_check(app: &AppHandle, sticky: bool) {
-    debug::line(format!("[copy] mod check{} pressed", if sticky { " (stays open)" } else { "" }));
+pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: bool) {
+    let which = if trade { " (trade search)" } else if sticky { " (stays open)" } else { "" };
+    debug::line(format!("[copy] mod check{which} pressed"));
     if !win::is_game_focused() {
         debug::line("[copy] ignored: the game isn't in front");
         return;
@@ -72,7 +74,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool) {
         game.left,
         game.top
     ));
-    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky });
+    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade });
 
     let app = app.clone();
     // Clipboard polling blocks, so keep it off the shortcut thread.
@@ -82,7 +84,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool) {
         let event = match copied {
             Ok(text) => {
                 debug::line(format!("[copy] item text received:\n{text}"));
-                ItemCopyEvent::Copied { text }
+                ItemCopyEvent::Copied { text, trade }
             }
             Err(error) => {
                 debug::line(format!("[copy] failed: {error}"));

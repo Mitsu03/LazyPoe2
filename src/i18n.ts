@@ -265,6 +265,9 @@ const FR: Record<string, string> = {
   "Hide currencies": "Masquer les currencies",
   "Currencies: see what each one can add": "Currencies : voir ce que chacune peut ajouter",
   "Search on the trade site (opens your browser)": "Chercher sur le site d'échange (ouvre votre navigateur)",
+  "Search on the trade site": "Chercher sur le site d'échange",
+  "Copies the hovered item, shows the overlay and opens the item's search on the official trade site, in your browser.":
+    "Copie l'objet survolé, affiche l'overlay et ouvre sa recherche sur le site d'échange officiel, dans votre navigateur.",
   "Unpin (close automatically again)": "Désépingler (se refermer à nouveau tout seul)",
   "Pin: keep this window open": "Épingler : garder cette fenêtre ouverte",
   Greater: "Supérieur",

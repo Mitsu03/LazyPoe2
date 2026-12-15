@@ -32,6 +32,13 @@ const ROWS: ShortcutRow[] = [
     hold: false,
     optional: true,
   },
+  {
+    id: "tradeSearch",
+    name: "Search on the trade site",
+    help: "Copies the hovered item, shows the overlay and opens the item's search on the official trade site, in your browser.",
+    hold: false,
+    optional: true,
+  },
   { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it, or the mod check key, while moving the mouse away.", hold: true },
   { id: "closeOverlay", name: "Close overlay", help: "Only active while the overlay is shown.", hold: false },
   {
@@ -110,6 +117,7 @@ async function resetDefaults() {
     shortcuts: {
       modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
       modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
+      tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
       keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
       closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
       showWindow: NO_BINDING,
@@ -126,7 +134,7 @@ async function resetDefaults() {
  * stop getting that key. Warn about it, under the shortcut.
  */
 function keyWarning(id: ShortcutId): string {
-  if (id !== "modCheck" && id !== "modCheckSticky") return "";
+  if (id !== "modCheck" && id !== "modCheckSticky" && id !== "tradeSearch") return "";
   const b = settings.value?.shortcuts[id];
   if (!b?.code || b.code.startsWith("Mouse") || b.modifiers.length) return "";
   const known = b.code === "F5" ? t(" Exiled Exchange uses F5 to go to your hideout.") : "";

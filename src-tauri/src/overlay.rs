@@ -33,6 +33,8 @@ pub struct Anchor {
     pub game: Rect,
     /// Opened with the "stays open" mod check: moving the mouse away doesn't close it.
     pub sticky: bool,
+    /// Opened with the trade search shortcut.
+    pub trade: bool,
 }
 
 #[derive(Default)]
@@ -197,7 +199,13 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     let keep_open = VIRTUAL_KEY(shortcuts.keep_open.vk as u16);
     // Holding the shortcut that opened the overlay keeps it open too (a mouse button bound to
     // a key, for instance): a mouse button is swallowed by the hook, so the hook tracks it.
-    let opener = if anchor.sticky { &shortcuts.mod_check_sticky } else { &shortcuts.mod_check };
+    let opener = if anchor.trade {
+        &shortcuts.trade_search
+    } else if anchor.sticky {
+        &shortcuts.mod_check_sticky
+    } else {
+        &shortcuts.mod_check
+    };
     let opener_key = (!opener.is_mouse() && opener.is_set()).then_some(VIRTUAL_KEY(opener.vk as u16));
     let opener_held = || opener_key.map_or_else(crate::hotkeys::action_button_held, is_key_down);
     let state = app.state::<OverlayState>();

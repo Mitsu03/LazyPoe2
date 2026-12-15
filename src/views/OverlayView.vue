@@ -265,6 +265,7 @@ onMounted(async () => {
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
+        if (payload.trade && item.value && tradeable.value) searchTrade();
       } else if (item.value && shown.value) {
         // A failed copy while an item is shown (the cursor left the item): keep it.
         return;

@@ -67,6 +67,9 @@ pub struct Shortcuts {
     pub close_overlay: Binding,
     /// Opens the LazyPoe2 window, from anywhere. Not set by default.
     pub show_window: Binding,
+    /// Copies the hovered item, shows the overlay and opens its search on the trade site.
+    #[serde(default = "default_trade_search")]
+    pub trade_search: Binding,
 }
 
 impl Default for Shortcuts {
@@ -77,8 +80,13 @@ impl Default for Shortcuts {
             keep_open: Binding::key("AltLeft", 0x12, &[], "Alt"),
             close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
             show_window: Binding::none(),
+            trade_search: default_trade_search(),
         }
     }
+}
+
+fn default_trade_search() -> Binding {
+    Binding::key("KeyF", 0x46, &["Alt"], "Alt + F")
 }
 
 fn default_mod_check_sticky() -> Binding {
