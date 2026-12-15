@@ -24,8 +24,8 @@ use crate::win::is_key_down;
 const COPY_TIMEOUT: Duration = Duration::from_millis(500);
 /// How often the sequence number (not the clipboard) is checked.
 const SEQUENCE_POLL: Duration = Duration::from_millis(10);
-/// Once the number moved, time for the game to finish writing before the one read.
-const SETTLE: Duration = Duration::from_millis(30);
+/// Once the number moved, how long it must hold still (the game done writing) before the one read.
+const SETTLE: Duration = Duration::from_millis(60);
 
 /// Sends Ctrl+Alt+C to the game and returns the copied item text (one clipboard read).
 pub fn copy_hovered_item() -> Result<String, String> {
@@ -36,20 +36,34 @@ pub fn copy_hovered_item() -> Result<String, String> {
 
     let started = Instant::now();
     // SAFETY: as above.
-    while unsafe { GetClipboardSequenceNumber() } == before {
+    let mut seen = unsafe { GetClipboardSequenceNumber() };
+    while seen == before {
         if started.elapsed() > COPY_TIMEOUT {
             return Err("No item text on the clipboard (is the cursor over an item?)".to_string());
         }
         sleep(SEQUENCE_POLL);
+        // SAFETY: as above.
+        seen = unsafe { GetClipboardSequenceNumber() };
     }
-    sleep(SETTLE);
+    // The game may write in several steps (a long unique): wait until the number holds still.
+    let mut still = Instant::now();
+    while still.elapsed() < SETTLE && started.elapsed() < COPY_TIMEOUT * 2 {
+        sleep(SEQUENCE_POLL);
+        // SAFETY: as above.
+        let now = unsafe { GetClipboardSequenceNumber() };
+        if now != seen {
+            seen = now;
+            still = Instant::now();
+        }
+    }
 
     // The one read of this key press.
-    let text = arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(|e| e.to_string())?;
+    let text = arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(|e| format!("The clipboard couldn't be read ({e})"))?;
     if text.starts_with("Item Class:") || text.starts_with("Classe d") {
         Ok(text)
     } else {
-        Err("No item text on the clipboard (is the cursor over an item?)".to_string())
+        // Only its size in the log: it may be anything the user had copied.
+        Err(format!("The game copied something that isn't an item's text ({} characters)", text.chars().count()))
     }
 }
 
