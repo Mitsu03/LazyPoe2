@@ -64,6 +64,17 @@ describe("presets", () => {
     expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTier: 4 })]).toEqual([4]);
   });
 
+  it("ticks the modifiers instead of their totals, or both, when asked", () => {
+    const life = "t-pseudo.pseudo_total_life";
+    const lifeMod = found.rows.find((r) => r.label.startsWith("+36(33-41) to maximum Life"))!.key;
+    const mods = presetPicks(found, "similar", { ...DEFAULT_TRADE_OPTIONS, totals: "mods" });
+    expect([mods[life].checked, mods[lifeMod].checked]).toEqual([false, true]);
+    const both = presetPicks(found, "similar", { ...DEFAULT_TRADE_OPTIONS, totals: "both" });
+    expect([both[life].checked, both[lifeMod].checked]).toEqual([true, true]);
+    // A modifier counted in a defence stays searched through the defence.
+    expect(both[found.rows.find((r) => r.label.startsWith("+72(65-78) to Evasion Rating"))!.key].checked).toBe(false);
+  });
+
   it("exact ticks everything at its value; base only ticks nothing", () => {
     const exact = presetPicks(found, "exact", DEFAULT_TRADE_OPTIONS);
     expect(exact["t-pseudo.pseudo_total_fire_resistance"]).toEqual({ checked: true, min: 24 });

@@ -219,11 +219,13 @@ pub struct TradeSettings {
     pub best_tiers: u32,
     /// Listings shown in the overlay's price check: 10 (one request) or 20 (two).
     pub listings: u32,
+    /// Life, mana, resistances, attributes ticked as "total" (the trade site's sums), "mods" or "both".
+    pub totals: String,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 90, sale_type: "securable".into(), tick_tier: 2, best_tiers: 2, listings: 10 }
+        Self { same_base: false, min_percent: 90, sale_type: "securable".into(), tick_tier: 2, best_tiers: 2, listings: 10, totals: "total".into() }
     }
 }
 

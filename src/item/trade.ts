@@ -24,7 +24,11 @@ export interface TradeOptions {
   bestTiers: number;
   /** Prices shown in the overlay: 10 or 20 cheapest. */
   listings: number;
+  /** Life, mana, resistances, attributes: ticked as the trade site's totals, as the modifiers themselves, or both. */
+  totals: TotalsMode;
 }
+
+export type TotalsMode = "total" | "mods" | "both";
 
 export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   sameBase: false,
@@ -32,6 +36,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   saleType: "securable",
   tickTier: 2,
   listings: 10,
+  totals: "total",
   bestTiers: 2,
 };
 
@@ -368,20 +373,24 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
   const percent = preset === "exact" ? 100 : Math.min(100, Math.max(1, options.minPercent));
   const tiers = tickedTiers(found.rows, options);
   const wanted = (r: TradeRow) => (preset === "exact" ? true : r.tier !== undefined && tiers.has(r.tier));
+  const totals = options.totals ?? "total";
+  /** A modifier is ticked itself when it counts in no total, or only in totals and the user wants the modifiers. */
+  const ownRow = (r: TradeRow) =>
+    !r.partOf?.length || (totals !== "total" && r.partOf.every((k) => found.rows.find((x) => x.key === k)?.group === "total"));
   for (const r of found.rows) {
     let checked = false;
     if (preset !== "base" && !found.unique) {
       if (r.parts) {
-        // A total or a defence: ticked when one of its modifiers is.
-        checked = r.parts.some((k) => {
+        // A total or a defence: ticked when one of its modifiers is (totals: unless the user searches the modifiers).
+        checked = !(r.group === "total" && totals === "mods") && r.parts.some((k) => {
           const part = found.rows.find((x) => x.key === k);
           return !!part && isMod(part) && wanted(part);
         });
       } else if (isMod(r)) {
-        checked = !r.partOf?.length && wanted(r);
+        checked = ownRow(r) && wanted(r);
       } else if (r.group === "implicit") {
         // With any base of its kind, the implicit tells items apart (Immune to Bleeding…).
-        checked = !r.partOf?.length && !options.sameBase;
+        checked = ownRow(r) && !options.sameBase;
       }
     }
     if (r.flag) {

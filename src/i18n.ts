@@ -268,6 +268,11 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  "Life, mana, resistances and attributes are searched": "Vie, mana, résistances et attributs sont cherchés",
+  "By total: the trade site adds up every source (any item with as much, however it gets it)":
+    "Par total : le site d'échange additionne toutes les sources (tout objet qui en a autant, peu importe comment)",
+  "By modifier: the same modifiers as the item": "Par modificateur : les mêmes modificateurs que l'objet",
+  "Both: the total and the modifiers (fewest results)": "Les deux : le total et les modificateurs (le moins de résultats)",
   "Prices shown in the overlay": "Prix affichés dans l'overlay",
   "The 10 cheapest (recommended)": "Les 10 moins chers (recommandé)",
   "The 20 cheapest": "Les 20 moins chers",

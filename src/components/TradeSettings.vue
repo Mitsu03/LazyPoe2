@@ -84,6 +84,20 @@ onUnmounted(() => unlisten?.());
     </label>
     <p class="help">{{ t("Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.") }}</p>
 
+    <p class="name next">{{ t("Life, mana, resistances and attributes are searched") }}</p>
+    <label class="check">
+      <input type="radio" name="trade-totals" :checked="(trade().totals ?? 'total') === 'total'" @change="update({ totals: 'total' })" />
+      {{ t("By total: the trade site adds up every source (any item with as much, however it gets it)") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-totals" :checked="trade().totals === 'mods'" @change="update({ totals: 'mods' })" />
+      {{ t("By modifier: the same modifiers as the item") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-totals" :checked="trade().totals === 'both'" @change="update({ totals: 'both' })" />
+      {{ t("Both: the total and the modifiers (fewest results)") }}
+    </label>
+
     <p class="name next">{{ t("Modifiers ticked at first (price check, Alt + F)") }}</p>
     <label class="row">
       <span class="name">{{ t("Tier") }}</span>
