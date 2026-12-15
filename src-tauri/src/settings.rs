@@ -1,11 +1,13 @@
 //! User settings, stored as JSON in the app's config folder.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
+
+use crate::log;
 
 /// A keyboard key or mouse button, with optional modifiers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -234,6 +236,26 @@ fn legacy_settings_path(app: &AppHandle) -> Option<PathBuf> {
     Some(dir.parent()?.join("com.overlaypoe2.app").join("settings.json"))
 }
 
+/// Reads and parses a settings file. A read that fails (file briefly locked, by an antivirus or
+/// the installer) is tried again a few times.
+fn read_settings(path: &Path) -> Result<Settings, String> {
+    let mut last = String::new();
+    for attempt in 0..5 {
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+        }
+        match fs::read_to_string(path) {
+            Ok(text) => return serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})")),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err("missing".into()),
+            Err(e) => last = format!("can't be read ({e})"),
+        }
+    }
+    Err(last)
+}
+
+/// Loads the settings. They are never lost silently: a settings.json that can't be used is kept
+/// as settings.broken.json, and the copy of the last good one (settings.backup.json, made at
+/// each start) is used instead. Every step goes to the log.
 pub fn load(app: &AppHandle) -> Settings {
     if let (Some(path), Some(legacy)) = (settings_path(app), legacy_settings_path(app))
         && !path.exists()
@@ -242,18 +264,34 @@ pub fn load(app: &AppHandle) -> Settings {
         let _ = path.parent().map(fs::create_dir_all);
         let _ = fs::copy(&legacy, &path);
     }
-    let Some(path) = settings_path(app) else { return Settings::default() };
-    let Ok(text) = fs::read_to_string(&path) else { return Settings::default() };
-    match serde_json::from_str(&text) {
-        Ok(settings) => settings,
+    let Some(path) = settings_path(app) else {
+        log::line("Settings: no config folder, defaults used.");
+        return Settings::default();
+    };
+    let backup = path.with_file_name("settings.backup.json");
+    match read_settings(&path) {
+        Ok(settings) => {
+            let _ = fs::copy(&path, &backup);
+            log::line("Settings loaded.");
+            return settings;
+        }
         Err(e) => {
-            // Never lose a user's settings silently: keep the unreadable file aside (the next save
-            // overwrites settings.json), then start from the defaults.
-            eprintln!("settings.json unreadable ({e}): kept as settings.broken.json, defaults used");
-            let _ = fs::copy(&path, path.with_file_name("settings.broken.json"));
-            Settings::default()
+            log::line(format!("Settings: settings.json {e}."));
+            if path.exists() {
+                let _ = fs::copy(&path, path.with_file_name("settings.broken.json"));
+                log::line("Settings: settings.json kept as settings.broken.json.");
+            }
         }
     }
+    // An interrupted save leaves its temporary file; then the last good copy.
+    for (name, file) in [("settings.json.tmp", path.with_extension("json.tmp")), ("settings.backup.json", backup)] {
+        if let Ok(settings) = read_settings(&file) {
+            log::line(format!("Settings restored from {name}."));
+            return settings;
+        }
+    }
+    log::line("Settings: defaults used.");
+    Settings::default()
 }
 
 pub fn current(app: &AppHandle) -> Settings {
@@ -317,5 +355,20 @@ mod tests {
         assert!(s.check_updates);
         assert!(s.overlay.two_columns);
         assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
+    }
+
+    #[test]
+    fn read_settings_cases() {
+        let dir = std::env::temp_dir().join(format!("lazypoe2-settings-test-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.json");
+        assert_eq!(read_settings(&file).unwrap_err(), "missing");
+        fs::write(&file, "").unwrap();
+        assert!(read_settings(&file).unwrap_err().starts_with("unreadable"));
+        fs::write(&file, r#"{"language":"fr","overlay":{"scale":1.2}}"#).unwrap();
+        let s = read_settings(&file).unwrap();
+        assert_eq!(s.language, "fr");
+        assert_eq!(s.overlay.scale, 1.2);
+        let _ = fs::remove_dir_all(&dir);
     }
 }

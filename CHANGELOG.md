@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Settings: a copy of the last good settings (settings.backup.json) is made at each start and used if settings.json is missing, empty or unreadable; a briefly locked file is read again; each step is written to the log.
+
 ## 0.3.1
 
 - Prices: a ticked currency shows its price next to its name (at its grade, Greater and Perfect included), from poe.ninja. Options → Prices: on/off, the league (the current softcore league by default, named and followed by itself when a new league starts; Hardcore, Standard…) and the currencies the price is shown in (Exalted, Chaos, Divine, several at once). Refreshed at most once an hour, or now with the "Refresh prices now" button.
