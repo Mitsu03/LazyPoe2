@@ -65,6 +65,13 @@ const groups = computed(() =>
   GROUPS.map((g) => ({ ...g, rows: found.value.rows.filter((r) => r.group === g.id) })).filter((g) => g.rows.length),
 );
 
+/** A modifier's tier; for a total, a defence or a DPS, the tiers of the modifiers in it (best first). */
+function tiersOf(r: TradeRow): number[] {
+  if (r.tier) return [r.tier];
+  const tiers = (r.parts ?? []).map((k) => found.value.rows.find((x) => x.key === k)?.tier).filter((t): t is number => !!t);
+  return [...new Set(tiers)].sort((a, b) => a - b);
+}
+
 const labelOf = (r: TradeRow) => found.value.rows.find((x) => x.key === r.key)?.label ?? r.key;
 /** "counted in Evasion Rating", for a modifier searched through a total or a defence. */
 const countedIn = (r: TradeRow) =>
@@ -296,7 +303,7 @@ function age(iso: string) {
             <template v-else>{{ r.label }}</template>
             <span v-if="r.note" class="note">{{ r.note }}</span>
           </span>
-          <span v-if="r.tier" class="tier">T{{ r.tier }}</span>
+          <span v-for="tier in tiersOf(r)" :key="tier" class="tier">T{{ tier }}</span>
           <template v-if="!r.flag">
             <input
               class="min"
@@ -407,6 +414,7 @@ function age(iso: string) {
 .row .text strong { color: #e8e2d0; }
 .group:has(h3) .row:not(.on) .text { color: #a59e8a; }
 .note { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
+.tier + .tier { margin-left: -0.25rem; }
 .tier { font-size: 0.75em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
 .min {
   width: 3.9rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
