@@ -153,7 +153,7 @@ pub struct OverlaySettings {
 
 impl Default for OverlaySettings {
     fn default() -> Self {
-        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new(), two_columns: true, currency_bar: true, pinned_stays: true }
+        Self { scale: 1.0, position: None, opacity: 0.95, hidden_sections: Vec::new(), two_columns: true, currency_bar: true, pinned_stays: true }
     }
 }
 
@@ -197,7 +197,7 @@ pub struct HotCorner {
 
 impl Default for HotCorner {
     fn default() -> Self {
-        Self { enabled: false, corner: "topLeft".into(), delay_ms: 450, in_game: false }
+        Self { enabled: true, corner: "topRight".into(), delay_ms: 2000, in_game: true }
     }
 }
 
@@ -245,7 +245,7 @@ pub struct TradeSettings {
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 90, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "total".into(), account: String::new() }
+        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), account: String::new() }
     }
 }
 

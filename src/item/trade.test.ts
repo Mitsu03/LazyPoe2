@@ -3,6 +3,9 @@ import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
 import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeRow } from "./trade";
+
+/** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
+const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
@@ -50,7 +53,7 @@ describe("presets", () => {
   const checked = (picks: ReturnType<typeof presetPicks>) => found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
 
   it("similar: ticks the T1-T2 modifiers, through their totals and defences", () => {
-    const picks = presetPicks(found, "similar", DEFAULT_TRADE_OPTIONS);
+    const picks = presetPicks(found, "similar", OPTIONS);
     expect(checked(picks).sort()).toEqual(
       ["Energy Shield", "Evasion Rating", "total maximum Life", "12(11-14)% increased Rarity of Items found"].sort(),
     );
@@ -60,31 +63,31 @@ describe("presets", () => {
 
   it("falls back to the item's best tiers when none is good enough", () => {
     const rows = [5, 4, 9, 4].map((tier, i) => ({ key: `k${i}`, group: "prefix", tier }) as TradeRow);
-    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTier: 2, bestTiers: 2 })].sort()).toEqual([4, 5]);
-    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTier: 4 })]).toEqual([4]);
+    expect([...tickedTiers(rows, { ...OPTIONS, tickTier: 2, bestTiers: 2 })].sort()).toEqual([4, 5]);
+    expect([...tickedTiers(rows, { ...OPTIONS, tickTier: 4 })]).toEqual([4]);
     // T5–T9 only: the T4 modifiers aren't ticked.
-    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, tickTierMin: 5, tickTier: 9 })].sort()).toEqual([5, 9]);
-    expect([...tickedTiers(rows, { ...DEFAULT_TRADE_OPTIONS, bestTiers: 3 })].sort()).toEqual([4, 5, 9]);
+    expect([...tickedTiers(rows, { ...OPTIONS, tickTierMin: 5, tickTier: 9 })].sort()).toEqual([5, 9]);
+    expect([...tickedTiers(rows, { ...OPTIONS, bestTiers: 3 })].sort()).toEqual([4, 5, 9]);
   });
 
   it("ticks the modifiers instead of their totals, or both, when asked", () => {
     const life = "t-pseudo.pseudo_total_life";
     const lifeMod = found.rows.find((r) => r.label.startsWith("+36(33-41) to maximum Life"))!.key;
-    const mods = presetPicks(found, "similar", { ...DEFAULT_TRADE_OPTIONS, totals: "mods" });
+    const mods = presetPicks(found, "similar", { ...OPTIONS, totals: "mods" });
     expect([mods[life].checked, mods[lifeMod].checked]).toEqual([false, true]);
-    const both = presetPicks(found, "similar", { ...DEFAULT_TRADE_OPTIONS, totals: "both" });
+    const both = presetPicks(found, "similar", { ...OPTIONS, totals: "both" });
     expect([both[life].checked, both[lifeMod].checked]).toEqual([true, true]);
     // Defences too: "+72 to Evasion Rating" (T1) with Evasion Rating, or alone.
     const evasion = found.rows.find((r) => r.label.startsWith("+72(65-78) to Evasion Rating"))!.key;
     expect([both["d-ev"].checked, both[evasion].checked]).toEqual([true, true]);
     expect([mods["d-ev"].checked, mods[evasion].checked]).toEqual([false, true]);
-    expect(presetPicks(found, "similar", DEFAULT_TRADE_OPTIONS)[evasion].checked).toBe(false);
+    expect(presetPicks(found, "similar", OPTIONS)[evasion].checked).toBe(false);
   });
 
   it("exact ticks everything at its value; base only ticks nothing", () => {
-    const exact = presetPicks(found, "exact", DEFAULT_TRADE_OPTIONS);
+    const exact = presetPicks(found, "exact", OPTIONS);
     expect(exact["t-pseudo.pseudo_total_fire_resistance"]).toEqual({ checked: true, min: 24 });
-    expect(checked(presetPicks(found, "base", DEFAULT_TRADE_OPTIONS))).toEqual([]);
+    expect(checked(presetPicks(found, "base", OPTIONS))).toEqual([]);
   });
 });
 
@@ -92,7 +95,7 @@ describe("tradeQuery", () => {
   const gloves = parseItem(rareGloves)!;
 
   it("searches any gloves, with the defences as equipment filters, Instant Buyout", () => {
-    const q = (tradeSearch(gloves, data).query as Query).query;
+    const q = (tradeSearch(gloves, data, OPTIONS).query as Query).query;
     expect(q.type).toBeUndefined();
     expect(q.status.option).toBe("securable");
     expect(q.filters.type_filters.filters.category.option).toBe("armour.gloves");
@@ -102,7 +105,7 @@ describe("tradeQuery", () => {
 
   it("same base: the base type instead of the category", () => {
     const found = tradeRows(gloves, data);
-    const opts = { ...DEFAULT_TRADE_OPTIONS, sameBase: true, saleType: "any" as const };
+    const opts = { ...OPTIONS, sameBase: true, saleType: "any" as const };
     const q = (tradeQuery(found, presetPicks(found, "base", opts), opts, gloves) as Query).query;
     expect(q.type).toBe("Utility Wraps");
     expect(q.status.option).toBe("any");

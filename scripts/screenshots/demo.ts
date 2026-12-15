@@ -28,14 +28,14 @@ const settings = {
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
-  hotCorner: { enabled: true, corner: "topLeft", delayMs: 450, inGame: false },
+  hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
   overlay: { scale: 1, position: null, opacity: 0.96, hiddenSections: [], twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true },
   language: params.get("lang") ?? "en",
   showChances: true,
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" },
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 90, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "total", account: "" },
+  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", account: "" },
   chatCommands: params.get("chat") === "1",
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "tradeSearch", "tradeSite", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [

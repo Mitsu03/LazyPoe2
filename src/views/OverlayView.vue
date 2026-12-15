@@ -72,9 +72,9 @@ const panelStyle = computed(() => ({
   width: detached.value ? "100vw" : `${contentWidth() * zoom.value}px`,
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
-  background: `rgba(20, 17, 14, ${settings.value?.overlay.opacity ?? 0.94})`,
+  background: `rgba(20, 17, 14, ${settings.value?.overlay.opacity ?? 0.95})`,
   // Behind the sticky item name: nearly opaque, so what scrolls under it doesn't show through.
-  "--panel-bg": `rgba(20, 17, 14, ${Math.max(settings.value?.overlay.opacity ?? 0.94, 0.97)})`,
+  "--panel-bg": `rgba(20, 17, 14, ${Math.max(settings.value?.overlay.opacity ?? 0.95, 0.97)})`,
 }));
 
 /** Full height of the panel content, borders included, without scrolling. */

@@ -35,12 +35,12 @@ export type TotalsMode = "total" | "mods" | "both";
 
 export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   sameBase: false,
-  minPercent: 90,
+  minPercent: 100,
   saleType: "securable",
   tickTierMin: 1,
   tickTier: 2,
   listings: 10,
-  totals: "total",
+  totals: "both",
   account: "",
   bestTiers: 2,
 };
