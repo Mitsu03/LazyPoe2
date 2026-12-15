@@ -29,7 +29,7 @@ onUnmounted(() => unlisten?.());
 
 <template>
   <div v-if="settings" class="league">
-    <label class="row">
+    <div class="row">
       <span class="name">{{ t("League") }}</span>
       <select :value="settings.prices.league" @change="setLeague(($event.target as HTMLSelectElement).value)">
         <option value="">
@@ -43,7 +43,7 @@ onUnmounted(() => unlisten?.());
           {{ settings.prices.league }}
         </option>
       </select>
-    </label>
+    </div>
     <p class="help">
       {{ t("Used by every check: the currency prices and the price check.") }}
       <template v-if="!settings.prices.league">{{ t("Follows the new league by itself when it starts.") }}</template>

@@ -68,21 +68,21 @@ onUnmounted(() => unlisten?.());
     </label>
     <p class="help">{{ t("For example, +100 to maximum Life is searched from {value}. Small values (under 10) are always searched as they are.", { value: trade().minPercent >= 100 ? 100 : closePercent }) }}</p>
 
-    <label class="row next">
+    <div class="row next">
       <span class="name">{{ t("Listings") }}</span>
       <select :value="trade().saleType" @change="update({ saleType: ($event.target as HTMLSelectElement).value as SaleType })">
         <option v-for="s in SALE_TYPES" :key="s.id" :value="s.id">{{ t(s.label) }}</option>
       </select>
-    </label>
+    </div>
     <p class="help">{{ t("As on the trade site. Instant Buyout: items you can buy right away, without whispering the seller.") }}</p>
 
-    <label class="row next">
+    <div class="row next">
       <span class="name">{{ t("Prices shown in the overlay") }}</span>
       <select :value="trade().listings" @change="update({ listings: Number(($event.target as HTMLSelectElement).value) })">
         <option :value="10">{{ t("The 10 cheapest (recommended)") }}</option>
         <option :value="20">{{ t("The 20 cheapest") }}</option>
       </select>
-    </label>
+    </div>
     <p class="help">{{ t("Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.") }}</p>
 
     <p class="name next">{{ t("Life, mana, resistances and attributes are searched") }}</p>
@@ -100,18 +100,18 @@ onUnmounted(() => unlisten?.());
     </label>
 
     <p class="name next">{{ t("Modifiers ticked at first (price check, Alt + F)") }}</p>
-    <label class="row">
+    <div class="row">
       <span class="name">{{ t("Tier") }}</span>
       <select :value="trade().tickTier" @change="update({ tickTier: Number(($event.target as HTMLSelectElement).value) })">
         <option v-for="n in 5" :key="n" :value="n">{{ n === 1 ? "T1" : `T1 – T${n}` }}</option>
       </select>
-    </label>
-    <label class="row">
+    </div>
+    <div class="row">
       <span class="name">{{ t("Otherwise") }}</span>
       <select :value="trade().bestTiers" @change="update({ bestTiers: Number(($event.target as HTMLSelectElement).value) })">
         <option v-for="n in 4" :key="n" :value="n">{{ t(n === 1 ? "the item's best tier" : "the item's {n} best tiers", { n }) }}</option>
       </select>
-    </label>
+    </div>
     <p class="help">{{ t("When the item has no modifier of these tiers. For example with 2 best tiers, an item with T4, T3 and T9 modifiers gets its T3 and T4 ones ticked.") }}</p>
 
     <TradeLoginSettings />
