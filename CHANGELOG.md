@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.3.4
 
 - Shortcuts: a warning under "Mod check" and "Mod check (stays open)" when they are set to a key without Ctrl, Alt or Shift: while the game is in front, the game and other tools no longer receive that key (F5 is Exiled Exchange's hideout key).
 - Shortcuts: "Open the LazyPoe2 window" no longer keeps its key from other apps: the key is only watched, so it still works in the game, Exiled Exchange (F5 for the hideout…) and everywhere else. The crafting shortcuts still keep theirs while the game is in front (one press, one action in the game).
