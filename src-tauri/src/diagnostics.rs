@@ -83,6 +83,10 @@ pub fn summary(app: &AppHandle) -> String {
             shortcut_code(&shortcuts.show_window)
         ),
         format!(
+            "Trade-site login (travel to hideout): {}",
+            if crate::trade_session::get(app).is_some() { "saved (value never shown)" } else { "none" }
+        ),
+        format!(
             "Chat commands (against GGG's rules, opt-in): {}{}",
             if s.chat_commands { "ON" } else { "off" },
             if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }

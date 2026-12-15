@@ -11,6 +11,7 @@ mod prices;
 mod settings;
 mod supporter;
 mod trade;
+mod trade_session;
 mod tray;
 mod win;
 
@@ -152,6 +153,10 @@ pub fn run() {
             overlay::overlay_ready,
             trade::trade_search,
             trade::trade_fetch,
+            trade::trade_travel,
+            trade_session::trade_login_status,
+            trade_session::trade_login_set,
+            trade_session::trade_login_clear,
             prices::price_leagues,
             prices::price_overview,
             tray::open_options,

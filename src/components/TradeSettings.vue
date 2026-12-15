@@ -6,6 +6,7 @@ import { getSettings, saveSettings, type Settings } from "../settings";
 import { DEFAULT_TRADE_OPTIONS, SALE_TYPES } from "../item/trade";
 import type { SaleType } from "../settings";
 import { t } from "../i18n";
+import TradeLoginSettings from "./TradeLoginSettings.vue";
 
 const settings = ref<Settings | null>(null);
 /** The "close to it" share, kept while "exact" is picked so switching back restores it. */
@@ -112,6 +113,8 @@ onUnmounted(() => unlisten?.());
       </select>
     </label>
     <p class="help">{{ t("When the item has no modifier of these tiers. For example with 2 best tiers, an item with T4, T3 and T9 modifiers gets its T3 and T4 ones ticked.") }}</p>
+
+    <TradeLoginSettings />
   </section>
 </template>
 

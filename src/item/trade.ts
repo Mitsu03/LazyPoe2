@@ -26,6 +26,8 @@ export interface TradeOptions {
   listings: number;
   /** Life, mana, resistances, attributes: ticked as the trade site's totals, as the modifiers themselves, or both. */
   totals: TotalsMode;
+  /** The user's account ("Name#1234"): their own listings are left out of the prices. */
+  account: string;
 }
 
 export type TotalsMode = "total" | "mods" | "both";
@@ -37,6 +39,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   tickTier: 2,
   listings: 10,
   totals: "total",
+  account: "",
   bestTiers: 2,
 };
 

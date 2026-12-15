@@ -116,11 +116,23 @@ interface Listing {
   account: string;
   /** Instant Buyout (the trade site's "Travel to Hideout"). */
   instant: boolean;
+  hideoutToken?: string;
   indexed: string;
   ilvl?: number;
   corrupted?: boolean;
 }
-const results = ref<{ id: string; total: number; ids: string[]; listings: Listing[]; query: string } | null>(null);
+const results = ref<{ id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string } | null>(null);
+/** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
+const loggedIn = ref(false);
+invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
+/** "Name#1234" or "Name": the user's own account, whose listings are left out. */
+const own = computed(() => opts.value.account?.trim().toLowerCase() ?? "");
+const isOwn = (account: string) => {
+  if (!own.value) return false;
+  const a = account.toLowerCase();
+  return own.value.includes("#") ? a === own.value : a.replace(/#\d+$/, "") === own.value;
+};
+const travelled = ref<Record<string, string>>({});
 const loading = ref(false);
 const priceError = ref("");
 /** The ticks changed since the prices were searched. */
@@ -135,13 +147,14 @@ function errorText(e: unknown) {
 async function fetchMore() {
   const r = results.value;
   if (!r) return;
-  const next = r.ids.slice(r.listings.length, r.listings.length + 10);
+  const next = r.ids.slice(r.fetched, r.fetched + 10);
+  r.fetched += next.length;
   if (!next.length) return;
   loading.value = true;
   try {
     const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
     r.listings.push(
-      ...raw.filter(Boolean).map((x) => ({
+      ...raw.filter((x) => x && !isOwn(x.listing?.account?.name ?? "")).map((x) => ({
         id: x.id,
         amount: x.listing?.price?.amount ?? 0,
         currency: x.listing?.price?.currency ?? "",
@@ -149,6 +162,8 @@ async function fetchMore() {
         account: x.listing?.account?.name ?? "",
         // Instant Buyout listings have no whisper: the trade site offers Travel to Hideout instead.
         instant: !x.listing?.whisper,
+        // Only with the user's login: the ticket the trade site's Travel to Hideout button sends.
+        hideoutToken: x.listing?.hideout_token,
         indexed: x.listing?.indexed ?? "",
         ilvl: x.item?.ilvl,
         corrupted: x.item?.corrupted,
@@ -169,15 +184,15 @@ async function searchPrices() {
   priceError.value = "";
   try {
     const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], listings: [], query: JSON.stringify(query) };
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
     loading.value = false;
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
-    while (results.value.listings.length < Math.min(wanted, results.value.ids.length) && !priceError.value) {
-      const before = results.value.listings.length;
+    // Your own listings are left out: one more request when they took room (3 at most).
+    for (let i = 0; i < 3 && results.value.listings.length < wanted && results.value.fetched < results.value.ids.length && !priceError.value; i++) {
       await fetchMore();
-      if (results.value.listings.length === before) break;
     }
+    results.value.listings.splice(wanted);
   } catch (e) {
     priceError.value = errorText(e);
   } finally {
@@ -192,6 +207,19 @@ watch(found, () => {
 }, { immediate: true });
 
 /** The search on the trade site (to see the item, or use its Travel to Hideout button). */
+/** Travel to the seller's hideout, as the trade site's button (one click, one request). */
+async function travel(l: Listing) {
+  if (!l.hideoutToken) return;
+  travelled.value[l.id] = "…";
+  try {
+    await invoke("trade_travel", { token: l.hideoutToken });
+    travelled.value[l.id] = t("Travelling…");
+  } catch (e) {
+    travelled.value[l.id] = "";
+    priceError.value = errorText(e);
+  }
+}
+
 /**
  * One listing on the trade site: the trade site can't open a single listing, so the search is
  * opened limited to its seller (their item first, with its Travel to Hideout or whisper button).
@@ -327,6 +355,17 @@ function age(iso: string) {
               <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
             </td>
             <td class="go">
+              <span v-if="travelled[l.id]" class="travelled">{{ travelled[l.id] }}</span>
+              <button
+                v-else-if="l.instant && loggedIn && l.hideoutToken"
+                class="hideout"
+                :title="t('Travel to the seller\'s hideout (with your trade-site login)')"
+                @click="travel(l)"
+              >
+                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                  <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                </svg>
+              </button>
               <button
                 :title="t(l.instant ? 'Open on the trade site, to see the item or travel to the seller\'s hideout' : 'Open on the trade site, to see the item and whisper the seller')"
                 @click="openListing(l)"
@@ -383,7 +422,10 @@ function age(iso: string) {
 .prices .age { color: #8a8170; white-space: nowrap; }
 .prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
 .prices .instant { margin-right: 0.2rem; }
-.prices .go { width: 1.6rem; text-align: right; }
+.prices .go { width: 3.4rem; text-align: right; white-space: nowrap; }
+.prices .go button + button { margin-left: 0.2rem; }
+.prices .go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
+.prices .travelled { color: #2fd6a6; font-size: 0.85em; }
 .prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 .prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
 </style>

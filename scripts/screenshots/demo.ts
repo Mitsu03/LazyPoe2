@@ -35,7 +35,7 @@ const settings = {
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" },
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 90, saleType: "securable", tickTier: 2, bestTiers: 2, listings: 10, totals: "total" },
+  trade: { sameBase: false, minPercent: 90, saleType: "securable", tickTier: 2, bestTiers: 2, listings: 10, totals: "total", account: "" },
   chatCommands: params.get("chat") === "1",
   optionsOrder: [],
   optionsCollapsed: [],
@@ -78,6 +78,8 @@ mockIPC(
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
           ],
         };
+      case "trade_login_status":
+        return params.get("login") === "1";
       case "trade_search":
         return { id: "demo", total: 1234, result: Array.from({ length: 30 }, (_, i) => `l${i}`) };
       case "trade_fetch":

@@ -268,6 +268,29 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  "Travelling…": "Voyage…",
+  "Travel to the seller's hideout (with your trade-site login)": "Aller au repaire du vendeur (avec votre connexion au site d'échange)",
+  "Your account": "Votre compte",
+  "Your items for sale are left out of the prices. As on the trade site: Name#1234.": "Vos objets en vente sont exclus des prix. Comme sur le site d'échange : Nom#1234.",
+  "Travel to hideout from the overlay": "Aller au repaire depuis l'overlay",
+  "This uses your login to the Path of Exile website (POESESSID).": "Ceci utilise votre connexion au site de Path of Exile (POESESSID).",
+  "Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; LazyPoe2 can't be held responsible.":
+    "Quiconque l'a est connecté à votre place : ne le partagez jamais, ne le publiez jamais. GGG n'autorise pas officiellement les outils à l'utiliser : à vos risques ; LazyPoe2 ne peut pas en être tenu responsable.",
+  "LazyPoe2 keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.":
+    "LazyPoe2 le garde chiffré sur ce PC (seul votre compte Windows peut le lire), ne l'envoie qu'à pathofexile.com et ne l'écrit jamais dans ses journaux ni ses infos de diagnostic. Se déconnecter du site le rend inutilisable.",
+  Remove: "Retirer",
+  Save: "Enregistrer",
+  "Where do I find it?": "Où le trouver ?",
+  "Saved. Account found: {account}": "Enregistré. Compte trouvé : {account}",
+  "Saved. Type your account name below to hide your own items.": "Enregistré. Saisissez votre nom de compte ci-dessus pour cacher vos propres objets.",
+  "Login removed from this PC.": "Connexion retirée de ce PC.",
+  "In your browser, open pathofexile.com and log in.": "Dans votre navigateur, ouvrez pathofexile.com et connectez-vous.",
+  "Press F12 to open the developer tools.": "Appuyez sur F12 pour ouvrir les outils de développement.",
+  "Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.":
+    "Chrome, Edge, Opera, Brave : onglet Application → Cookies → https://www.pathofexile.com. Firefox : onglet Stockage → Cookies → https://www.pathofexile.com.",
+  "Find the line named POESESSID and copy its value (32 letters and digits).": "Trouvez la ligne nommée POESESSID et copiez sa valeur (32 lettres et chiffres).",
+  "Paste it here and click Save. Then a house button shows next to the Instant Buyout prices.":
+    "Collez-la ici et cliquez sur Enregistrer. Un bouton maison apparaît alors à côté des prix en achat immédiat.",
   "Life, mana, resistances and attributes are searched": "Vie, mana, résistances et attributs sont cherchés",
   "By total: the trade site adds up every source (any item with as much, however it gets it)":
     "Par total : le site d'échange additionne toutes les sources (tout objet qui en a autant, peu importe comment)",
