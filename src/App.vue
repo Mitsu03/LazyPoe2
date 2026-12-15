@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppTooltip from "./components/AppTooltip.vue";
 import MainView from "./views/MainView.vue";
 import OverlayView from "./views/OverlayView.vue";
 
@@ -9,6 +10,7 @@ const isOverlay = new URLSearchParams(window.location.search).get("view") === "o
 <template>
   <OverlayView v-if="isOverlay" />
   <MainView v-else />
+  <AppTooltip />
 </template>
 
 <style>

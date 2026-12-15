@@ -147,6 +147,16 @@ async function toggleCurrencyBar() {
 function onLayout() {
   if (!detached.value && item.value) show();
 }
+
+/** A tooltip taller than the window: grow it (down to the game's height), then back. */
+async function onTooltipSpace(event: Event) {
+  if (detached.value || !item.value) return;
+  const wanted = (event as CustomEvent<{ height: number }>).detail.height;
+  const maxHeight = await invoke<number>("overlay_max_height");
+  const height = Math.min(Math.max(measure(), wanted), maxHeight);
+  if (Math.abs(height - window.innerHeight) < 2) return;
+  await invoke("show_overlay", { contentWidth: window.innerWidth, contentHeight: height });
+}
 // Clicking back into the game closes the overlay, unless it is pinned.
 const onBlur = () => !pinned.value && hide();
 
@@ -161,6 +171,7 @@ onMounted(async () => {
   document.documentElement.classList.add("overlay");
   window.addEventListener("blur", onBlur);
   window.addEventListener("resize", onResize);
+  window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
   unlisteners.push(await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload)));
   unlisteners.push(
@@ -187,6 +198,7 @@ onUnmounted(() => {
   unlisteners.forEach((unlisten) => unlisten());
   window.removeEventListener("blur", onBlur);
   window.removeEventListener("resize", onResize);
+  window.removeEventListener("tooltip-space", onTooltipSpace);
 });
 </script>
 

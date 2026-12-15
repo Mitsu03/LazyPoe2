@@ -5,6 +5,8 @@ import { gameName, language, modText, t } from "../i18n";
 import type { ItemSection } from "../settings";
 import { familyChances, familyKey, formatChance, tierShares } from "../item/chances";
 import { affixSlots, canBeRare, type ParsedItem } from "../item/parser";
+import { weaponDps } from "../item/weapon";
+import { TOOLTIP_HIGHLIGHT } from "../tooltip";
 import {
   baseTiers,
   corruptionFamilies,
@@ -19,7 +21,7 @@ import {
 import {
   applyCurrency,
   combineOutcomes,
-  CURRENCIES,
+  AVAILABLE_CURRENCIES,
   currencyById,
   defaultGrade,
   omensFor,
@@ -78,7 +80,7 @@ const gradeOf = (id: CurrencyId): Grade => grades.value[id] ?? defaultGrade(curr
 /** Ticked currencies, in the bar's order, with what each can add. */
 const picked = computed(() =>
   props.currencyBar && possible.value
-    ? CURRENCIES.filter((c) => selected.value.includes(c.id)).map((c) => ({
+    ? AVAILABLE_CURRENCIES.filter((c) => selected.value.includes(c.id)).map((c) => ({
         currency: c,
         grade: gradeOf(c.id),
         outcome: applyCurrency(props.item, possible.value!, c.id, gradeOf(c.id), { ...baseContext.value, omens: omens.value }),
@@ -91,7 +93,7 @@ const combined = computed(() =>
 /** Why each currency can't be used on this item (greyed out in the bar). */
 const currencyErrors = computed(() =>
   Object.fromEntries(
-    CURRENCIES.map((c) => [
+    AVAILABLE_CURRENCIES.map((c) => [
       c.id,
       possible.value ? applyCurrency(props.item, possible.value, c.id, defaultGrade(c), baseContext.value).error : "Unknown base type.",
     ]),
@@ -102,7 +104,7 @@ const currencyErrors = computed(() =>
 watch(
   [() => props.item, () => props.defaultCurrencies.join()],
   () => {
-    selected.value = CURRENCIES.filter((c) => props.defaultCurrencies.includes(c.id) && !currencyErrors.value[c.id]).map(
+    selected.value = AVAILABLE_CURRENCIES.filter((c) => props.defaultCurrencies.includes(c.id) && !currencyErrors.value[c.id]).map(
       (c) => c.id,
     );
     omens.value = [];
@@ -131,8 +133,8 @@ function gradeSuffix(id: CurrencyId): string {
 const iconOf = (id: CurrencyId) => currencyById(id).icon;
 /** Side bar: basic crafting orbs in the first column, the other currencies in the second. */
 const barColumns = [
-  CURRENCIES.filter((c) => BASIC_CURRENCIES.includes(c.id)),
-  CURRENCIES.filter((c) => !BASIC_CURRENCIES.includes(c.id)),
+  AVAILABLE_CURRENCIES.filter((c) => BASIC_CURRENCIES.includes(c.id)),
+  AVAILABLE_CURRENCIES.filter((c) => !BASIC_CURRENCIES.includes(c.id)),
 ];
 const tierSpan = (tiers: ModTier[]) => {
   const best = tiers[0].tier;
@@ -268,7 +270,8 @@ function tiersTooltip(tiers: ModTier[] | undefined, currentTier?: number): strin
       tier.level > itemLevel ? t("(needs item level {level})", { level: tier.level }) : "",
     ].filter(Boolean);
     const name = props.item.language === "fr" ? "" : `  ${tier.name}`;
-    return `T${tier.tier}${name}  (ilvl ${tier.level}):  ${modText(tier.text).replace(/\n/g, " / ")}  ${marks.join(" ")}`.trimEnd();
+    const line = `T${tier.tier}${name}  (ilvl ${tier.level}):  ${modText(tier.text).replace(/\n/g, " / ")}  ${marks.join(" ")}`.trimEnd();
+    return tier.tier === currentTier ? TOOLTIP_HIGHLIGHT + line : line;
   });
   return [t("All tiers (this item: level {level})", { level: itemLevel }), ...lines].join("\n");
 }
@@ -290,13 +293,23 @@ const baseTooltip = computed(() => {
   if (list.length === 0) return "";
   const lines = list.map(({ name, base }) => {
     const mark = name === baseName.value ? `  ${t("◀ this item")}` : "";
-    const stats = formatBaseProps(base.props);
-    return `Lv ${base.level}  ${baseLabel(name)}${stats ? `:  ${stats}` : ""}${mark}`;
+    const p = base.props;
+    const stats = [formatBaseProps(p), p.physical && p.attacksPerSecond ? `${formatDps(((p.physical[0] + p.physical[1]) / 2) * p.attacksPerSecond)} ${t("DPS")}` : ""]
+      .filter(Boolean)
+      .join(", ");
+    const line = `Lv ${base.level}  ${baseLabel(name)}${stats ? `:  ${stats}` : ""}${mark}`;
+    return name === baseName.value ? TOOLTIP_HIGHLIGHT + line : line;
   });
   return [t("{n} bases of this type (base values, before quality and mods)", { n: list.length }), ...lines].join("\n");
 });
 
 const tierRange = (family: ModFamily) => tierSpan(family.tiers);
+
+const dps = computed(() => weaponDps(props.item));
+const formatDps = (n: number) => (n >= 10 ? Math.round(n).toString() : n.toFixed(1));
+const dpsTitle = computed(() =>
+  t("Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included)."),
+);
 </script>
 
 <template>
@@ -313,6 +326,15 @@ const tierRange = (family: ModFamily) => tierSpan(family.tiers);
       }}<span v-if="defenceType"> ({{ defenceType }})</span> · {{ t(item.rarity) }}
       <span v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</span>
       <span v-if="item.corrupted" class="warn"> · {{ t("Corrupted") }}</span>
+    </p>
+    <p v-if="dps && !hidden.includes('dps')" class="dps" :title="dpsTitle">
+      <span class="dps-total">{{ t("DPS") }} {{ formatDps(dps.total) }}</span>
+      <span v-if="dps.physical"> · {{ t("Physical") }} <b class="phys">{{ formatDps(dps.physical) }}</b></span>
+      <span v-if="dps.elemental"> · {{ t("Elemental") }} <b class="ele">{{ formatDps(dps.elemental) }}</b></span>
+      <span v-if="dps.chaos"> · {{ t("Chaos") }} <b class="chaos">{{ formatDps(dps.chaos) }}</b></span>
+      <span v-if="dps.physicalAtQ20 && dps.physicalAtQ20 - dps.physical >= 0.5" class="q20">
+        · {{ t("Physical at 20% quality: {dps}", { dps: formatDps(dps.physicalAtQ20) }) }}</span
+      >
     </p>
     <p v-if="!item.isAdvancedCopy" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
     <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
@@ -489,6 +511,13 @@ h2.hint { width: fit-content; text-decoration: underline dotted #6b604c; text-un
 .of { color: #6b604c; }
 .meta { color: #a59d8a; margin: 0.15em 0 0.4em; }
 .warn { color: #e07a5f; margin: 0.2em 0; }
+.dps { margin: 0 0 0.4em; color: #a59d8a; }
+.dps-total { color: #e8e2d0; font-weight: 600; }
+.dps b { font-weight: 600; }
+.dps .phys { color: #e8e2d0; }
+.dps .ele { color: #e3b457; }
+.dps .chaos { color: #c06ad0; }
+.dps .q20 { color: #7d725d; }
 .groups { display: grid; column-gap: 1em; }
 .group h3, .item > h3 { font-size: 0.95em; margin: 0.6em 0 0.25em; border-bottom: 1px solid #3a342a; padding-bottom: 0.15em; }
 ul { list-style: none; padding: 0; margin: 0; }

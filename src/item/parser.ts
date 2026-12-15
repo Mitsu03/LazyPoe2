@@ -3,6 +3,8 @@
 // with its affix type, name, tier and tags. A French item keeps its French texts
 // for display; french.ts then finds its English base and mod names.
 
+import { parseWeaponStats, type WeaponStats } from "./weapon";
+
 export type ModKind = "prefix" | "suffix" | "implicit" | "unique" | "other";
 
 export interface ParsedMod {
@@ -44,6 +46,8 @@ export interface ParsedItem {
   runes: string[];
   enchants: string[];
   mods: ParsedMod[];
+  /** Damage and attack speed, for weapons. */
+  weapon?: WeaponStats;
 }
 
 export const SECTION_SEPARATOR = "--------";
@@ -161,6 +165,8 @@ export function parseItem(text: string): ParsedItem | null {
   for (const section of sections.slice(1)) {
     parseSection(section, item, labels);
   }
+  // The properties section comes first, before any modifier.
+  item.weapon = sections[1] ? parseWeaponStats(sections[1]) : undefined;
   return item;
 }
 

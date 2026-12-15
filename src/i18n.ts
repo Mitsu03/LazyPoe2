@@ -119,6 +119,14 @@ const FR: Record<string, string> = {
   "Some modifiers have no known weight (?): the other chances are a little too high.":
     "Certains modificateurs n'ont pas de poids connu (?) : les autres probabilités sont un peu trop hautes.",
   "Tier odds within this mod:": "Chances de chaque tier pour ce mod :",
+  DPS: "DPS",
+  Physical: "Physique",
+  Elemental: "Élémentaire",
+  Chaos: "Chaos",
+  "Physical at 20% quality: {dps}": "Physique à 20 % de qualité : {dps}",
+  "Weapon DPS": "DPS de l'arme",
+  "Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included).":
+    "Dégâts par seconde de l'arme seule, d'après les dégâts et la vitesse d'attaque affichés en jeu (qualité et mods de l'arme inclus).",
   "poe2db has no weights for this item class: estimated from the same mods on other items.":
     "poe2db n'a pas de poids pour cette classe d'objet : estimés d'après les mêmes mods sur d'autres objets.",
 

@@ -190,6 +190,14 @@ const LORD_OMENS: Record<string, string> = {
   "Omen of the Blackblooded": "Kurgal",
 };
 
+/**
+ * Currencies left out of the app for now. Abyssal bones: the desecrated mod lists are not
+ * reliable yet (to fix first).
+ */
+export const DISABLED_CURRENCIES: CurrencyId[] = ["desecrate"];
+/** The currencies shown in the overlay's bar and the settings. */
+export const AVAILABLE_CURRENCIES = CURRENCIES.filter((c) => !DISABLED_CURRENCIES.includes(c.id));
+
 export const currencyById = (id: CurrencyId) => CURRENCIES.find((c) => c.id === id)!;
 
 export interface CurrencyOutcome {

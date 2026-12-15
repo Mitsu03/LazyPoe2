@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Weapon DPS: total, physical, elemental and chaos, and physical DPS at 20% quality (can be hidden in ⚙ Options → Overlay).
+- Tooltips in the app's style, never cut (the list of crossbow bases was cut after about 20 lines); the item's own base and tier are highlighted. A tall tooltip grows the overlay, and only uses columns when there is no more height.
+- The bases list shows each base's physical DPS.
+- Abyssal bones (desecration) temporarily removed: their mod lists are not reliable yet.
+
 ## 0.1.0
 
 First release.

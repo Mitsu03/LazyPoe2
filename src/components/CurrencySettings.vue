@@ -3,7 +3,7 @@ import { gameName, t } from "../i18n";
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { BASIC_CURRENCIES, CURRENCIES, type CurrencyId } from "../item/currency";
+import { BASIC_CURRENCIES, AVAILABLE_CURRENCIES, type CurrencyId } from "../item/currency";
 
 const settings = ref<Settings | null>(null);
 
@@ -33,7 +33,7 @@ onUnmounted(() => unlisten?.());
     <p class="help">{{ t("Ticked in the overlay's currency bar when an item is shown, if they can be used on it.") }}</p>
     <div class="list">
       <button
-        v-for="c in CURRENCIES"
+        v-for="c in AVAILABLE_CURRENCIES"
         :key="c.id"
         class="currency"
         :class="{ active: settings.defaultCurrencies.includes(c.id) }"
