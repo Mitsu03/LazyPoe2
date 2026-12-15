@@ -43,7 +43,8 @@ function isUsable(d: unknown): d is Stamped {
 const isNewer = (d: Stamped) => d.generatedAt > modData.generatedAt;
 
 function use(d: Stamped) {
-  Object.assign(modData, d);
+  // Data built before the trade stat ids were added keeps the ones of this version.
+  Object.assign(modData, d.trade ? d : { ...d, trade: modData.trade ?? BUNDLED.trade });
   clearModCaches();
   modDataVersion.version = d.version;
   modDataVersion.date = d.generatedAt.slice(0, 10);

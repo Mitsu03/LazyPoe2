@@ -77,7 +77,7 @@ export function currentLeague(leagues: PriceLeague[]): string {
 }
 
 /** The league the settings point to; empty = the current softcore trade league. */
-async function resolveLeague(league: string): Promise<string> {
+export async function resolveLeague(league: string): Promise<string> {
   return league || currentLeague(await loadLeagues());
 }
 

@@ -80,6 +80,18 @@ export interface ModData {
   fr?: FrenchData;
   /** Real spawn weights, from poe2db (RePoE only has 0/1). */
   weights?: ModWeights;
+  /** Stat key -> official trade API stat ids, for "Search on the trade site" (see trade.ts). */
+  trade?: Record<string, TradeStatIds>;
+}
+
+/** Trade stat ids of one stat text, without their "explicit.stat_" / "implicit.stat_" prefix. */
+export interface TradeStatIds {
+  /** Explicit, and its "(Local)" version (the item's own damage or defence). */
+  e?: string;
+  el?: string;
+  /** Implicit, and its local version. */
+  i?: string;
+  il?: string;
 }
 
 export interface ModWeights {

@@ -10,7 +10,10 @@ import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
-import { refreshPrices } from "../prices";
+import { refreshPrices, resolveLeague } from "../prices";
+import { modData } from "../mod-data";
+import { tradeSearch, tradeUrl } from "../item/trade";
+import { debugLog } from "../debug";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { DONATE_URL } from "../links";
 
@@ -37,6 +40,11 @@ watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 const columns = ref(1);
 const pinned = ref(false);
+/** Equipment, jewels and flasks: the items the trade search knows how to describe. */
+const tradeable = computed(() => {
+  const i = item.value;
+  return !!i && ["Normal", "Magic", "Rare", "Unique"].includes(i.rarity) && !i.unidentified;
+});
 /** Set once pinned: the user owns the window's position and size until it closes. */
 const detached = ref(false);
 /** Size of text and columns; saved when the user resizes the overlay (pinned or not). */
@@ -267,6 +275,15 @@ onUnmounted(() => {
   window.removeEventListener("resize", onResize);
   window.removeEventListener("tooltip-space", onTooltipSpace);
 });
+/** Opens the item's search on the official trade site, in the league chosen for prices. */
+async function searchTrade() {
+  if (!item.value) return;
+  const league = await resolveLeague(settings.value?.prices?.league ?? "").catch(() => "Standard");
+  const search = tradeSearch(item.value, modData);
+  const unknown = search.stats.filter((s) => s.kind === "explicit" && !s.id).map((s) => s.line);
+  debugLog(`trade search in ${league}: ${JSON.stringify(search.query)}${unknown.length ? ` (not on the trade site: ${unknown.join(" | ")})` : ""}`);
+  await openUrl(tradeUrl(search, league));
+}
 </script>
 
 <template>
@@ -294,6 +311,21 @@ onUnmounted(() => {
           <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9.5" />
             <path d="M15 8.5c-.5-.9-1.6-1.5-3-1.5c-1.9 0-3 .9-3 2.3c0 3 6 1.6 6 4.6c0 1.4-1.2 2.4-3 2.4c-1.5 0-2.6-.6-3.1-1.6M12 5.5v13" />
+          </g>
+        </svg>
+      </button>
+      <button
+        v-if="item && tradeable"
+        class="icon trade"
+        :title="t('Search on the trade site (opens your browser)')"
+        :aria-label="t('Search on the trade site (opens your browser)')"
+        @click="searchTrade"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <!-- A magnifying glass -->
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="10.5" cy="10.5" r="6" />
+            <path d="M15 15 20.5 20.5" />
           </g>
         </svg>
       </button>
@@ -373,7 +405,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   background: #ff4b3e; pointer-events: none; animation: blink 1.2s infinite;
 }
 @keyframes blink { 50% { opacity: 0.25; } }
-.panel :deep(h2) { padding-right: 8.4rem; }
+.panel :deep(h2) { padding-right: 10.2rem; }
 /* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
 .actions {
   position: sticky; top: -0.15rem; z-index: 3; height: 0;

@@ -264,6 +264,7 @@ const FR: Record<string, string> = {
   "can't add (not in its pool)": "ne peut pas l'ajouter (absent de ses mods)",
   "Hide currencies": "Masquer les currencies",
   "Currencies: see what each one can add": "Currencies : voir ce que chacune peut ajouter",
+  "Search on the trade site (opens your browser)": "Chercher sur le site d'échange (ouvre votre navigateur)",
   "Unpin (close automatically again)": "Désépingler (se refermer à nouveau tout seul)",
   "Pin: keep this window open": "Épingler : garder cette fenêtre ouverte",
   Greater: "Supérieur",

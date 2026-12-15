@@ -303,6 +303,44 @@ async function loadFrench() {
 }
 const fr = await loadFrench();
 
+// --- Trade site stat ids -------------------------------------------------------------------
+// For "Search on the trade site": stat key (see statKey) -> the official trade API's stat ids.
+// A "(Local)" stat (a weapon's or armour's own damage/defence) has its own id. Ids are stored
+// without their "explicit.stat_" / "implicit.stat_" prefix.
+
+const TRADE_STATS = "https://www.pathofexile.com/api/trade2/data/stats";
+
+async function loadTradeStats() {
+  const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  if (!res.ok) throw new Error(`trade stats: HTTP ${res.status}`);
+  const groups = (await res.json()).result;
+  // Explicit stats the mods above use ("reduced" ones are searched as "increased", negated).
+  const used = new Set();
+  const addText = (t) =>
+    t.split("\n").forEach((l) => {
+      const k = statKey(l);
+      used.add(k);
+      used.add(k.replace(/\breduced\b/, "increased").replace(/\bless\b/, "more"));
+    });
+  [...usedMods, ...usedDesecrated].forEach((m) => addText(m.text));
+  const trade = {};
+  for (const group of groups) {
+    if (group.id !== "explicit" && group.id !== "implicit") continue;
+    for (const e of group.entries) {
+      const local = / \(local\)$/i.test(e.text);
+      const key = statKey(e.text.replace(/ \(local\)$/i, ""));
+      if (group.id === "explicit" && !used.has(key)) continue;
+      const short = e.id.startsWith(`${group.id}.stat_`) ? e.id.slice(group.id.length + 6) : e.id;
+      const field = (group.id === "explicit" ? "e" : "i") + (local ? "l" : "");
+      trade[key] ??= {};
+      trade[key][field] ??= short; // A few texts have several ids: the first is the common one.
+    }
+  }
+  if (Object.keys(trade).length < 500) throw new Error(`trade stats look incomplete (${Object.keys(trade).length})`);
+  return trade;
+}
+const trade = await loadTradeStats();
+
 // --- Mod weights ----------------------------------------------------------------------------
 // RePoE's spawn weights are only 0/1 (can roll or not). poe2db shows the real weights, page by
 // page (one per item class and defence type): the higher, the more often the mod rolls.
@@ -446,6 +484,7 @@ const data = {
   icons,
   fr,
   weights,
+  trade,
 };
 await mkdir(dirname(OUTPUT), { recursive: true });
 // Write then rename, so a running dev server never reads a half-written file.
@@ -454,5 +493,5 @@ await rename(`${OUTPUT}.tmp`, OUTPUT);
 console.log(
   `PoE2 ${version}: ${Object.keys(bases).length} bases, ${usedMods.length} mods, ${usedCorruptions.length} corruptions, ` +
     `${usedDesecrated.length} desecrated mods, ${essences.length} essences, ${Object.keys(omens).length} omens, ` +
-    `${Object.keys(icons).length} icons -> ${OUTPUT}`,
+    `${Object.keys(icons).length} icons, ${Object.keys(trade).length} trade stats -> ${OUTPUT}`,
 );
