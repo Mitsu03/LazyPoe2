@@ -26,8 +26,8 @@ const FR: Record<string, string> = {
   "LazyPoe2 {version} is available.": "LazyPoe2 {version} est disponible.",
   "Install and restart": "Installer et redémarrer",
   "Downloading… {percent}%": "Téléchargement… {percent} %",
-  "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key to prevent it), use the close shortcut, or leave the game. Pin it to keep it open, move it and resize it.":
-    "Survolez un objet dans Path of Exile 2 et appuyez sur le raccourci d'analyse. L'overlay se ferme quand vous cliquez à côté, éloignez la souris (maintenez la touche « garder ouvert » pour l'éviter), utilisez le raccourci de fermeture ou quittez le jeu. Épinglez-le pour le garder ouvert, le déplacer et le redimensionner.",
+  "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.":
+    "Survolez un objet dans Path of Exile 2 et appuyez sur le raccourci d'analyse. L'overlay se ferme quand vous cliquez à côté, éloignez la souris (maintenez la touche « garder ouvert » ou le raccourci pour l'éviter), utilisez le raccourci de fermeture ou quittez le jeu. Avec l'analyse « reste ouvert », éloigner la souris ne le ferme pas. Épinglez-le pour le garder ouvert, le déplacer et le redimensionner.",
   "Mod data: RePoE PoE2 {version} ({date})": "Données des mods : RePoE PoE2 {version} ({date})",
   "This text is not a Path of Exile 2 item.": "Ce texte n'est pas un objet de Path of Exile 2.",
   "Test without the game: paste item text": "Tester sans le jeu : coller le texte d'un objet",
@@ -125,6 +125,17 @@ const FR: Record<string, string> = {
   Chaos: "Chaos",
   "Physical at 20% quality: {dps}": "Physique à 20 % de qualité : {dps}",
   "Weapon DPS": "DPS de l'arme",
+  "Something went wrong": "Un problème est survenu",
+  "LazyPoe2 hit an unexpected error. The details were saved in the log. Reporting it helps fix it for everyone.":
+    "LazyPoe2 a rencontré une erreur inattendue. Les détails sont enregistrés dans le journal. La signaler aide à la corriger pour tout le monde.",
+  "Report the bug": "Signaler le bug",
+  "The diagnostic info is copied: paste it (Ctrl + V) in the report.": "Les infos de diagnostic sont copiées : collez-les (Ctrl + V) dans le rapport.",
+  "Couldn't copy the diagnostic info.": "Impossible de copier les infos de diagnostic.",
+  "Mod check (stays open)": "Analyse des mods (reste ouvert)",
+  "Same, but the overlay stays open when the mouse moves away: no key to hold.":
+    "Pareil, mais l'overlay reste ouvert quand la souris s'éloigne : aucune touche à maintenir.",
+  "Hold it, or the mod check key, while moving the mouse away.":
+    "Maintenez-la, ou la touche d'analyse des mods, en éloignant la souris.",
   "Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included).":
     "Dégâts par seconde de l'arme seule, d'après les dégâts et la vitesse d'attaque affichés en jeu (qualité et mods de l'arme inclus).",
   "poe2db has no weights for this item class: estimated from the same mods on other items.":

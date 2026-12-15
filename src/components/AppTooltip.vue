@@ -8,7 +8,7 @@
 // (the overlay grows its window); only if there is still not enough height does it switch
 // to columns, then to smaller text.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import { TOOLTIP_HIGHLIGHT } from "../tooltip";
+import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../tooltip";
 
 const text = ref("");
 const style = ref<Record<string, string>>({});
@@ -22,10 +22,11 @@ const MARGIN = 8;
 const OFFSET = 16;
 
 const lines = computed(() =>
-  text.value.split("\n").map((line) => ({
-    text: line.startsWith(TOOLTIP_HIGHLIGHT) ? line.slice(TOOLTIP_HIGHLIGHT.length) : line,
-    highlight: line.startsWith(TOOLTIP_HIGHLIGHT),
-  })),
+  text.value.split("\n").map((line) => {
+    const highlight = line.startsWith(TOOLTIP_HIGHLIGHT);
+    const dim = line.startsWith(TOOLTIP_DIM);
+    return { text: highlight || dim ? line.slice(1) : line, highlight, dim };
+  }),
 );
 
 function tipOf(el: HTMLElement): string {
@@ -136,7 +137,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="text" ref="box" class="app-tooltip" :style="style">
-    <div v-for="(line, i) in lines" :key="i" :class="{ highlight: line.highlight }">{{ line.text || " " }}</div>
+    <div v-for="(line, i) in lines" :key="i" :class="{ highlight: line.highlight, dim: line.dim }">{{ line.text || " " }}</div>
   </div>
 </template>
 
@@ -158,6 +159,7 @@ onBeforeUnmount(() => {
   column-gap: 1.5em;
 }
 .app-tooltip > div { break-inside: avoid; }
+.dim { color: #7d725d; }
 .highlight {
   color: #e3b457;
   font-weight: 600;

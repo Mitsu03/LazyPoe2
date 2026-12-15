@@ -11,6 +11,7 @@ import WindowSettings from "../components/WindowSettings.vue";
 import OverlaySettings from "../components/OverlaySettings.vue";
 import ExperimentalSettings from "../components/ExperimentalSettings.vue";
 import DonateBar from "../components/DonateBar.vue";
+import CrashDialog from "../components/CrashDialog.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyTextColors, getSettings, type Settings } from "../settings";
@@ -96,7 +97,7 @@ onUnmounted(() => {
     <p class="hint">
       {{
         t(
-          "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key to prevent it), use the close shortcut, or leave the game. Pin it to keep it open, move it and resize it.",
+          "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.",
         )
       }}
     </p>
@@ -113,6 +114,7 @@ onUnmounted(() => {
     </template>
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
+  <CrashDialog />
   </div>
 </template>
 

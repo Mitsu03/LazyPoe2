@@ -25,7 +25,14 @@ interface ShortcutRow {
 
 const ROWS: ShortcutRow[] = [
   { id: "modCheck", name: "Mod check", help: "Copies the hovered item and shows the overlay.", hold: false },
-  { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it while moving the mouse away.", hold: true },
+  {
+    id: "modCheckSticky",
+    name: "Mod check (stays open)",
+    help: "Same, but the overlay stays open when the mouse moves away: no key to hold.",
+    hold: false,
+    optional: true,
+  },
+  { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it, or the mod check key, while moving the mouse away.", hold: true },
   { id: "closeOverlay", name: "Close overlay", help: "Only active while the overlay is shown.", hold: false },
   {
     id: "showWindow",
@@ -102,6 +109,7 @@ async function resetDefaults() {
     ...settings.value,
     shortcuts: {
       modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
+      modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
       keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
       closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
       showWindow: NO_BINDING,

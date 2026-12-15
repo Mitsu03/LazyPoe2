@@ -6,7 +6,7 @@ import type { ItemSection } from "../settings";
 import { familyChances, familyKey, formatChance, tierShares } from "../item/chances";
 import { affixSlots, canBeRare, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
-import { TOOLTIP_HIGHLIGHT } from "../tooltip";
+import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../tooltip";
 import {
   baseTiers,
   corruptionFamilies,
@@ -271,7 +271,7 @@ function tiersTooltip(tiers: ModTier[] | undefined, currentTier?: number): strin
     ].filter(Boolean);
     const name = props.item.language === "fr" ? "" : `  ${tier.name}`;
     const line = `T${tier.tier}${name}  (ilvl ${tier.level}):  ${modText(tier.text).replace(/\n/g, " / ")}  ${marks.join(" ")}`.trimEnd();
-    return tier.tier === currentTier ? TOOLTIP_HIGHLIGHT + line : line;
+    return tier.tier === currentTier ? TOOLTIP_HIGHLIGHT + line : tier.level > itemLevel ? TOOLTIP_DIM + line : line;
   });
   return [t("All tiers (this item: level {level})", { level: itemLevel }), ...lines].join("\n");
 }

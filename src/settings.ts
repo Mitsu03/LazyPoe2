@@ -38,6 +38,7 @@ export function applyTextColors(colors: Settings["textColors"] | undefined) {
 export interface Settings {
   shortcuts: {
     modCheck: Binding;
+    modCheckSticky: Binding;
     keepOpen: Binding;
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */

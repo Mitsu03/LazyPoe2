@@ -15,6 +15,7 @@ const itemText = fixtures[`../../src/item/fixtures/${params.get("item") ?? "rare
 const settings = {
   shortcuts: {
     modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
+    modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
@@ -40,6 +41,8 @@ mockIPC(
         return settings;
       case "overlay_max_height":
         return 4000;
+      case "take_pending_crash":
+        return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "supporter_status":
         return false;
       case "plugin:app|version":

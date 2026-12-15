@@ -1,3 +1,4 @@
+mod crash;
 mod diagnostics;
 mod hot_corner;
 mod hotkeys;
@@ -22,12 +23,13 @@ enum ItemCopyEvent {
 }
 
 /// Mod check: copies the hovered item (one in-game action) and shows the overlay.
-pub fn on_mod_check(app: &AppHandle) {
+/// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
+pub fn on_mod_check(app: &AppHandle, sticky: bool) {
     if !win::is_game_focused() {
         return;
     }
     let Some(game) = win::game_client_rect() else { return };
-    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game });
+    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky });
 
     let app = app.clone();
     // Clipboard polling blocks, so keep it off the shortcut thread.
@@ -75,6 +77,9 @@ pub fn run() {
             settings::get_settings,
             settings::save_settings,
             log::log_message,
+            crash::report_crash,
+            crash::take_pending_crash,
+            crash::test_crash,
             diagnostics::diagnostic_info,
             diagnostics::open_log,
             supporter::supporter_status,
@@ -84,6 +89,7 @@ pub fn run() {
             let handle = app.handle().clone();
             log::init(&handle);
             log::line(format!("LazyPoe2 {} started.", handle.package_info().version));
+            crash::install(&handle);
             tray::create(app)?;
             *app.state::<settings::SettingsState>().0.lock().unwrap() = settings::load(&handle);
             hotkeys::start_mouse_hook(handle.clone());

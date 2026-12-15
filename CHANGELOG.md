@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Weapon DPS: total, physical, elemental and chaos, and physical DPS at 20% quality (can be hidden in ⚙ Options → Overlay).
 - Tooltips in the app's style, never cut (the list of crossbow bases was cut after about 20 lines); the item's own base and tier are highlighted. A tall tooltip grows the overlay, and only uses columns when there is no more height.
 - The bases list shows each base's physical DPS.
+- New shortcut "Mod check (stays open)" (Alt + B): the overlay doesn't close when the mouse moves away.
+- Holding the mod check key keeps the overlay open, like the keep-open key (it closed with a mouse button bound to a key).
+- Crash report like LazyScreen: logged, then shown with "Report the bug" and "Copy diagnostic info"; an error that closed the app is shown at the next start.
+- Tiers the item can't roll yet are greyed out in tooltips.
 - Abyssal bones (desecration) temporarily removed: their mod lists are not reliable yet.
 
 ## 0.1.0

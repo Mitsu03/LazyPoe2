@@ -23,6 +23,8 @@ use crate::win::{is_game_focused, is_key_down};
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
     ModCheck,
+    /// Mod check whose overlay stays open when the mouse moves away.
+    ModCheckSticky,
     CloseOverlay,
     ShowWindow,
 }
@@ -53,6 +55,7 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
     let mut active = Vec::new();
     if in_game {
         active.push((shortcuts.mod_check, Action::ModCheck));
+        active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
         if overlay::is_visible(app) {
             active.push((shortcuts.close_overlay, Action::CloseOverlay));
         }
@@ -66,7 +69,8 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
 
 pub fn run_action(app: &AppHandle, action: Action) {
     match action {
-        Action::ModCheck => crate::on_mod_check(app),
+        Action::ModCheck => crate::on_mod_check(app, false),
+        Action::ModCheckSticky => crate::on_mod_check(app, true),
         Action::CloseOverlay => overlay::hide(app),
         Action::ShowWindow => crate::tray::show_main_window(app),
     }
@@ -111,6 +115,12 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
 static HOOK_APP: OnceLock<AppHandle> = OnceLock::new();
 /// Button-up message to swallow after a swallowed button-down (0 = none).
 static SWALLOW_UP: AtomicU32 = AtomicU32::new(0);
+
+/// True while a mouse button bound to a shortcut is held. Windows doesn't see a swallowed
+/// button as down, so the hook keeps track of it.
+pub fn action_button_held() -> bool {
+    SWALLOW_UP.load(Ordering::SeqCst) != 0
+}
 
 fn modifiers_match(binding: &Binding) -> bool {
     binding.has("Ctrl") == is_key_down(VK_CONTROL)

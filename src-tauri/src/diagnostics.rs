@@ -56,8 +56,11 @@ pub fn diagnostic_info(app: AppHandle) -> String {
         format!("System: {}", windows_version()),
         format!("Game window: {game}"),
         format!(
-            "Shortcuts: mod check = {}, keep open = {}, close = {}",
-            shortcuts.mod_check.label, shortcuts.keep_open.label, shortcuts.close_overlay.label
+            "Shortcuts: mod check = {}, stays open = {}, keep open = {}, close = {}",
+            shortcuts.mod_check.label,
+            shortcuts.mod_check_sticky.label,
+            shortcuts.keep_open.label,
+            shortcuts.close_overlay.label
         ),
         format!(
             "Overlay: scale {:.2}, position {}",

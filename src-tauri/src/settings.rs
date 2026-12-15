@@ -56,6 +56,9 @@ impl Binding {
 pub struct Shortcuts {
     /// Copy the hovered item and show its possible mods.
     pub mod_check: Binding,
+    /// Same, but the overlay stays open when the mouse moves away (no key to hold).
+    #[serde(default = "default_mod_check_sticky")]
+    pub mod_check_sticky: Binding,
     /// Held: keeps the overlay open while the mouse moves away.
     pub keep_open: Binding,
     /// Closes the overlay (only active while it is shown).
@@ -68,11 +71,16 @@ impl Default for Shortcuts {
     fn default() -> Self {
         Self {
             mod_check: Binding::key("KeyV", 0x56, &["Alt"], "Alt + V"),
+            mod_check_sticky: default_mod_check_sticky(),
             keep_open: Binding::key("AltLeft", 0x12, &[], "Alt"),
             close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
             show_window: Binding::none(),
         }
     }
+}
+
+fn default_mod_check_sticky() -> Binding {
+    Binding::key("KeyB", 0x42, &["Alt"], "Alt + B")
 }
 
 /// Overlay position, in physical pixels, relative to the game window's top-left corner.

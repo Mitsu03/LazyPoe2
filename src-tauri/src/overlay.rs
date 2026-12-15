@@ -31,6 +31,8 @@ const WATCH_INTERVAL: Duration = Duration::from_millis(16);
 pub struct Anchor {
     pub cursor: (i32, i32),
     pub game: Rect,
+    /// Opened with the "stays open" mod check: moving the mouse away doesn't close it.
+    pub sticky: bool,
 }
 
 #[derive(Default)]
@@ -167,7 +169,13 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     let overlay = overlay_hwnd(&window).unwrap_or_default();
     let game = win::find_game_window().map(|h| h.0 as isize).unwrap_or_default();
     let threshold = CLOSE_DISTANCE * scale;
-    let keep_open = VIRTUAL_KEY(settings::current(&app).shortcuts.keep_open.vk as u16);
+    let shortcuts = settings::current(&app).shortcuts;
+    let keep_open = VIRTUAL_KEY(shortcuts.keep_open.vk as u16);
+    // Holding the shortcut that opened the overlay keeps it open too (a mouse button bound to
+    // a key, for instance): a mouse button is swallowed by the hook, so the hook tracks it.
+    let opener = if anchor.sticky { &shortcuts.mod_check_sticky } else { &shortcuts.mod_check };
+    let opener_key = (!opener.is_mouse() && opener.is_set()).then_some(VIRTUAL_KEY(opener.vk as u16));
+    let opener_held = || opener_key.map_or_else(crate::hotkeys::action_button_held, is_key_down);
     let state = app.state::<OverlayState>();
     let is_current = || state.generation.load(Ordering::SeqCst) == generation;
     // Ignore a button already down when the overlay appears.
@@ -202,8 +210,8 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
             reason = "click outside";
             break;
         }
-        if fg == overlay || inside || is_key_down(keep_open) {
-            continue; // Interacting with the overlay, or the keep-open key held.
+        if fg == overlay || inside || anchor.sticky || is_key_down(keep_open) || opener_held() {
+            continue; // Interacting with the overlay, opened to stay, or a keep-open key held.
         }
         let distance = (((cx - origin.0).pow(2) + (cy - origin.1).pow(2)) as f64).sqrt();
         if distance > threshold {
