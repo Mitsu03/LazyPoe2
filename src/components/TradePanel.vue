@@ -12,7 +12,6 @@ import {
   DEFAULT_TRADE_OPTIONS,
   presetPicks,
   SALE_TYPES,
-  TRADE_SITE,
   tradeQuery,
   tradeRows,
   tradeUrl,
@@ -113,6 +112,8 @@ interface Listing {
   amount: number;
   currency: string;
   seller: string;
+  /** Full account name ("Name#1234"), for the trade site's seller filter. */
+  account: string;
   /** Instant Buyout (the trade site's "Travel to Hideout"). */
   instant: boolean;
   indexed: string;
@@ -145,6 +146,7 @@ async function fetchMore() {
         amount: x.listing?.price?.amount ?? 0,
         currency: x.listing?.price?.currency ?? "",
         seller: (x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
+        account: x.listing?.account?.name ?? "",
         // Instant Buyout listings have no whisper: the trade site offers Travel to Hideout instead.
         instant: !x.listing?.whisper,
         indexed: x.listing?.indexed ?? "",
@@ -190,7 +192,16 @@ watch(found, () => {
 }, { immediate: true });
 
 /** The search on the trade site (to see the item, or use its Travel to Hideout button). */
-const openResults = () => results.value && openUrl(`${TRADE_SITE}/search/poe2/${encodeURIComponent(props.league)}/${results.value.id}`);
+/**
+ * One listing on the trade site: the trade site can't open a single listing, so the search is
+ * opened limited to its seller (their item first, with its Travel to Hideout or whisper button).
+ */
+function openListing(l: Listing) {
+  const query = currentQuery() as { query: { filters?: Record<string, any> } };
+  const filters = (query.query.filters ??= {});
+  filters.trade_filters = { filters: { ...filters.trade_filters?.filters, account: { input: l.account } } };
+  openUrl(tradeUrl(query, props.league));
+}
 
 const CURRENCIES: Record<string, string> = {
   divine: "Divine", exalted: "Exalted", chaos: "Chaos", annul: "Annul", regal: "Regal", alch: "Alch", aug: "Aug",
@@ -318,7 +329,7 @@ function age(iso: string) {
             <td class="go">
               <button
                 :title="t(l.instant ? 'Open on the trade site, to see the item or travel to the seller\'s hideout' : 'Open on the trade site, to see the item and whisper the seller')"
-                @click="openResults"
+                @click="openListing(l)"
               >
                 ↗
               </button>
