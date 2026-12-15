@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// Currency prices (poe.ninja): on/off, the league they come from and the currencies they're shown in.
+// Currency prices (poe.ninja): on/off and the currencies they're shown in (the league is at the top of the options).
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { currentLeague, loadLeagues, prices, PRICE_UNITS, refreshPrices, type PriceUnit } from "../prices";
+import { prices, PRICE_UNITS, refreshPrices, type PriceUnit } from "../prices";
 import { gameName, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
-const leagueError = ref("");
 const refreshing = ref(false);
 
 /** Fetches the prices now, without waiting for the hourly refresh. */
@@ -42,7 +41,6 @@ let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   settings.value = await getSettings();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
-  loadLeagues().catch((e) => (leagueError.value = String(e)));
   refreshPrices(settings.value.prices);
 });
 onUnmounted(() => unlisten?.());
@@ -56,22 +54,6 @@ onUnmounted(() => unlisten?.());
       {{ t("Show the price of ticked currencies (poe.ninja)") }}
     </label>
     <template v-if="settings.prices.enabled">
-      <label class="row">
-        <span class="name">{{ t("League") }}</span>
-        <select :value="settings.prices.league" @change="update({ league: ($event.target as HTMLSelectElement).value })">
-          <option value="">
-            {{ prices.leagues.length ? t("Current league: {league}", { league: currentLeague(prices.leagues) }) : t("Current league (softcore)") }}
-          </option>
-          <option v-for="l in prices.leagues" :key="l.name" :value="l.name">{{ l.displayName }}</option>
-          <option
-            v-if="settings.prices.league && !prices.leagues.some((l) => l.name === settings!.prices.league)"
-            :value="settings.prices.league"
-          >
-            {{ settings.prices.league }}
-          </option>
-        </select>
-      </label>
-      <p v-if="!settings.prices.league" class="help">{{ t("Follows the new league by itself when it starts.") }}</p>
       <div class="row">
         <span class="name">{{ t("Shown in") }}</span>
         <label v-for="u in PRICE_UNITS" :key="u.id" class="check unit">
@@ -85,7 +67,6 @@ onUnmounted(() => unlisten?.());
       <p class="help">
         <template v-if="prices.error">{{ t("Couldn't get the prices:") }} {{ prices.error }}</template>
         <template v-else-if="prices.snapshot">{{ t("Prices of {league}, updated at {time}. Refreshed every hour.", { league: prices.snapshot.league, time: updated }) }}</template>
-        <template v-if="leagueError"> · {{ leagueError }}</template>
       </p>
     </template>
   </section>

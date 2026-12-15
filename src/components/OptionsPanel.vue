@@ -13,6 +13,7 @@ import PriceSettings from "./PriceSettings.vue";
 import TradeSettings from "./TradeSettings.vue";
 import ExperimentalSettings from "./ExperimentalSettings.vue";
 import AboutSettings from "./AboutSettings.vue";
+import LeagueSetting from "./LeagueSetting.vue";
 
 const props = defineProps<{ startUnlock?: boolean }>();
 
@@ -118,6 +119,7 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <LeagueSetting />
   <p class="tip">{{ t("Click a title to collapse it; drag it, use its arrows or right-click it to move it.") }}</p>
   <div
     v-for="(s, i) in ordered"
@@ -163,7 +165,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.tip { color: #8a8170; font-size: 0.85em; margin: -0.4rem 0 0.8rem; }
+.tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.8rem; }
 .option { border: 1px solid #2a251e; border-radius: 6px; margin-bottom: 0.6rem; background: #17140f; }
 .option.over { border-color: #d8b36a; }
 .option.dragging { opacity: 0.5; }

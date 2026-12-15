@@ -267,6 +267,7 @@ const FR: Record<string, string> = {
   "Search on the trade site (opens your browser)": "Chercher sur le site d'échange (ouvre votre navigateur)",
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
+  "Used by every check: the currency prices and the price check.": "Utilisée par tous les checks : le prix des currencies et le price check.",
   '{key} is Windows\' own "{action}" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.':
     "{key} est le raccourci « {action} » de Windows : quand le jeu est au premier plan, LazyPoe2 le prendrait au chat du jeu et aux autres outils (Exiled Exchange colle ses commandes de chat, comme /hideout, avec Ctrl + V). Choisissez une autre touche.",
   copy: "copier",
@@ -280,8 +281,8 @@ const FR: Record<string, string> = {
   "Tip: use keys that no other overlay or tool already uses (Exiled Exchange, Path of Building…). Two programs listening to the same key can get in each other's way.":
     "Conseil : utilisez des touches qu'aucun autre overlay ou outil n'utilise déjà (Exiled Exchange, Path of Building…). Deux programmes qui écoutent la même touche peuvent se gêner.",
   "Language and window": "Langue et fenêtre",
-  "Search on the trade site: press the shortcut (Alt + F by default) on an item in game, or click the magnifier at the top of the overlay. The search opens in your browser, in the league chosen under Prices.":
-    "Chercher sur le site d'échange : appuyez sur le raccourci (Alt + F par défaut) sur un objet en jeu, ou cliquez sur la loupe en haut de l'overlay. La recherche s'ouvre dans votre navigateur, dans la ligue choisie sous Prix.",
+  "Search on the trade site: press the shortcut (Alt + F by default) on an item in game, or click the magnifier at the top of the overlay. The search opens in your browser, in the league chosen at the top of the options.":
+    "Chercher sur le site d'échange : appuyez sur le raccourci (Alt + F par défaut) sur un objet en jeu, ou cliquez sur la loupe en haut de l'overlay. La recherche s'ouvre dans votre navigateur, dans la ligue choisie en haut des options.",
   "Items searched": "Objets cherchés",
   "Any item of the same kind (any body armour, any ring…): more results, a better idea of the price":
     "Tout objet du même type (toute armure, tout anneau…) : plus de résultats, une meilleure idée du prix",
