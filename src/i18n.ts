@@ -268,6 +268,9 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  Pin: "Épingler",
+  "Unpin (other windows can cover it again)": "Désépingler (les autres fenêtres peuvent de nouveau la recouvrir)",
+  "Pin: keep this window above the game": "Épingler : garder cette fenêtre au-dessus du jeu",
   "To travel to hideouts from here, add your pathofexile.com login in Options → Price check.":
     "Pour aller aux repaires d'ici, ajoutez votre connexion pathofexile.com dans Options → Prix.",
   "Travel to the seller's hideout: needs your pathofexile.com login (Options → Price check)":

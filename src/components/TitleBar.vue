@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Title bar of the main window, which has no system frame (decorations: false).
 // Dragging the bar moves the window; double-clicking it maximises.
+import { ref } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
@@ -10,6 +11,12 @@ defineEmits<{ toggleOptions: [] }>();
 
 const edition = __EDITION__;
 const win = () => getCurrentWindow();
+/** Pinned: the window stays above the game (and every other window) until unpinned. */
+const pinned = ref(false);
+async function togglePin() {
+  pinned.value = !pinned.value;
+  await win().setAlwaysOnTop(pinned.value);
+}
 const minimize = () => win().minimize();
 const toggleMaximize = () => win().toggleMaximize();
 // Closing hides the window to the tray (handled in tray.rs).
@@ -34,6 +41,17 @@ const close = () => win().close();
           />
         </svg>
         <svg v-else viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg>
+      </button>
+      <button
+        class="pin"
+        :class="{ on: pinned }"
+        :title="t(pinned ? 'Unpin (other windows can cover it again)' : 'Pin: keep this window above the game')"
+        :aria-label="t('Pin')"
+        @click="togglePin"
+      >
+        <svg viewBox="0 0 24 24" class="big">
+          <path d="M14.5 2.5 21.5 9.5 19.4 10.3 15.6 14.1 15.9 18.7 14.1 20.5 9.9 16.3 4.6 21.6 3.2 21.6 3.2 20.2 8.5 14.9 4.3 10.7 6.1 8.9 10.7 9.2 14.5 5.4Z" />
+        </svg>
       </button>
       <button :title="t('Minimize')" :aria-label="t('Minimize')" @click="minimize">
         <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
@@ -64,6 +82,9 @@ button {
 button:hover { background: #2a251e; color: #e8e2d0; }
 button.close:hover { background: #b3302a; color: #fff; }
 button.gear.on { color: #d8b36a; }
+button.pin svg { stroke-width: 1.8; }
+button.pin.on { color: #2fd6a6; }
+button.pin.on svg { fill: currentColor; }
 svg.big { width: 1.05rem; height: 1.05rem; }
 svg { width: 0.75rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1.2; }
 </style>
