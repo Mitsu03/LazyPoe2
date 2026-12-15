@@ -19,6 +19,7 @@
     "updater:default",
     "process:allow-restart",
     "opener:allow-open-url",
+    "opener:allow-default-urls",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled"

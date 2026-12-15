@@ -99,6 +99,30 @@ function hide() {
   }
 }
 
+/**
+ * A click hides the tooltip but keeps the element's title put away until the mouse leaves it:
+ * given back at once, the browser would show its own (unstyled, clipped) tooltip over it.
+ */
+function hideOnClick() {
+  window.clearTimeout(timer);
+  text.value = "";
+  // The click may change the element's title (Vue puts it back): put it away again once updated.
+  const el = target;
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const title = el?.getAttribute("title");
+      if (el && el === target && title !== null && title !== undefined) {
+        el.setAttribute("data-tip", title);
+        el.removeAttribute("title");
+      }
+    }),
+  );
+  if (grown) {
+    grown = false;
+    window.dispatchEvent(new CustomEvent("tooltip-space", { detail: { height: 0 } }));
+  }
+}
+
 function onOver(event: MouseEvent) {
   const el = (event.target as HTMLElement | null)?.closest?.<HTMLElement>("[title], [data-tip]");
   if (el === target) return;
@@ -122,14 +146,14 @@ function onMove(event: MouseEvent) {
 onMounted(() => {
   document.addEventListener("mouseover", onOver);
   document.addEventListener("mousemove", onMove, { passive: true });
-  document.addEventListener("mousedown", hide);
+  document.addEventListener("mousedown", hideOnClick);
   document.documentElement.addEventListener("mouseleave", hide);
   window.addEventListener("blur", hide);
 });
 onBeforeUnmount(() => {
   document.removeEventListener("mouseover", onOver);
   document.removeEventListener("mousemove", onMove);
-  document.removeEventListener("mousedown", hide);
+  document.removeEventListener("mousedown", hideOnClick);
   document.documentElement.removeEventListener("mouseleave", hide);
   window.removeEventListener("blur", hide);
 });

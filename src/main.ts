@@ -15,6 +15,10 @@ app.config.errorHandler = (error) => {
   reportCrash(error);
 };
 window.addEventListener("error", (event) => reportCrash(event.error ?? event.message));
+// No browser menu on right click (Back, Reload, Print, Inspect…), except in text fields (copy, paste).
+window.addEventListener("contextmenu", (event) => {
+  if (!(event.target as HTMLElement).closest("input, textarea, [contenteditable]")) event.preventDefault();
+});
 // A failed promise is often expected (no network…): only logged.
 window.addEventListener("unhandledrejection", (event) => {
   invoke("log_message", { message: `Unhandled: ${String(event.reason)}` }).catch(() => {});

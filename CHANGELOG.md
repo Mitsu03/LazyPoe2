@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+- Abyssal bones (desecration) are back: the desecrated modifiers (regular and Abyssal ◆) the Well of Souls can offer, without chances (their weights aren't published). With only the bones picked, the whole list is purple. On a full item, the red line says a random modifier is removed first.
+- Modifiers a picked currency can remove (Annulment, Chaos, Perfect essences, Alchemy on Magic, bones on a full item) are struck through in red, with each one's chance; the currency says in red how it removes them, and whether at random.
+- Fracturing Orb: each modifier shows its chance to be fractured.
+- Chances: with several adding currencies picked, a chance per currency; with none picked, a free side counts as an Exalted Orb and a full side as a Chaos Orb (which removes a mod first). The Chaos Orb's chances now follow the side the new mod can land on.
+- The ticked currencies apply even with the currency bar closed (a small line shows which).
+- Possible mods follow the copied item's language: a French item shows French mod lines, whatever the interface language.
+- "Unidentified (Tier N)" items are read, and say their modifiers are hidden (no more false "simple copy" warning).
+- Overlay: resizable when not pinned too (the text follows, the size is kept); a drag started on it no longer closes it. The item name, the buttons and the currency icons stay in place while scrolling. A "Support LazyPoe2" line at the bottom (hidden for donors).
+- Link buttons (Donate, GitHub page, Send feedback, Report the bug) did nothing and were logged as crashes: fixed.
+- No browser menu on right click; no stray Windows tooltip after clicking an icon.
+- Orb of Chance removed: the app can't tell which uniques it can give.
+- New installs: the Chaos Orb is no longer ticked by default (only the orbs that add a mod).
+- Shortcut options: Change and Clear spaced out.
+
 ## 0.2.2
 
 - With a mod check shortcut without Alt (a key like 8, or a mouse button bound to a key), the item's detailed tooltip stayed open and stuck in game: the Ctrl+Alt+C copy was sent too fast for the game to see Alt released. The keys are now spaced out (same single copy).

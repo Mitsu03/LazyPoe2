@@ -25,8 +25,8 @@ export type CurrencyId =
   | "desecrate";
 export type Grade = "normal" | "greater" | "perfect" | "gnawed" | "preserved" | "ancient";
 
-/** Currencies ticked by default until the user picks their own in the options (same list as settings.rs). */
-export const BASIC_CURRENCIES: CurrencyId[] = ["transmute", "aug", "regal", "alch", "exalted", "chaos"];
+/** Currencies ticked by default until the user picks their own in the options: the basic orbs that only add, no Chaos Orb (same list as settings.rs). */
+export const BASIC_CURRENCIES: CurrencyId[] = ["transmute", "aug", "regal", "alch", "exalted"];
 
 export interface GradeDef {
   id: Grade;
@@ -191,10 +191,10 @@ const LORD_OMENS: Record<string, string> = {
 };
 
 /**
- * Currencies left out of the app for now. Abyssal bones: the desecrated mod lists are not
- * reliable yet (to fix first).
+ * Currencies left out of the app. Orb of Chance: the app can't say which uniques it can give
+ * (drop-restricted ones can't be chanced, and no data source says which those are).
  */
-export const DISABLED_CURRENCIES: CurrencyId[] = ["desecrate"];
+export const DISABLED_CURRENCIES: CurrencyId[] = ["chance"];
 /** The currencies shown in the overlay's bar and the settings. */
 export const AVAILABLE_CURRENCIES = CURRENCIES.filter((c) => !DISABLED_CURRENCIES.includes(c.id));
 
@@ -219,6 +219,15 @@ export interface CurrencyOutcome {
   bone?: { name: string; icon: string };
   /** It removes or replaces existing modifiers to add its own (Chaos Orb…): shown in red. */
   destructive?: boolean;
+  /** Indexes (in item.mods) of the modifiers it may remove, struck through in red. */
+  removable?: number[];
+  /** What it removes, and whether at random: shown in red. */
+  removal?: string;
+  /** When it removes at random: the chance (0 to 1) of each removable modifier to go. */
+  removeChance?: number;
+  /** Fracturing Orb: indexes (in item.mods) of the modifiers it may fracture, and the chance of each. */
+  fracturable?: number[];
+  fractureChance?: number;
 }
 
 export interface EssenceOption {
@@ -296,6 +305,20 @@ export function applyCurrency(
   const affixes = item.mods.filter((m) => m.kind === "prefix" || m.kind === "suffix");
   const fractured = affixes.filter((m) => m.qualifier?.includes("Fractured"));
   const chance = (n: number) => `${Math.round(1000 / n) / 10}%`;
+  /** Affixes (indexes in item.mods) that can be removed: fractured ones never are. */
+  const removableAffixes = (keep: (m: ParsedItem["mods"][number]) => boolean = () => true) =>
+    item.mods.flatMap((m, i) =>
+      (m.kind === "prefix" || m.kind === "suffix") && !m.qualifier?.includes("Fractured") && keep(m) ? [i] : [],
+    );
+  const sideWords = (side?: "prefix" | "suffix") => (side ? `${side} modifiers` : "modifiers");
+  /** One (or two) of these modifiers removed at random. */
+  const randomRemoval = (mods: number[], what: string, two = false) => ({
+    removable: mods,
+    removeChance: Math.min(1, (two ? 2 : 1) / mods.length),
+    removal: two
+      ? `Removes two of your ${mods.length} ${what} at random.`
+      : `Removes one of your ${mods.length} ${what} at random (${chance(mods.length)} each).`,
+  });
   const only = (info: string, extra: Partial<CurrencyOutcome> = {}): CurrencyOutcome => ({
     prefixes: null,
     suffixes: null,
@@ -311,6 +334,7 @@ export function applyCurrency(
   let canSuffix: boolean;
   let note: string | undefined;
   let destructive = false;
+  let removal: Pick<CurrencyOutcome, "removable" | "removal" | "removeChance"> = {};
 
   switch (id) {
     case "divine":
@@ -321,24 +345,30 @@ export function applyCurrency(
       return only("Rerolls the value of every modifier within its tier range (the range in brackets). Tiers don't change.");
     case "annul": {
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return fail("Needs a Magic or Rare item.");
-      if (omen("Light")) return only("Removes only a Desecrated modifier.");
+      const none = { prefixes: null, suffixes: null, minLevel };
+      if (omen("Light")) {
+        const desecrated = removableAffixes(isDesecrated);
+        if (desecrated.length === 0) return fail("No Desecrated modifier to remove.");
+        return { ...none, ...randomRemoval(desecrated, "Desecrated modifiers") };
+      }
       const side = omen("Sinistral Annulment") ? "prefix" : omen("Dextral Annulment") ? "suffix" : undefined;
-      const removable = affixes.filter((m) => !m.qualifier?.includes("Fractured") && (!side || m.kind === side)).length;
-      const what = side ? `${side} modifiers` : "modifiers";
-      if (removable === 0) return fail(`No ${what.replace(" modifiers", "")} modifier to remove.`);
-      if (omen("Greater Annulment"))
-        return only(`Removes two of your ${removable} ${what} at random.`);
-      return only(`Removes one of your ${removable} ${what} at random (${chance(removable)} each).`);
+      const mods = removableAffixes((m) => !side || m.kind === side);
+      if (mods.length === 0) return fail(side ? `No ${side} modifier to remove.` : "No modifier to remove.");
+      return { ...none, ...randomRemoval(mods, sideWords(side), omen("Greater Annulment")) };
     }
     case "fracture":
       if (item.rarity !== "Rare") return fail("Needs a Rare item.");
       if (fractured.length > 0) return fail("Already fractured.");
       {
         // Desecrated modifiers can't be fractured.
-        const fracturable = affixes.filter((m) => !isDesecrated(m)).length;
+        const mods = removableAffixes((m) => !isDesecrated(m));
+        const fracturable = mods.length;
         if (fracturable < 4)
           return fail(`Needs at least 4 modifiers that can be fractured (this item has ${fracturable}; Desecrated ones don't count).`);
-        return only(`Fractures one of your ${fracturable} modifiers at random (${chance(fracturable)} each).`);
+        return only(`Fractures one of your ${fracturable} modifiers at random (${chance(fracturable)} each).`, {
+          fracturable: mods,
+          fractureChance: 1 / fracturable,
+        });
       }
     case "vaal":
       return only(
@@ -367,13 +397,11 @@ export function applyCurrency(
         }
       }
       if (essences.length === 0) return fail(`No ${magic ? "" : "Perfect or Corrupted "}essence applies to this item.`);
-      const side = omen("Sinistral Crystallisation") ? "a prefix" : omen("Dextral Crystallisation") ? "a suffix" : "a modifier";
-      return only(
-        magic
-          ? "Turns the item Rare and adds the guaranteed modifier."
-          : `Removes ${side} at random, then adds the guaranteed modifier.`,
-        { essences, destructive: !magic },
-      );
+      if (magic) return only("Turns the item Rare and adds the guaranteed modifier.", { essences });
+      const side = omen("Sinistral Crystallisation") ? "prefix" : omen("Dextral Crystallisation") ? "suffix" : undefined;
+      const mods = removableAffixes((m) => !side || m.kind === side);
+      if (mods.length === 0) return fail(side ? `No ${side} modifier to remove.` : "No modifier to remove.");
+      return only("Then adds the guaranteed modifier.", { essences, destructive: true, ...randomRemoval(mods, sideWords(side)) });
     }
     case "desecrate": {
       if (item.rarity !== "Rare") return fail("Needs a Rare item.");
@@ -397,11 +425,24 @@ export function applyCurrency(
       const name = `${gradeDef(currency, grade)?.label ?? ""} ${bone.kind}`.trim();
       const notes = [
         "Revealed at the Well of Souls: you pick one of the options offered (regular or Abyssal modifiers, marked ◆).",
-        full ? "The item is full: a random modifier is removed first." : "",
         omen("Abyssal Echoes") ? "Omen of Abyssal Echoes: you can reroll the options once." : "",
-        omen("Putrefaction") ? "Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item." : "",
         lord ? `Guaranteed ${lord} modifier (weapons and jewellery).` : "",
       ].filter(Boolean);
+      const removal = omen("Putrefaction")
+        ? {
+            removable: removableAffixes(),
+            removal: "Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item.",
+          }
+        : full
+          ? (() => {
+              const mods = removableAffixes();
+              return {
+                removable: mods,
+                removeChance: 1 / mods.length,
+                removal: `The item is full: removes one of your ${mods.length} modifiers at random first (${chance(mods.length)} each).`,
+              };
+            })()
+          : {};
       return {
         prefixes,
         suffixes,
@@ -409,6 +450,7 @@ export function applyCurrency(
         note: notes.join(" "),
         bone: { name, icon: iconByName(name) },
         destructive: full || omen("Putrefaction"),
+        ...removal,
       };
     }
     case "alch":
@@ -416,7 +458,10 @@ export function applyCurrency(
       if (!canBeRare(item)) return fail(NOT_RARE);
       canPrefix = canSuffix = true;
       if (item.rarity === "Magic") {
-        omenNotes.push("The current modifiers are replaced: the item gets 4 new random ones.");
+        removal = {
+          removable: removableAffixes(),
+          removal: "Removes all your modifiers: the item gets 4 new random ones.",
+        };
         destructive = true;
         pool = ctx.fresh ?? possible;
       }
@@ -465,9 +510,11 @@ export function applyCurrency(
       canPrefix = used("prefix") < rareMax || (used("prefix") > 0 && side !== "suffix");
       canSuffix = used("suffix") < rareMax || (used("suffix") > 0 && side !== "prefix");
       destructive = true;
-      note = omen("Whittling")
-        ? "Removes the lowest level modifier first: its family can come back too."
-        : `Removes a random ${side ?? "modifier"} first: the removed one's family can come back too.`;
+      const mods = removableAffixes((m) => !side || m.kind === side);
+      removal = omen("Whittling")
+        ? { removable: mods, removal: "Removes the lowest level modifier first (Omen of Whittling)." }
+        : randomRemoval(mods, sideWords(side));
+      note = "The removed modifier's family can come back too.";
       break;
     }
   }
@@ -478,7 +525,7 @@ export function applyCurrency(
   if (minLevel > 0 && !prefixes?.length && !suffixes?.length) {
     return { ...fail(`No modifier of level ${minLevel}+ can roll on this item.`), minLevel };
   }
-  return { prefixes, suffixes, minLevel, note, destructive };
+  return { prefixes, suffixes, minLevel, note, destructive, ...removal };
 }
 
 /** A family some of the picked currencies can add, with the tiers any of them can roll. */

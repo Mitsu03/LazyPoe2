@@ -54,7 +54,7 @@ describe("applyCurrency", () => {
   it("alchemy works on Magic items too, replacing their modifiers", () => {
     const alch = run(asRarity("Magic", 1), "alch");
     expect(alch.error).toBeUndefined();
-    expect(alch.note).toMatch(/replaced/);
+    expect(alch.removal).toMatch(/Removes all your modifiers/);
     expect(run(gloves, "alch").error).toMatch(/Normal or Magic/);
     // The current mods' families can roll again.
     const magic = asRarity("Magic", 1);
@@ -133,9 +133,21 @@ describe("combineOutcomes", () => {
 
 describe("currencies that don't add an affix", () => {
   it("annulment and fracturing give the chance per modifier", () => {
-    expect(run(gloves, "annul").info).toMatch(/one of your 6 modifiers.*16\.7%/);
+    expect(run(gloves, "annul").removal).toMatch(/one of your 6 modifiers.*16\.7%/);
+    const removable = run(gloves, "annul").removable!;
+    expect(removable).toHaveLength(6);
+    expect(removable.every((i) => ["prefix", "suffix"].includes(gloves.mods[i].kind))).toBe(true);
     expect(run(gloves, "fracture").info).toMatch(/one of your 6 modifiers/);
+    expect(run(gloves, "fracture").fracturable).toHaveLength(6);
+    expect(run(gloves, "fracture").fractureChance).toBeCloseTo(1 / 6);
     expect(run(asRarity("Rare", 2), "fracture").error).toMatch(/at least 4/);
+  });
+
+  it("currencies that remove modifiers say which ones, and that it's at random", () => {
+    const chaos = run(gloves, "chaos");
+    expect(chaos.removable).toHaveLength(6);
+    expect(chaos.removal).toMatch(/at random/);
+    expect(run(gloves, "exalted").removable).toBeUndefined();
   });
 
   it("vaal lists the base's corruption enchantments", () => {

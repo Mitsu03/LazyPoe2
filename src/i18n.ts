@@ -112,10 +112,22 @@ const FR: Record<string, string> = {
   Experimental: "Expérimental",
   beta: "bêta",
   "Show the chance of each possible mod": "Afficher la probabilité de chaque mod possible",
-  "From the spawn weights published by poe2db. The chance is for one modifier added by the picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.":
-    "D'après les poids publiés par poe2db. La probabilité porte sur un modificateur ajouté par la currency cochée (ou par n'importe laquelle si aucune n'est cochée). Approximatif : certains modificateurs n'ont pas de poids connu, et le jeu a pu changer.",
+  "From the spawn weights published by poe2db. The chance is for one modifier added by each picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.":
+    "D'après les poids publiés par poe2db. La probabilité porte sur un modificateur ajouté par chaque currency cochée (ou par n'importe laquelle si aucune n'est cochée). Approximatif : certains modificateurs n'ont pas de poids connu, et le jeu a pu changer.",
   "Chance when one modifier is added (experimental, from poe2db's weights).":
     "Probabilité quand un modificateur est ajouté (expérimental, d'après les poids de poe2db).",
+  Unidentified: "Non identifié",
+  "Unidentified (Tier {tier})": "Non identifié (palier {tier})",
+  "Unidentified: its modifiers stay hidden until you identify it, so the free slots below aren't real.":
+    "Non identifié : ses modificateurs restent cachés tant qu'il n'est pas identifié, les emplacements libres ci-dessous ne sont donc pas réels.",
+  "Side with room: chance with an Exalted Orb. Full side: chance with a Chaos Orb (it removes a mod first).":
+    "Côté avec de la place : probabilité avec une Exalted Orb. Côté plein : probabilité avec une Chaos Orb (elle retire d'abord un mod).",
+  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.":
+    "LazyPoe2 est gratuit. S'il vous aide, un petit don, de n'importe quel montant, le fait vivre.",
+  "Ticked currencies:": "Currencies cochées :",
+  "Chance to be fractured: {chance}": "Chance d'être fissuré : {chance}",
+  "Chance when each picked currency adds one modifier (experimental, from poe2db's weights).":
+    "Probabilité quand chaque currency cochée ajoute un modificateur (expérimental, d'après les poids de poe2db).",
   "Some modifiers have no known weight (?): the other chances are a little too high.":
     "Certains modificateurs n'ont pas de poids connu (?) : les autres probabilités sont un peu trop hautes.",
   "Tier odds within this mod:": "Chances de chaque tier pour ce mod :",
@@ -264,10 +276,19 @@ const FR: Record<string, string> = {
   "Needs a Rare item.": "Demande un objet rare.",
   "Needs a Normal item.": "Demande un objet normal.",
   "Needs a Normal or Magic item.": "Demande un objet normal ou magique.",
+  "Can be removed by: {currencies}": "Peut être retiré par : {currencies}",
+  "No Desecrated modifier to remove.": "Aucun modificateur profané à retirer.",
+  "Desecrated modifiers": "modificateurs profanés",
+  "Then adds the guaranteed modifier.": "Puis ajoute le modificateur garanti.",
+  "Removes all your modifiers: the item gets 4 new random ones.": "Retire tous vos modificateurs : l'objet en reçoit 4 nouveaux au hasard.",
+  "Removes the lowest level modifier first (Omen of Whittling).": "Retire d'abord le modificateur de plus bas niveau (Omen of Whittling).",
+  "The removed modifier's family can come back too.": "La famille du modificateur retiré peut revenir aussi.",
   "Removes only a Desecrated modifier.": "Retire seulement un modificateur profané.",
   "No {side} modifier to remove.": "Aucun modificateur {side} à retirer.",
   "No modifier to remove.": "Aucun modificateur à retirer.",
   "Removes two of your {n} {what} at random.": "Retire deux de vos {n} {what} au hasard.",
+  "The item is full: removes one of your {n} modifiers at random first ({chance} each).":
+    "L'objet est plein : retire d'abord un de vos {n} modificateurs au hasard ({chance} chacun).",
   "Removes one of your {n} {what} at random ({chance} each).": "Retire un de vos {n} {what} au hasard ({chance} chacun).",
   modifiers: "modificateurs",
   "prefix modifiers": "préfixes",
@@ -378,3 +399,6 @@ export const gameName = (english: string) => (language.value === "fr" ? (modData
 
 /** Mod text in the current language. */
 export const modText = (english: string) => (language.value === "fr" ? frenchModText(english, modData.fr) : english);
+/** Mod text for an item: in French when the item was copied from a French game, else in the interface language. */
+export const itemModText = (english: string, itemLanguage?: string) =>
+  itemLanguage === "fr" ? frenchModText(english, modData.fr) : modText(english);

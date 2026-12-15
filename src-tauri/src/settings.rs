@@ -153,8 +153,8 @@ impl Default for HotCorner {
     }
 }
 
-/// Currencies ticked by default on each new item: the basic crafting orbs.
-pub const BASIC_CURRENCIES: [&str; 6] = ["transmute", "aug", "regal", "alch", "exalted", "chaos"];
+/// Currencies ticked by default on each new item: the basic crafting orbs that only add (no Chaos Orb).
+pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "exalted"];
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]

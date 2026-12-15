@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { language, modText, t, gameName } from "./i18n";
+import { itemModText, language, modText, t, gameName } from "./i18n";
 
 describe("French interface", () => {
   it("translates fixed texts, templates and texts built in code", () => {
@@ -25,5 +25,15 @@ describe("French interface", () => {
     expect(t("Prefixes")).toBe("Prefixes");
     expect(t("{n} free", { n: 2 })).toBe("2 free");
     expect(gameName("Exalted Orb")).toBe("Exalted Orb");
+  });
+});
+
+describe("possible mods of an item", () => {
+  it("follow a French item's language even with an English interface", () => {
+    language.value = "en";
+    const english = "+(25-27) to Intelligence";
+    expect(itemModText(english, "en")).toBe(english);
+    expect(itemModText(english, "fr")).not.toBe(english);
+    expect(itemModText(english, "fr")).toMatch(/Intelligence/);
   });
 });

@@ -152,15 +152,17 @@ onUnmounted(() => {
             </kbd>
           </td>
           <td>
-            <button v-if="recording === row.id" @click="recording = null; message = null">{{ t("Cancel") }}</button>
-            <button v-else @click="startRecording(row.id)">{{ t("Change") }}</button>
-            <button
-              v-if="row.optional && settings.shortcuts[row.id].code && recording !== row.id"
-              class="clear"
-              @click="setBinding(row.id, NO_BINDING)"
-            >
-              {{ t("Clear") }}
-            </button>
+            <div class="actions">
+              <button v-if="recording === row.id" @click="recording = null; message = null">{{ t("Cancel") }}</button>
+              <button v-else @click="startRecording(row.id)">{{ t("Change") }}</button>
+              <button
+                v-if="row.optional && settings.shortcuts[row.id].code && recording !== row.id"
+                class="clear"
+                @click="setBinding(row.id, NO_BINDING)"
+              >
+                {{ t("Clear") }}
+              </button>
+            </div>
           </td>
         </tr>
       </tbody>
@@ -182,7 +184,9 @@ td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertic
 kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
 kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }
 kbd.unset { color: #6b604c; font-style: italic; }
-.clear { margin-left: 0.3rem; }
+/* Change and Clear: one under the other, with some room between them. */
+.actions { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.actions button { min-width: 5.5rem; }
 button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
 button:hover { border-color: #8a7c60; }
 .message { color: #a59d8a; font-size: 0.9em; }

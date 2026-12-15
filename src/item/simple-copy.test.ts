@@ -15,3 +15,32 @@ describe("simple copy warning", () => {
     expect(isSimpleCopy(parseItem(crossbow)!)).toBe(false);
   });
 });
+
+describe("unidentified items", () => {
+  const gloves = [
+    "Item Class: Gloves",
+    "Rarity: Rare",
+    "Engraved Bracers",
+    "--------",
+    "Evasion Rating: 139",
+    "--------",
+    "Requires: Level 76, 76 Dex",
+    "--------",
+    "Item Level: 79",
+    "--------",
+    "Unidentified (Tier 2)",
+  ].join("\n");
+
+  it("reads the tier shown on some unidentified items", () => {
+    const item = parseItem(gloves)!;
+    expect(item.unidentified).toBe(true);
+    expect(item.unidentifiedTier).toBe(2);
+    expect(isSimpleCopy(item)).toBe(false);
+  });
+
+  it("still reads a plain Unidentified line", () => {
+    const item = parseItem(gloves.replace(" (Tier 2)", ""))!;
+    expect(item.unidentified).toBe(true);
+    expect(item.unidentifiedTier).toBeUndefined();
+  });
+});

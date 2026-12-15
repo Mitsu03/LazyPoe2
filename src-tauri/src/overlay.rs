@@ -181,6 +181,9 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     // Ignore a button already down when the overlay appears.
     let mut was_down = mouse_button_down();
     let mut origin = anchor.cursor;
+    // A drag that began on the overlay (moving or resizing it) keeps it open until released,
+    // even when the cursor goes past its edges.
+    let mut drag_from_inside = false;
     let reason;
 
     loop {
@@ -209,6 +212,17 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
         if clicked && !inside {
             reason = "click outside";
             break;
+        }
+        if clicked {
+            drag_from_inside = true;
+        }
+        if !down {
+            drag_from_inside = false;
+        }
+        if drag_from_inside {
+            // Moved away from the item meanwhile: measure the distance from where the drag ended.
+            origin = (cx, cy);
+            continue;
         }
         let held = is_key_down(keep_open) || opener_held() || crate::mod_check_repeating();
         if fg == overlay || inside || anchor.sticky || held {

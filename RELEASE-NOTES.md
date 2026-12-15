@@ -1,12 +1,23 @@
-## LazyPoe2 0.2.2
+## LazyPoe2 0.3.0
+
+### New
+- 🦴 **Abyssal bones are back**: the desecrated modifiers (regular and Abyssal ◆) the Well of Souls can offer for your item. No chances: their weights aren't published.
+- ✂️ **What a currency removes**: Annulment, Chaos, Perfect essences, Alchemy on a Magic item and bones on a full item strike the modifiers they can remove in red, with each one's chance. The Fracturing Orb shows each modifier's chance to be fractured.
+- 🎲 **Better chances**: one chance per currency when several are picked; with none picked, a free side counts as an Exalted Orb and a full side as a Chaos Orb.
+- 🪙 Ticked currencies apply even with the currency bar closed.
+- 🇫🇷 Possible mods are in the language of the copied item (French game, French lines).
+- 📌 The item name, the buttons and the currency icons stay in place while the overlay scrolls; the overlay can be resized without pinning it.
 
 ### Fixed
-- 🧷 **Item tooltip stuck open in game** after a mod check, with a shortcut without Alt (a key like 8, or a mouse button bound to a key): the copy keys were sent too fast for the game to see Alt released. Same single copy, keys now spaced out.
+- 🔗 The Donate, GitHub page, Send feedback and Report the bug buttons did nothing.
+- "Unidentified (Tier N)" items showed a false "simple copy" warning.
+- The overlay closed while being resized; no more browser menu on right click.
 
-⚠️ If you have 0.1.0 or 0.2.0, download the installer below once (their in-app update is broken). From 0.2.1, the in-app update works.
+### Removed
+- Orb of Chance: the app can't tell which uniques it can give.
 
 > **"Windows protected your PC"?** The installer isn't code-signed. Click **More info → Run anyway**.
 
 ---
 
-🇫🇷 **LazyPoe2 0.2.2 :** l'infobulle de l'objet restait ouverte et figée en jeu après une analyse, avec un raccourci sans Alt (une touche comme 8, ou un bouton de souris réglé sur une touche) : les touches de la copie partaient trop vite pour que le jeu voie Alt relâché. Toujours une seule copie, touches espacées. ⚠️ Depuis la 0.1.0 ou la 0.2.0, téléchargez une fois l'installeur ci-dessous.
+🇫🇷 **LazyPoe2 0.3.0 :** retour des os abyssaux (liste des mods profanés possibles, sans probabilités) ; les mods qu'une currency peut retirer sont barrés en rouge avec leur probabilité, et la Fracturing Orb montre la chance de chaque mod d'être fissuré ; probabilités par currency et par côté ; les currencies cochées s'appliquent barre fermée ; mods possibles dans la langue de l'objet ; nom, boutons et currencies fixes au défilement, overlay redimensionnable sans l'épingler ; les boutons Don, GitHub, Feedback et Rapport de bug fonctionnent enfin. L'Orb of Chance est retirée.

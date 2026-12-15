@@ -9,6 +9,8 @@ import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import type { ItemCopyEvent } from "../events";
 import { applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { DONATE_URL } from "../links";
 
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>["startResizeDragging"]>[0];
 
@@ -31,10 +33,13 @@ const columns = ref(1);
 const pinned = ref(false);
 /** Set once pinned: the user owns the window's position and size until it closes. */
 const detached = ref(false);
-/** Size of text and columns; saved when the user resizes a pinned overlay. */
+/** Size of text and columns; saved when the user resizes the overlay (pinned or not). */
 const zoom = ref(1);
 const dragging = ref(false);
 const currencyBar = ref(false);
+/** Donors don't see the "Support LazyPoe2" line at the bottom. */
+const supporter = ref(true);
+const refreshSupporter = async () => (supporter.value = await invoke<boolean>("supporter_status"));
 
 /** Unscaled width of the content: columns, plus the currency bar when open. */
 const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value ? CURRENCY_BAR_WIDTH : 0);
@@ -46,6 +51,8 @@ const panelStyle = computed(() => ({
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
   background: `rgba(20, 17, 14, ${settings.value?.overlay.opacity ?? 0.94})`,
+  // Behind the sticky item name: nearly opaque, so what scrolls under it doesn't show through.
+  "--panel-bg": `rgba(20, 17, 14, ${Math.max(settings.value?.overlay.opacity ?? 0.94, 0.97)})`,
 }));
 
 /** Full height of the panel content, borders included, without scrolling. */
@@ -57,6 +64,18 @@ function measure(): number {
 
 /** The overlay is on screen. */
 const shown = ref(false);
+
+/** Resizes made by the app itself (fitting the content) aren't the user's: ignored until then. */
+let autoResizeUntil = 0;
+const markAutoResize = () => (autoResizeUntil = performance.now() + 600);
+/** Where the app last put the overlay, to tell whether the user's resize moved it. */
+let placedAt: { x: number; y: number } | null = null;
+async function fitWindow(contentWidth: number, contentHeight: number) {
+  markAutoResize();
+  await invoke("show_overlay", { contentWidth, contentHeight });
+  const pos = await getCurrentWindow().outerPosition();
+  placedAt = { x: pos.x, y: pos.y };
+}
 
 async function show() {
   shown.value = true;
@@ -77,24 +96,28 @@ async function show() {
     await nextTick();
     height = measure();
   }
-  await invoke("show_overlay", {
-    contentWidth: contentWidth() * zoom.value,
-    contentHeight: Math.min(height, maxHeight),
-  });
+  await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight));
 }
 
 let saveTimer: number | undefined;
+/**
+ * The window was resized. By the user (from its edges, pinned or not): the text follows the
+ * width, and the size is saved once they stop. Not pinned, the height then fits the content again.
+ */
 function onResize() {
-  if (!detached.value) return;
+  if (!detached.value && performance.now() < autoResizeUntil) return;
   zoom.value = window.innerWidth / contentWidth();
-  // Remember the size for next time, once the user stops resizing.
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(async () => {
     if (settings.value && Math.abs(settings.value.overlay.scale - zoom.value) > 0.01) {
-      await saveSettings({ ...settings.value, overlay: { ...settings.value.overlay, scale: zoom.value } });
+      const next = { ...settings.value, overlay: { ...settings.value.overlay, scale: zoom.value } };
+      settings.value = next;
+      await saveSettings(next);
     }
     // Resizing from the top or left edges moves the window too.
-    await invoke("remember_overlay_position");
+    const pos = await getCurrentWindow().outerPosition();
+    if (detached.value || !placedAt || pos.x !== placedAt.x || pos.y !== placedAt.y) await invoke("remember_overlay_position");
+    if (!detached.value && shown.value) await show();
   }, 400);
 }
 
@@ -143,6 +166,7 @@ async function toggleCurrencyBar() {
   currencyBar.value = !currencyBar.value;
   if (detached.value) {
     // Keep the text size: widen or narrow the window by the bar's width.
+    markAutoResize();
     await getCurrentWindow().setSize(new LogicalSize(contentWidth() * zoom.value, window.innerHeight));
   }
 }
@@ -159,7 +183,7 @@ async function onTooltipSpace(event: Event) {
   const maxHeight = await invoke<number>("overlay_max_height");
   const height = Math.min(Math.max(measure(), wanted), maxHeight);
   if (Math.abs(height - window.innerHeight) < 2) return;
-  await invoke("show_overlay", { contentWidth: window.innerWidth, contentHeight: height });
+  await fitWindow(window.innerWidth, height);
 }
 // Clicking back into the game closes the overlay, unless it is pinned.
 const onBlur = () => !pinned.value && hide();
@@ -177,7 +201,13 @@ onMounted(async () => {
   window.addEventListener("resize", onResize);
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
-  unlisteners.push(await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload)));
+  await refreshSupporter();
+  unlisteners.push(
+    await listen<Settings>("settings-changed", ({ payload }) => {
+      settings.value = payload;
+      refreshSupporter();
+    }),
+  );
   unlisteners.push(
     await listen("overlay-hidden", () => {
       shown.value = false;
@@ -268,16 +298,21 @@ onUnmounted(() => {
       :show-chances="settings?.showChances"
       @layout="onLayout"
     />
+    <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->
+    <footer v-if="!supporter" class="donate">
+      <button :title="t('LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.')" @click="openUrl(DONATE_URL)">
+        <span class="heart">♥</span> {{ t("Support LazyPoe2") }}
+      </button>
+    </footer>
   </div>
-  <template v-if="pinned">
-    <div
-      v-for="edge in RESIZE_EDGES"
-      :key="edge"
-      :class="['resize', edge]"
-      @mousedown.prevent="startResize(edge)"
-    ></div>
-    <div class="grip" aria-hidden="true"></div>
-  </template>
+  <!-- Resize edges, pinned or not; the corner grip only when pinned. -->
+  <div
+    v-for="edge in RESIZE_EDGES"
+    :key="edge"
+    :class="['resize', edge]"
+    @mousedown.prevent="startResize(edge)"
+  ></div>
+  <div v-if="pinned" class="grip" aria-hidden="true"></div>
 </template>
 
 <style>
@@ -300,7 +335,38 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .error { color: #e07a5f; margin: 0; padding-right: 8.4rem; }
 .panel { position: relative; min-height: 2.8rem; }
 .panel :deep(h2) { padding-right: 8.4rem; }
-.actions { position: absolute; top: 0.45rem; right: 0.5rem; display: flex; gap: 0.3rem; }
+/* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
+.actions {
+  position: sticky; top: -0.15rem; z-index: 3; height: 0;
+  margin: -0.15rem -0.3rem 0 0; display: flex; justify-content: flex-end; gap: 0.3rem;
+}
+/* "Support LazyPoe2", bottom left (away from the resize corner), kept at the bottom edge (sticky offsets count from inside the 0.6rem padding). */
+.donate {
+  position: sticky; bottom: -0.6rem; z-index: 2;
+  margin: 0.4rem -0.8rem -0.6rem; padding: 0.25rem 0.8rem 0.35rem;
+  background: var(--panel-bg); border-top: 1px solid #2a251e; text-align: left;
+}
+.donate button {
+  font: inherit; font-size: 0.8em; padding: 0.1rem 0.5rem; cursor: pointer;
+  color: #a59d8a; background: none; border: 1px solid transparent; border-radius: 4px;
+}
+.donate button:hover { color: #e8e2d0; border-color: #3a342a; }
+.donate .heart { color: #ff6e8c; }
+/* The currency icons stay where they are while the content scrolls (same spot as unscrolled:
+   2.2em below the top, under the buttons). Too tall for the window: they scroll on their own. */
+.panel :deep(.currency-bar) {
+  position: sticky; top: 2.2em; z-index: 1; align-self: flex-start;
+  max-height: calc(100vh - 4.5em); overflow-y: auto; scrollbar-width: none;
+}
+/* The item's name and base stay at the top too, over what scrolls under them. */
+.panel :deep(.item-head) {
+  /* Sticky offsets count from inside the panel's padding (0.6rem): up to its very top edge. */
+  position: sticky; top: -0.6rem; z-index: 2;
+  margin-top: -0.45rem; padding-top: 0.45rem; padding-bottom: 0.3rem; margin-bottom: -0.15rem;
+  /* A soft edge, so a line half under it reads as scrolled away. */
+  box-shadow: 0 0.35rem 0.35rem -0.2rem var(--panel-bg);
+  background: var(--panel-bg);
+}
 .icon {
   display: flex; align-items: center; justify-content: center;
   width: 28px; height: 28px; padding: 0;

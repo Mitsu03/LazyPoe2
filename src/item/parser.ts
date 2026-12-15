@@ -41,6 +41,8 @@ export interface ParsedItem {
   sanctified?: boolean;
   mirrored?: boolean;
   unidentified: boolean;
+  /** Tier shown on some unidentified items, e.g. "Unidentified (Tier 2)"; gone once identified. */
+  unidentifiedTier?: number;
   /** True when the text comes from the advanced copy (Ctrl+Alt+C). */
   isAdvancedCopy: boolean;
   runes: string[];
@@ -181,7 +183,11 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     if (line === labels.corrupted) item.corrupted = true;
     if (line === labels.sanctified) item.sanctified = true;
     if (line === labels.mirrored) item.mirrored = true;
-    if (line === labels.unidentified) item.unidentified = true;
+    if (line === labels.unidentified || line.startsWith(`${labels.unidentified} (`)) {
+      item.unidentified = true;
+      const tier = /\((?:Tier|Palier|Rang) ?:? ?(\d+)\)$/.exec(line);
+      if (tier) item.unidentifiedTier = Number(tier[1]);
+    }
   }
 
   const headerOf = (l: string) => (item.language === "fr" ? frenchModHeader(l) : MOD_HEADER.exec(l));
@@ -230,7 +236,8 @@ function stripSuffix(line: string, suffix: string): string {
  * headers) is never flagged.
  */
 export function isSimpleCopy(item: ParsedItem): boolean {
-  return !item.isAdvancedCopy && item.rarity !== "Normal";
+  // An unidentified item has no modifier to read: that isn't a simple copy.
+  return !item.isAdvancedCopy && !item.unidentified && item.rarity !== "Normal";
 }
 
 export interface AffixSlots {

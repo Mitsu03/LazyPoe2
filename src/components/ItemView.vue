@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { modData } from "../mod-data";
-import { gameName, language, modText, t } from "../i18n";
+import { gameName, itemModText, language, t } from "../i18n";
 import type { ItemSection } from "../settings";
-import { familyChances, familyKey, formatChance, tierShares } from "../item/chances";
+import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
 import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
 import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../tooltip";
@@ -51,6 +51,8 @@ const emit = defineEmits<{ layout: [] }>();
 const data = modData;
 
 const slots = computed(() => affixSlots(props.item));
+/** Possible mods in the item's own language (French game, French lines), whatever the interface. */
+const modText = (english: string) => itemModText(english, props.item.language);
 const possible = computed(() => possibleMods(props.item, data));
 
 const corruptions = computed(() => (possible.value ? corruptionFamilies(possible.value.baseName, data) : []));
@@ -67,19 +69,24 @@ const baseContext = computed<CurrencyContext>(() => ({
   fresh: props.item.rarity === "Magic" ? (possibleMods({ ...props.item, mods: [] }, data) ?? undefined) : undefined,
 }));
 /** Number of ticked currencies that can add an affix (one icon column each). */
-const adders = computed(() => picked.value.filter((p) => !p.outcome.error && (p.outcome.prefixes || p.outcome.suffixes)).length);
+/** Picked currencies that add a modifier, in the bar's order. */
+const adding = computed(() => picked.value.filter((p) => !p.outcome.error && (p.outcome.prefixes || p.outcome.suffixes)));
+const adders = computed(() => adding.value.length);
+/** Abyssal bones are the only picked currency that adds: every listed mod is a desecrated one (purple). */
+const onlyBones = computed(() => adders.value === 1 && adding.value[0].currency.id === "desecrate");
 /** Vaal Orb enchantments, when it is ticked and usable. */
 const enchants = computed(() => picked.value.find((p) => p.outcome.enchants && !p.outcome.error)?.outcome.enchants ?? []);
 /** Essences usable on the item, when ticked. */
 const essences = computed(() => picked.value.find((p) => p.outcome.essences && !p.outcome.error)?.outcome.essences ?? []);
 
-// Currencies ticked in the side bar: the "Can roll" lists then show what they can add.
+// Currencies ticked in the side bar: the "Can roll" lists then show what they can add,
+// whether the bar is open or not.
 const selected = ref<CurrencyId[]>([]);
 const grades = ref<Partial<Record<CurrencyId, Grade>>>({});
 const gradeOf = (id: CurrencyId): Grade => grades.value[id] ?? defaultGrade(currencyById(id));
-/** Ticked currencies, in the bar's order, with what each can add. */
+/** Ticked currencies, in the bar's order, with what each can add (the bar may be closed). */
 const picked = computed(() =>
-  props.currencyBar && possible.value
+  possible.value
     ? AVAILABLE_CURRENCIES.filter((c) => selected.value.includes(c.id)).map((c) => ({
         currency: c,
         grade: gradeOf(c.id),
@@ -162,9 +169,37 @@ const essenceLabel = (name: string) => (gameName(name) !== name ? gameName(name)
 watch([selected, grades, omens, () => props.currencyBar], () => emit("layout"), { flush: "post", deep: true });
 
 const modTiers = computed(() => currentModTiers(props.item, data));
+/** Modifiers the picked currencies may remove: index in item.mods -> each currency and its chance to remove it. */
+const removable = computed(() => {
+  const by = new Map<number, { name: string; chance?: number }[]>();
+  for (const p of picked.value) {
+    if (p.outcome.error) continue;
+    for (const i of p.outcome.removable ?? [])
+      by.set(i, [...(by.get(i) ?? []), { name: t(gameName(p.currency.name)), chance: p.outcome.removeChance }]);
+  }
+  return by;
+});
+/** Modifiers a picked Fracturing Orb may fracture: index in item.mods -> its chance. */
+const fracturable = computed(() => {
+  const by = new Map<number, number>();
+  for (const p of picked.value) {
+    if (p.outcome.error || p.outcome.fractureChance === undefined) continue;
+    for (const i of p.outcome.fracturable ?? []) by.set(i, p.outcome.fractureChance);
+  }
+  return by;
+});
+/** Some picked currency removes or fractures at random: a chance column next to the current modifiers. */
+const removeChances = computed(
+  () => fracturable.value.size > 0 || [...removable.value.values()].some((list) => list.some((r) => r.chance !== undefined)),
+);
+/** "20 %", or "20 % / 25 %" when several picked currencies remove it at different odds. */
+function removeChanceLabel(list: { chance?: number }[] | undefined): string {
+  const chances = [...new Set((list ?? []).flatMap((r) => (r.chance === undefined ? [] : [r.chance])))];
+  return chances.map(formatChance).join(" / ");
+}
 const withTiers = (kind: "prefix" | "suffix") =>
   props.item.mods
-    .map((mod, i) => ({ mod, tiers: modTiers.value[i] }))
+    .map((mod, i) => ({ mod, tiers: modTiers.value[i], removedBy: removable.value.get(i), fracture: fracturable.value.get(i) }))
     .filter(({ mod }) => mod.kind === kind);
 
 const groups = computed(() => [
@@ -193,23 +228,78 @@ function showPossible(group: (typeof groups.value)[number]): boolean {
 }
 
 /**
- * Chance of each listed family when one modifier is added (experimental). Only for one adding
- * currency at a time (or none picked), and not for desecration, whose weights are unknown.
+ * Chance of each listed family when one modifier is added (experimental), with one adding
+ * currency picked (or none). Not for desecration, whose weights are unknown.
  */
+const listedFamilies = () => groups.value.filter((g) => showPossible(g)).flatMap((g) => g.possible ?? []);
+const SIDE = { prefixes: "prefix", suffixes: "suffix" } as const;
+/** Both sides of the item for chaosChances, with the families of `pool`. */
+function chaosSides(pool: { prefixes: ModFamily[] | null; suffixes: ModFamily[] | null }) {
+  const erasure = omens.value.includes("Omen of Sinistral Erasure")
+    ? "prefix"
+    : omens.value.includes("Omen of Dextral Erasure")
+      ? "suffix"
+      : undefined;
+  const side = (key: "prefixes" | "suffixes") => {
+    const kind = SIDE[key];
+    const slot = slots.value[key];
+    const removable = props.item.mods.filter((m) => m.kind === kind && !m.qualifier?.includes("Fractured")).length;
+    return { families: pool[key] ?? [], used: slot.used, max: slot.max, removable: erasure && erasure !== kind ? 0 : removable };
+  };
+  return { prefix: side("prefixes"), suffix: side("suffixes") };
+}
+/** No currency picked on a Rare item, with a full side: free sides as an Exalted Orb, full ones as a Chaos Orb. */
+const splitChances = computed(
+  () =>
+    !adding.value.length &&
+    props.item.rarity === "Rare" &&
+    groups.value.some((g) => showPossible(g) && g.slot.used >= g.slot.max) &&
+    groups.value.some((g) => showPossible(g) && g.slot.used < g.slot.max),
+);
 const chances = computed(() => {
-  if (!props.showChances) return null;
-  const adding = picked.value.filter((p) => !p.outcome.error && (p.outcome.prefixes || p.outcome.suffixes));
-  if (adding.length > 1 || adding.some((p) => p.currency.id === "desecrate")) return null;
-  const families = groups.value.filter((g) => showPossible(g)).flatMap((g) => g.possible ?? []);
-  return familyChances(families);
+  if (!props.showChances || adders.value > 1 || adding.value.some((p) => p.currency.id === "desecrate")) return null;
+  const listed = groups.value.filter((g) => showPossible(g));
+  const one = adding.value[0];
+  if (one?.currency.id === "chaos") return chaosChances(chaosSides(one.outcome));
+  if (!one && props.item.rarity === "Rare" && possible.value) {
+    const free = listed.filter((g) => g.slot.used < g.slot.max).flatMap((g) => g.possible ?? []);
+    const full = listed.filter((g) => g.slot.used >= g.slot.max).map((g) => SIDE[g.key]);
+    return mergeChances(
+      free.length ? familyChances(free) : null,
+      full.length ? chaosChances(chaosSides(possible.value), full) : null,
+    );
+  }
+  return familyChances(listed.flatMap((g) => g.possible ?? []));
 });
-const chanceOf = (family: CombinedFamily) => chances.value?.families.get(familyKey(family));
+/** With several adding currencies picked: the chances of each one, over what it alone can add. */
+const chancesBy = computed(() => {
+  if (!props.showChances || adders.value < 2) return null;
+  const families = listedFamilies() as CombinedFamily[];
+  return adding.value.map(({ currency: { id }, outcome }) => {
+    if (id === "desecrate") return { id, chances: null };
+    if (id === "chaos") return { id, chances: chaosChances(chaosSides(outcome)) };
+    const own = families.filter((f) => f.tiersBy?.[id]?.length).map((f) => ({ ...f, tiers: f.tiersBy[id]! }));
+    return { id, chances: familyChances(own) };
+  });
+});
+const chanceOf = (family: CombinedFamily, from: Chances | null | undefined = chances.value) => from?.families.get(familyKey(family));
+const chanceLabel = (family: CombinedFamily, from?: Chances | null) => {
+  const c = chanceOf(family, from);
+  return c?.chance === undefined ? "?" : (c.partial ? "≥ " : "") + formatChance(c.chance);
+};
 const chanceTitle = computed(() => {
-  if (!chances.value) return "";
-  const lines = [t("Chance when one modifier is added (experimental, from poe2db's weights).")];
+  if (!chances.value && !chancesBy.value) return "";
+  const lines = [
+    chancesBy.value
+      ? t("Chance when each picked currency adds one modifier (experimental, from poe2db's weights).")
+      : t("Chance when one modifier is added (experimental, from poe2db's weights)."),
+  ];
+  if (splitChances.value)
+    lines.push(t("Side with room: chance with an Exalted Orb. Full side: chance with a Chaos Orb (it removes a mod first)."));
   if (possible.value && weightsEstimated(possible.value.baseName, data))
     lines.push(t("poe2db has no weights for this item class: estimated from the same mods on other items."));
-  if (chances.value.incomplete) lines.push(t("Some modifiers have no known weight (?): the other chances are a little too high."));
+  const incomplete = chances.value ? chances.value.incomplete : chancesBy.value!.some((c) => c.chances?.incomplete);
+  if (incomplete) lines.push(t("Some modifiers have no known weight (?): the other chances are a little too high."));
   return lines.join("\n");
 });
 /** Tier shares within the family, for the tooltip. */
@@ -315,10 +405,13 @@ const dpsTitle = computed(() =>
 <template>
   <div class="layout">
   <section class="item">
-    <h2 v-if="item.name">{{ item.name }}</h2>
-    <h2 class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">
-      {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
-    </h2>
+    <!-- Name and base: kept at the top while the overlay scrolls. -->
+    <header class="item-head">
+      <h2 v-if="item.name">{{ item.name }}</h2>
+      <h2 class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">
+        {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
+      </h2>
+    </header>
     <p class="meta">
       <span v-if="item.rarity === 'Magic' && baseName !== item.baseType">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
       <span v-else-if="item.baseLabel && item.rarity === 'Magic'">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
@@ -326,6 +419,9 @@ const dpsTitle = computed(() =>
       }}<span v-if="defenceType"> ({{ defenceType }})</span> · {{ t(item.rarity) }}
       <span v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</span>
       <span v-if="item.corrupted" class="warn"> · {{ t("Corrupted") }}</span>
+      <span v-if="item.unidentified" class="warn">
+        · {{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</span
+      >
     </p>
     <p v-if="dps && !hidden.includes('dps')" class="dps" :title="dpsTitle">
       <span class="dps-total">{{ t("DPS") }} {{ formatDps(dps.total) }}</span>
@@ -336,10 +432,18 @@ const dpsTitle = computed(() =>
         · {{ t("Physical at 20% quality: {dps}", { dps: formatDps(dps.physicalAtQ20) }) }}</span
       >
     </p>
-    <p v-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
+    <p v-if="item.unidentified && item.rarity !== 'Normal'" class="warn">
+      {{ t("Unidentified: its modifiers stay hidden until you identify it, so the free slots below aren't real.") }}
+    </p>
+    <p v-else-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
     <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
 
-    <div v-for="p in picked" :key="p.currency.id" class="currency-info">
+    <!-- Bar closed: just the ticked currencies the lists follow (open the bar to change them). -->
+    <p v-if="!currencyBar && picked.length" class="picked-line">
+      {{ t("Ticked currencies:") }}
+      <img v-for="p in picked" :key="p.currency.id" :src="p.currency.icon" :alt="t(gameName(p.currency.name))" :title="t(gameName(p.currency.name))" />
+    </p>
+    <div v-for="p in currencyBar ? picked : []" :key="p.currency.id" class="currency-info">
       <div class="currency-head">
         <img :src="p.currency.icon" alt="" />
         <span class="currency-name"
@@ -378,6 +482,7 @@ const dpsTitle = computed(() =>
         <img :src="p.outcome.bone.icon" alt="" /> {{ t("Use: {bone}", { bone: gameName(p.outcome.bone.name) }) }}
       </p>
       <p v-if="p.outcome.error" class="warn">{{ t(p.outcome.error) }}</p>
+      <p v-if="!p.outcome.error && p.outcome.removal" class="removal">{{ t(p.outcome.removal) }}</p>
       <p v-if="!p.outcome.error && p.outcome.note" class="effect">{{ t(p.outcome.note) }}</p>
       <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
     </div>
@@ -390,8 +495,27 @@ const dpsTitle = computed(() =>
         <span v-else class="muted">{{ t("full") }}</span>
       </h3>
       <ul class="current">
-        <li v-for="({ mod, tiers }, i) in group.mods" :key="i" :class="{ hint: tiers }" :title="tiersTooltip(tiers, mod.tier)">
+        <li
+          v-for="({ mod, tiers, removedBy, fracture }, i) in group.mods"
+          :key="i"
+          :class="{ hint: tiers, removable: removedBy }"
+          :title="
+            tiersTooltip(tiers, mod.tier) +
+            (removedBy
+              ? `\n\n${t('Can be removed by: {currencies}', {
+                  currencies: removedBy.map((r) => (r.chance === undefined ? r.name : `${r.name} (${formatChance(r.chance)})`)).join(', '),
+                })}`
+              : '') +
+            (fracture !== undefined ? `\n\n${t('Chance to be fractured: {chance}', { chance: formatChance(fracture) })}` : '')
+          "
+        >
           <span class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
+          <span v-if="removeChances" class="chance"
+            ><span class="remove-chance">{{ removeChanceLabel(removedBy) }}</span
+            ><span v-if="fracture !== undefined" class="fracture-chance"
+              >{{ removedBy?.some((r) => r.chance !== undefined) ? " / " : "" }}{{ formatChance(fracture) }}</span
+            ></span
+          >
           <span class="mod-lines"><span v-for="line in mod.lines" :key="line">{{ line }}</span></span>
         </li>
       </ul>
@@ -412,15 +536,25 @@ const dpsTitle = computed(() =>
                 : '') +
               (family.by ? `\n\n${byTitle(family, group.key)}` : '') +
               sharesTitle(family) +
-              (chances ? `\n\n${chanceTitle}` : '')
+              (chanceTitle ? `\n\n${chanceTitle}` : '')
             "
           >
             <span class="tier">{{ tierRange(family) }}</span>
             <span v-if="chances" class="chance" :class="{ unknown: chanceOf(family)?.chance === undefined }">{{
-              chanceOf(family)?.chance === undefined ? "?" : (chanceOf(family)!.partial ? "≥ " : "") + formatChance(chanceOf(family)!.chance!)
+              chanceLabel(family)
             }}</span>
-            <span v-if="adders > 1" class="by" :style="{ width: `${adders * 1.25}em` }"><img v-for="id in family.by" :key="id" :src="iconOf(id)" alt="" /></span>
-            <span class="mod-lines" :class="{ abyssal: family.abyssal }"
+            <span v-if="chancesBy" class="by-chances">
+              <span v-for="c in chancesBy" :key="c.id" class="by-chance">
+                <template v-if="family.tiersBy?.[c.id]?.length">
+                  <img :src="iconOf(c.id)" alt="" />
+                  <span v-if="c.chances" class="chance" :class="{ unknown: chanceOf(family, c.chances)?.chance === undefined }">{{
+                    chanceLabel(family, c.chances)
+                  }}</span>
+                </template>
+              </span>
+            </span>
+            <span v-else-if="adders > 1" class="by" :style="{ width: `${adders * 1.25}em` }"><img v-for="id in family.by" :key="id" :src="iconOf(id)" alt="" /></span>
+            <span class="mod-lines" :class="{ abyssal: family.abyssal || onlyBones }"
               ><span v-for="(line, i) in modText(family.tiers[0].text).split('\n')" :key="line"
                 ><template v-if="family.abyssal && i === 0">◆ </template>{{ line }}</span
               ></span
@@ -497,6 +631,13 @@ const dpsTitle = computed(() =>
 .grades { display: flex; gap: 0.3em; flex: none; }
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
 .by img { width: 1.15em; height: 1.15em; }
+.picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: #a59d8a; font-size: 0.85em; }
+.picked-line img { width: 1.5em; height: 1.5em; }
+/* One fixed slot per picked currency (icon + chance), so the columns line up. */
+.by-chances { display: flex; gap: 0.7em; flex: none; }
+.by-chance { display: flex; align-items: flex-start; width: 4.7em; }
+.by-chance img { width: 1.15em; height: 1.15em; flex: none; padding-top: 0.05em; }
+.by-chance .chance { min-width: 0; flex: 1; }
 .grades button {
   font: inherit; font-size: 0.85em; padding: 0.15em 0.6em; cursor: pointer;
   color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
@@ -530,6 +671,12 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .tier { color: #a59d8a; font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }
 .chance { color: #e0a84a; font-size: 0.85em; min-width: 3.4em; padding-top: 0.1em; text-align: right; flex: none; }
 .chance.unknown { color: #6b604c; }
+/* Modifiers the picked currencies may remove, and the red text saying how. */
+.remove-chance { color: var(--destructive, #e05a4f); }
+/* Chance of a Fracturing Orb to lock this modifier. */
+.fracture-chance { color: #c4ab72; } /* the game's fractured-mod colour, a little lighter */
+.removal { color: var(--destructive, #e05a4f); font-size: 0.9em; margin: 0.2rem 0 0; }
+.current li.removable .mod-lines { color: var(--destructive, #e05a4f); text-decoration: line-through; }
 .free { color: #7bc67b; font-size: 0.85em; margin-left: 0.3em; }
 .muted { color: #a59d8a; font-size: 0.85em; margin-left: 0.3em; }
 .info { color: #c9c2ad; font-size: 0.9em; }

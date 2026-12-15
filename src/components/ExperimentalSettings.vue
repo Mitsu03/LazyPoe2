@@ -31,7 +31,7 @@ onUnmounted(() => unlisten?.());
         <span class="name">{{ t("Show the chance of each possible mod") }}</span>
         <span class="help">{{
           t(
-            "From the spawn weights published by poe2db. The chance is for one modifier added by the picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.",
+            "From the spawn weights published by poe2db. The chance is for one modifier added by each picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.",
           )
         }}</span>
       </span>
