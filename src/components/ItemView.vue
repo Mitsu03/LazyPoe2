@@ -30,8 +30,10 @@ import {
   type GradeDef,
   BASIC_CURRENCIES,
   type CurrencyId,
+  type CurrencyOutcome,
   type Grade,
 } from "../item/currency";
+import { priceLabel, prices } from "../prices";
 
 const props = withDefaults(
   defineProps<{
@@ -43,12 +45,23 @@ const props = withDefaults(
     hidden?: ItemSection[];
     /** Experimental: chance of each possible mod. */
     showChances?: boolean;
+    /** Currency prices (poe.ninja) shown in these units; none = no prices. */
+    priceUnits?: string[];
   }>(),
   { columns: 1, currencyBar: false, defaultCurrencies: () => BASIC_CURRENCIES, hidden: () => [], showChances: false },
 );
 /** Emitted when the content height may change (another currency picked). */
 const emit = defineEmits<{ layout: [] }>();
 const data = modData;
+
+/** poe.ninja name of a picked currency at its grade ("Greater Chaos Orb", a bone's own name). */
+function priceName(p: { currency: { name: string }; grade: Grade; outcome: CurrencyOutcome }): string {
+  if (p.outcome.bone) return p.outcome.bone.name;
+  if (p.grade === "greater") return `Greater ${p.currency.name}`;
+  if (p.grade === "perfect") return `Perfect ${p.currency.name}`;
+  return p.currency.name;
+}
+const priceOf = (name: string) => (props.priceUnits?.length ? priceLabel(name, props.priceUnits) : "");
 
 const slots = computed(() => affixSlots(props.item));
 /** Possible mods in the item's own language (French game, French lines), whatever the interface. */
@@ -60,6 +73,8 @@ const desecrated = computed(() => desecratedMods(props.item, data));
 const itemClass = computed(() => (possible.value ? data.bases[possible.value.baseName]?.itemClass : undefined));
 /** Active omens (they change what the next currency of their kind does). */
 const omens = ref<string[]>([]);
+/** Every tier of the family of each of the item's modifiers (same order as item.mods). */
+const modTiers = computed(() => currentModTiers(props.item, data));
 /** Everything applyCurrency needs besides the item; without omens for the bar's "can't be used" check. */
 const baseContext = computed<CurrencyContext>(() => ({
   corruptions: corruptions.value,
@@ -182,7 +197,6 @@ function byTitle(f: CombinedFamily, side: "prefixes" | "suffixes"): string {
 const essenceLabel = (name: string) => (gameName(name) !== name ? gameName(name) : name.replace(/Essence of (the )?/, ""));
 watch([selected, grades, omens, () => props.currencyBar], () => emit("layout"), { flush: "post", deep: true });
 
-const modTiers = computed(() => currentModTiers(props.item, data));
 /** Modifiers the picked currencies may remove: index in item.mods -> each currency and its chance to remove it. */
 const removable = computed(() => {
   const by = new Map<number, { name: string; chance?: number }[]>();
@@ -464,7 +478,10 @@ const dpsTitle = computed(() =>
       <div class="currency-head">
         <img :src="p.currency.icon" alt="" />
         <span class="currency-name"
-          ><strong>{{ t(gameName(p.currency.name)) }}</strong><br /><span class="effect">{{ t(p.currency.effect) }}</span></span
+          ><strong>{{ t(gameName(p.currency.name)) }}</strong
+          ><span v-if="priceOf(priceName(p))" class="price" :title="t('Price on poe.ninja ({league})', { league: prices.snapshot?.league ?? '' })">
+            {{ priceOf(priceName(p)) }}</span
+          ><br /><span class="effect">{{ t(p.currency.effect) }}</span></span
         >
         <span v-if="p.currency.grades" class="grades">
           <button
@@ -644,6 +661,8 @@ const dpsTitle = computed(() =>
 .currency-head img { width: 2em; height: 2em; }
 .currency-info p { margin: 0.25em 0 0; }
 .effect { color: #a59d8a; font-size: 0.85em; }
+.currency-name strong { white-space: nowrap; margin-right: 0.5em; }
+.price { display: inline-block; color: #e0c36a; font-size: 0.9em; white-space: nowrap; }
 .currency-name { flex: 1; min-width: 0; }
 .grades { display: flex; gap: 0.3em; flex: none; }
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }

@@ -61,6 +61,8 @@ export interface Settings {
     opacity: number;
     /** Parts of the item view the overlay hides. */
     hiddenSections: ItemSection[];
+    /** Too tall for the game window: prefixes and suffixes side by side (true) or one column that scrolls. */
+    twoColumns: boolean;
   };
   /** Interface language. */
   language: "auto" | "en" | "fr";
@@ -70,6 +72,8 @@ export interface Settings {
   textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */
   defaultCurrencies: CurrencyId[];
+  /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
+  prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
   /** Last update check, in seconds since 1970. */

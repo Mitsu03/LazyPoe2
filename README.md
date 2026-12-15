@@ -52,6 +52,7 @@ LazyPoe2 follows Grinding Gear Games' rules for third-party tools:
 - 💎 **Essences** — the essences usable on the item and the modifier each one guarantees.
 - 🦴 **Abyssal bones** — the desecrated modifiers (regular and Abyssal, ◆) the Well of Souls can offer for the item, without chances: their weights are not published.
 - 🔮 **Omens** — tick an omen (Sinistral, Dextral, Greater, the Abyssal lords'…) and the lists follow it.
+- 💰 **Currency prices** — a ticked currency shows its price from poe.ninja, in Exalted, Chaos and/or Divine Orbs, for the league you play (the current one by default).
 - 📌 **An overlay that stays out of the way** — it never takes the focus (the game's "mute in background" keeps the sound on), closes when you click elsewhere, move away or leave the game, and can be pinned, moved and resized. Its ⚙ button opens the options.
 - 🎨 **Make it yours** — text size, background opacity, text colours, and which parts of the overlay are shown.
 - ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers.

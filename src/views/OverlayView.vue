@@ -9,6 +9,7 @@ import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import type { ItemCopyEvent } from "../events";
 import { applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
+import { refreshPrices } from "../prices";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { DONATE_URL } from "../links";
 
@@ -24,6 +25,10 @@ const RESIZE_EDGES: ResizeDirection[] = [
 ];
 
 const item = ref<ParsedItem | null>(null);
+// Each item shown: prices refreshed if they're over an hour old (one request at most).
+watch(item, () => {
+  if (settings.value?.prices) refreshPrices(settings.value.prices);
+});
 const error = ref<string | null>(null);
 const panel = ref<HTMLElement | null>(null);
 const settings = ref<Settings | null>(null);
@@ -90,7 +95,7 @@ async function show() {
   await nextTick();
   const maxHeight = await invoke<number>("overlay_max_height");
   let height = measure();
-  if (height > maxHeight) {
+  if (height > maxHeight && settings.value?.overlay.twoColumns !== false) {
     // Too tall for the game window: prefixes and suffixes side by side.
     columns.value = 2;
     await nextTick();
@@ -219,10 +224,12 @@ onMounted(async () => {
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
   await refreshSupporter();
+  refreshPrices(settings.value.prices);
   unlisteners.push(
     await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
       refreshSupporter();
+      refreshPrices(payload.prices);
     }),
   );
   unlisteners.push(
@@ -314,6 +321,7 @@ onUnmounted(() => {
     <p v-if="error" class="error">{{ error }}</p>
     <ItemView v-if="item" :item="item" :columns="columns" :currency-bar="currencyBar"
       :default-currencies="settings?.defaultCurrencies"
+      :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :hidden="settings?.overlay.hiddenSections"
       :show-chances="settings?.showChances"
       @layout="onLayout"

@@ -5,6 +5,7 @@ mod hotkeys;
 mod item_copy;
 mod log;
 mod overlay;
+mod prices;
 mod settings;
 mod supporter;
 mod tray;
@@ -102,6 +103,8 @@ pub fn run() {
             overlay::set_overlay_pinned,
             overlay::remember_overlay_position,
             overlay::fit_overlay_height,
+            prices::price_leagues,
+            prices::price_overview,
             tray::open_options,
             settings::get_settings,
             settings::save_settings,

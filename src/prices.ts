@@ -1,0 +1,124 @@
+// Currency prices from poe.ninja (public PoE2 economy API), fetched by the backend.
+// Refreshed at most once an hour per league; the last prices are kept between launches.
+import { reactive } from "vue";
+import { invoke } from "@tauri-apps/api/core";
+import type { Settings } from "./settings";
+
+export interface PriceLeague {
+  name: string;
+  displayName: string;
+  hardcore: boolean;
+  indexed: boolean;
+}
+
+export type PriceUnit = "exalted" | "chaos" | "divine";
+export const PRICE_UNITS: { id: PriceUnit; name: string; short: string }[] = [
+  { id: "exalted", name: "Exalted Orb", short: "ex" },
+  { id: "chaos", name: "Chaos Orb", short: "c" },
+  { id: "divine", name: "Divine Orb", short: "div" },
+];
+
+/** Overviews read: currencies, omens, essences, abyssal bones. */
+const CATEGORIES = ["Currency", "Ritual", "Essences", "Abyss"];
+const MAX_AGE = 60 * 60 * 1000;
+const STORAGE_KEY = "lazypoe2-prices";
+
+interface Overview {
+  items?: { id: string; name: string }[];
+  lines?: { id: string; primaryValue: number }[];
+}
+interface Snapshot {
+  league: string;
+  fetchedAt: number;
+  /** Value of each item, by English name, in the league's primary currency. */
+  values: Record<string, number>;
+  /** Value of each price unit in that same currency. */
+  units: Partial<Record<PriceUnit, number>>;
+}
+
+export const prices = reactive<{ snapshot: Snapshot | null; leagues: PriceLeague[]; error: string }>({
+  snapshot: loadSnapshot(),
+  leagues: [],
+  error: "",
+});
+
+function loadSnapshot(): Snapshot | null {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+/** Trade leagues, without the leftovers of the game's Early Access. */
+export async function loadLeagues(): Promise<PriceLeague[]> {
+  if (!prices.leagues.length) {
+    const all = await invoke<PriceLeague[]>("price_leagues");
+    prices.leagues = all.filter((l) => !/early access/i.test(l.name));
+  }
+  return prices.leagues;
+}
+
+/** The current softcore trade league: the first one poe.ninja actively follows. */
+export function currentLeague(leagues: PriceLeague[]): string {
+  return (leagues.find((l) => !l.hardcore && l.indexed) ?? leagues.find((l) => !l.hardcore) ?? { name: "Standard" }).name;
+}
+
+/** The league the settings point to; empty = the current softcore trade league. */
+async function resolveLeague(league: string): Promise<string> {
+  return league || currentLeague(await loadLeagues());
+}
+
+let loading: Promise<void> | null = null;
+/** Fetches the prices if they are missing, older than an hour or for another league. */
+export function refreshPrices(settings: Settings["prices"] | undefined): Promise<void> {
+  if (!settings?.enabled) return Promise.resolve();
+  loading ??= (async () => {
+    try {
+      const league = await resolveLeague(settings.league ?? "");
+      const s = prices.snapshot;
+      if (s && s.league === league && Date.now() - s.fetchedAt < MAX_AGE) return;
+      const overviews = await Promise.all(
+        CATEGORIES.map((category) => invoke<Overview>("price_overview", { league, category }).catch(() => ({}) as Overview)),
+      );
+      const values: Record<string, number> = {};
+      const byId: Record<string, number> = {};
+      for (const o of overviews) {
+        const names = new Map((o.items ?? []).map((i) => [i.id, i.name]));
+        for (const line of o.lines ?? []) {
+          byId[line.id] ??= line.primaryValue;
+          const name = names.get(line.id);
+          if (name) values[name] = line.primaryValue;
+        }
+      }
+      if (!Object.keys(values).length) throw new Error("no prices for this league");
+      const units: Snapshot["units"] = {};
+      for (const u of PRICE_UNITS) if (byId[u.id]) units[u.id] = byId[u.id];
+      prices.snapshot = { league, fetchedAt: Date.now(), values, units };
+      prices.error = "";
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
+    } catch (e) {
+      prices.error = String(e);
+    } finally {
+      loading = null;
+    }
+  })();
+  return loading;
+}
+
+/** "0.17 ex · 0.03 div": the price of an item (English name) in the chosen units, or "". */
+export function priceLabel(name: string, units: string[]): string {
+  const s = prices.snapshot;
+  const value = s?.values[name];
+  if (!s || value === undefined) return "";
+  return PRICE_UNITS.filter((u) => units.includes(u.id) && s.units[u.id])
+    .map((u) => `${formatPrice(value / s.units[u.id]!)} ${u.short}`)
+    .join(" · ");
+}
+
+export function formatPrice(v: number): string {
+  if (v >= 100) return String(Math.round(v));
+  if (v >= 10) return v.toFixed(1).replace(/\.0$/, "");
+  if (v >= 1) return v.toFixed(2).replace(/\.?0+$/, "");
+  return v.toPrecision(2).replace(/\.?0+$/, "");
+}

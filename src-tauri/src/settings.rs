@@ -101,11 +101,13 @@ pub struct OverlaySettings {
     pub opacity: f64,
     /// Parts of the item view the overlay hides: "possible", "enchants", "essences", "source".
     pub hidden_sections: Vec<String>,
+    /// Too tall for the game window: prefixes and suffixes side by side (true) or one column that scrolls.
+    pub two_columns: bool,
 }
 
 impl Default for OverlaySettings {
     fn default() -> Self {
-        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new() }
+        Self { scale: 1.0, position: None, opacity: 0.94, hidden_sections: Vec::new(), two_columns: true }
     }
 }
 
@@ -153,6 +155,23 @@ impl Default for HotCorner {
     }
 }
 
+/// Currency prices from poe.ninja, shown next to a ticked currency's name.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PriceSettings {
+    pub enabled: bool,
+    /// poe.ninja league name; empty = the current softcore trade league.
+    pub league: String,
+    /// Currencies the prices are shown in: any of "exalted", "chaos", "divine".
+    pub units: Vec<String>,
+}
+
+impl Default for PriceSettings {
+    fn default() -> Self {
+        Self { enabled: true, league: String::new(), units: vec!["exalted".into()] }
+    }
+}
+
 /// Currencies ticked by default on each new item: the basic crafting orbs that only add (no Chaos Orb).
 pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "exalted"];
 
@@ -169,6 +188,7 @@ pub struct Settings {
     pub text_colors: TextColors,
     /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
     pub default_currencies: Vec<String>,
+    pub prices: PriceSettings,
     /// Looks for a new version on GitHub once a day.
     pub check_updates: bool,
     /// Last update check, in seconds since 1970.
@@ -193,6 +213,7 @@ impl Default for Settings {
             show_chances: true,
             text_colors: TextColors::default(),
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
+            prices: PriceSettings::default(),
             check_updates: true,
             last_update_check: 0,
             supporter: None,
@@ -294,6 +315,7 @@ mod tests {
         assert!(!s.show_chances);
         // Fields added later take their defaults.
         assert!(s.check_updates);
+        assert!(s.overlay.two_columns);
         assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
     }
 }

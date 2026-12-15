@@ -89,6 +89,16 @@ onUnmounted(() => unlisten?.());
     </label>
     <p class="help">{{ t("You can also resize a pinned overlay with the mouse: the text size follows.") }}</p>
 
+    <p class="name sections-title">{{ t("When the overlay is too tall for the game window") }}</p>
+    <label class="check">
+      <input type="radio" name="columns" :checked="settings.overlay.twoColumns !== false" @change="update({ twoColumns: true })" />
+      {{ t("Two columns: prefixes and suffixes side by side, to see everything") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="columns" :checked="settings.overlay.twoColumns === false" @change="update({ twoColumns: false })" />
+      {{ t("One column: keep the width and scroll") }}
+    </label>
+
     <p class="name sections-title">{{ t("Text colours") }}</p>
     <div class="colors">
       <label v-for="row in COLOR_ROWS" :key="row.key" class="color">

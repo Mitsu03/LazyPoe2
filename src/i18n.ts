@@ -125,6 +125,20 @@ const FR: Record<string, string> = {
   "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.":
     "LazyPoe2 est gratuit. S'il vous aide, un petit don, de n'importe quel montant, le fait vivre.",
   "Ticked currencies:": "Currencies cochées :",
+  Prices: "Prix",
+  "Show the price of ticked currencies (poe.ninja)": "Afficher le prix des currencies cochées (poe.ninja)",
+  League: "Ligue",
+  "Current league (softcore)": "Ligue en cours (softcore)",
+  "Current league: {league}": "Ligue en cours : {league}",
+  "Follows the new league by itself when it starts.": "Passe toute seule à la nouvelle ligue quand elle démarre.",
+  "Shown in": "Affiché en",
+  "Couldn't get the prices:": "Impossible de récupérer les prix :",
+  "Prices of {league}, updated at {time}. Refreshed every hour.": "Prix de {league}, mis à jour à {time}. Rafraîchis toutes les heures.",
+  "Price on poe.ninja ({league})": "Prix sur poe.ninja ({league})",
+  "When the overlay is too tall for the game window": "Quand l'overlay est trop haut pour la fenêtre du jeu",
+  "Two columns: prefixes and suffixes side by side, to see everything":
+    "Deux colonnes : préfixes et suffixes côte à côte, pour tout voir",
+  "One column: keep the width and scroll": "Une colonne : garder la largeur et faire défiler",
   "None of your ticked currencies can be used on this item.": "Aucune de vos currencies cochées ne peut être utilisée sur cet objet.",
   "Chance to be fractured: {chance}": "Chance d'être fissuré : {chance}",
   "Chance when each picked currency adds one modifier (experimental, from poe2db's weights).":

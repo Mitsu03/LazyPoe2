@@ -21,11 +21,12 @@ const settings = {
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
   hotCorner: { enabled: true, corner: "topLeft", delayMs: 450, inGame: false },
-  overlay: { scale: 1, position: null, opacity: 0.96, hiddenSections: [] },
+  overlay: { scale: 1, position: null, opacity: 0.96, hiddenSections: [], twoColumns: params.get("columns") !== "1" },
   language: params.get("lang") ?? "en",
   showChances: true,
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" },
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
+  prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
   checkUpdates: true,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
@@ -39,8 +40,30 @@ mockIPC(
     switch (cmd) {
       case "get_settings":
         return settings;
+      case "price_leagues":
+        return [
+          { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },
+          { name: "HC Conquerors of Wraeclast", displayName: "HC Conquerors of Wraeclast", hardcore: true, indexed: false },
+          { name: "Standard", displayName: "Standard", hardcore: false, indexed: false },
+          { name: "Hardcore", displayName: "Hardcore", hardcore: true, indexed: false },
+          { name: "Early Access", displayName: "Early Access", hardcore: false, indexed: false },
+        ];
+      case "price_overview":
+        // Prices in divines (sample values).
+        return {
+          items: [
+            { id: "divine", name: "Divine Orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
+            { id: "greater-chaos", name: "Greater Chaos Orb" }, { id: "annul", name: "Orb of Annulment" },
+            { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy" },
+          ],
+          lines: [
+            { id: "divine", primaryValue: 1 }, { id: "exalted", primaryValue: 0.00667 }, { id: "chaos", primaryValue: 0.0383 },
+            { id: "greater-chaos", primaryValue: 0.21 }, { id: "annul", primaryValue: 0.12 },
+            { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
+          ],
+        };
       case "overlay_max_height":
-        return 4000;
+        return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "supporter_status":

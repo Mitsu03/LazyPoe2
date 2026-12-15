@@ -2,6 +2,8 @@
 
 ## 0.3.1
 
+- Prices: a ticked currency shows its price next to its name (at its grade, Greater and Perfect included), from poe.ninja. Options → Prices: on/off, the league (the current softcore league by default, named and followed by itself when a new league starts; Hardcore, Standard…) and the currencies the price is shown in (Exalted, Chaos, Divine, several at once). Refreshed at most once an hour.
+- Options → Overlay: when the overlay is too tall for the game window, choose two columns (prefixes and suffixes side by side, as before) or one column that scrolls.
 - Omen of Whittling (Chaos Orb): only your lowest level modifier is struck through, with its level (a tie: one of them at random, with the chance), instead of every modifier.
 - Settings are never lost silently: a settings file the app can't read is kept aside as settings.broken.json before the defaults are used (it used to be overwritten at the next save). A test checks that settings written by older versions load with every value.
 

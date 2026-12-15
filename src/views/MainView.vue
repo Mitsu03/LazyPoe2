@@ -5,6 +5,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import ShortcutSettings from "../components/ShortcutSettings.vue";
 import CurrencySettings from "../components/CurrencySettings.vue";
+import PriceSettings from "../components/PriceSettings.vue";
 import TitleBar from "../components/TitleBar.vue";
 import AboutSettings from "../components/AboutSettings.vue";
 import WindowSettings from "../components/WindowSettings.vue";
@@ -15,11 +16,16 @@ import CrashDialog from "../components/CrashDialog.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyTextColors, getSettings, type Settings } from "../settings";
+import { refreshPrices } from "../prices";
 import type { ParsedItem } from "../item/parser";
 import type { ItemCopyEvent } from "../events";
 import { modDataVersion, readItem, refreshModData } from "../mod-data";
 
 const item = ref<ParsedItem | null>(null);
+// Each item shown: prices refreshed if they're over an hour old (one request at most).
+watch(item, () => {
+  if (settings.value?.prices) refreshPrices(settings.value.prices);
+});
 const error = ref<string | null>(null);
 const pasted = ref("");
 const settings = ref<Settings | null>(null);
@@ -50,11 +56,13 @@ onMounted(async () => {
   try {
     settings.value = await getSettings();
     dailyUpdateCheck();
+    refreshPrices(settings.value.prices);
     refreshModData();
     refreshSupporter();
     unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
       refreshSupporter();
+      refreshPrices(payload.prices);
     });
     unlistenOptions = await listen("open-options", () => {
       optionsOpen.value = true;
@@ -90,6 +98,7 @@ onUnmounted(() => {
       <WindowSettings />
       <OverlaySettings />
       <CurrencySettings />
+      <PriceSettings />
       <ExperimentalSettings />
       <AboutSettings :start-unlock="enterCode" />
     </template>
@@ -104,7 +113,8 @@ onUnmounted(() => {
     <p class="hint">{{ t("Mod data: RePoE PoE2 {version} ({date})", { version: modDataVersion.version, date: modDataVersion.date }) }}</p>
 
     <p v-if="error" class="error">{{ error }}</p>
-    <ItemView v-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :show-chances="settings?.showChances" />
+    <ItemView v-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :show-chances="settings?.showChances"
+      :price-units="settings?.prices?.enabled ? settings.prices.units : []" />
 
     <details class="debug">
       <summary>{{ t("Test without the game: paste item text") }}</summary>
