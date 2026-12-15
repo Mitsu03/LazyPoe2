@@ -209,11 +209,17 @@ watch(found, () => {
 /** The search on the trade site (to see the item, or use its Travel to Hideout button). */
 /** Travel to the seller's hideout, as the trade site's button (one click, one request). */
 async function travel(l: Listing) {
-  if (!l.hideoutToken) return;
+  if (!loggedIn.value || !l.hideoutToken) {
+    priceError.value = t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
+    nextTick(() => emit("layout"));
+    return;
+  }
   travelled.value[l.id] = "…";
   try {
     await invoke("trade_travel", { token: l.hideoutToken });
     travelled.value[l.id] = t("Travelling…");
+    // On the way: the overlay steps aside.
+    await invoke("hide_overlay");
   } catch (e) {
     travelled.value[l.id] = "";
     priceError.value = errorText(e);
@@ -357,9 +363,10 @@ function age(iso: string) {
             <td class="go">
               <span v-if="travelled[l.id]" class="travelled">{{ travelled[l.id] }}</span>
               <button
-                v-else-if="l.instant && loggedIn && l.hideoutToken"
+                v-else-if="l.instant"
                 class="hideout"
-                :title="t('Travel to the seller\'s hideout (with your trade-site login)')"
+                :class="{ off: !loggedIn }"
+                :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
                 @click="travel(l)"
               >
                 <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
@@ -425,6 +432,7 @@ function age(iso: string) {
 .prices .go { width: 3.4rem; text-align: right; white-space: nowrap; }
 .prices .go button + button { margin-left: 0.2rem; }
 .prices .go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
+.prices .go .hideout.off { opacity: 0.45; }
 .prices .travelled { color: #2fd6a6; font-size: 0.85em; }
 .prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 .prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }

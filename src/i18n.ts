@@ -268,6 +268,10 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  "To travel to hideouts from here, add your pathofexile.com login in Options → Price check.":
+    "Pour aller aux repaires d'ici, ajoutez votre connexion pathofexile.com dans Options → Prix.",
+  "Travel to the seller's hideout: needs your pathofexile.com login (Options → Price check)":
+    "Aller au repaire du vendeur : nécessite votre connexion pathofexile.com (Options → Prix)",
   "Open pathofexile.com": "Ouvrir pathofexile.com",
   Main: "Principal",
   None: "Aucun",
