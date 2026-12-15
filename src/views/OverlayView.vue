@@ -171,9 +171,26 @@ async function toggleCurrencyBar() {
   }
 }
 
-/** The content changed size (currency bar, picked currency): fit the window again. */
-function onLayout() {
-  if (!detached.value && item.value) show();
+/** Height of the content alone, even when the window is taller (pinned: the panel fills it). */
+function naturalHeight(): number {
+  const el = panel.value;
+  if (!el) return window.innerHeight;
+  const height = el.style.height;
+  el.style.height = "auto";
+  const natural = measure();
+  el.style.height = height;
+  return natural;
+}
+
+/**
+ * The content changed size (currency bar, picked currency): fit the window again. Pinned, only
+ * its height follows, as far as the game window allows; its place and width stay the user's.
+ */
+async function onLayout() {
+  if (!item.value) return;
+  if (!detached.value) return show();
+  markAutoResize();
+  await invoke("fit_overlay_height", { contentHeight: naturalHeight() });
 }
 
 /** A tooltip taller than the window: grow it (down to the game's height), then back. */
@@ -260,8 +277,11 @@ onUnmounted(() => {
         @click="toggleCurrencyBar"
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <ellipse cx="12" cy="7" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="2" />
-          <path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" fill="none" stroke="currentColor" stroke-width="2" />
+          <!-- A coin: a dollar sign in a circle -->
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M15 8.5c-.5-.9-1.6-1.5-3-1.5c-1.9 0-3 .9-3 2.3c0 3 6 1.6 6 4.6c0 1.4-1.2 2.4-3 2.4c-1.5 0-2.6-.6-3.1-1.6M12 5.5v13" />
+          </g>
         </svg>
       </button>
       <button class="icon gear" :title="t('Options')" :aria-label="t('Options')" @click="openOptions">

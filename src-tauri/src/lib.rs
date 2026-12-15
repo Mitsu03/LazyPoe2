@@ -101,6 +101,7 @@ pub fn run() {
             overlay::overlay_max_height,
             overlay::set_overlay_pinned,
             overlay::remember_overlay_position,
+            overlay::fit_overlay_height,
             tray::open_options,
             settings::get_settings,
             settings::save_settings,

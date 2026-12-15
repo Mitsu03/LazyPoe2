@@ -139,6 +139,22 @@ pub fn remember_overlay_position(app: AppHandle) -> Result<(), String> {
     settings::persist(&app, current)
 }
 
+/// Pinned overlay whose content changed (a currency ticked…): its height follows the content
+/// (logical pixels), as far as the bottom of the game window. Position and width are kept.
+#[tauri::command]
+pub fn fit_overlay_height(app: AppHandle, content_height: f64) -> Result<(), String> {
+    let window = overlay_window(&app)?;
+    let scale = window.scale_factor().map_err(|e| e.to_string())?;
+    let pos = window.outer_position().map_err(|e| e.to_string())?;
+    let size = window.outer_size().map_err(|e| e.to_string())?;
+    let room = win::game_client_rect().map_or(i32::MAX, |game| game.top + game.height - pos.y).max(1);
+    let height = ((content_height * scale).ceil() as i32).clamp(1, room) as u32;
+    if height != size.height {
+        window.set_size(PhysicalSize::new(size.width, height)).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn set_overlay_pinned(app: AppHandle, pinned: bool) {
     app.state::<OverlayState>().pinned.store(pinned, Ordering::SeqCst);

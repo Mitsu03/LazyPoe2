@@ -106,6 +106,8 @@ const currencyErrors = computed(() =>
     ]),
   ),
 );
+/** The user ticked or unticked a currency in the bar since this item was shown. */
+const touched = ref(false);
 // Each new item starts with the default currencies (options) that are usable on it ticked.
 // The list is watched by content: every settings save (a resize too) sends a fresh array.
 watch(
@@ -115,10 +117,21 @@ watch(
       (c) => c.id,
     );
     omens.value = [];
+    touched.value = false;
   },
   { immediate: true },
 );
+/**
+ * Currencies are ticked (the options' defaults, or by hand) but none can be used on this item:
+ * no "can roll" lists then, only a line saying so.
+ */
+const noneApplies = computed(
+  () =>
+    !picked.value.some((p) => !p.outcome.error) &&
+    (selected.value.length > 0 || (!touched.value && props.defaultCurrencies.length > 0)),
+);
 function toggle(id: CurrencyId) {
+  touched.value = true;
   selected.value = selected.value.includes(id) ? selected.value.filter((c) => c !== id) : [...selected.value, id];
 }
 function toggleOmen(name: string) {
@@ -221,7 +234,7 @@ const groups = computed(() => [
 
 /** Whether to list what can roll in a group. */
 function showPossible(group: (typeof groups.value)[number]): boolean {
-  if (!group.possible?.length) return false;
+  if (!group.possible?.length || noneApplies.value) return false;
   if (combined.value) return true;
   // A full side can still change: a Regal Orb turns a Magic item Rare, a Chaos Orb replaces a mod.
   return !props.item.corrupted && !props.item.sanctified && !props.item.mirrored && props.item.rarity !== "Unique";
@@ -437,6 +450,9 @@ const dpsTitle = computed(() =>
     </p>
     <p v-else-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
     <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
+    <p v-else-if="noneApplies && !hidden.includes('possible')" class="info none-applies">
+      {{ t("None of your ticked currencies can be used on this item.") }}
+    </p>
 
     <!-- Bar closed: just the ticked currencies the lists follow (open the bar to change them). -->
     <p v-if="!currencyBar && picked.length" class="picked-line">
@@ -631,6 +647,7 @@ const dpsTitle = computed(() =>
 .grades { display: flex; gap: 0.3em; flex: none; }
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
 .by img { width: 1.15em; height: 1.15em; }
+.none-applies { margin: 0.4em 0 0; color: #a59d8a; }
 .picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: #a59d8a; font-size: 0.85em; }
 .picked-line img { width: 1.5em; height: 1.5em; }
 /* One fixed slot per picked currency (icon + chance), so the columns line up. */

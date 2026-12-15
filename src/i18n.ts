@@ -125,6 +125,7 @@ const FR: Record<string, string> = {
   "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.":
     "LazyPoe2 est gratuit. S'il vous aide, un petit don, de n'importe quel montant, le fait vivre.",
   "Ticked currencies:": "Currencies cochées :",
+  "None of your ticked currencies can be used on this item.": "Aucune de vos currencies cochées ne peut être utilisée sur cet objet.",
   "Chance to be fractured: {chance}": "Chance d'être fissuré : {chance}",
   "Chance when each picked currency adds one modifier (experimental, from poe2db's weights).":
     "Probabilité quand chaque currency cochée ajoute un modificateur (expérimental, d'après les poids de poe2db).",
