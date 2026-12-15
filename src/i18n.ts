@@ -185,6 +185,7 @@ const FR: Record<string, string> = {
   "Check once a day": "Vérifier une fois par jour",
   "Install {version} and restart": "Installer {version} et redémarrer",
   "GitHub page": "Page GitHub",
+  "Discord server": "Serveur Discord",
   "Send feedback": "Donner mon avis",
   "Copy diagnostic info": "Copier les infos de diagnostic",
   "Open the log": "Ouvrir le journal",

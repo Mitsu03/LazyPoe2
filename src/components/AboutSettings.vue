@@ -6,7 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { checkForUpdate, installUpdate, updateState } from "../updates";
-import { DONATE_URL, REPO_URL as REPO } from "../links";
+import { DISCORD_URL, DONATE_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
 
 /** Opens the donor code form at once (from the donate bar's "I have a code"). */
@@ -97,6 +97,7 @@ onUnmounted(() => unlisten?.());
 
     <div class="row">
       <button @click="openUrl(REPO)">{{ t("GitHub page") }}</button>
+      <button @click="openUrl(DISCORD_URL)">{{ t("Discord server") }}</button>
       <button @click="openUrl(`${REPO}/issues`)">{{ t("Send feedback") }}</button>
       <button @click="copyDiagnostic">{{ t("Copy diagnostic info") }}</button>
       <button @click="openLog">{{ t("Open the log") }}</button>

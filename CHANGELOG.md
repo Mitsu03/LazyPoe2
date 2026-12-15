@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- About: a "Discord server" button (https://discord.gg/97XVhFRtr5).
+
 ## 0.3.3
 
 - Settings: fixed all settings going back to the defaults at a restart. On a slow start, a window could read the settings before they were loaded from the file, and save those defaults over them (the daily update check did). Settings are now loaded by whoever reads them first.
