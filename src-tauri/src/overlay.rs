@@ -344,19 +344,29 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     let overlay = overlay_hwnd(&window).unwrap_or_default();
     let game = win::find_game_window().map(|h| h.0 as isize).unwrap_or_default();
     let threshold = CLOSE_DISTANCE * scale;
-    let shortcuts = settings::current(&app).shortcuts;
-    let keep_open = VIRTUAL_KEY(shortcuts.keep_open.vk as u16);
+    let current = settings::current(&app);
+    // Main and alternate keys alike.
+    let sets = [&current.shortcuts, &current.alt_shortcuts];
+    let keep_open: Vec<VIRTUAL_KEY> =
+        sets.iter().filter(|s| s.keep_open.is_set()).map(|s| VIRTUAL_KEY(s.keep_open.vk as u16)).collect();
     // Holding the shortcut that opened the overlay keeps it open too (a mouse button bound to
     // a key, for instance): a mouse button is swallowed by the hook, so the hook tracks it.
-    let opener = if anchor.trade {
-        if anchor.sticky { &shortcuts.trade_search } else { &shortcuts.trade_site }
-    } else if anchor.sticky {
-        &shortcuts.mod_check_sticky
-    } else {
-        &shortcuts.mod_check
+    let openers: Vec<&crate::settings::Binding> = sets
+        .iter()
+        .map(|shortcuts| {
+            if anchor.trade {
+                if anchor.sticky { &shortcuts.trade_search } else { &shortcuts.trade_site }
+            } else if anchor.sticky {
+                &shortcuts.mod_check_sticky
+            } else {
+                &shortcuts.mod_check
+            }
+        })
+        .filter(|b| b.is_set())
+        .collect();
+    let opener_held = || {
+        openers.iter().any(|b| if b.is_mouse() { crate::hotkeys::action_button_held() } else { is_key_down(VIRTUAL_KEY(b.vk as u16)) })
     };
-    let opener_key = (!opener.is_mouse() && opener.is_set()).then_some(VIRTUAL_KEY(opener.vk as u16));
-    let opener_held = || opener_key.map_or_else(crate::hotkeys::action_button_held, is_key_down);
     let state = app.state::<OverlayState>();
     let is_current = || state.generation.load(Ordering::SeqCst) == generation;
     // Ignore a button already down when the overlay appears.
@@ -405,7 +415,7 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
             origin = (cx, cy);
             continue;
         }
-        let held = is_key_down(keep_open) || opener_held() || crate::mod_check_repeating();
+        let held = keep_open.iter().any(|&k| is_key_down(k)) || opener_held() || crate::mod_check_repeating();
         if fg == overlay || inside || anchor.sticky || held {
             continue; // Interacting with the overlay, opened to stay, or a keep-open key held.
         }

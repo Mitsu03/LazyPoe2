@@ -50,6 +50,8 @@ export interface Settings {
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
     showWindow: Binding;
   };
+  /** A second key for each shortcut ("Alternate"); code "" = none (the default). */
+  altShortcuts: Settings["shortcuts"];
   /** Opening the window by keeping the mouse in a screen corner. */
   hotCorner: {
     enabled: boolean;

@@ -71,22 +71,41 @@ const ROWS: ShortcutRow[] = [
 ];
 
 const settings = ref<Settings | null>(null);
-const recording = ref<ShortcutId | null>(null);
+/** Each shortcut has a main key and an alternate one (none by default): both do the same. */
+type Slot = "main" | "alt";
+const SLOTS: Slot[] = ["main", "alt"];
+const recording = ref<{ id: ShortcutId; slot: Slot } | null>(null);
 const message = ref<string | null>(null);
+const isRecording = (id: ShortcutId, slot: Slot) => recording.value?.id === id && recording.value.slot === slot;
 
-async function setBinding(id: ShortcutId, binding: Binding) {
+function bindingOf(id: ShortcutId, slot: Slot): Binding {
+  const s = settings.value;
+  if (!s) return NO_BINDING;
+  return slot === "main" ? s.shortcuts[id] : (s.altShortcuts?.[id] ?? NO_BINDING);
+}
+
+async function setBinding(id: ShortcutId, slot: Slot, binding: Binding) {
   if (!settings.value) return;
   const row = ROWS.find((r) => r.id === id)!;
-  const clash = row.hold
-    ? undefined
-    : ROWS.find(
-        (r) => r.id !== id && !r.hold && binding.code !== "" && settings.value!.shortcuts[r.id].label === binding.label,
-      );
+  // The same key twice: another shortcut's, or this one's other slot.
+  let clash: ShortcutRow | undefined;
+  if (!row.hold && binding.code !== "") {
+    for (const r of ROWS) {
+      for (const s of SLOTS) {
+        if (!clash && !r.hold && !(r.id === id && s === slot) && bindingOf(r.id, s).label === binding.label) clash = r;
+      }
+    }
+  }
   if (clash) {
     message.value = t('"{key}" is already used by "{name}".', { key: binding.label, name: t(clash.name) });
     return;
   }
-  const next: Settings = { ...settings.value, shortcuts: { ...settings.value.shortcuts, [id]: binding } };
+  const fresh = await getSettings();
+  const alt = { ...(Object.fromEntries(ROWS.map((r) => [r.id, NO_BINDING])) as Settings["shortcuts"]), ...fresh.altShortcuts };
+  const next: Settings =
+    slot === "main"
+      ? { ...fresh, shortcuts: { ...fresh.shortcuts, [id]: binding } }
+      : { ...fresh, altShortcuts: { ...alt, [id]: binding } };
   await saveSettings(next);
   settings.value = next;
   message.value = binding.code
@@ -98,9 +117,10 @@ async function setBinding(id: ShortcutId, binding: Binding) {
 function onKeyDown(e: KeyboardEvent) {
   if (!recording.value) return;
   e.preventDefault();
-  const row = ROWS.find((r) => r.id === recording.value)!;
+  const { id, slot } = recording.value;
+  const row = ROWS.find((r) => r.id === id)!;
   const binding = bindingFromKey(e, row.hold);
-  if (binding) setBinding(row.id, binding);
+  if (binding) setBinding(row.id, slot, binding);
 }
 
 function onMouseDown(e: MouseEvent) {
@@ -108,18 +128,19 @@ function onMouseDown(e: MouseEvent) {
   // The record button's own click starts recording; ignore clicks on buttons.
   if ((e.target as HTMLElement).closest("button")) return;
   e.preventDefault();
-  const row = ROWS.find((r) => r.id === recording.value)!;
+  const { id, slot } = recording.value;
+  const row = ROWS.find((r) => r.id === id)!;
   const binding = bindingFromMouse(e, row.hold);
-  if (binding) setBinding(row.id, binding);
+  if (binding) setBinding(row.id, slot, binding);
   else message.value = t("Plain left/right clicks need a modifier (Ctrl, Alt or Shift).");
 }
 
 /** Mouse back/forward would otherwise navigate the page. */
 const blockMouseNav = (e: MouseEvent) => (e.button === 3 || e.button === 4) && e.preventDefault();
 
-function startRecording(id: ShortcutId) {
-  recording.value = id;
-  message.value = t("Press a key or mouse button… (click Cancel to stop)");
+function startRecording(id: ShortcutId, slot: Slot) {
+  recording.value = { id, slot };
+  message.value = t("Press a key or mouse button… (click the key again to cancel)");
 }
 
 async function resetOverlayLayout() {
@@ -144,6 +165,7 @@ async function resetDefaults() {
       showWindow: NO_BINDING,
       hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     },
+    altShortcuts: Object.fromEntries(ROWS.map((r) => [r.id, NO_BINDING])) as Settings["shortcuts"],
   };
   await saveSettings(next);
   settings.value = next;
@@ -166,8 +188,11 @@ const WINDOWS_KEYS: Record<string, string> = {
  * and other tools stop getting while the game is in front.
  */
 function keyWarning(id: ShortcutId): string {
+  return [...new Set(SLOTS.map((slot) => slotWarning(id, bindingOf(id, slot))).filter(Boolean))].join(" ");
+}
+
+function slotWarning(id: ShortcutId, b: Binding): string {
   const row = ROWS.find((r) => r.id === id);
-  const b = settings.value?.shortcuts[id];
   if (!row || row.hold || !b?.code || b.code.startsWith("Mouse")) return "";
   const mods = [...b.modifiers].sort().join("+");
   if (mods === "Ctrl" && WINDOWS_KEYS[b.code]) {
@@ -211,6 +236,13 @@ onUnmounted(() => {
       {{ t("Tip: use keys that no other overlay or tool already uses (Exiled Exchange, Path of Building…). Two programs listening to the same key can get in each other's way.") }}
     </p>
     <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>{{ t("Main") }}</th>
+          <th>{{ t("Alternate") }}</th>
+        </tr>
+      </thead>
       <tbody>
         <tr v-for="row in ROWS.filter((r) => !!r.chat === (props.section === 'chat'))" :key="row.id">
           <td>
@@ -218,21 +250,24 @@ onUnmounted(() => {
             <div class="help">{{ t(row.help) }}</div>
             <div v-if="keyWarning(row.id)" class="warning">⚠ {{ keyWarning(row.id) }}</div>
           </td>
-          <td class="binding">
-            <kbd :class="{ recording: recording === row.id, unset: !settings.shortcuts[row.id].code }">
-              {{ recording === row.id ? t("Press a key…") : settings.shortcuts[row.id].code || row.optional ? t(settings.shortcuts[row.id].label) : settings.shortcuts[row.id].label }}
-            </kbd>
-          </td>
-          <td>
-            <div class="actions">
-              <button v-if="recording === row.id" @click="recording = null; message = null">{{ t("Cancel") }}</button>
-              <button v-else @click="startRecording(row.id)">{{ t("Change") }}</button>
+          <td v-for="slot in SLOTS" :key="slot" class="binding">
+            <div class="slot">
               <button
-                v-if="row.optional && settings.shortcuts[row.id].code && recording !== row.id"
-                class="clear"
-                @click="setBinding(row.id, NO_BINDING)"
+                class="key"
+                :class="{ recording: isRecording(row.id, slot), unset: !bindingOf(row.id, slot).code }"
+                :title="t(isRecording(row.id, slot) ? 'Click to cancel' : 'Click, then press the new key or mouse button')"
+                @click="isRecording(row.id, slot) ? ((recording = null), (message = null)) : startRecording(row.id, slot)"
               >
-                {{ t("Clear") }}
+                {{ isRecording(row.id, slot) ? t("Press a key…") : bindingOf(row.id, slot).code ? bindingOf(row.id, slot).label : t("None") }}
+              </button>
+              <button
+                v-if="(slot === 'alt' || row.optional) && bindingOf(row.id, slot).code && !isRecording(row.id, slot)"
+                class="clear"
+                :title="t('Clear')"
+                :aria-label="t('Clear')"
+                @click="setBinding(row.id, slot, NO_BINDING)"
+              >
+                ×
               </button>
             </div>
           </td>
@@ -256,7 +291,13 @@ td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertic
 .help { color: #8a8170; font-size: 0.85em; }
 .warning { color: #e0a84a; font-size: 0.85em; margin-top: 0.2rem; }
 .tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.4rem; }
-.binding { width: 11rem; }
+.binding { width: 9.5rem; }
+th { text-align: left; color: #8a7c60; font-weight: normal; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.5rem 0.2rem 0; }
+.slot { display: flex; align-items: center; gap: 0.25rem; }
+.key { min-width: 7.5rem; padding: 0.2rem 0.5rem; background: #1e1a15; border-radius: 3px; white-space: nowrap; }
+.key.recording { border-color: #2fd6a6; color: #2fd6a6; }
+.key.unset { color: #6b604c; font-style: italic; }
+.clear { padding: 0.1rem 0.45rem; background: none; border-color: #3a342a; color: #8a8170; }
 kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
 kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }
 kbd.unset { color: #6b604c; font-style: italic; }

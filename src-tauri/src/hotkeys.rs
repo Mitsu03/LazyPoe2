@@ -58,27 +58,31 @@ fn to_shortcut(binding: &Binding) -> Option<Shortcut> {
 
 /// Bindings that should be active right now, with their action.
 fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
-    let shortcuts = settings::current(app).shortcuts;
+    let current = settings::current(app);
     let in_game = is_game_focused() || overlay::is_focused(app);
     let mut active = Vec::new();
-    if in_game {
-        active.push((shortcuts.mod_check, Action::ModCheck));
-        active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
-        active.push((shortcuts.trade_search, Action::TradeSearch));
-        active.push((shortcuts.trade_site, Action::TradeSite));
+    // The main keys, then the alternate ones: both do the same.
+    for shortcuts in [current.shortcuts, current.alt_shortcuts] {
+        if in_game {
+            active.push((shortcuts.mod_check, Action::ModCheck));
+            active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
+            active.push((shortcuts.trade_search, Action::TradeSearch));
+            active.push((shortcuts.trade_site, Action::TradeSite));
+        }
+        // Chat commands: only when turned on, and only to the game itself (the chat is there).
+        if current.chat_commands && is_game_focused() {
+            active.push((shortcuts.hideout, Action::Hideout));
+        }
+        if in_game && overlay::is_visible(app) {
+            active.push((shortcuts.close_overlay, Action::CloseOverlay));
+        }
+        // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
+        // (never reserved); a mouse button goes through the mouse hook.
+        if shortcuts.show_window.is_set() && shortcuts.show_window.is_mouse() {
+            active.push((shortcuts.show_window, Action::ShowWindow));
+        }
     }
-    // Chat commands: only when turned on, and only to the game itself (the chat is there).
-    if settings::current(app).chat_commands && is_game_focused() {
-        active.push((shortcuts.hideout, Action::Hideout));
-    }
-    if in_game && overlay::is_visible(app) {
-        active.push((shortcuts.close_overlay, Action::CloseOverlay));
-    }
-    // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
-    // (never reserved); a mouse button goes through the mouse hook.
-    if shortcuts.show_window.is_set() && shortcuts.show_window.is_mouse() {
-        active.push((shortcuts.show_window, Action::ShowWindow));
-    }
+    active.retain(|(binding, _)| binding.is_set());
     active
 }
 
@@ -123,10 +127,14 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
         } else {
             last_front.clear();
         }
-        let desired: Vec<(Shortcut, Action)> = active_bindings(&app)
-            .iter()
-            .filter_map(|(binding, action)| to_shortcut(binding).map(|s| (s, *action)))
-            .collect();
+        let mut desired: Vec<(Shortcut, Action)> = Vec::new();
+        for (binding, action) in active_bindings(&app) {
+            if let Some(s) = to_shortcut(&binding)
+                && !desired.iter().any(|(d, _)| *d == s)
+            {
+                desired.push((s, action));
+            }
+        }
         let state = app.state::<Registered>();
         let mut registered = state.0.lock().unwrap();
         if *registered != desired {
@@ -218,23 +226,26 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
 /// like any app checking whether a key is held, so the key keeps working everywhere else.
 /// One press opens the window once (holding the key doesn't repeat it).
 pub fn watch_show_window_key(app: AppHandle) {
-    let mut binding: Option<Binding> = None;
+    let mut bindings: Vec<Binding> = Vec::new();
     let mut refreshed = std::time::Instant::now() - Duration::from_secs(1);
     let mut was_down = false;
     loop {
         std::thread::sleep(Duration::from_millis(20));
         // The settings are read twice a second, not at each poll.
         if refreshed.elapsed() >= Duration::from_millis(500) {
-            let b = settings::current(&app).shortcuts.show_window;
-            binding = (b.is_set() && !b.is_mouse()).then_some(b);
+            let current = settings::current(&app);
+            bindings = [current.shortcuts.show_window, current.alt_shortcuts.show_window]
+                .into_iter()
+                .filter(|b| b.is_set() && !b.is_mouse())
+                .collect();
             refreshed = std::time::Instant::now();
         }
-        let Some(b) = &binding else {
-            was_down = false;
-            continue;
-        };
-        let down = is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(b.vk as u16));
-        if down && !was_down && modifiers_match(b) {
+        // Down: one of the keys (main or alternate) with its modifiers.
+        let pressed = bindings.iter().find(|b| {
+            is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(b.vk as u16)) && modifiers_match(b)
+        });
+        let down = pressed.is_some();
+        if let Some(b) = pressed.filter(|_| !was_down) {
             debug::line(format!("[keys] {} seen: opening the LazyPoe2 window (the key still reaches other apps)", b.label));
             let app = app.clone();
             std::thread::spawn(move || run_action(&app, Action::ShowWindow));

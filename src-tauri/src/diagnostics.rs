@@ -82,6 +82,24 @@ pub fn summary(app: &AppHandle) -> String {
             shortcut_code(&shortcuts.close_overlay),
             shortcut_code(&shortcuts.show_window)
         ),
+        {
+            let alt = &s.alt_shortcuts;
+            let set: Vec<String> = [
+                ("mod check", &alt.mod_check),
+                ("stays open", &alt.mod_check_sticky),
+                ("price check", &alt.trade_search),
+                ("trade site", &alt.trade_site),
+                ("keep open", &alt.keep_open),
+                ("close", &alt.close_overlay),
+                ("show window", &alt.show_window),
+                ("hideout", &alt.hideout),
+            ]
+            .iter()
+            .filter(|(_, b)| b.is_set())
+            .map(|(name, b)| format!("{name} = {}", shortcut_code(b)))
+            .collect();
+            format!("Alternate shortcuts: {}", if set.is_empty() { "none".into() } else { set.join(", ") })
+        },
         format!(
             "Trade-site login (travel to hideout): {}",
             if crate::trade_session::get(app).is_some() { "saved (value never shown)" } else { "none" }

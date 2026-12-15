@@ -93,6 +93,22 @@ impl Default for Shortcuts {
     }
 }
 
+impl Shortcuts {
+    /// No key at all: the alternate shortcuts' default.
+    pub fn none() -> Self {
+        Self {
+            mod_check: Binding::none(),
+            mod_check_sticky: Binding::none(),
+            keep_open: Binding::none(),
+            close_overlay: Binding::none(),
+            show_window: Binding::none(),
+            trade_search: Binding::none(),
+            trade_site: Binding::none(),
+            hideout: Binding::none(),
+        }
+    }
+}
+
 fn default_hideout() -> Binding {
     Binding::key("F5", 0x74, &[], "F5")
 }
@@ -238,6 +254,9 @@ pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "e
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub shortcuts: Shortcuts,
+    /// A second key for each shortcut (Options → Shortcuts, "Alternate"); none by default.
+    #[serde(default = "Shortcuts::none")]
+    pub alt_shortcuts: Shortcuts,
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
     /// Interface language: "auto" (Windows language), "en" or "fr".
@@ -274,6 +293,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             shortcuts: Shortcuts::default(),
+            alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
             hot_corner: HotCorner::default(),
             language: "auto".into(),

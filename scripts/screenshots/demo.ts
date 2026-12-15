@@ -37,6 +37,12 @@ const settings = {
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
   trade: { sameBase: false, minPercent: 90, saleType: "securable", tickTier: 2, bestTiers: 2, listings: 10, totals: "total", account: "" },
   chatCommands: params.get("chat") === "1",
+  altShortcuts: Object.fromEntries(
+    ["modCheck", "modCheckSticky", "tradeSearch", "tradeSite", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [
+      k,
+      k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
+    ]),
+  ),
   optionsOrder: [],
   optionsCollapsed: [],
   checkUpdates: true,
