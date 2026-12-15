@@ -70,6 +70,9 @@ pub struct Shortcuts {
     /// Copies the hovered item, shows the overlay and opens its search on the trade site.
     #[serde(default = "default_trade_search")]
     pub trade_search: Binding,
+    /// Chat command: types /hideout in the game (only while chat commands are turned on).
+    #[serde(default = "default_hideout")]
+    pub hideout: Binding,
 }
 
 impl Default for Shortcuts {
@@ -81,8 +84,13 @@ impl Default for Shortcuts {
             close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
             show_window: Binding::none(),
             trade_search: default_trade_search(),
+            hideout: default_hideout(),
         }
     }
+}
+
+fn default_hideout() -> Binding {
+    Binding::key("F5", 0x74, &[], "F5")
 }
 
 fn default_trade_search() -> Binding {
@@ -195,11 +203,15 @@ pub struct TradeSettings {
     /// Which listings: the trade site's "status" ("securable" = Instant Buyout, "available" =
     /// Instant Buyout and In Person, "onlineleague", "online" = In Person (Online), "any").
     pub sale_type: String,
+    /// Pre-ticked: the modifiers of this tier or better…
+    pub tick_tier: u32,
+    /// …or, when the item has none, the modifiers in its N best tiers.
+    pub best_tiers: u32,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 90, sale_type: "securable".into() }
+        Self { same_base: false, min_percent: 90, sale_type: "securable".into(), tick_tier: 2, best_tiers: 2 }
     }
 }
 
@@ -221,6 +233,9 @@ pub struct Settings {
     pub default_currencies: Vec<String>,
     pub prices: PriceSettings,
     pub trade: TradeSettings,
+    /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
+    /// the user turns them on, at their own risk.
+    pub chat_commands: bool,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -251,6 +266,7 @@ impl Default for Settings {
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
             prices: PriceSettings::default(),
             trade: TradeSettings::default(),
+            chat_commands: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             check_updates: true,

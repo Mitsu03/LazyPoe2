@@ -1,3 +1,4 @@
+mod chat_command;
 mod crash;
 mod debug;
 mod diagnostics;

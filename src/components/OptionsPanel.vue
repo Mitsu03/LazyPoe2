@@ -14,6 +14,7 @@ import TradeSettings from "./TradeSettings.vue";
 import ExperimentalSettings from "./ExperimentalSettings.vue";
 import AboutSettings from "./AboutSettings.vue";
 import LeagueSetting from "./LeagueSetting.vue";
+import ChatCommandSettings from "./ChatCommandSettings.vue";
 
 const props = defineProps<{ startUnlock?: boolean }>();
 
@@ -25,6 +26,7 @@ interface Section {
 
 const SECTIONS: Section[] = [
   { id: "shortcuts", title: "Shortcuts", component: ShortcutSettings },
+  { id: "chat", title: "Chat commands", component: ChatCommandSettings },
   { id: "window", title: "Language and window", component: WindowSettings },
   { id: "overlay", title: "Overlay", component: OverlaySettings },
   { id: "currencies", title: "Default currencies", component: CurrencySettings },

@@ -48,7 +48,7 @@ pub fn copy_hovered_item() -> Result<String, String> {
 /// Time between the injected key events. Sent all at once, the game (which reads the keyboard
 /// once per frame) can miss the Alt release: it then believes Alt is still held and leaves the
 /// item's detailed tooltip open and stuck. Same keys, same single copy, just spaced out.
-const KEY_GAP: Duration = Duration::from_millis(25);
+pub(crate) const KEY_GAP: Duration = Duration::from_millis(25);
 
 /// Presses Ctrl+Alt+C once. The user may still hold modifiers of their own
 /// shortcut: Ctrl/Alt already down are reused (and left down), Shift is lifted
@@ -91,7 +91,7 @@ fn send_advanced_copy() {
     }
 }
 
-fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
+pub(crate) fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {

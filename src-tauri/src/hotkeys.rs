@@ -31,6 +31,8 @@ pub enum Action {
     ShowWindow,
     /// Mod check that also opens the item's search on the trade site.
     TradeSearch,
+    /// Chat command /hideout (opt-in, against GGG's one-action rule: see chat_command.rs).
+    Hideout,
 }
 
 /// Keyboard shortcuts currently registered, with their action.
@@ -61,9 +63,13 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
         active.push((shortcuts.mod_check, Action::ModCheck));
         active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
         active.push((shortcuts.trade_search, Action::TradeSearch));
-        if overlay::is_visible(app) {
-            active.push((shortcuts.close_overlay, Action::CloseOverlay));
-        }
+    }
+    // Chat commands: only when turned on, and only to the game itself (the chat is there).
+    if settings::current(app).chat_commands && is_game_focused() {
+        active.push((shortcuts.hideout, Action::Hideout));
+    }
+    if in_game && overlay::is_visible(app) {
+        active.push((shortcuts.close_overlay, Action::CloseOverlay));
     }
     // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
     // (never reserved); a mouse button goes through the mouse hook.
@@ -78,6 +84,14 @@ pub fn run_action(app: &AppHandle, action: Action) {
         Action::ModCheck => crate::on_mod_check(app, false, false),
         Action::ModCheckSticky => crate::on_mod_check(app, true, false),
         Action::TradeSearch => crate::on_mod_check(app, false, true),
+        Action::Hideout => {
+            debug::line("[chat] /hideout pressed");
+            std::thread::spawn(|| {
+                if let Err(e) = crate::chat_command::send("/hideout") {
+                    debug::line(format!("[chat] /hideout failed: {e}"));
+                }
+            });
+        }
         Action::CloseOverlay => overlay::hide(app),
         Action::ShowWindow => crate::tray::show_main_window(app),
     }
@@ -230,6 +244,7 @@ fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
     match action {
         Action::ShowWindow => "a mouse button, always",
         Action::CloseOverlay => "the overlay is shown and the game is in front",
+        Action::Hideout => "chat commands are turned on and the game is in front",
         _ if overlay::is_focused(app) => "the overlay is in front",
         _ => "the game is in front",
     }
