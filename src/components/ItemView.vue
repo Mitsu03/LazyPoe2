@@ -11,6 +11,7 @@ import {
   currentModTiers,
   desecratedMods,
   possibleMods,
+  weightsEstimated,
   type BaseProps,
   type ModFamily,
   type ModTier,
@@ -204,6 +205,8 @@ const chanceOf = (family: CombinedFamily) => chances.value?.families.get(familyK
 const chanceTitle = computed(() => {
   if (!chances.value) return "";
   const lines = [t("Chance when one modifier is added (experimental, from poe2db's weights).")];
+  if (possible.value && weightsEstimated(possible.value.baseName, data))
+    lines.push(t("poe2db has no weights for this item class: estimated from the same mods on other items."));
   if (chances.value.incomplete) lines.push(t("Some modifiers have no known weight (?): the other chances are a little too high."));
   return lines.join("\n");
 });
@@ -425,6 +428,9 @@ const tierRange = (family: ModFamily) => tierSpan(family.tiers);
         </li>
       </ul>
     </template>
+    <p v-if="possible && hidden.includes('possible')" class="source">
+      {{ t("The possible mods are hidden in the overlay (⚙ Options → Overlay).") }}
+    </p>
     <p v-if="possible && !hidden.includes('source')" class="source">
       {{ t("Values shown: best tier this item level ({level}) can roll. Hover a line to see every tier.", { level: item.itemLevel ?? "?" }) }}
       {{ t("Data: {source} {version}.", { source: data.source, version: data.version }) }}

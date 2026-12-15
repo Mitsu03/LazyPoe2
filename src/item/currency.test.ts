@@ -225,3 +225,18 @@ describe("rare crossbow with one free prefix and one free suffix", () => {
     expect(out.suffixes!.length).toBeGreaterThan(10);
   });
 });
+
+describe("magic two-hand sword, both affixes taken", () => {
+  it("lists what a Regal Orb and an Orb of Alchemy can add", async () => {
+    const text = (await import("./fixtures/magic-sword.txt?raw")).default;
+    const data = modData as unknown as ModData;
+    const sword = parseItem(text)!;
+    const possible = possibleMods(sword, data)!;
+    const fresh = possibleMods({ ...sword, mods: [] }, data)!;
+    const combined = combineOutcomes(
+      (["regal", "alch"] as const).map((id) => ({ id, outcome: applyCurrency(sword, possible, id, "normal", { fresh }) })),
+    );
+    expect(combined.prefixes!.length).toBeGreaterThan(5);
+    expect(combined.suffixes!.length).toBeGreaterThan(10);
+  });
+});

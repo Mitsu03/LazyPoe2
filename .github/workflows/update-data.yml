@@ -26,18 +26,24 @@ jobs:
       - run: cp src/data/mod-data.json /tmp/old.json
       - run: npm run data
       - run: npm test
-      # Commit only when something other than the build date changed.
+      # Commit only when something other than the build and fetch dates changed.
       - name: Commit if changed
         run: |
           changed=$(node -e '
             const fs = require("fs");
-            const strip = (f) => { const d = JSON.parse(fs.readFileSync(f)); delete d.generatedAt; return JSON.stringify(d); };
+            const strip = (f) => {
+              const d = JSON.parse(fs.readFileSync(f));
+              delete d.generatedAt;
+              if (d.weights) delete d.weights.fetchedAt;
+              return JSON.stringify(d);
+            };
             console.log(strip("/tmp/old.json") === strip("src/data/mod-data.json") ? "no" : "yes");')
           if [ "$changed" = "yes" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add src/data/mod-data.json
-            git commit -m "Update mod data ($(node -p 'require(\"./src/data/mod-data.json\").version'))"
+            version=$(node -p "require('./src/data/mod-data.json').version")
+            git commit -m "Update mod data (PoE2 $version)"
             git push
           fi
       # GitHub turns scheduled workflows off after 60 days without activity on a public

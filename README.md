@@ -18,7 +18,21 @@
   <sub>Free and open source (GPL-3.0) · English and French · inspired by Exiled Exchange 2 · a small donation of any amount removes the donate bar (<a href="#support-the-project-">how</a>)</sub>
 </p>
 
+<p align="center">
+  <img src="docs/overlay-exalted.png" width="420" alt="The overlay on a rare crossbow: its tiers, and what an Exalted Orb can add, with the chance of each mod">
+</p>
+
 ---
+
+## Screenshots
+
+| Exalted Orb on a rare crossbow | Chaos Orb: the mod lists turn red | Regal Orb on a magic sword |
+|:---:|:---:|:---:|
+| <img src="docs/overlay-exalted.png" width="260" alt="Exalted Orb"> | <img src="docs/overlay-chaos.png" width="260" alt="Chaos Orb"> | <img src="docs/overlay-regal.png" width="260" alt="Regal Orb"> |
+
+| Main window | Options |
+|:---:|:---:|
+| <img src="docs/main-window.png" width="400" alt="Main window"> | <img src="docs/options.png" width="400" alt="Options"> |
 
 ## Safe to use
 
@@ -64,7 +78,7 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 **Does it send any data?** No personal data. LazyPoe2 only talks to GitHub, once a day: to check for a new version (turn it off in the options, under *About*) and to download the latest mod data. GitHub sees your IP address, like any visit to the site. Settings are stored in `%APPDATA%\com.lazypoe2.app`.
 
-**Are the mod chances exact?** They are the game's spawn weights as published by [poe2db](https://poe2db.tw/), so they are as good as that data. A few mods have no known weight (shown as **?**), and desecrated mods have none at all, so no chance is shown for abyssal bones. It's marked experimental: turn it off in ⚙ Options → Experimental if you prefer.
+**Are the mod chances exact?** They are the game's spawn weights as published by [poe2db](https://poe2db.tw/), so they are as good as that data. A few mods have no known weight (shown as **?**), and desecrated mods have none at all, so no chance is shown for abyssal bones. For a few item classes (swords, axes, daggers, claws, flails, traps, some shields) poe2db has no weights yet: the chances use the same mods' weights on other items, and the tooltip says so. Flasks, charms and jewels have none. It's marked experimental: turn it off in ⚙ Options → Experimental if you prefer.
 
 **Does it need an update after each game patch?** Usually not: the mod data is refreshed every day on this repository, and LazyPoe2 downloads it by itself (once a day). New versions of the app are only needed for new features.
 

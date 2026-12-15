@@ -2,6 +2,8 @@
 
 A crafting overlay for Path of Exile 2: hover an item, press **Alt + V**, and see its tiers, its free affixes and what every currency, essence, abyssal bone and omen can still add.
 
+<img src="https://raw.githubusercontent.com/andyanthoine/LazyPoe2/main/docs/overlay-exalted.png" width="380" alt="The overlay on a rare crossbow">
+
 ### What's inside
 - 🔍 Tiers of every mod, free affix slots, and the mods that can still roll at the item's level (every tier on hover).
 - 🎲 Chance of each possible mod, from the real spawn weights *(experimental)*.

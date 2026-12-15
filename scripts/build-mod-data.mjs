@@ -396,13 +396,23 @@ async function loadWeights() {
   const common = Object.fromEntries(
     Object.entries(counts).map(([id, c]) => [id, Number(Object.entries(c).sort((a, b) => b[1] - a[1])[0][0])]),
   );
+  // Pages where poe2db knows almost no weight (swords, axes, daggers… at the time of writing):
+  // their mods take their usual weight from the other pages, marked as estimated.
+  const estimated = [];
+  for (const [name, weights] of Object.entries(perPage)) {
+    const values = Object.values(weights);
+    if (values.length && values.filter((w) => w === null).length / values.length > 0.5) {
+      estimated.push(name);
+      for (const id of Object.keys(weights)) if (weights[id] === null) delete weights[id];
+    }
+  }
   const overrides = {};
   for (const [name, weights] of Object.entries(perPage)) {
     const diff = Object.entries(weights).filter(([id, w]) => (common[id] ?? null) !== w);
     if (diff.length) overrides[name] = Object.fromEntries(diff);
   }
   console.log(`poe2db weights: ${pages.length} pages, ${matched} matched, ${unmatched} not matched`);
-  return { source: "poe2db", fetchedAt: new Date().toISOString(), mods: common, pages: overrides, bases: baseToPage };
+  return { source: "poe2db", fetchedAt: new Date().toISOString(), mods: common, pages: overrides, bases: baseToPage, estimated };
 }
 
 async function previousWeights() {

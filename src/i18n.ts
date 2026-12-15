@@ -105,6 +105,8 @@ const FR: Record<string, string> = {
   "Vaal Orb enchantments": "Améliorations de l'Orbe vaal",
   "Note on the values shown": "Note sur les valeurs affichées",
   "The main window always shows everything.": "La fenêtre principale affiche toujours tout.",
+  "The possible mods are hidden in the overlay (⚙ Options → Overlay).":
+    "Les mods possibles sont masqués dans l'overlay (⚙ Options → Overlay).",
 
   // ---- Options: experimental, chances
   Experimental: "Expérimental",
@@ -117,6 +119,8 @@ const FR: Record<string, string> = {
   "Some modifiers have no known weight (?): the other chances are a little too high.":
     "Certains modificateurs n'ont pas de poids connu (?) : les autres probabilités sont un peu trop hautes.",
   "Tier odds within this mod:": "Chances de chaque tier pour ce mod :",
+  "poe2db has no weights for this item class: estimated from the same mods on other items.":
+    "poe2db n'a pas de poids pour cette classe d'objet : estimés d'après les mêmes mods sur d'autres objets.",
 
   // ---- Options: default currencies
   "Default currencies": "Currencies par défaut",

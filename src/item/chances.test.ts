@@ -42,3 +42,14 @@ describe("chances", () => {
     expect(sum).toBeCloseTo(1);
   });
 });
+
+describe("item classes poe2db has no weights for", () => {
+  it("estimates the chances from the same mods on other items", async () => {
+    const { weightsEstimated } = await import("./possible-mods");
+    const text = (await import("./fixtures/magic-sword.txt?raw")).default;
+    const data = modData as unknown as ModData;
+    const possible = possibleMods(parseItem(text)!, data)!;
+    expect(weightsEstimated(possible.baseName, data)).toBe(true);
+    expect(familyChances([...possible.prefixes, ...possible.suffixes])).not.toBeNull();
+  });
+});

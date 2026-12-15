@@ -91,6 +91,14 @@ export interface ModWeights {
   pages: Record<string, Record<string, number | null>>;
   /** Base name -> its poe2db page. */
   bases: Record<string, string>;
+  /** Pages with no weights of their own: their mods use their usual weight from other items. */
+  estimated?: string[];
+}
+
+/** The base's chances are estimated from other item classes (poe2db has none for it). */
+export function weightsEstimated(baseName: string, data: ModData): boolean {
+  const page = data.weights?.bases[baseName];
+  return !!page && !!data.weights?.estimated?.includes(page);
 }
 
 export interface ModTier {

@@ -16,6 +16,7 @@ First release.
 - Mod data refreshed daily on GitHub and downloaded by the app, so a game patch doesn't need a new version.
 - Only one copy runs at a time.
 - Experimental, on by default: chance of each possible mod and of each tier, from poe2db's spawn weights (Options → Experimental).
+- Item classes poe2db has no weights for (swords, axes, daggers, claws, flails, traps, some shields): chances estimated from the same mods on other items, said in the tooltip.
 - "Can roll" titles in red when the currency removes or replaces existing mods.
 - Overlay options: text size, background opacity, text colours, and which parts of the item view it shows. A ⚙ button in the overlay opens the options.
 - English and French: interface language in the options (Windows language by default), and items copied from a French game client are read (bases, tiers and possible mods).

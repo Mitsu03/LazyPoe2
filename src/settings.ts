@@ -14,7 +14,7 @@ export interface Binding {
 
 export type Modifier = "Ctrl" | "Alt" | "Shift";
 
-/** Parts of the item view that can be hidden in the overlay. */
+/** Parts of the item view that can be hidden in the overlay (all shown by default). */
 export type ItemSection = "possible" | "enchants" | "essences" | "source";
 export const ITEM_SECTIONS: { id: ItemSection; name: string }[] = [
   { id: "possible", name: "Possible mods (Can roll…)" },
