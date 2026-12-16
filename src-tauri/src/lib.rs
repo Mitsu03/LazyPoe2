@@ -1,3 +1,4 @@
+mod backup;
 mod chat_command;
 mod crash;
 mod debug;
@@ -200,6 +201,7 @@ pub fn run() {
         // Must be the first plugin: a second launch just shows the running copy's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
         .plugin(tauri_plugin_autostart::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
@@ -238,6 +240,9 @@ pub fn run() {
             prices::price_leagues,
             prices::price_overview,
             tray::open_options,
+            backup::export_settings,
+            backup::import_pick,
+            backup::import_apply,
             settings::get_settings,
             settings::save_settings,
             log::log_message,

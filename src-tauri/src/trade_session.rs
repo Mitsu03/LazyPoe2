@@ -48,7 +48,7 @@ pub fn get(app: &AppHandle) -> Option<String> {
         .clone()
 }
 
-fn store(app: &AppHandle, value: Option<String>) -> Result<(), String> {
+pub(crate) fn store(app: &AppHandle, value: Option<String>) -> Result<(), String> {
     let file = path(app).ok_or("no settings folder")?;
     match &value {
         Some(id) => {

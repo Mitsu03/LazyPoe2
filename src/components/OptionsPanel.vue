@@ -16,6 +16,7 @@ import ProfileSettings from "./ProfileSettings.vue";
 import ItemCheckSettings from "./ItemCheckSettings.vue";
 import ExperimentalSettings from "./ExperimentalSettings.vue";
 import AboutSettings from "./AboutSettings.vue";
+import BackupSettings from "./BackupSettings.vue";
 import LeagueSetting from "./LeagueSetting.vue";
 import ChatCommandSettings from "./ChatCommandSettings.vue";
 
@@ -39,6 +40,7 @@ const SECTIONS: Section[] = [
   { id: "items", title: "Item check", component: ItemCheckSettings },
   { id: "maps", title: "Map check", component: MapCheckSettings },
   { id: "experimental", title: "Experimental", component: ExperimentalSettings },
+  { id: "backup", title: "Backup", component: BackupSettings },
   { id: "about", title: "About", component: AboutSettings },
 ];
 
