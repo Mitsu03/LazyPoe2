@@ -8,7 +8,7 @@ import { getSettings, saveSettings, type FrameSpot, type ListingLook, type Score
 import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
-import { NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
+import { DEFAULT_SKIP, NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { language, t } from "../i18n";
 
@@ -78,7 +78,7 @@ async function saveScore(change: Partial<Settings["itemCheck"]>) {
 }
 /** Item types left out of the gear score or the price check's colours (uniques by default). */
 const skipTypes = computed(() => [UNIQUE_TYPE, ...scoreTypes(modData)]);
-const skipList = (key: "scoreSkip" | "tradeSkip") => settings.value?.itemCheck?.[key] ?? [UNIQUE_TYPE];
+const skipList = (key: "scoreSkip" | "tradeSkip") => settings.value?.itemCheck?.[key] ?? DEFAULT_SKIP;
 function toggleSkip(key: "scoreSkip" | "tradeSkip", type: string) {
   const list = skipList(key);
   saveScore({ [key]: list.includes(type) ? list.filter((s) => s !== type) : [...list, type] });
@@ -265,7 +265,7 @@ onUnmounted(() => unlisten?.());
             {{ t("Item types left out") }}
             <span class="help">{{ t("{a} from the gear score, {b} from the price check", { a: skipList('scoreSkip').length, b: skipList('tradeSkip').length }) }}</span>
           </summary>
-          <p class="help">{{ t("A type left out of the gear score gets no score or verdict (flasks and charms would always look bad, for example); left out of the price check, its listings are neither scored nor coloured. Uniques are hard to scale: left out of both by default.") }}</p>
+          <p class="help">{{ t("A type left out of the gear score gets no score or verdict (flasks and charms would always look bad, for example); left out of the price check, its listings are neither scored nor coloured. Left out of both by default: uniques (hard to scale), charms and flasks.") }}</p>
           <table>
             <thead>
               <tr><th></th><th>{{ t("Gear score") }}</th><th>{{ t("Price check") }}</th></tr>

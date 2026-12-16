@@ -51,8 +51,8 @@ const settings = {
     tradeVerdicts: true,
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
     scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
-    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique"],
-    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique"],
+    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks"],
+    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks"],
   },
   myGear: params.get("gear")
     ? {

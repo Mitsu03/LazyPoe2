@@ -33,8 +33,8 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
             fr: "Les armes à une main ont deux emplacements, pour le double maniement. Un objet déjà enregistré l'indique, sans Comparer ni Remplacer.",
           },
           {
-            en: "Choose which item types count: Options → Item check → Item types left out, one column for the gear score and one for the price check's colours (flasks and charms, for example). Uniques are left out of both by default.",
-            fr: "Choisissez quels types d'objets comptent : Options → Contrôle d'objet → Types d'objets exclus, une colonne pour le score d'équipement et une pour les couleurs du price check (les flacons et les charmes, par exemple). Les uniques sont exclus des deux par défaut.",
+            en: "Choose which item types count: Options → Item check → Item types left out, one column for the gear score and one for the price check's colours (flasks and charms, for example). Uniques, charms and flasks are left out of both by default.",
+            fr: "Choisissez quels types d'objets comptent : Options → Contrôle d'objet → Types d'objets exclus, une colonne pour le score d'équipement et une pour les couleurs du price check (les flacons et les charmes, par exemple). Les uniques, charmes et flacons sont exclus des deux par défaut.",
           },
           {
             en: "Tooltips no longer cover the line you hover in a small overlay: they shrink to fit beside it.",

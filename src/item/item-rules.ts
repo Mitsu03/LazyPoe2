@@ -232,9 +232,12 @@ export function gradeColourOf(grades: (Grade | undefined)[]): string | undefined
 /** Unique items, in the lists of item types left out of the gear score. */
 export const UNIQUE_TYPE = "Unique";
 
-/** Whether this item's type is left out (undefined list: uniques only). */
+/** Item types left out by default: uniques (hard to scale), charms and flasks (always looking bad). */
+export const DEFAULT_SKIP = [UNIQUE_TYPE, "Charms", "Life Flasks", "Mana Flasks"];
+
+/** Whether this item's type is left out (undefined list: the default one). */
 export function scoreSkipped(item: { itemClass: string; rarity: string }, skip: string[] | undefined): boolean {
-  return (skip ?? [UNIQUE_TYPE]).some((s) => (s === UNIQUE_TYPE ? item.rarity === "Unique" : s === item.itemClass));
+  return (skip ?? DEFAULT_SKIP).some((s) => (s === UNIQUE_TYPE ? item.rarity === "Unique" : s === item.itemClass));
 }
 
 /** Every item type that can have a gear score, for the options (equipment, jewels, flasks, charms). */

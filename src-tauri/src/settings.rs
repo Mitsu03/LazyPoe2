@@ -324,6 +324,12 @@ pub struct ItemCheck {
     pub trade_skip: Vec<String>,
 }
 
+/// Item types left out of the gear score and of the price check's colours by default: uniques
+/// (hard to scale), charms and flasks (they would always look bad).
+fn default_skip() -> Vec<String> {
+    ["Unique", "Charms", "Life Flasks", "Mana Flasks"].map(String::from).to_vec()
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ScoreLevel {
@@ -369,8 +375,8 @@ impl Default for ItemCheck {
             trade_verdicts: true,
             grade_frame: "none".into(),
             score_frame: "none".into(),
-            score_skip: vec!["Unique".into()],
-            trade_skip: vec!["Unique".into()],
+            score_skip: default_skip(),
+            trade_skip: default_skip(),
         }
     }
 }
