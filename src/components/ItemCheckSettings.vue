@@ -8,7 +8,7 @@ import { getSettings, saveSettings, type FrameSpot, type ListingLook, type Score
 import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
-import { NO_RULES, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
+import { NO_RULES, itemVerdict, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { language, t } from "../i18n";
 
@@ -115,10 +115,17 @@ const myGear = computed(() =>
   Object.entries(settings.value?.myGear ?? {})
     .map(([slot, text]) => {
       const item = readItem(text);
-      return { slot, name: item?.name || item?.baseType || t("Unknown item"), base: item?.name ? item.baseType : "", rarity: item?.rarity ?? "" };
+      // Its gear score and verdict, as the overlay shows them (none for uniques).
+      const scored = item && settings.value?.itemCheck?.showScore ? itemVerdict(item, modData, rules.value, levels.value) : undefined;
+      return { slot, name: item?.name || item?.baseType || t("Unknown item"), base: item?.name ? item.baseType : "", rarity: item?.rarity ?? "", scored };
     })
     .sort((a, b) => a.slot.localeCompare(b.slot)),
 );
+/** The saved gear's total gear score (uniques and items without known tiers left out). */
+const gearTotal = computed(() => {
+  const scored = myGear.value.filter((g) => g.scored);
+  return { total: Math.round(scored.reduce((sum, g) => sum + (g.scored?.total ?? 0), 0) * 10) / 10, count: scored.length, left: myGear.value.length - scored.length };
+});
 /** "Ring 1" translated; an item type as it is. */
 const slotName = (slot: string) => (/^Ring \d$/.test(slot) ? t(slot) : slot);
 async function removeGear(slot: string | null) {
@@ -195,9 +202,16 @@ onUnmounted(() => unlisten?.());
         <li v-for="g in myGear" :key="g.slot">
           <span class="slot">{{ slotName(g.slot) }}</span>
           <span class="item" :class="g.rarity.toLowerCase()">{{ g.name }}<span v-if="g.base" class="base"> · {{ g.base }}</span></span>
+          <span v-if="g.scored" class="gear-pts" :style="{ color: g.scored.verdict?.color }" :title="g.scored.verdict ? t(g.scored.verdict.label) : ''">{{ g.scored.total }}</span>
           <button type="button" :title="t('Forget this item (save another one from the overlay)')" @click="removeGear(g.slot)">✕</button>
         </li>
       </ul>
+      <p v-if="gearTotal.count" class="gear-total">
+        <b>{{ t("Total gear score: {n}", { n: gearTotal.total }) }}</b>
+        <span class="help">
+          {{ gearTotal.count === 1 ? t("1 item") : t("{n} items, average {avg}", { n: gearTotal.count, avg: Math.round(gearTotal.total / gearTotal.count) }) }}<template v-if="gearTotal.left"> · {{ t("{n} not scored (uniques)", { n: gearTotal.left }) }}</template>
+        </span>
+      </p>
       <button v-if="myGear.length > 1" type="button" class="clear" @click="removeGear(null)">{{ t("Remove all") }}</button>
     </div>
     <template v-if="settings.itemCheck?.enabled !== false">
@@ -400,4 +414,7 @@ input.search { width: 14rem; }
 .confirm p { margin: 0 0 0.4rem; color: #ffb3b3; }
 .check.sub { margin: 0.4rem 0 0 1.6rem; font-size: 0.9em; }
 .mod button { padding: 0 0.5rem; }
+.my-gear .gear-pts { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.my-gear .gear-total { margin: 0.3em 0; color: #e6dcc0; }
+.my-gear .gear-total .help { margin-left: 0.5em; }
 </style>
