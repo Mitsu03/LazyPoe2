@@ -261,6 +261,7 @@ async function onTooltipSpace(event: Event) {
  */
 const TYPED = "input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea";
 let typing = false;
+let unlistenReopen: (() => void) | undefined;
 /** Our own giving back of the keyboard makes the window lose the focus: not a click in the game. */
 let releasedAt = 0;
 /** A click in a box to type in: the window isn't active yet, so this comes before any focus. */
@@ -321,6 +322,8 @@ onMounted(async () => {
   document.documentElement.classList.add("overlay");
   window.addEventListener("blur", onBlur);
   window.addEventListener("focusin", onFocusIn);
+  // Back from the options or help opened with the gear or "?": the same item, as it was.
+  listen("reopen-overlay", () => item.value && show(true)).then((u) => (unlistenReopen = u));
   window.addEventListener("pointerdown", onPointerDownType, true);
   window.addEventListener("focusout", onFocusOut);
   window.addEventListener("resize", onResize);
@@ -389,6 +392,7 @@ onUnmounted(() => {
   unlisteners.forEach((unlisten) => unlisten());
   window.removeEventListener("blur", onBlur);
   window.removeEventListener("focusin", onFocusIn);
+  unlistenReopen?.();
   window.removeEventListener("pointerdown", onPointerDownType, true);
   window.removeEventListener("focusout", onFocusOut);
   window.removeEventListener("resize", onResize);

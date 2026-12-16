@@ -168,6 +168,23 @@ pub fn is_focused(app: &AppHandle) -> bool {
     overlay_windows(app).iter().filter_map(overlay_hwnd).any(|hwnd| hwnd == fg)
 }
 
+/// Shows the last item's overlay again (back from the options opened from it): the game is put
+/// back in front, and the overlay stays until a click in the game, wherever the mouse goes.
+pub fn reopen(app: &AppHandle) {
+    let state = app.state::<OverlayState>();
+    {
+        let mut anchor = state.anchor.lock().unwrap();
+        let Some(a) = anchor.as_mut() else { return };
+        a.cursor = cursor_pos();
+        a.sticky = true;
+    }
+    if let Some(game) = win::find_game_window() {
+        // SAFETY: the game's window handle; this app is in front (the user just clicked it).
+        let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(game) };
+    }
+    let _ = app.emit_to(current_label(app), "reopen-overlay", ());
+}
+
 pub fn set_anchor(app: &AppHandle, anchor: Anchor) {
     *app.state::<OverlayState>().anchor.lock().unwrap() = Some(anchor);
 }

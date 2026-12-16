@@ -51,7 +51,21 @@ function openCodeForm() {
   optionsOpen.value = true;
 }
 
+/** Options or help opened from the overlay's buttons: "Back" goes back to the overlay. */
+interface OpenedFrom {
+  fromOverlay: boolean;
+  wasVisible: boolean;
+}
+let openedFrom: OpenedFrom | null = null;
+watch([optionsOpen, helpOpen], ([options, help]) => {
+  if (options || help || !openedFrom) return;
+  const hideMain = !openedFrom.wasVisible;
+  openedFrom = null;
+  invoke("back_to_overlay", { hideMain }).catch(() => {});
+});
+
 function showItem(text: string) {
+  openedFrom = null;
   item.value = readItem(text);
   optionsOpen.value = false;
   error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
@@ -74,8 +88,12 @@ onMounted(async () => {
       refreshSupporter();
       refreshPrices(payload.prices);
     });
-    unlistenHelp = await listen("open-help", () => (helpOpen.value = true));
-    unlistenOptions = await listen("open-options", () => {
+    unlistenHelp = await listen<OpenedFrom | null>("open-help", ({ payload }) => {
+      helpOpen.value = true;
+      openedFrom = payload?.fromOverlay ? payload : null;
+    });
+    unlistenOptions = await listen<OpenedFrom | null>("open-options", ({ payload }) => {
+      openedFrom = payload?.fromOverlay ? payload : null;
       optionsOpen.value = true;
       enterCode.value = false;
     });
