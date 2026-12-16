@@ -56,9 +56,10 @@ pub fn summary(app: &AppHandle) -> String {
         format!("System: {}", windows_version()),
         format!("Game window: {game}"),
         format!(
-            "Shortcuts: mod check = {}, stays open = {}, price check = {}, trade site = {}, keep open = {}, close = {}",
+            "Shortcuts: mod check = {}, stays open = {}, screen read = {}, price check = {}, trade site = {}, keep open = {}, close = {}",
             shortcuts.mod_check.label,
             shortcuts.mod_check_sticky.label,
+            shortcuts.screen_read.label,
             shortcuts.trade_search.label,
             shortcuts.trade_site.label,
             shortcuts.keep_open.label,
@@ -87,6 +88,7 @@ pub fn summary(app: &AppHandle) -> String {
             let set: Vec<String> = [
                 ("mod check", &alt.mod_check),
                 ("stays open", &alt.mod_check_sticky),
+                ("screen read", &alt.screen_read),
                 ("price check", &alt.trade_search),
                 ("trade site", &alt.trade_site),
                 ("keep open", &alt.keep_open),

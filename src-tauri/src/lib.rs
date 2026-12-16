@@ -6,6 +6,7 @@ mod hot_corner;
 mod hotkeys;
 mod item_copy;
 mod log;
+mod ocr;
 mod overlay;
 mod prices;
 mod settings;
@@ -128,6 +129,66 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
             }
         };
         let _ = app.emit("item-copy", event);
+    });
+}
+
+/// A screen read is in progress.
+static READING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// What a screen read found, for the overlay.
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ScreenReadEvent {
+    lines: Vec<ocr::Line>,
+    error: Option<String>,
+    window: String,
+}
+
+/// Screen read: one capture of the game window, read with Windows' OCR, for what can't be
+/// copied (the Well of Souls' options…). Nothing is sent to the game.
+pub fn on_screen_read(app: &AppHandle) {
+    debug::line("[ocr] screen read pressed");
+    if !win::is_game_focused() && !overlay::is_focused(app) {
+        debug::line("[ocr] ignored: the game isn't in front");
+        return;
+    }
+    if READING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        debug::line("[ocr] ignored: a screen read is already in progress");
+        return;
+    }
+    let Some(game) = win::game_client_rect() else {
+        READING.store(false, std::sync::atomic::Ordering::SeqCst);
+        debug::line("[ocr] ignored: no game window");
+        return;
+    };
+    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky: true, trade: false });
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let start = std::time::Instant::now();
+        // Our overlays hidden for the capture: their own text isn't read.
+        let hidden = overlay::hide_for_capture(&app);
+        if !hidden.is_empty() {
+            std::thread::sleep(std::time::Duration::from_millis(60));
+        }
+        let image = ocr::capture(game);
+        overlay::show_after_capture(&hidden);
+        // Small game text reads better enlarged: twice up to 1600 px high.
+        let scale = if game.height <= 1600 { 2 } else { 1 };
+        let read = image.and_then(|image| ocr::read(&image, "en", scale, (game.left, game.top)));
+        READING.store(false, std::sync::atomic::Ordering::SeqCst);
+        let window = overlay::current_label(&app);
+        let event = match read {
+            Ok(lines) => {
+                debug::line(format!("[ocr] {} lines read in {} ms", lines.len(), start.elapsed().as_millis()));
+                ScreenReadEvent { lines, error: None, window }
+            }
+            Err(error) => {
+                debug::line(format!("[ocr] failed: {error}"));
+                log::line(format!("Screen read: {error}"));
+                ScreenReadEvent { lines: Vec::new(), error: Some(error), window }
+            }
+        };
+        let _ = app.emit("screen-read", event);
     });
 }
 

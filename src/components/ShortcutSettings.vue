@@ -38,6 +38,13 @@ const ROWS: ShortcutRow[] = [
     optional: true,
   },
   {
+    id: "screenRead",
+    name: "Read the screen (Well of Souls…)",
+    help: "Reads the modifiers shown on screen, for what can't be copied (the Well of Souls' options…), and shows their tiers for the last item you checked. Nothing is sent to the game.",
+    hold: false,
+    optional: true,
+  },
+  {
     id: "tradeSearch",
     name: "Price check",
     help: "Copies the hovered item and shows the price check in the overlay: tick what to search, then open it on the trade site.",
@@ -157,7 +164,8 @@ async function resetDefaults() {
     ...settings.value,
     shortcuts: {
       modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
-      modCheckSticky: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
+      modCheckSticky: NO_BINDING,
+      screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
       tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
       tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
       keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },

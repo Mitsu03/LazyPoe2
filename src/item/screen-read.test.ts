@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import modData from "../data/mod-data.json";
+import { parseItem } from "./parser";
+import { desecratedMods, type ModData } from "./possible-mods";
+import { matchScreen, ranges, similarity, skeleton, values, type ScreenLine } from "./screen-read";
+import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
+
+const data = modData as unknown as ModData;
+const line = (text: string, y: number): ScreenLine => ({ text, x: 100, y, width: 300, height: 20 });
+
+describe("screen read", () => {
+  it("reduces a line to its shape and values", () => {
+    expect(skeleton("111(110-134)% increased Physical Damage")).toBe("#% increased physical damage");
+    expect(skeleton("+(25-27) to Dexterity")).toBe("# to dexterity");
+    expect(values("111(110-134)% increased Physical Damage")).toEqual([111]);
+    expect(values("Adds 18 to 31 Physical Damage")).toEqual([18, 31]);
+    expect(ranges("Adds (16-21) to (28-35) Physical Damage")).toEqual([
+      [16, 21],
+      [28, 35],
+    ]);
+    expect(similarity("abc", "abc")).toBe(1);
+  });
+
+  it("finds the modifiers and their tier among the lines read, OCR slips included", () => {
+    const item = parseItem(rareCrossbow)!;
+    const families = desecratedMods(item, data)!;
+    const all = [...families.prefixes, ...families.suffixes];
+    // A real tier of a family the crossbow can get, written as the game would show it.
+    const family = all.find((f) => /increased Physical Damage$/.test(f.allTiers[0].text) && !f.allTiers[0].text.includes("\n"))!;
+    const tier = family.allTiers[1];
+    const [lo] = ranges(tier.text)[0];
+    const shown = tier.text.replace(/\((\d+)-\d+\)/, String(lo));
+    const found = matchScreen(
+      [
+        line("Well of Souls", 10),
+        line(shown.replace("increased", "lncreased").replace("Physical", "Physlcal"), 50),
+        line("Choose one", 90),
+      ],
+      all,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0].family).toBe(family);
+    expect(found[0].rank).toBe(2);
+    expect(found[0].roll).toBe(0);
+  });
+
+  it("ignores lines that are no modifier", () => {
+    const item = parseItem(rareCrossbow)!;
+    const families = desecratedMods(item, data)!;
+    expect(matchScreen([line("Support LazyPoe2", 0), line("Inventory", 30)], [...families.prefixes, ...families.suffixes])).toEqual([]);
+  });
+});

@@ -1,0 +1,135 @@
+/**
+ * Screen read: the lines Windows' OCR read on screen, matched to the modifiers the last item
+ * checked can get (regular and desecrated), with the tier their values fall in. For what can't
+ * be copied, like the Well of Souls' options.
+ */
+import type { ModFamily, ModTier } from "./possible-mods";
+
+export interface ScreenLine {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ScreenMatch {
+  /** The text as read (its lines joined). */
+  text: string;
+  family: ModFamily;
+  /** The tier the values read fall in; undefined when they fit none (a number misread). */
+  tier?: ModTier;
+  /** Its rank among every tier of the family, 1 = best. */
+  rank?: number;
+  /** How good the roll is within the tier, 0 to 1 (first value). */
+  roll?: number;
+  /** 0 to 1: how close the text read is to the modifier's. */
+  score: number;
+  /** Position on screen, for the order. */
+  y: number;
+}
+
+/** Numbers, with a "(min-max)" range or a "min-max" pair after them taken as part of them. */
+const NUMBER = /[+-]?\d+(?:[.,]\d+)?/g;
+const VALUE_GROUP = /[+-]?\(?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\)?/g;
+
+/** "(110-134)% increased Physical Damage" → "#% increased physical damage". */
+export function skeleton(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/(\d)\s*\(\s*[\d.,]+\s*[-–]\s*[\d.,]+\s*\)/g, "$1") // "111(110-134)" → "111"
+    .replace(VALUE_GROUP, "#")
+    .replace(/[^a-z#%+]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** OCR slips in words: digits read for letters ("lncreased", "Physlcal", "0f"). */
+function cleanOcr(text: string): string {
+  return text
+    .replace(/[|]/g, "l")
+    .replace(/(?<=[A-Za-z])[0](?=[A-Za-z])|(?<=\b)0(?=[a-z])/g, "o")
+    .replace(/(?<=[A-Za-z])1(?=[A-Za-z])|(?<=[A-Za-z])1\b/g, "l")
+    .replace(/(?<=[A-Za-z])5(?=[A-Za-z])/g, "s");
+}
+
+/** The values written in a line, in order: "111(110-134)%" gives 111. */
+export function values(text: string): number[] {
+  const out: number[] = [];
+  const stripped = text.replace(/(\d)\s*\(\s*[\d.,]+\s*[-–]\s*[\d.,]+\s*\)/g, "$1");
+  for (const m of stripped.matchAll(NUMBER)) out.push(Math.abs(Number(m[0].replace(",", "."))));
+  return out;
+}
+
+/** A tier's text as one range per value: "(10-20)% … +5 to …" → [[10,20],[5,5]]. */
+export function ranges(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  for (const m of text.matchAll(/\(\s*([\d.]+)\s*[-–]\s*([\d.]+)\s*\)|([\d.]+)/g)) {
+    if (m[1] !== undefined) out.push([Number(m[1]), Number(m[2])]);
+    else out.push([Number(m[3]), Number(m[3])]);
+  }
+  return out;
+}
+
+/** 1 = same text, 0 = nothing alike (Levenshtein). */
+export function similarity(a: string, b: string): number {
+  if (a === b) return 1;
+  if (!a.length || !b.length) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[b.length] / Math.max(a.length, b.length);
+}
+
+const MIN_SCORE = 0.8;
+
+/**
+ * The modifiers recognised among the lines read, best match per line, top to bottom. A
+ * modifier of several lines (hybrids) needs them one under the other.
+ */
+export function matchScreen(lines: ScreenLine[], families: ModFamily[]): ScreenMatch[] {
+  const read = [...lines]
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((l) => ({ line: l, text: cleanOcr(l.text), shape: skeleton(cleanOcr(l.text)) }))
+    .filter((l) => l.shape.replace(/[^a-z]/g, "").length >= 6);
+  // Each family's text shape, line by line (from its best tier).
+  const shapes = families.map((f) => ({ family: f, lines: (f.allTiers[0] ?? f.tiers[0]).text.split("\n").map(skeleton) }));
+
+  const found: ScreenMatch[] = [];
+  const used = new Set<number>();
+  for (let i = 0; i < read.length; i++) {
+    if (used.has(i)) continue;
+    let best: { family: ModFamily; score: number; count: number } | undefined;
+    for (const s of shapes) {
+      if (i + s.lines.length > read.length) continue;
+      let total = 0;
+      for (let k = 0; k < s.lines.length; k++) total += similarity(read[i + k].shape, s.lines[k]);
+      const score = total / s.lines.length;
+      if (score >= MIN_SCORE && (!best || score > best.score || (score === best.score && s.lines.length > best.count)))
+        best = { family: s.family, score, count: s.lines.length };
+    }
+    if (!best) continue;
+    const parts = read.slice(i, i + best.count);
+    parts.forEach((_, k) => used.add(i + k));
+    const text = parts.map((p) => p.text).join("\n");
+    found.push({ text, family: best.family, score: best.score, y: parts[0].line.y, ...tierOf(best.family, values(text)) });
+  }
+  return found;
+}
+
+/** The tier whose ranges hold every value read, best tier first. */
+function tierOf(family: ModFamily, read: number[]): Pick<ScreenMatch, "tier" | "rank" | "roll"> {
+  const all = family.allTiers.length ? family.allTiers : family.tiers;
+  for (let i = 0; i < all.length; i++) {
+    const r = ranges(all[i].text);
+    if (!r.length || r.length !== read.length) continue;
+    if (r.every(([lo, hi], k) => read[k] >= lo - 1e-9 && read[k] <= hi + 1e-9)) {
+      const [lo, hi] = r[0];
+      return { tier: all[i], rank: i + 1, roll: hi > lo ? (read[0] - lo) / (hi - lo) : 1 };
+    }
+  }
+  return {};
+}

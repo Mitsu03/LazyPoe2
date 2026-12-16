@@ -5,6 +5,8 @@ import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import TradePanel from "../components/TradePanel.vue";
+import ScreenReadView from "../components/ScreenReadView.vue";
+import type { ScreenLine } from "../item/screen-read";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -58,6 +60,8 @@ const dragging = ref(false);
 const currencyBar = ref(false);
 /** The price check is shown instead of the mods (Alt + F, or the magnifier). */
 const tradeMode = ref(false);
+/** A screen read shown (the screen read shortcut), over the item. */
+const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
 /** The league searched (the one chosen at the top of the options; "" = the current one). */
 const league = ref("Standard");
 async function refreshLeague() {
@@ -295,8 +299,18 @@ onMounted(async () => {
     }),
   );
   unlisteners.push(
+    await listen<{ lines: ScreenLine[]; error: string | null; window: string }>("screen-read", ({ payload }) => {
+      if (!forMe(payload.window)) return;
+      screenRead.value = { lines: payload.lines, error: payload.error };
+      tradeMode.value = false;
+      error.value = null;
+      show();
+    }),
+  );
+  unlisteners.push(
     await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (!forMe(payload.window)) return;
+      screenRead.value = null;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
@@ -322,6 +336,14 @@ onUnmounted(() => {
   window.removeEventListener("resize", onResize);
   window.removeEventListener("tooltip-space", onTooltipSpace);
 });
+/** Back from a screen read: the item again, or nothing to show. */
+async function closeScreenRead() {
+  screenRead.value = null;
+  if (!item.value) return hide();
+  await nextTick();
+  onLayout();
+}
+
 /** Magnifier: the price check instead of the mods, and back. */
 async function toggleTrade() {
   tradeMode.value = !tradeMode.value;
@@ -419,8 +441,16 @@ async function searchTrade() {
       </button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
+    <ScreenReadView
+      v-if="screenRead"
+      :lines="screenRead.lines"
+      :error="screenRead.error"
+      :item="item"
+      @back="closeScreenRead"
+      @layout="onLayout"
+    />
     <MarketView
-      v-if="item && market"
+      v-else-if="item && market"
       :item="item"
       :name="market"
       :units="settings?.prices?.units"

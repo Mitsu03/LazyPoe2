@@ -76,6 +76,9 @@ pub struct Shortcuts {
     /// Chat command: types /hideout in the game (only while chat commands are turned on).
     #[serde(default = "default_hideout")]
     pub hideout: Binding,
+    /// Reads the modifiers on screen (OCR), for what can't be copied (the Well of Souls…).
+    #[serde(default = "default_screen_read")]
+    pub screen_read: Binding,
 }
 
 impl Default for Shortcuts {
@@ -89,6 +92,7 @@ impl Default for Shortcuts {
             trade_search: default_trade_search(),
             trade_site: default_trade_site(),
             hideout: default_hideout(),
+            screen_read: default_screen_read(),
         }
     }
 }
@@ -105,6 +109,7 @@ impl Shortcuts {
             trade_search: Binding::none(),
             trade_site: Binding::none(),
             hideout: Binding::none(),
+            screen_read: Binding::none(),
         }
     }
 }
@@ -121,7 +126,12 @@ fn default_trade_search() -> Binding {
     Binding::key("KeyF", 0x46, &["Alt"], "Alt + F")
 }
 
+/// Not set: assignable in the options (Alt + B is the screen read's).
 fn default_mod_check_sticky() -> Binding {
+    Binding::none()
+}
+
+fn default_screen_read() -> Binding {
     Binding::key("KeyB", 0x42, &["Alt"], "Alt + B")
 }
 

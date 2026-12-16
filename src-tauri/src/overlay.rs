@@ -20,8 +20,8 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Webview
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_NOACTIVATE,
+    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, IsWindowVisible, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_NOACTIVATE,
 };
 
 use crate::settings;
@@ -174,6 +174,35 @@ pub fn set_anchor(app: &AppHandle, anchor: Anchor) {
 
 fn overlay_window(app: &AppHandle) -> Result<WebviewWindow, String> {
     app.get_webview_window(&current_label(app)).ok_or_else(|| "overlay window missing".into())
+}
+
+/**
+ * Hides the overlays on screen for a screen capture (so their own text isn't read), without
+ * changing their state: `show_after_capture` puts them back. Returns the ones hidden.
+ */
+pub fn hide_for_capture(app: &AppHandle) -> Vec<isize> {
+    let mut hidden = Vec::new();
+    for (label, window) in app.webview_windows() {
+        if !label.starts_with("overlay") {
+            continue;
+        }
+        let Some(hwnd) = overlay_hwnd(&window) else { continue };
+        // SAFETY: a live window handle of this app.
+        unsafe {
+            if IsWindowVisible(HWND(hwnd as _)).as_bool() {
+                let _ = ShowWindow(HWND(hwnd as _), SW_HIDE);
+                hidden.push(hwnd);
+            }
+        }
+    }
+    hidden
+}
+
+pub fn show_after_capture(hidden: &[isize]) {
+    for &hwnd in hidden {
+        // SAFETY: handles from `hide_for_capture`; shown again without taking the focus.
+        let _ = unsafe { ShowWindow(HWND(hwnd as _), SW_SHOWNOACTIVATE) };
+    }
 }
 
 fn overlay_hwnd(window: &WebviewWindow) -> Option<isize> {

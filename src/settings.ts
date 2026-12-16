@@ -47,6 +47,8 @@ export interface Settings {
     tradeSite: Binding;
     /** Chat command /hideout (only while chatCommands is on). */
     hideout: Binding;
+    /** Reads the modifiers on screen (OCR): the Well of Souls' options… */
+    screenRead: Binding;
     keepOpen: Binding;
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */

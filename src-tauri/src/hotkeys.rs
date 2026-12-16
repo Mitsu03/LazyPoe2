@@ -36,6 +36,8 @@ pub enum Action {
     TradeSite,
     /// Chat command /hideout (opt-in, against GGG's one-action rule: see chat_command.rs).
     Hideout,
+    /// Reads the modifiers on screen (OCR); sends nothing to the game.
+    ScreenRead,
 }
 
 /// Keyboard shortcuts currently registered, with their action.
@@ -69,6 +71,7 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
             active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
             active.push((shortcuts.trade_search, Action::TradeSearch));
             active.push((shortcuts.trade_site, Action::TradeSite));
+            active.push((shortcuts.screen_read, Action::ScreenRead));
         }
         // Chat commands: only when turned on, and only to the game itself (the chat is there).
         if current.chat_commands && is_game_focused() {
@@ -93,6 +96,7 @@ pub fn run_action(app: &AppHandle, action: Action) {
         Action::ModCheckSticky => crate::on_mod_check(app, true, crate::Trade::No),
         Action::TradeSearch => crate::on_mod_check(app, true, crate::Trade::Panel),
         Action::TradeSite => crate::on_mod_check(app, false, crate::Trade::Site),
+        Action::ScreenRead => crate::on_screen_read(app),
         Action::Hideout => {
             debug::line("[chat] /hideout pressed");
             std::thread::spawn(|| {
