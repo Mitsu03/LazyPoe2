@@ -404,6 +404,9 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     // A drag that began on the overlay (moving or resizing it) keeps it open until released,
     // even when the cursor goes past its edges.
     let mut drag_from_inside = false;
+    // The overlay's place and size: when the app refits it (a currency picked, a list shorter),
+    // the cursor may end up outside it without having moved.
+    let mut last_rect = win::window_rect(overlay);
     let reason;
 
     loop {
@@ -426,6 +429,11 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
         let (cx, cy) = cursor_pos();
         let rect = win::window_rect(overlay); // Live: the user may have moved or resized it.
         let inside = cx >= rect.left && cx < rect.right && cy >= rect.top && cy < rect.bottom;
+        if (rect.left, rect.top, rect.right, rect.bottom) != (last_rect.left, last_rect.top, last_rect.right, last_rect.bottom) {
+            // Refitted under the cursor: "moved away" counts from here, not from the hotkey.
+            last_rect = rect;
+            origin = (cx, cy);
+        }
         let down = mouse_button_down();
         let clicked = down && !was_down;
         was_down = down;

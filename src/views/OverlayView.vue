@@ -114,7 +114,8 @@ async function fitWindow(contentWidth: number, contentHeight: number) {
   placedAt = { x: pos.x, y: pos.y };
 }
 
-async function show() {
+/** keepColumns: a refit while the user works in the overlay keeps its width, so what they click stays under the cursor. */
+async function show(keepColumns = false) {
   shown.value = true;
   if (pinned.value) {
     // Pinned: keep the user's position, size and layout (the backend ignores the size).
@@ -123,7 +124,7 @@ async function show() {
   }
   detached.value = false;
   zoom.value = savedScale();
-  columns.value = 1;
+  if (!keepColumns) columns.value = 1;
   await nextTick();
   const maxHeight = await invoke<number>("overlay_max_height");
   let height = measure();
@@ -234,7 +235,7 @@ function naturalHeight(): number {
  */
 async function onLayout() {
   if (!item.value) return;
-  if (!detached.value) return show();
+  if (!detached.value) return show(true);
   markAutoResize();
   await invoke("fit_overlay_height", { contentHeight: naturalHeight() });
 }
