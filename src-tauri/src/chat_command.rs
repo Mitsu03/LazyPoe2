@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use windows::Win32::UI::Input::KeyboardAndMouse::{INPUT, SendInput, VK_CONTROL, VK_MENU, VK_RETURN, VK_SHIFT, VK_V};
 
-use crate::item_copy::{KEY_GAP, key};
+use crate::item_copy::key;
 use crate::win::is_key_down;
 
 /// Time for the game to read the pasted text before the clipboard gets the user's text back.
@@ -39,14 +39,13 @@ pub fn send(command: &str) -> Result<(), String> {
         key(VK_RETURN, false),
         key(VK_RETURN, true),
     ]);
-    for (i, input) in inputs.iter().enumerate() {
-        if i > 0 {
-            sleep(KEY_GAP);
-        }
-        // SAFETY: a fully initialised keyboard event.
-        unsafe {
-            SendInput(std::slice::from_ref::<INPUT>(input), std::mem::size_of::<INPUT>() as i32);
-        }
+    // All at once, like Exiled Exchange: the game reads them in the same frame or so, and the
+    // chat opens and closes before it is drawn. One SendInput call keeps them in order, with no
+    // other input in between.
+    // SAFETY: fully initialised keyboard events.
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        return Err(format!("{sent} of {} key events sent", inputs.len()));
     }
 
     sleep(PASTE_DELAY);

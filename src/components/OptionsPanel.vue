@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The options: one section each, collapsible (click its title) and in the order the user likes
 // (arrows on the title, drag a title onto another, or right-click it). Saved in the settings.
-import { computed, onMounted, onUnmounted, ref, type Component } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { t } from "../i18n";
@@ -126,6 +126,43 @@ function menuAction(action: Move | "toggle" | "collapseOthers" | "expandAll") {
 }
 const indexOf = (id: string) => ordered.value.findIndex((s) => s.id === id);
 
+// Search: only the sections whose title or content has the text, opened (without saving), with
+// the matching lines outlined. The sections are all rendered (collapsed ones hidden), so their
+// text is searched as shown, in the current language.
+const query = ref("");
+const bodies = ref<Record<string, HTMLElement | null>>({});
+const found = ref<Set<string> | null>(null);
+/** Lowercase, without accents: "Réglages" is found with "reglages". */
+const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const LINES = "label, li, p, h3, tr, summary, .row, option";
+watch(query, async (text) => {
+  for (const el of document.querySelectorAll(".search-hit")) el.classList.remove("search-hit");
+  const q = fold(text.trim());
+  if (!q) {
+    found.value = null;
+    return;
+  }
+  const hits = new Set<string>();
+  for (const sec of SECTIONS) {
+    const body = bodies.value[sec.id];
+    if (fold(t(sec.title)).includes(q) || (body && fold(body.textContent ?? "").includes(q))) hits.add(sec.id);
+  }
+  found.value = hits;
+  await nextTick();
+  let first: Element | undefined;
+  for (const id of hits) {
+    const body = bodies.value[id];
+    if (!body) continue;
+    const has = (el: Element) => fold(el.textContent ?? "").includes(q);
+    // The innermost lines with the text.
+    const lines = [...body.querySelectorAll(LINES)].filter((el) => has(el) && ![...el.querySelectorAll(LINES)].some(has));
+    for (const el of lines.slice(0, 200)) el.classList.add("search-hit");
+    first ??= lines[0];
+  }
+  first?.scrollIntoView({ block: "center" });
+});
+const open = (id: string) => (found.value ? true : !isCollapsed(id));
+
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   settings.value = await getSettings();
@@ -142,12 +179,17 @@ onUnmounted(() => {
 
 <template>
   <LeagueSetting />
-  <p class="tip">{{ t("Click a title to collapse it; drag it, use its arrows or right-click it to move it.") }}</p>
+  <div class="search">
+    <input v-model="query" type="search" :placeholder="t('Search the options…')" :aria-label="t('Search the options')" />
+    <span v-if="found" class="count">{{ found.size === 1 ? t("1 section") : found.size ? t("{n} sections", { n: found.size }) : t("Nothing found") }}</span>
+  </div>
+  <p v-if="!found" class="tip">{{ t("Click a title to collapse it; drag it, use its arrows or right-click it to move it.") }}</p>
   <div
     v-for="(s, i) in ordered"
+    v-show="!found || found.has(s.id)"
     :key="s.id"
     class="option"
-    :class="{ collapsed: isCollapsed(s.id), over: over === s.id && dragged !== s.id, dragging: dragged === s.id }"
+    :class="{ collapsed: !open(s.id), over: over === s.id && dragged !== s.id, dragging: dragged === s.id }"
   >
     <header
       class="option-head"
@@ -161,7 +203,7 @@ onUnmounted(() => {
       @dragleave="over === s.id && (over = null)"
       @drop.prevent="drop(s.id)"
     >
-      <span class="chevron" aria-hidden="true">{{ isCollapsed(s.id) ? "▸" : "▾" }}</span>
+      <span class="chevron" aria-hidden="true">{{ open(s.id) ? "▾" : "▸" }}</span>
       <!-- The tooltip on the title only: the arrows have their own. -->
       <h2 :title="t(isCollapsed(s.id) ? 'Expand' : 'Collapse')">{{ t(s.title) }}<span v-if="s.id === 'experimental'" class="badge">{{ t("beta") }}</span></h2>
       <span class="arrows">
@@ -169,7 +211,7 @@ onUnmounted(() => {
         <button :disabled="i === ordered.length - 1" :title="t('Move down')" @click.stop="move(s.id, 'down')">▼</button>
       </span>
     </header>
-    <div v-show="!isCollapsed(s.id)" class="option-body">
+    <div v-show="open(s.id)" :ref="(el) => (bodies[s.id] = el as HTMLElement | null)" class="option-body">
       <component :is="s.component" v-bind="s.id === 'about' ? { startUnlock: props.startUnlock } : {}" />
     </div>
   </div>
@@ -189,6 +231,14 @@ onUnmounted(() => {
 
 <style scoped>
 .tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.8rem; }
+.search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
+.search input {
+  flex: 1; max-width: 28rem; padding: 0.35rem 0.6rem; font-size: inherit;
+  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;
+}
+.search input:focus { outline: none; border-color: #d8b36a; }
+.search .count { color: #8a8170; font-size: 0.85em; }
+.option-body :deep(.search-hit) { outline: 1px solid #d8b36a; outline-offset: 2px; border-radius: 3px; background: rgba(216, 179, 106, 0.08); }
 .option { border: 1px solid #2a251e; border-radius: 6px; margin-bottom: 0.6rem; background: #17140f; }
 .option.over { border-color: #d8b36a; }
 .option.dragging { opacity: 0.5; }
