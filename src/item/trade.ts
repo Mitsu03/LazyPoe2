@@ -29,12 +29,24 @@ export interface TradeOptions {
   totals: TotalsMode;
   /** A unique's lines ticked at first: the rolled ones (they tell copies apart), all of them, or none. */
   uniqueTicks: UniqueTicks;
+  /** Rows ticked whatever the tiers of their modifiers. */
+  alwaysTick: AlwaysTick[];
   /** The user's account ("Name#1234"): their own listings are left out of the prices. */
   account: string;
 }
 
 export type TotalsMode = "total" | "mods" | "both";
 export type UniqueTicks = "rolled" | "all" | "none";
+/** Defences (Armour, Evasion, Energy Shield), resistance totals, Total / Physical / Elemental DPS. */
+export type AlwaysTick = "defences" | "resistances" | "dps" | "pdps" | "edps";
+
+/** Whether a row is one of the kinds the user always ticks. */
+export function alwaysTicked(r: TradeRow, kinds: readonly AlwaysTick[]): boolean {
+  if (r.group === "defence") return kinds.includes("defences");
+  if (r.group === "total") return kinds.includes("resistances") && /_resistance$/.test(r.target.id);
+  if (r.group === "weapon") return kinds.includes(r.target.id as AlwaysTick);
+  return false;
+}
 
 export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   sameBase: false,
@@ -45,6 +57,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   listings: 10,
   totals: "both",
   uniqueTicks: "rolled",
+  alwaysTick: [],
   account: "",
   bestTiers: 2,
 };
@@ -436,6 +449,7 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
         checked = ownRow(r) && !options.sameBase;
       }
     }
+    if (preset !== "base" && alwaysTicked(r, options.alwaysTick ?? [])) checked = true;
     if (r.flag) {
       picks[r.key] = { checked };
       continue;

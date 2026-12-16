@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeOptions, type TradeRow } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type AlwaysTick, type TradeOptions, type TradeRow } from "./trade";
 
 /** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
@@ -145,6 +145,21 @@ describe("unique with runes and a granted skill", () => {
   it("ticks the defences and totals of the rolled lines, as on other items", () => {
     expect(ticked({ totals: "both" })).toEqual(expect.arrayContaining(["Evasion Rating", "Energy Shield", "total to Chaos Resistance"]));
     expect(ticked({ totals: "both" })).not.toContain("total maximum Life");
+  });
+});
+
+describe("always ticked rows", () => {
+  it("ticks the chosen DPS rows whatever the tiers, never with Base only", () => {
+    const found = tradeRows(parseItem(uniqueBody)!, data);
+    const ticked = (alwaysTick: AlwaysTick[], preset: "similar" | "base" = "similar") => {
+      const picks = presetPicks(found, preset, { ...OPTIONS, totals: "mods", uniqueTicks: "none", alwaysTick });
+      return found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
+    };
+    expect(ticked([])).toEqual([]);
+    expect(ticked(["defences"])).toEqual(["Evasion Rating", "Energy Shield"]);
+    expect(ticked(["resistances"])).toEqual(expect.arrayContaining(["total to Chaos Resistance"]));
+    expect(ticked(["resistances"])).not.toContain("total maximum Life");
+    expect(ticked(["defences"], "base")).toEqual([]);
   });
 });
 

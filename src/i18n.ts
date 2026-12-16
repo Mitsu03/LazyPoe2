@@ -328,6 +328,10 @@ const FR: Record<string, string> = {
   "Paste it here and click Save. Then a house button shows next to the Instant Buyout prices.":
     "Collez-la ici et cliquez sur Enregistrer. Un bouton maison apparaît alors à côté des prix en achat immédiat.",
   "Totals, defences and DPS are searched": "Totaux, défenses et DPS sont cherchés",
+  "Always ticked, whatever the tiers of their modifiers": "Toujours cochés, quels que soient les tiers de leurs modificateurs",
+  "Defences (Armour, Evasion, Energy Shield)": "Défenses (Armure, Évasion, Bouclier d'énergie)",
+  "Resistance totals": "Totaux de résistances",
+  "Otherwise they are ticked when one of their modifiers is.": "Sinon, ils sont cochés quand l'un de leurs modificateurs l'est.",
   "By total: life, resistances, Evasion, DPS… as the trade site adds them up (any item with as much, however it gets it)": "Par total : vie, résistances, évasion, DPS… tels que le site d'échange les additionne (tout objet qui en a autant, peu importe comment)",
   "By modifier: the same modifiers as the item": "Par modificateur : les mêmes modificateurs que l'objet",
   "Both: the total and the modifiers (fewest results)": "Les deux : le total et les modificateurs (le moins de résultats)",

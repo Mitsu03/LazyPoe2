@@ -3,7 +3,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { DEFAULT_TRADE_OPTIONS, SALE_TYPES } from "../item/trade";
+import { DEFAULT_TRADE_OPTIONS, SALE_TYPES, type AlwaysTick } from "../item/trade";
 import type { SaleType } from "../settings";
 import { t } from "../i18n";
 import TradeLoginSettings from "./TradeLoginSettings.vue";
@@ -13,6 +13,20 @@ const settings = ref<Settings | null>(null);
 const closePercent = ref(90);
 
 const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
+
+/** "Always ticked" rows: the user's choice, in a fixed order. */
+const ALWAYS: { kind: AlwaysTick; label: string }[] = [
+  { kind: "defences", label: "Defences (Armour, Evasion, Energy Shield)" },
+  { kind: "resistances", label: "Resistance totals" },
+  { kind: "dps", label: "Total DPS" },
+  { kind: "pdps", label: "Physical DPS" },
+  { kind: "edps", label: "Elemental DPS" },
+];
+
+function setAlways(kind: AlwaysTick, on: boolean) {
+  const current = trade().alwaysTick ?? [];
+  update({ alwaysTick: ALWAYS.map((a) => a.kind).filter((k) => (k === kind ? on : current.includes(k))) });
+}
 
 async function update(change: Partial<Settings["trade"]>) {
   if (!settings.value) return;
@@ -103,6 +117,13 @@ onUnmounted(() => unlisten?.());
       <input type="radio" name="trade-totals" :checked="trade().totals === 'both'" @change="update({ totals: 'both' })" />
       {{ t("Both: the total and the modifiers (fewest results)") }}
     </label>
+
+    <p class="name next">{{ t("Always ticked, whatever the tiers of their modifiers") }}</p>
+    <label v-for="a in ALWAYS" :key="a.kind" class="check">
+      <input type="checkbox" :checked="(trade().alwaysTick ?? []).includes(a.kind)" @change="setAlways(a.kind, ($event.target as HTMLInputElement).checked)" />
+      {{ t(a.label) }}
+    </label>
+    <p class="help">{{ t("Otherwise they are ticked when one of their modifiers is.") }}</p>
 
     <p class="name next">{{ t("A unique's lines ticked at first") }}</p>
     <label class="check">
