@@ -38,8 +38,8 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
             fr: "Ses meilleurs modificateurs sont déjà cochés (T1 à T2 par défaut). Cochez, décochez, déplacez un curseur ou tapez une valeur, puis Search prices : les offres les moins chères s'affichent dessous.",
           },
           {
-            en: "Similar, Exact or Base only in one click. Trade site ↗ (or Alt + T) opens the same search on pathofexile.com.",
-            fr: "Similar, Exact ou Base only en un clic. Trade site ↗ (ou Alt + T) ouvre la même recherche sur pathofexile.com.",
+            en: "Similar, Exact, Base only or Tick all in one click. Trade site ↗ (or Alt + T) opens the same search on pathofexile.com.",
+            fr: "Similar, Exact, Base only ou Tout cocher en un clic. Trade site ↗ (ou Alt + T) ouvre la même recherche sur pathofexile.com.",
           },
         ],
       },

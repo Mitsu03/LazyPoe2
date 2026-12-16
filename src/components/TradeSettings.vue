@@ -106,6 +106,21 @@ onUnmounted(() => unlisten?.());
     </div>
     <p class="help">{{ t("Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.") }}</p>
 
+    <p class="name next">{{ t("Rows ticked at first") }}</p>
+    <label class="check">
+      <input type="radio" name="trade-start" :checked="(trade().startTicks ?? 'settings') === 'settings'" @change="update({ startTicks: 'settings' })" />
+      {{ t("As the settings below say (tiers, totals, uniques)") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-start" :checked="trade().startTicks === 'all'" @change="update({ startTicks: 'all' })" />
+      {{ t("All of them") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-start" :checked="trade().startTicks === 'none'" @change="update({ startTicks: 'none' })" />
+      {{ t("None of them") }}
+    </label>
+    <p class="help">{{ t("All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.") }}</p>
+
     <p class="name next">{{ t("Totals, defences and DPS are searched") }}</p>
     <label class="check">
       <input type="radio" name="trade-totals" :checked="(trade().totals ?? 'total') === 'total'" @change="update({ totals: 'total' })" />

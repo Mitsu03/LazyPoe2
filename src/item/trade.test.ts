@@ -161,6 +161,14 @@ describe("always ticked rows", () => {
     expect(ticked(["resistances"])).not.toContain("total maximum Life");
     expect(ticked(["life"])).toEqual(["total maximum Life"]);
     expect(ticked(["defences"], "base")).toEqual([]);
+    // "All" / "None" override every other setting, never Base only.
+    const start = (startTicks: "all" | "none", preset: "similar" | "base" = "similar") => {
+      const picks = presetPicks(found, preset, { ...OPTIONS, alwaysTick: ["defences"], startTicks });
+      return found.rows.filter((r) => picks[r.key].checked).length;
+    };
+    expect(start("all")).toBe(found.rows.length);
+    expect(start("none")).toBe(0);
+    expect(start("all", "base")).toBe(0);
   });
 });
 

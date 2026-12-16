@@ -243,13 +243,15 @@ pub struct TradeSettings {
     pub unique_ticks: String,
     /// Rows ticked whatever their modifiers' tiers: "defences", "resistances", "life", "attributes", "dps", "pdps", "edps".
     pub always_tick: Vec<String>,
+    /// Rows ticked at first: "settings" (as the options say), "all" or "none" (overriding them).
+    pub start_ticks: String,
     /// The user's account ("Name#1234"): their own listings are left out of the prices.
     pub account: String,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), account: String::new() }
+        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new() }
     }
 }
 

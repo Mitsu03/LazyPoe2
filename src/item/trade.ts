@@ -31,12 +31,15 @@ export interface TradeOptions {
   uniqueTicks: UniqueTicks;
   /** Rows ticked whatever the tiers of their modifiers. */
   alwaysTick: AlwaysTick[];
+  /** Rows ticked at first: as the settings above say, or all / none of them (overriding them). */
+  startTicks: StartTicks;
   /** The user's account ("Name#1234"): their own listings are left out of the prices. */
   account: string;
 }
 
 export type TotalsMode = "total" | "mods" | "both";
 export type UniqueTicks = "rolled" | "all" | "none";
+export type StartTicks = "settings" | "all" | "none";
 /** Defences (Armour, Evasion, Energy Shield), resistance, life and attribute totals, Total / Physical / Elemental DPS. */
 export type AlwaysTick = "defences" | "resistances" | "life" | "attributes" | "dps" | "pdps" | "edps";
 
@@ -63,6 +66,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   totals: "both",
   uniqueTicks: "rolled",
   alwaysTick: [],
+  startTicks: "settings",
   account: "",
   bestTiers: 2,
 };
@@ -455,6 +459,9 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       }
     }
     if (preset !== "base" && alwaysTicked(r, options.alwaysTick ?? [])) checked = true;
+    // "All" or "none" overrides every other setting (Similar and Exact; Base only stays the base).
+    if (preset !== "base" && options.startTicks === "all") checked = true;
+    if (preset !== "base" && options.startTicks === "none") checked = false;
     if (r.flag) {
       picks[r.key] = { checked };
       continue;

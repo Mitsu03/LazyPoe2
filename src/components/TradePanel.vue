@@ -102,6 +102,15 @@ function setBound(r: TradeRow, bound: "min" | "max", raw: string) {
   picks.value[r.key] = { ...picks.value[r.key], [bound]: Number.isFinite(n) ? n : undefined, checked: true };
 }
 
+const allTicked = computed(() => found.value.rows.length > 0 && found.value.rows.every((r) => picks.value[r.key]?.checked));
+
+/** Ticks or unticks every row at once, values kept. */
+function tickAll(on: boolean) {
+  const next: Picks = {};
+  for (const r of found.value.rows) next[r.key] = { ...picks.value[r.key], checked: on };
+  picks.value = next;
+}
+
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 
@@ -256,6 +265,7 @@ function openListing(l: Listing) {
       </button>
       <button :class="{ active: preset === 'exact' }" :title="t('Every modifier, at its exact value')" @click="apply('exact')">{{ t("Exact") }}</button>
       <button :class="{ active: preset === 'base' }" :title="t('Nothing ticked: the base alone')" @click="apply('base')">{{ t("Base only") }}</button>
+      <button class="all" @click="tickAll(!allTicked)">{{ allTicked ? t("Untick all") : t("Tick all") }}</button>
     </div>
     <label v-if="!found.unique && found.category" class="check base">
       <input v-model="sameBase" type="checkbox" />
@@ -379,6 +389,7 @@ function openListing(l: Listing) {
   background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
 }
 .presets button.active { border-color: #2fd6a6; color: #2fd6a6; }
+.presets button.all { margin-left: auto; }
 .check { display: flex; align-items: center; gap: 0.4rem; color: #c9c2ad; font-size: 0.85em; cursor: pointer; }
 .group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #8a7c60; }
 .row { padding: 0.15rem 0.3rem; border-radius: 3px; }
