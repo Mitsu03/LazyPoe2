@@ -281,7 +281,9 @@ function familiesFrom(
     const sorted = [...defs].sort((a, b) => b.level - a.level);
     if (sorted.some((d) => d.groups.some((g) => takenGroups.has(g)))) continue;
     const allTiers = familyTiers(sorted, weight);
-    const tiers = allTiers.filter((t) => t.level <= itemLevel);
+    // Desecration-only modifiers ignore the item level: the Well of Souls offered Kurgal's
+    // level 65 Cost Efficiency on an ilvl 61 dagger (December 2026).
+    const tiers = sorted[0].domain === "desecrated" ? allTiers : allTiers.filter((t) => t.level <= itemLevel);
     if (tiers.length === 0) continue;
     const family: ModFamily = { type: sorted[0].type, kind: sorted[0].kind, tiers, allTiers };
     if (sorted[0].domain === "desecrated") family.abyssal = true;

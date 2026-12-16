@@ -66,4 +66,15 @@ describe("screen read", () => {
       [4, ""],
     ]);
   });
+
+  it("lists desecration-only modifiers above the item level, as the game offers them", () => {
+    const dagger = parseItem(
+      ["Item Class: Daggers", "Rarity: Rare", "Hypnotic Scratch", "Bloodletting Dagger", "--------", "Item Level: 61"].join("\n"),
+    )!;
+    const pool = desecratedMods(dagger, data)!;
+    const texts = pool.suffixes.map((f) => f.tiers[0].text);
+    expect(texts).toContain("(8-15)% increased Cost Efficiency of Attacks");
+    // Regular modifiers still follow the item level.
+    expect(pool.suffixes.concat(pool.prefixes).filter((f) => !f.abyssal).every((f) => f.tiers.every((t) => t.level <= 61))).toBe(true);
+  });
 });
