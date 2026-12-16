@@ -808,14 +808,15 @@ const dpsTitle = computed(() =>
 .currency.unusable img { filter: grayscale(1); opacity: 0.4; }
 .currency.active { border-color: #2fd6a6; background: #10302a; }
 .currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid #3a342a; border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
-.currency-head { display: flex; align-items: center; gap: 0.5em; }
+.currency-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .currency-head img { width: 2em; height: 2em; }
 .currency-info p { margin: 0.25em 0 0; }
 .effect { color: #a59d8a; font-size: 0.85em; }
 .currency-name strong { white-space: nowrap; margin-right: 0.5em; }
 .price { display: inline-block; color: #e0c36a; font-size: 0.9em; white-space: nowrap; }
-.currency-name { flex: 1; min-width: 0; }
-.grades { display: flex; gap: 0.3em; flex: none; }
+/* The name and effect keep a readable width; the grade buttons go under them when short of room. */
+.currency-name { flex: 1 1 14em; min-width: 0; }
+.grades { display: flex; flex-wrap: wrap; gap: 0.3em; flex: 0 1 auto; }
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
 .by img { width: 1.15em; height: 1.15em; }
 .none-applies { margin: 0.4em 0 0; color: #a59d8a; }
