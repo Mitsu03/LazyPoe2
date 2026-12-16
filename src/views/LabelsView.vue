@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Price labels over the game, at the right of each line a screen read priced (the Runeshape
-// tome's runes…). The mouse goes through. Kept while those names are still on screen: their
-// area is read again about twice a second, and the labels go once they're gone.
+// tome's runes…). The mouse goes through. Kept while those names are still on screen: a cheap
+// look at their area every 150 ms (no text read) notices at once that it changed; then, or
+// every 2 s anyway, the area is read again and the labels go once the names are gone.
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -27,19 +28,63 @@ let watch: Area | null = null;
 let names: string[] = [];
 let misses = 0;
 let timer: number | undefined;
+/** The area's look when the labels appeared (see region_signature). */
+let reference: number[] | null = null;
+let busy = false;
+let lastRead = 0;
+/** Mean brightness change of the area's cells (0-255) worth reading the names again. */
+const CHANGED = 8;
 let unlisten: UnlistenFn | undefined;
 const dpr = () => window.devicePixelRatio || 1;
+
+/** How much the area changed since the labels appeared: mean change of its cells. */
+function change(now: number[]): number {
+  if (!reference || reference.length !== now.length || !now.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < now.length; i++) sum += Math.abs(now[i] - reference[i]);
+  return sum / now.length;
+}
+
+/**
+ * Every 150 ms: a cheap look; when the area changed (or 2 s went by), the names are read at
+ * once. Not closed on the look alone: a rune's tooltip over the tome changes it too.
+ */
+async function tick() {
+  if (!watch || !labels.value.length || busy) return;
+  busy = true;
+  try {
+    const now = await invoke<number[]>("region_signature", { area: watch });
+    away.value = !now.length;
+    if (!now.length) return;
+    if (!reference) {
+      reference = now;
+      return;
+    }
+    if (change(now) >= CHANGED || Date.now() - lastRead > 2000) {
+      await check();
+      // Still there: this is how it looks now (a tooltip came, the glow moved…).
+      if (labels.value.length && misses === 0) reference = now;
+    }
+  } catch {
+    misses++;
+    if (misses >= 3) close();
+  } finally {
+    busy = false;
+  }
+}
 
 /** Reads the lines' area again: two reads in a row without most names, and the labels go. */
 async function check() {
   if (!watch || !labels.value.length) return;
+  lastRead = Date.now();
   try {
     const read = await invoke<{ focused: boolean; lines: ScreenLine[] }>("read_region", { area: watch });
     away.value = !read.focused;
     if (!read.focused) return;
     const found = new Set(matchNames(read.lines, names).map((m) => m.name));
     const still = names.filter((n) => found.has(n)).length;
-    misses = still >= Math.max(1, Math.ceil(names.length / 2)) ? 0 : misses + 1;
+    // No name found at all: closed. Some of them: maybe hidden for a moment (a tooltip).
+    misses = still >= Math.max(1, Math.ceil(names.length / 2)) ? 0 : still === 0 ? 2 : misses + 1;
     if (misses >= 2) close();
   } catch {
     misses++;
@@ -66,8 +111,10 @@ onMounted(async () => {
     watch = payload.watch;
     names = [...new Set(payload.names)];
     misses = 0;
+    reference = null;
+    lastRead = Date.now();
     away.value = false;
-    if (labels.value.length && watch) timer = window.setInterval(check, 600);
+    if (labels.value.length && watch) timer = window.setInterval(tick, 150);
   });
 });
 onUnmounted(() => {

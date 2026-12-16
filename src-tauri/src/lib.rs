@@ -227,6 +227,7 @@ pub fn run() {
             labels::show_labels,
             labels::hide_labels,
             labels::read_region,
+            labels::region_signature,
             trade::trade_search,
             trade::trade_exchange,
             trade::trade_fetch,
