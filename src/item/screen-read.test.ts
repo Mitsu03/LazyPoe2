@@ -158,3 +158,13 @@ describe("matchNames with numbers", () => {
     expect(matchNames([line], names).map((m) => m.name)).toEqual(["Uncut Skill Gem (Level 19)"]);
   });
 });
+
+describe("negative values on screen", () => {
+  it("keeps a minus, not the dash of a range", () => {
+    expect(values("-13(-15--10)% to Cold Resistance")).toEqual([-13]);
+    expect(values("Adds 10-20 Fire Damage")).toEqual([10, 20]);
+    expect(ranges("(-15--10)% to Cold Resistance")).toEqual([[-15, -10]]);
+    expect(ranges("Adds (10-15) to (20-25) Fire Damage")).toEqual([[10, 15], [20, 25]]);
+    expect(skeleton("-13(-15--10)% to Cold Resistance")).toBe(skeleton("-13% to Cold Resistance"));
+  });
+});

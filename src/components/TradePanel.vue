@@ -97,12 +97,13 @@ const shownValue = (r: TradeRow) => (Number.isInteger(r.value) ? r.value : r.val
 
 /** Slider bounds: the tier's roll range, or half the value up to the value. */
 function bounds(r: TradeRow): [number, number] | null {
-  if (r.flag || r.value <= 0) return null;
+  // A negative roll with its range ("-13(-15--10)%"): a slider too; a "reduced" line: none.
+  if (r.flag || (r.value <= 0 && !(r.negative && r.range))) return null;
   const min = picks.value[r.key]?.min ?? r.value;
   if (r.range) return [Math.min(r.range[0], r.value, min), Math.max(r.range[1], r.value)];
   return [Math.min(Math.floor(r.value / 2), min), Math.ceil(r.value)];
 }
-const step = (r: TradeRow) => (r.value < 10 ? 0.1 : 1);
+const step = (r: TradeRow) => (Math.abs(r.value) < 10 ? 0.1 : 1);
 
 function toggle(r: TradeRow) {
   const p = picks.value[r.key];

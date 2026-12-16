@@ -37,7 +37,7 @@ const VALUE_GROUP = /[+-]?\(?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\)?/
 export function skeleton(text: string): string {
   return text
     .toLowerCase()
-    .replace(/(\d)\s*\(\s*[\d.,]+\s*[-–]\s*[\d.,]+\s*\)/g, "$1") // "111(110-134)" → "111"
+    .replace(/(\d)\s*\(\s*-?[\d.,]+\s*[-–]\s*-?[\d.,]+\s*\)/g, "$1") // "111(110-134)" → "111", "-13(-15--10)" → "-13"
     .replace(VALUE_GROUP, "#")
     .replace(/[^a-z#%+]+/g, " ")
     .replace(/\s+/g, " ")
@@ -56,15 +56,24 @@ function cleanOcr(text: string): string {
 /** The values written in a line, in order: "111(110-134)%" gives 111. */
 export function values(text: string): number[] {
   const out: number[] = [];
-  const stripped = text.replace(/(\d)\s*\(\s*[\d.,]+\s*[-–]\s*[\d.,]+\s*\)/g, "$1");
-  for (const m of stripped.matchAll(NUMBER)) out.push(Math.abs(Number(m[0].replace(",", "."))));
+  const stripped = text.replace(/(\d)\s*\(\s*-?[\d.,]+\s*[-–]\s*-?[\d.,]+\s*\)/g, "$1");
+  // A minus counts ("-13% to Cold Resistance"), not the dash of "10-20" after a digit.
+  for (const m of stripped.matchAll(NUMBER)) {
+    const n = Number(m[0].replace(",", "."));
+    out.push(/\d/.test(stripped[(m.index ?? 0) - 1] ?? "") ? Math.abs(n) : n);
+  }
   return out;
 }
 
 /** A tier's text as one range per value: "(10-20)% … +5 to …" → [[10,20],[5,5]]. */
 export function ranges(text: string): [number, number][] {
   const out: [number, number][] = [];
-  for (const m of text.matchAll(/\(\s*([\d.]+)\s*[-–]\s*([\d.]+)\s*\)|([\d.]+)/g)) {
+  // Signed: "(-15--10)" is [-15, -10]; a "-" right after a digit is the range's dash.
+  for (const m of text.matchAll(/\(\s*(-?[\d.]+)\s*[-–]\s*(-?[\d.]+)\s*\)|(?<![\d)])(-?[\d.]+)|([\d.]+)/g)) {
+    if (m[4] !== undefined) {
+      out.push([Number(m[4]), Number(m[4])]);
+      continue;
+    }
     if (m[1] !== undefined) out.push([Number(m[1]), Number(m[2])]);
     else out.push([Number(m[3]), Number(m[3])]);
   }
