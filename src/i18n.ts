@@ -72,6 +72,8 @@ const FR: Record<string, string> = {
   "Currency bar": "Barre des monnaies",
   "One currency at a time: clicking one unticks the other": "Une monnaie à la fois : en cliquer une décoche l'autre",
   "Several at once: their lists are combined": "Plusieurs à la fois : leurs listes sont combinées",
+  "Ticked in the overlay's currency bar when an item is shown, if it can be used on it: one at most, as the bar takes one at a time.": "Cochée dans la barre des monnaies de l'overlay quand un objet s'affiche, si elle peut s'utiliser dessus : une au plus, puisque la barre en prend une à la fois.",
+  "None by default": "Aucune par défaut",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",

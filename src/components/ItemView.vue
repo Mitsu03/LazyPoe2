@@ -200,11 +200,11 @@ const touched = ref(false);
 // Each new item starts with the default currencies (options) that are usable on it ticked.
 // The list is watched by content: every settings save (a resize too) sends a fresh array.
 watch(
-  [() => props.item, () => props.defaultCurrencies.join()],
+  [() => props.item, () => props.defaultCurrencies.join(), () => props.multiCurrency],
   () => {
-    selected.value = AVAILABLE_CURRENCIES.filter((c) => props.defaultCurrencies.includes(c.id) && !currencyErrors.value[c.id]).map(
-      (c) => c.id,
-    );
+    const usable = AVAILABLE_CURRENCIES.filter((c) => props.defaultCurrencies.includes(c.id) && !currencyErrors.value[c.id]).map((c) => c.id);
+    // One at a time: one of them only (the options keep one; the Exalted Orb first if several are left).
+    selected.value = props.multiCurrency ? usable : usable.includes("exalted") ? ["exalted"] : usable.slice(0, 1);
     omens.value = [];
     touched.value = false;
   },

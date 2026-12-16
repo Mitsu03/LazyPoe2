@@ -14,21 +14,28 @@ async function save(defaultCurrencies: CurrencyId[]) {
   settings.value = next;
 }
 
+/** One at a time: one default currency, the Exalted Orb if it was ticked (the most used), else the first. */
+const oneOf = (list: CurrencyId[]): CurrencyId[] => (list.includes("exalted") ? ["exalted"] : list.slice(0, 1));
+
 async function setMulti(currencyMulti: boolean) {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, currencyMulti };
+  const defaultCurrencies = currencyMulti ? settings.value.defaultCurrencies : oneOf(settings.value.defaultCurrencies);
+  const next: Settings = { ...settings.value, currencyMulti, defaultCurrencies };
   await saveSettings(next);
   settings.value = next;
 }
 
 function toggle(id: CurrencyId) {
   const list = settings.value?.defaultCurrencies ?? [];
-  save(list.includes(id) ? list.filter((c) => c !== id) : [...list, id]);
+  if (list.includes(id)) save(list.filter((c) => c !== id));
+  else save(settings.value?.currencyMulti ? [...list, id] : [id]);
 }
 
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   settings.value = await getSettings();
+  // Several defaults left from "several at once" (or the first start): one, as the bar takes one.
+  if (!settings.value.currencyMulti && settings.value.defaultCurrencies.length > 1) await save(oneOf(settings.value.defaultCurrencies));
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
 });
 onUnmounted(() => unlisten?.());
@@ -42,7 +49,15 @@ onUnmounted(() => unlisten?.());
       <label><input type="radio" :checked="settings.currencyMulti" @change="setMulti(true)" /> {{ t("Several at once: their lists are combined") }}</label>
     </div>
     <h2 class="next">{{ t("Default currencies") }}</h2>
-    <p class="help">{{ t("Ticked in the overlay's currency bar when an item is shown, if they can be used on it.") }}</p>
+    <p class="help">
+      {{
+        t(
+          settings.currencyMulti
+            ? "Ticked in the overlay's currency bar when an item is shown, if they can be used on it."
+            : "Ticked in the overlay's currency bar when an item is shown, if it can be used on it: one at most, as the bar takes one at a time.",
+        )
+      }}
+    </p>
     <div class="list">
       <button
         v-for="c in AVAILABLE_CURRENCIES"
@@ -56,7 +71,8 @@ onUnmounted(() => unlisten?.());
         <span>{{ t(gameName(c.name)) }}</span>
       </button>
     </div>
-    <button class="reset" @click="save([...BASIC_CURRENCIES])">{{ t("Reset to basic currencies") }}</button>
+    <button v-if="settings.currencyMulti" class="reset" @click="save([...BASIC_CURRENCIES])">{{ t("Reset to basic currencies") }}</button>
+    <button v-else-if="settings.defaultCurrencies.length" class="reset" @click="save([])">{{ t("None by default") }}</button>
   </section>
 </template>
 
