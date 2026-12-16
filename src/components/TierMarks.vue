@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The item check's three marks on a modifier, as in the map check (⛔ low, ⚠ fair, ★ good), each
 // with its tier range: "from" and "to" boxes (one filled = that tier only, none = every tier).
-// Clicking a mark turns it on (every tier) or off.
+// Clicking a mark turns it on (every tier) or off. Each keystroke saves.
+import { ref, watch } from "vue";
 import { GRADES, type Grade, type RuleRanges, type TierRange } from "../item/item-rules";
 import { t } from "../i18n";
 
@@ -15,34 +16,51 @@ const TITLES: Record<Grade, string> = {
   good: "Green: the tiers you want",
 };
 
-function set(g: Grade, range: TierRange | null) {
-  emit("change", { ...props.ranges, [g]: range });
-}
-/** On: every tier of that colour, until a tier is typed in its boxes. */
-const toggle = (g: Grade) => set(g, props.ranges?.[g] ? null : []);
-/** A box changed (turns the mark on): one box filled = that tier alone, none = every tier. */
-function edit(g: Grade, side: 0 | 1, value: string) {
-  const n = Number(value);
-  const now = props.ranges?.[g];
-  const other = now && now.length === 2 ? now[1 - side] : undefined;
-  if (!value.trim() || !n) {
-    if (now) set(g, now.length === 2 && now[0] !== now[1] && other ? [other, other] : []);
-    return;
+/** Our own copy, changed at once: a click right after typing builds on it, not on the saved rule. */
+const current = ref<RuleRanges>({});
+/** The boxes' text, as typed (a single tier shows in "from" only). */
+const texts = ref<Record<Grade, [string, string]>>({ low: ["", ""], fair: ["", ""], good: ["", ""] });
+const root = ref<HTMLElement>();
+function load(r: RuleRanges | undefined) {
+  current.value = { ...r };
+  for (const g of GRADES) {
+    const range = r?.[g];
+    texts.value[g] = range && range.length === 2 ? [String(range[0]), range[0] === range[1] ? "" : String(range[1])] : ["", ""];
   }
-  set(g, side === 0 ? [n, other ?? n] : [other ?? n, n]);
 }
-const box = (g: Grade, side: 0 | 1) => {
-  const r = props.ranges?.[g];
-  return r && r.length === 2 ? String(r[side]) : "";
-};
+load(props.ranges);
+// The saved rule came back (or another one is shown): reload, unless the user is typing here.
+watch(
+  () => props.ranges,
+  (r) => {
+    if (!root.value?.contains(document.activeElement)) load(r);
+  },
+);
+
+function set(g: Grade, range: TierRange | null) {
+  current.value = { ...current.value, [g]: range };
+  emit("change", current.value);
+}
+function toggle(g: Grade) {
+  texts.value[g] = ["", ""];
+  set(g, current.value[g] ? null : []);
+}
+/** A box typed in (turns the mark on): one box = that tier alone, none = every tier. */
+function edit(g: Grade, side: 0 | 1, value: string) {
+  texts.value[g][side] = value;
+  const [from, to] = texts.value[g].map((v) => Number(v.trim()) || 0);
+  if (from && to) set(g, [from, to]);
+  else if (from || to) set(g, [from || to, from || to]);
+  else set(g, []);
+}
 </script>
 
 <template>
-  <span class="tier-marks">
-    <span v-for="g in GRADES" :key="g" class="mark" :class="[g, { on: ranges?.[g] }]">
+  <span ref="root" class="tier-marks">
+    <span v-for="g in GRADES" :key="g" class="mark" :class="[g, { on: current[g] }]">
       <button type="button" :title="t(TITLES[g])" @click.stop="toggle(g)">{{ ICONS[g] }}</button>
-      <input type="text" inputmode="numeric" :value="box(g, 0)" :placeholder="ranges?.[g] ? t('all') : 'T'" :title="t('From tier')" @change="edit(g, 0, ($event.target as HTMLInputElement).value)" />
-      <input type="text" inputmode="numeric" :value="box(g, 1)" :placeholder="ranges?.[g] ? t('all') : 'T'" :title="t('To tier')" @change="edit(g, 1, ($event.target as HTMLInputElement).value)" />
+      <input type="text" inputmode="numeric" :value="texts[g][0]" :placeholder="current[g] ? t('all') : 'T'" :title="t('From tier')" @input="edit(g, 0, ($event.target as HTMLInputElement).value)" />
+      <input type="text" inputmode="numeric" :value="texts[g][1]" :placeholder="current[g] ? t('all') : 'T'" :title="t('To tier')" @input="edit(g, 1, ($event.target as HTMLInputElement).value)" />
     </span>
   </span>
 </template>

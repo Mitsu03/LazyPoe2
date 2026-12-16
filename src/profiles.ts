@@ -12,10 +12,16 @@ export function profileRules(settings: Settings | null | undefined): ItemRules |
 }
 
 /** Saves the active profile's item rules over the settings as they are now; returns them. */
-export async function saveProfileRules(rules: ItemRules): Promise<Settings> {
-  const fresh = await getSettings();
-  const profile = activeProfile(fresh.mapCheck);
-  const next = { ...fresh, mapCheck: withProfile(fresh.mapCheck, { ...profile, items: rules }) };
-  await saveSettings(next);
-  return next;
+export function saveProfileRules(rules: ItemRules): Promise<Settings> {
+  // One save at a time, in order: typing a tier saves at each keystroke.
+  const run = queue.then(async () => {
+    const fresh = await getSettings();
+    const profile = activeProfile(fresh.mapCheck);
+    const next = { ...fresh, mapCheck: withProfile(fresh.mapCheck, { ...profile, items: rules }) };
+    await saveSettings(next);
+    return next;
+  });
+  queue = run.catch(() => undefined);
+  return run;
 }
+let queue: Promise<unknown> = Promise.resolve();
