@@ -16,12 +16,16 @@ pub fn show_main_window(app: &AppHandle) {
     }
 }
 
-/// Gear button of the overlay: the main window, on its Options view.
+/// Gear button of the overlay: the main window, on its Options view. With a search: the options
+/// searched for it (a line of the overlay pointing to its setting).
 #[tauri::command]
-pub fn open_options(app: AppHandle) {
+pub fn open_options(app: AppHandle, search: Option<String>) {
     let payload = from_overlay(&app);
     show_main_window(&app);
     let _ = app.emit_to(MAIN_LABEL, "open-options", payload);
+    if let Some(search) = search {
+        let _ = app.emit_to(MAIN_LABEL, "options-search", search);
+    }
 }
 
 /// "?" button of the overlay: the main window, on its Help view.

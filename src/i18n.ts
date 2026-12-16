@@ -167,6 +167,7 @@ const FR: Record<string, string> = {
   "Swap weapon sets, as in game: the other set counts in the total and is compared with": "Changer de set d'armes, comme en jeu : l'autre set compte dans le total et sert aux comparaisons",
   "Set {n} in use: swap": "Set {n} utilisé : changer",
   "Both sets count": "Les deux sets comptent",
+  "Open the setting": "Ouvrir le réglage",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",

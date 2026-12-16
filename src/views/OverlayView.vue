@@ -231,9 +231,9 @@ async function openHelp() {
   await invoke("open_help");
 }
 /** Gear button: closes the overlay and opens the options in the main window. */
-async function openOptions() {
+async function openOptions(search?: string) {
   await hide();
-  await invoke("open_options");
+  await invoke("open_options", { search: search ?? null });
 }
 
 async function toggleCurrencyBar() {
@@ -593,7 +593,7 @@ async function searchTrade() {
           </g>
         </svg>
       </button>
-      <button class="icon gear" :title="t('Options')" :aria-label="t('Options')" @click="openOptions">
+      <button class="icon gear" :title="t('Options')" :aria-label="t('Options')" @click="openOptions()">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <!-- Same outline gear as the main window's title bar. -->
           <path
@@ -682,6 +682,7 @@ async function searchTrade() {
       :weapon-sets="settings?.itemCheck?.weaponSets"
       :active-set="settings?.itemCheck?.activeSet"
       @frame="(c) => (frameColours = c)"
+      @open-option="openOptions"
       @layout="onLayout"
     />
     <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->

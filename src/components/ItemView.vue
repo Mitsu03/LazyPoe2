@@ -79,6 +79,8 @@ const props = withDefaults(
 /** Emitted when the content height may change (another currency picked). */
 const emit = defineEmits<{
   layout: [];
+  /** Opens the options searched for this text (a hidden part's setting). */
+  openOption: [search: string];
   rules: [rules: ItemRules];
   saveGear: [slot: string, text: string | null];
   /** The item's colours for the overlay's title bar or border: its most frequent tier mark, its verdict. */
@@ -950,7 +952,9 @@ onUnmounted(() => headObserver.disconnect());
       </ul>
     </template>
     <p v-if="possible && !showPossibleMods" class="source">
-      {{ t("The possible mods are hidden in the overlay (⚙ Options → Overlay).") }}
+      <button class="link" :title="t('Open the setting')" @click="emit('openOption', t('Possible mods (Can roll…)'))">
+        {{ t("The possible mods are hidden in the overlay (⚙ Options → Overlay).") }}
+      </button>
     </p>
     <p v-if="possible && !hidden.includes('source')" class="source">
       {{ t("Values shown: best tier this item level ({level}) can roll. Hover a line to see every tier.", { level: item.itemLevel ?? "?" }) }}
@@ -1127,4 +1131,6 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
 .my-gear .slot-pick .label { color: #a59d8a; font-size: 0.9em; }
 .my-gear .slot-pick .replaces { color: #8a8170; }
+.source button.link { background: none; border: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; }
+.source button.link:hover { color: #d8b36a; }
 </style>

@@ -95,6 +95,9 @@ let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
 let unlistenHelp: UnlistenFn | undefined;
+let unlistenSearch: UnlistenFn | undefined;
+/** A search for the options, from a line of the overlay (a new object each time, so it runs again). */
+const optionsSearch = ref<{ text: string } | null>(null);
 onMounted(async () => {
   watchDebugState();
   try {
@@ -117,6 +120,7 @@ onMounted(async () => {
       optionsOpen.value = true;
       enterCode.value = false;
     });
+    unlistenSearch = await listen<string>("options-search", ({ payload }) => (optionsSearch.value = { text: payload }));
     unlisten = await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (payload.status === "copied") showItem(payload.text, true);
       else error.value = payload.error;
@@ -130,6 +134,7 @@ onUnmounted(() => {
   unlistenSettings?.();
   unlistenOptions?.();
   unlistenHelp?.();
+  unlistenSearch?.();
 });
 </script>
 
@@ -153,7 +158,7 @@ onUnmounted(() => {
     </div>
     <template v-if="optionsOpen">
       <h1 class="options-title">{{ t("Options") }}</h1>
-      <OptionsPanel :start-unlock="enterCode" />
+      <OptionsPanel :start-unlock="enterCode" :start-search="optionsSearch" />
     </template>
     <HelpPage v-else-if="helpOpen" :settings="settings" @open-options="optionsOpen = true" />
     <template v-else>
