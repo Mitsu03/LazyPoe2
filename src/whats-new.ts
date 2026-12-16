@@ -18,6 +18,29 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.12",
+    kind: "features",
+    title: { en: "Better price checks", fr: "Des recherches de prix plus justes" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Attack speed and accuracy on gloves, helmets and other armour are searched as they are on the trade site: these searches used to find nothing.",
+            fr: "La vitesse d'attaque et la précision sur les gants, casques et autres armures sont recherchées comme sur le site d'échange : ces recherches ne trouvaient rien.",
+          },
+          {
+            en: "Runes in sockets that add accuracy or attack speed to a weapon, or defences to armour, are searched correctly too.",
+            fr: "Les runes en châsse qui ajoutent précision ou vitesse d'attaque à une arme, ou des défenses à une armure, sont aussi recherchées correctement.",
+          },
+          {
+            en: "New \"Requires level … or less\" box in the price check, for levelling gear: it starts at the item's level, and you can change it.",
+            fr: "Nouvelle case « Niveau requis … ou moins » dans la recherche de prix, pour l'équipement de leveling : elle part du niveau de l'objet, et vous pouvez le changer.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.11",
     kind: "features",
     title: { en: "Read the screen (experimental)", fr: "Lire l'écran (expérimental)" },
