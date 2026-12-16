@@ -11,6 +11,7 @@ import OverlaySettings from "./OverlaySettings.vue";
 import CurrencySettings from "./CurrencySettings.vue";
 import PriceSettings from "./PriceSettings.vue";
 import TradeSettings from "./TradeSettings.vue";
+import MapCheckSettings from "./MapCheckSettings.vue";
 import ExperimentalSettings from "./ExperimentalSettings.vue";
 import AboutSettings from "./AboutSettings.vue";
 import LeagueSetting from "./LeagueSetting.vue";
@@ -32,6 +33,7 @@ const SECTIONS: Section[] = [
   { id: "currencies", title: "Default currencies", component: CurrencySettings },
   { id: "prices", title: "Prices", component: PriceSettings },
   { id: "trade", title: "Price check", component: TradeSettings },
+  { id: "maps", title: "Map check", component: MapCheckSettings },
   { id: "experimental", title: "Experimental", component: ExperimentalSettings },
   { id: "about", title: "About", component: AboutSettings },
 ];

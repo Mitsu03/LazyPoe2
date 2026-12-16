@@ -6,6 +6,9 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import TradePanel from "../components/TradePanel.vue";
 import ScreenReadView from "../components/ScreenReadView.vue";
+import MapCheckView from "../components/MapCheckView.vue";
+import { isMapItem } from "../item/map-check";
+import type { MapCheck } from "../settings";
 import { matchNames, type ScreenLine } from "../item/screen-read";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
@@ -60,6 +63,9 @@ const dragging = ref(false);
 const currencyBar = ref(false);
 /** The price check is shown instead of the mods (Alt + F, or the magnifier). */
 const tradeMode = ref(false);
+/** A waystone or tablet: the map check shown (its tab), rather than crafting or price. */
+const mapView = ref(false);
+const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.value?.mapCheck?.enabled !== false);
 /** A screen read shown (the screen read shortcut), over the item. */
 const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
 /** The league searched (the one chosen at the top of the options; "" = the current one). */
@@ -318,6 +324,8 @@ onMounted(async () => {
         item.value = readItem(payload.text);
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
+        // A waystone or tablet copied with the mod check: the map check first.
+        mapView.value = isMap.value && !payload.trade;
         if (payload.trade === "site" && item.value && tradeable.value) searchTrade();
         if (payload.trade === "site" && market.value) openExchange();
       } else if (item.value && shown.value) {
@@ -371,9 +379,26 @@ async function closeScreenRead() {
   onLayout();
 }
 
+/** The tabs of a waystone or tablet: map check, crafting (the mods view) or price. */
+async function showTab(tab: "map" | "craft" | "price") {
+  mapView.value = tab === "map";
+  tradeMode.value = tab === "price";
+  await nextTick();
+  onLayout();
+}
+
+/** A mark or the profile changed in the map check: saved over the settings as they are now. */
+async function saveMapCheck(check: MapCheck) {
+  const fresh = await getSettings();
+  const next = { ...fresh, mapCheck: check };
+  settings.value = next;
+  await saveSettings(next);
+}
+
 /** Magnifier: the price check instead of the mods, and back. */
 async function toggleTrade() {
   tradeMode.value = !tradeMode.value;
+  mapView.value = false;
   await nextTick();
   onLayout();
 }
@@ -468,12 +493,24 @@ async function searchTrade() {
       </button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>
+    <nav v-if="isMap && !screenRead" class="tabs">
+      <button :class="{ active: mapView }" @click="showTab('map')">{{ t("Map check") }}</button>
+      <button :class="{ active: !mapView && !tradeMode }" @click="showTab('craft')">{{ t("Crafting") }}</button>
+      <button v-if="tradeable" :class="{ active: !mapView && tradeMode }" @click="showTab('price')">{{ t("Price") }}</button>
+    </nav>
     <ScreenReadView
       v-if="screenRead"
       :lines="screenRead.lines"
       :error="screenRead.error"
       :item="item"
       @back="closeScreenRead"
+      @layout="onLayout"
+    />
+    <MapCheckView
+      v-else-if="item && isMap && mapView && settings"
+      :item="item"
+      :check="settings.mapCheck"
+      @change="saveMapCheck"
       @layout="onLayout"
     />
     <MarketView
@@ -537,6 +574,13 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel { user-select: none; }
 .panel.dragging { cursor: move; }
 .error { color: #e07a5f; margin: 0; padding-right: 8.4rem; }
+.tabs { display: flex; gap: 0.3rem; margin: 0 8.4rem 0.5rem 0; }
+.tabs button {
+  background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
+  padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
+}
+.tabs button.active { color: #e8c477; border-color: #8a7140; background: #2a2318; }
+.tabs button:hover { color: #e8e2d0; }
 .panel { position: relative; min-height: 2.8rem; }
 .recording {
   position: absolute; top: 4px; left: 4px; z-index: 5; width: 8px; height: 8px; border-radius: 50%;

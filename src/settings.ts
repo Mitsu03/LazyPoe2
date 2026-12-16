@@ -37,6 +37,19 @@ export function applyTextColors(colors: Settings["textColors"] | undefined) {
   document.documentElement.style.setProperty("--price-bars", c.priceBars);
 }
 
+/** One build's marks: modifier texts with "#" for numbers ("monsters deal #% of damage as extra fire"). */
+export interface MapProfile {
+  name: string;
+  danger: string[];
+  wanted: string[];
+}
+export interface MapCheck {
+  enabled: boolean;
+  /** Index of the profile used. */
+  active: number;
+  profiles: MapProfile[];
+}
+
 export interface Settings {
   shortcuts: {
     modCheck: Binding;
@@ -84,6 +97,8 @@ export interface Settings {
   language: "auto" | "en" | "fr";
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
+  /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
+  mapCheck: MapCheck;
   /** Experimental: the screen read shortcut (OCR); off, its key is left to the game. */
   screenRead: boolean;
   /** Text colours of the item view ("#rrggbb"). */

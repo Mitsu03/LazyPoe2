@@ -69,6 +69,8 @@ export interface ParsedItem {
   weapon?: WeaponStats;
   /** Armour, evasion and energy shield as shown (quality and the item's mods included). */
   defences?: Defences;
+  /** The properties section's lines as shown ("Monster Pack Size: +17% (augmented)"…). */
+  properties?: string[];
   /** Stackable items (currency, essences…): how many are in the stack. */
   stackSize?: number;
 }
@@ -189,6 +191,7 @@ export function parseItem(text: string): ParsedItem | null {
     parseSection(section, item, labels);
   }
   // The properties section comes first, before any modifier.
+  if (sections[1] && !sections[1].some((l) => /^\{ /.test(l))) item.properties = [...sections[1]];
   item.weapon = sections[1] ? parseWeaponStats(sections[1]) : undefined;
   for (const line of sections[1] ?? []) {
     for (const [key, re] of DEFENCE_LINES) {

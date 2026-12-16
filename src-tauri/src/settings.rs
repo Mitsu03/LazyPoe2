@@ -231,6 +231,39 @@ impl Default for PriceSettings {
     }
 }
 
+/// Map check: a waystone's or tablet's modifiers, the ones the user marked as dangerous or wanted
+/// shown in colour, by profile (one per build).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MapCheck {
+    /// Off: waystones show the crafting view, as other items.
+    pub enabled: bool,
+    /// The profile used (index in `profiles`).
+    pub active: usize,
+    pub profiles: Vec<MapProfile>,
+}
+
+/// One build's marks: modifier texts with "#" for numbers ("monsters deal #% of damage as extra fire").
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MapProfile {
+    pub name: String,
+    pub danger: Vec<String>,
+    pub wanted: Vec<String>,
+}
+
+impl Default for MapProfile {
+    fn default() -> Self {
+        Self { name: "Default".into(), danger: Vec::new(), wanted: Vec::new() }
+    }
+}
+
+impl Default for MapCheck {
+    fn default() -> Self {
+        Self { enabled: true, active: 0, profiles: vec![MapProfile::default()] }
+    }
+}
+
 /// "Search on the trade site" (Alt + F, the magnifier in the overlay).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -291,6 +324,7 @@ pub struct Settings {
     pub default_currencies: Vec<String>,
     pub prices: PriceSettings,
     pub trade: TradeSettings,
+    pub map_check: MapCheck,
     /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
     /// the user turns them on, at their own risk.
     pub chat_commands: bool,
@@ -329,6 +363,7 @@ impl Default for Settings {
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
             prices: PriceSettings::default(),
             trade: TradeSettings::default(),
+            map_check: MapCheck::default(),
             chat_commands: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
