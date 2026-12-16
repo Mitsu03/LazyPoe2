@@ -20,7 +20,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
   {
     version: "0.3.20",
     kind: "features",
-    title: { en: "Your total gear score, two weapon slots", fr: "Votre score d'équipement total, deux emplacements d'arme" },
+    title: { en: "Your total gear score, item types left out, two weapon slots", fr: "Score total, types d'objets exclus, deux emplacements d'arme" },
     sections: [
       {
         items: [
@@ -31,6 +31,10 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           {
             en: "One-handed weapons have two gear slots, for dual wielding. An item you already saved says so, without Compare or Replace.",
             fr: "Les armes à une main ont deux emplacements, pour le double maniement. Un objet déjà enregistré l'indique, sans Comparer ni Remplacer.",
+          },
+          {
+            en: "Choose which item types count: Options → Item check → Item types left out, one column for the gear score and one for the price check's colours (flasks and charms, for example). Uniques are left out of both by default.",
+            fr: "Choisissez quels types d'objets comptent : Options → Contrôle d'objet → Types d'objets exclus, une colonne pour le score d'équipement et une pour les couleurs du price check (les flacons et les charmes, par exemple). Les uniques sont exclus des deux par défaut.",
           },
           {
             en: "Tooltips no longer cover the line you hover in a small overlay: they shrink to fit beside it.",
