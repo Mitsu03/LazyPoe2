@@ -21,7 +21,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/overlay-exalted.png" width="420" alt="The overlay on a rare crossbow: its tiers, and what an Exalted Orb can add, with the chance of each mod">
+  <img src="docs/overlay-exalted.png" width="400" alt="The overlay on a rare crossbow: its tiers, and what an Exalted Orb can add, with the chance of each mod">
+  &nbsp;
+  <img src="docs/price-check.png" width="300" alt="The price check on a rare dagger: its DPS and modifiers with their tiers, the best ones ticked, and the cheapest offers">
 </p>
 
 ---
@@ -32,9 +34,9 @@
 |:---:|:---:|:---:|
 | <img src="docs/overlay-exalted.png" width="260" alt="Exalted Orb"> | <img src="docs/overlay-chaos.png" width="260" alt="Chaos Orb"> | <img src="docs/overlay-regal.png" width="260" alt="Regal Orb"> |
 
-| Main window | Options |
-|:---:|:---:|
-| <img src="docs/main-window.png" width="400" alt="Main window"> | <img src="docs/options.png" width="400" alt="Options"> |
+| Price check on a rare dagger | Main window | Options |
+|:---:|:---:|:---:|
+| <img src="docs/price-check.png" width="260" alt="Price check"> | <img src="docs/main-window.png" width="300" alt="Main window"> | <img src="docs/options.png" width="300" alt="Options"> |
 
 ## Safe to use
 
