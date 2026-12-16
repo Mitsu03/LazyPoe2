@@ -16,6 +16,8 @@ interface Label {
   text: string;
   /** A reward without a price: greyed. */
   muted?: boolean;
+  /** The note while the list is read again by itself: "OCR ON", green dot. */
+  live?: boolean;
 }
 interface Area {
   x: number;
@@ -34,6 +36,8 @@ let timer: number | undefined;
 /** The area's look when the labels appeared (see region_signature). */
 let reference: number[] | null = null;
 let busy = false;
+/** A read of the list is running: the dot blinks faster. */
+const reading = ref(false);
 /** Options → Experimental: read the whole screen again when the area changed (a new page). */
 let follow = false;
 /** Seconds between two reads of the list (Options → Experimental). */
@@ -100,6 +104,8 @@ async function tick() {
           width: Math.round(watch.width * 1.5),
           height: Math.round(watch.height * 1.4),
         };
+        reading.value = true;
+        window.setTimeout(() => (reading.value = false), 600);
         await invoke("screen_reread", { area });
       }
       return;
@@ -183,7 +189,7 @@ onUnmounted(() => {
       class="tag"
       :class="{ muted: l.muted }"
       :style="{ left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
-      >{{ l.text }}</span
+      ><template v-if="l.live"><span class="dot" :class="{ reading }" aria-hidden="true"></span><b class="on">OCR ON</b> · </template>{{ l.text }}</span
     >
   </div>
 </template>
@@ -208,5 +214,13 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
+.dot {
+  display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.3rem; border-radius: 50%;
+  background: #3ddc84; box-shadow: 0 0 4px #3ddc84; vertical-align: 0.05rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+.dot.reading { animation-duration: 0.4s; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.on { color: #3ddc84; font-weight: 700; }
 .tag.muted { color: #9a9283; border-color: #4a4338; font-weight: 400; font-size: 0.85rem; }
 </style>
