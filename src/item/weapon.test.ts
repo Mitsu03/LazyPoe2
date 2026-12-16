@@ -22,7 +22,7 @@ describe("weapon DPS", () => {
     expect(dps.elemental).toBeCloseTo(28 * 1.15);
   });
 
-  it("scales physical DPS to 20% quality with the weapon's increased physical damage", () => {
+  it("scales physical DPS to 20% quality, quality apart from increased physical damage", () => {
     // Line ends first: a checkout may store the fixture with Windows line ends (CRLF).
     const text = sword
       .replace(/\r/g, "")
@@ -31,7 +31,8 @@ describe("weapon DPS", () => {
       .replace("+3 to Level of all Melee Skills", "+3 to Level of all Melee Skills\n{ Prefix Modifier \"Cruel\" (Tier: 5) — Damage, Physical, Attack }\n90(85-109)% increased Physical Damage");
     const dps = weaponDps(parseItem(text)!)!;
     expect(dps.chaos).toBeCloseTo(15 * 1.15);
-    expect(dps.physicalAtQ20).toBeCloseTo((dps.physical * 210) / 200);
+    // 10% quality now, 90% increased: as the trade site counts it, quality multiplies on its own.
+    expect(dps.physicalAtQ20).toBeCloseTo((dps.physical * 120) / 110);
   });
 
   it("reads a French copy", () => {

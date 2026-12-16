@@ -141,6 +141,8 @@ export interface TradeRow {
   partOf?: string[];
   /** Shown next to the value, e.g. "Q20" when the value is the one at 20% quality. */
   note?: string;
+  /** With "Q20": the value on the item as it is now (less quality). */
+  now?: number;
   /** No value to compare ("You are Immune to Bleeding"): searched as present or not. */
   flag?: boolean;
 }
@@ -246,7 +248,7 @@ function tradeBaseName(nameLine: string, data: ModData): string | undefined {
 
 /** The pseudo totals (trade site) an English stat key counts in, with how much of its value. */
 function pseudoTargets(english: string, local: boolean): { id: string; label: string; times?: number }[] {
-  const out: { id: string; label: string }[] = [];
+  const out: { id: string; label: string; times?: number }[] = [];
   if (/^# to maximum life$/.test(english)) out.push({ id: "pseudo.pseudo_total_life", label: "total maximum Life" });
   if (/^# to maximum mana$/.test(english)) out.push({ id: "pseudo.pseudo_total_mana", label: "total maximum Mana" });
   if (!local && /^# to maximum energy shield$/.test(english))
@@ -265,6 +267,10 @@ function pseudoTargets(english: string, local: boolean): { id: string; label: st
       if (all || new RegExp(`\\b${a}\\b`).test(english))
         out.push({ id: `pseudo.pseudo_total_${a}`, label: `total to ${a[0].toUpperCase()}${a.slice(1)}` });
     }
+    // The trade site counts 2 Life per Strength in the total Life, 2 Mana per Intelligence in the
+    // total Mana (checked against its searches, December 2026).
+    if (all || /\bstrength\b/.test(english)) out.push({ id: "pseudo.pseudo_total_life", label: "total maximum Life", times: 2 });
+    if (all || /\bintelligence\b/.test(english)) out.push({ id: "pseudo.pseudo_total_mana", label: "total maximum Mana", times: 2 });
   }
   return out;
 }
@@ -346,15 +352,17 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     const speed = dmg(/^#% increased attack speed$/);
     const physical = [...dmg(/^(?:#% increased physical damage|adds # to # physical damage)$/), ...speed];
     const elemental = [...dmg(/^adds # to # (?:fire|cold|lightning) damage$/), ...speed];
-    const add = (id: string, label: string, value: number, parts: StatLine[], note?: string) => {
+    const q20 = dps.physicalAtQ20 !== undefined;
+    const add = (id: string, label: string, value: number, parts: StatLine[], now?: number) => {
       if (value <= 0) return;
-      const row: TradeRow = { key: `w-${id}`, group: "weapon", label, target: { kind: "equipment", id }, value: round(value), note };
+      const row: TradeRow = { key: `w-${id}`, group: "weapon", label, target: { kind: "equipment", id }, value: round(value) };
+      if (now !== undefined) Object.assign(row, { note: "Q20", now: round(now) });
       linkTo(row, parts);
       rows.push(row);
     };
-    add("pdps", "Physical DPS", dps.physicalAtQ20 ?? dps.physical, physical, dps.physicalAtQ20 ? "Q20" : undefined);
+    add("pdps", "Physical DPS", dps.physicalAtQ20 ?? dps.physical, physical, q20 ? dps.physical : undefined);
     add("edps", "Elemental DPS", dps.elemental, elemental);
-    add("dps", "Total DPS", dps.total - dps.physical + (dps.physicalAtQ20 ?? dps.physical), [...new Set([...physical, ...elemental])]);
+    add("dps", "Total DPS", dps.total - dps.physical + (dps.physicalAtQ20 ?? dps.physical), [...new Set([...physical, ...elemental])], q20 ? dps.total : undefined);
   }
 
   // Armour pieces: the defence values (at 20% quality, as the trade site counts them), from the
@@ -366,15 +374,16 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       const shown = item.defences[d.key];
       if (!shown) continue;
       const parts = lines.filter((x) => x.group !== "implicit" && x.id && d.word.test(x.english) && !/^#% to/.test(x.english));
-      const increased = parts.filter((x) => /increased/.test(x.english)).reduce((a, x) => a + x.value, 0);
-      const value = canQuality ? (shown * (100 + 20 + increased)) / (100 + quality + increased) : shown;
+      // Quality is its own multiplier in PoE2, not added to the local "increased" (checked
+      // against the trade site's ar / ev / es, December 2026).
+      const value = canQuality ? (shown * 120) / (100 + quality) : shown;
       const row: TradeRow = {
         key: `d-${d.filter}`,
         group: "defence",
         label: d.label,
         target: { kind: "equipment", id: d.filter },
         value: Math.round(value),
-        note: canQuality ? "Q20" : undefined,
+        ...(canQuality ? { note: "Q20", now: Math.round(shown) } : {}),
       };
       linkTo(row, parts);
       rows.push(row);
@@ -382,17 +391,20 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   }
 
   // Totals the trade site adds up (life, resistances, attributes…), implicits included.
-  const totals = new Map<string, { label: string; parts: StatLine[]; value: number }>();
+  const totals = new Map<string, { label: string; parts: StatLine[]; value: number; direct?: boolean }>();
   for (const x of lines) {
     if (!x.id) continue;
     const isLocalDefence = isArmour && DEFENCES.some((d) => d.word.test(x.english)) && !/^#% to/.test(x.english);
     for (const p of pseudoTargets(x.english, isLocalDefence)) {
       const t = totals.get(p.id) ?? { label: p.label, parts: [], value: 0 };
       t.parts.push(x);
-      t.value += x.value;
+      t.value += x.value * (p.times ?? 1);
+      if (!p.times) t.direct = true;
       totals.set(p.id, t);
     }
   }
+  // Life or Mana from attributes alone: no total row, the item has no Life or Mana of its own.
+  for (const [id, t] of totals) if (!t.direct) totals.delete(id);
   // Two elements or more: one "total Elemental Resistance" row instead of one per element.
   const elementIds = ELEMENTS.map((e) => `pseudo.pseudo_total_${e}_resistance`).filter((id) => totals.has(id));
   if (elementIds.length >= 2) {

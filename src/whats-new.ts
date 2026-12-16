@@ -18,6 +18,29 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.8",
+    kind: "fixes",
+    title: { en: "More accurate price check values", fr: "Des valeurs de price check plus justes" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Defences and Physical DPS at 20% quality now match the trade site: they were up to 5% too low on items with less quality.",
+            fr: "Les défenses et le DPS physique à 20 % de qualité correspondent maintenant au site d'échange : ils étaient jusqu'à 5 % trop bas sur les objets avec moins de qualité.",
+          },
+          {
+            en: "Those values show an \"at 20% quality\" badge, with the item's current value next to it.",
+            fr: "Ces valeurs affichent un badge « à 20 % qual. », avec la valeur actuelle de l'objet à côté.",
+          },
+          {
+            en: "Total Life and total Mana count Strength and Intelligence like the trade site: 2 Life per Strength, 2 Mana per Intelligence.",
+            fr: "La Vie et le Mana totaux comptent la Force et l'Intelligence comme le site d'échange : 2 de Vie par Force, 2 de Mana par Intelligence.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.7",
     kind: "features",
     title: { en: "Softer price check bars", fr: "Des barres de price check plus discrètes" },

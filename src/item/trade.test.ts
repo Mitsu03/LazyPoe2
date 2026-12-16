@@ -11,6 +11,7 @@ import uniqueBelt from "./fixtures/unique-belt.txt?raw";
 import uniqueBody from "./fixtures/unique-body.txt?raw";
 import uniqueHelmet from "./fixtures/unique-helmet.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
+import rareBoots from "./fixtures/rare-boots.txt?raw";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -39,12 +40,27 @@ describe("tradeRows", () => {
     expect(byLabel("+72(65-78) to Evasion Rating").partOf).toEqual(["d-ev"]);
   });
 
+  it("counts a defence at 20% quality with quality as its own multiplier, as the trade site does", () => {
+    // Seen on the trade site: 422 Evasion at 12% quality with 45% increased Evasion is indexed as 452.
+    const at12 = parseItem(rareGloves.replace(/\r/g, "").replace("Quality: +20% (augmented)", "Quality: +12% (augmented)"))!;
+    const ev = tradeRows(at12, data).rows.find((r) => r.key === "d-ev")!;
+    expect(ev.value).toBe(Math.round((402 * 120) / 112));
+    expect(ev.note).toBe("Q20");
+  });
+
   it("adds up life and resistances like the trade site", () => {
     const life = row("t-pseudo.pseudo_total_life");
     expect(life.value).toBe(36);
     expect(life.label).toBe("total maximum Life");
     // Fire (24) and the socketed Lightning rune (18): one elemental total, as the trade site adds them.
     expect(row("t-pseudo.pseudo_total_elemental_resistance").value).toBe(42);
+  });
+
+  it("counts 2 Mana per Intelligence in the total Mana, like the trade site", () => {
+    // Seen on the trade site: +31 Mana and +10 Intelligence make a total Mana of 51.
+    const boots = tradeRows(parseItem(rareBoots)!, data).rows;
+    expect(boots.find((r) => r.key === "t-pseudo.pseudo_total_mana")!.value).toBe(77 + 2 * 29);
+    expect(boots.find((r) => r.key === "t-pseudo.pseudo_total_life")!.value).toBe(108);
   });
 
   it("reads the tier's roll range", () => {

@@ -293,7 +293,12 @@ function openListing(l: Listing) {
           <span class="text">
             <template v-if="isComputed(r)">{{ t(r.label) }}: <strong>{{ shownValue(r) }}</strong></template>
             <template v-else>{{ r.label }}</template>
-            <span v-if="r.note" class="note">{{ r.note }}</span>
+            <span
+              v-if="r.note === 'Q20'"
+              class="note q20"
+              :title="t('Searched at 20% quality, as the trade site counts it. The item has less quality: {now} now.', { now: Math.round((r.now ?? 0) * 10) / 10 })"
+            >{{ t("at 20% quality") }}</span>
+            <span v-if="r.note === 'Q20' && r.now !== undefined" class="now">{{ t("now {value}", { value: Math.round(r.now * 10) / 10 }) }}</span>
           </span>
           <span v-for="tier in tiersOf(r)" :key="tier" class="tier">T{{ tier }}</span>
           <template v-if="!r.flag">
@@ -408,6 +413,8 @@ function openListing(l: Listing) {
 .row .text strong { color: #e8e2d0; }
 .group:has(h3) .row:not(.on) .text { color: #a59e8a; }
 .note { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
+.note.q20 { color: #d9b45a; border-color: #6b5a2e; cursor: help; white-space: nowrap; }
+.now { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; white-space: nowrap; }
 .tier + .tier { margin-left: -0.25rem; }
 .tier { font-size: 0.75em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
 .min {

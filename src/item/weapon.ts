@@ -57,19 +57,6 @@ export interface WeaponDps {
 
 const average = (r?: Range) => (r ? (r[0] + r[1]) / 2 : 0);
 
-/** The weapon's own "increased Physical Damage" (local to weapons). */
-function increasedPhysical(item: ParsedItem): number {
-  let total = 0;
-  for (const mod of item.mods) {
-    if (mod.kind === "implicit") continue;
-    for (const line of mod.lines) {
-      const m = /^(\d+)(?:\([^)]*\))?% increased Physical Damage$/.exec(line.trim());
-      if (m) total += Number(m[1]);
-    }
-  }
-  return total;
-}
-
 export function weaponDps(item: ParsedItem): WeaponDps | undefined {
   const w = item.weapon;
   if (!w) return undefined;
@@ -79,8 +66,9 @@ export function weaponDps(item: ParsedItem): WeaponDps | undefined {
   const dps: WeaponDps = { physical, elemental, chaos, total: physical + elemental + chaos };
   const quality = item.quality ?? 0;
   if (physical > 0 && quality < 20 && !item.corrupted && !item.mirrored && !item.sanctified) {
-    const inc = increasedPhysical(item);
-    dps.physicalAtQ20 = (physical * (100 + 20 + inc)) / (100 + quality + inc);
+    // Quality is its own multiplier in PoE2, not added to "increased Physical Damage" (checked
+    // against the trade site's pdps, December 2026).
+    dps.physicalAtQ20 = (physical * 120) / (100 + quality);
   }
   return dps;
 }
