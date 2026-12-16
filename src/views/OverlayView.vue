@@ -38,6 +38,20 @@ const RESIZE_EDGES: ResizeDirection[] = [
 ];
 
 const item = ref<ParsedItem | null>(null);
+/** The copied text of the item shown (saved as "my gear" on request). */
+const itemText = ref("");
+/** Opened with the compare shortcut: the comparison is shown at once. */
+const compareNow = ref(false);
+/** "This is my gear": the copied item saved in the settings, by hand only. */
+async function saveGear(slot: string, text: string | null) {
+  const fresh = await getSettings();
+  const myGear = { ...(fresh.myGear ?? {}) };
+  if (text) myGear[slot] = text;
+  else delete myGear[slot];
+  const next = { ...fresh, myGear };
+  settings.value = next;
+  await saveSettings(next);
+}
 // Each item shown: prices refreshed if they're over an hour old (one request at most).
 watch(item, () => {
   if (settings.value?.prices) refreshPrices(settings.value.prices);
@@ -374,10 +388,12 @@ onMounted(async () => {
       screenRead.value = null;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
+        itemText.value = payload.text;
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
         // A waystone or tablet copied with the mod check: the map check first.
-        mapView.value = isMap.value && !payload.trade;
+        mapView.value = isMap.value && payload.trade !== "panel" && payload.trade !== "site";
+        compareNow.value = payload.trade === "compare";
         if (payload.trade === "site" && item.value && tradeable.value) searchTrade();
         if (payload.trade === "site" && market.value) openExchange();
       } else if (item.value && shown.value) {
@@ -629,6 +645,8 @@ async function searchTrade() {
       :item="item"
       :options="settings?.trade"
       :league="league"
+      :rules="settings?.itemCheck?.showScore !== false ? profileRules(settings) : undefined"
+      :score-marks="{ highlight: settings?.itemCheck?.tradeHighlight ?? null, dim: settings?.itemCheck?.tradeDim ?? null }"
       @back="toggleTrade"
       @layout="onLayout"
     />
@@ -639,7 +657,13 @@ async function searchTrade() {
       :hidden="settings?.overlay.hiddenSections"
       :show-chances="settings?.showChances"
       :rules="profileRules(settings)"
+      :score-levels="settings?.itemCheck?.showScore !== false ? settings?.itemCheck?.levels : undefined"
+      :my-gear="settings?.myGear"
+      :item-text="itemText"
+      :compare-now="compareNow"
+      :compare="settings?.itemCheck?.compare !== false"
       @rules="async (r) => (settings = await saveProfileRules(r))"
+      @save-gear="saveGear"
       @layout="onLayout"
     />
     <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->

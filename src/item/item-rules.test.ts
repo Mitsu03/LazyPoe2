@@ -3,7 +3,7 @@ import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { gradeOf, itemGrades, modTypes, ruleClasses, ruleFamilies, ruleFor, withRule, type ItemRules } from "./item-rules";
+import { autoScore, gradeOf, listingScore, ruleKey, tierScore, verdict, itemGrades, modTypes, ruleClasses, ruleFamilies, ruleFor, withRule, type ItemRules } from "./item-rules";
 
 const data = modData as unknown as ModData;
 const gloves = parseItem(rareGloves)!;
@@ -76,5 +76,39 @@ describe("item rules", () => {
     expect(accuracy).toHaveLength(1);
     expect(accuracy[0].classes).toEqual(expect.arrayContaining(["Gloves", "Bows"]));
     expect(new Set(families.map((f) => f.type)).size).toBe(families.length);
+  });
+});
+
+describe("gear score", () => {
+  it("lowers each tier by 10% of T1's points", () => {
+    expect(autoScore(10, 1)).toBe(10);
+    expect(autoScore(10, 2)).toBe(9);
+    expect(autoScore(10, 12)).toBe(0);
+  });
+  it("takes a typed tier over the automatic one", () => {
+    const rule = { type: "x", itemClass: "", score: 10, scores: [null, 5] };
+    expect(tierScore(rule, 1)).toBe(10);
+    expect(tierScore(rule, 2)).toBe(5);
+    expect(tierScore(rule, 3)).toBe(8);
+    expect(tierScore({ type: "x", itemClass: "" }, 1)).toBeUndefined();
+  });
+  it("keeps a rule with points only", () => {
+    const next = withRule({ mode: "global", rules: [] }, "x", "", { score: 6 });
+    expect(next.rules).toEqual([{ type: "x", itemClass: "", score: 6 }]);
+    expect(withRule(next, "x", "", { score: null }).rules).toEqual([]);
+  });
+  it("gives the highest verdict reached", () => {
+    const levels = [
+      { min: 0, label: "Bad" },
+      { min: 20, label: "Good" },
+      { min: 40, label: "Awesome" },
+    ];
+    expect(verdict(25, levels)).toEqual({ label: "Good", rank: 1, of: 3 });
+    expect(verdict(-5, levels)).toBeUndefined();
+  });
+  it("scores a trade listing by its lines' tiers", () => {
+    const rules = { mode: "global" as const, rules: [{ type: ruleKey("+(80-89) to maximum Life"), itemClass: "", score: 10 }] };
+    const sections = [{ kind: "explicit", lines: [{ text: "+80 to maximum Life", tier: "P3" }, { text: "+20% to Fire Resistance", tier: "S2" }] }];
+    expect(listingScore(sections, "Gloves", rules)).toBe(8);
   });
 });

@@ -72,6 +72,8 @@ export interface Settings {
     hideout: Binding;
     /** Reads the modifiers on screen (OCR): the Well of Souls' options… */
     screenRead: Binding;
+    /** Copies the hovered item and compares it with the saved gear; code "" = not set. */
+    compare: Binding;
     keepOpen: Binding;
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
@@ -112,7 +114,20 @@ export interface Settings {
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
   mapCheck: MapCheck;
   /** Item check: modifiers coloured by the build profile's tier rules. */
-  itemCheck: { enabled: boolean };
+  itemCheck: {
+    enabled: boolean;
+    /** The item's gear score and verdict above its modifiers (when a rule has points). */
+    showScore: boolean;
+    /** "This is my gear" and "Compare" buttons on equipment. */
+    compare: boolean;
+    /** Verdicts, lowest first: from this score up, this label. */
+    levels: { min: number; label: string }[];
+    /** Price check listings: score at or above this in green, under `tradeDim` dimmed (null: off). */
+    tradeHighlight: number | null;
+    tradeDim: number | null;
+  };
+  /** The user's own gear, saved by hand from a copy in game (slot → item text), to compare with. */
+  myGear: Record<string, string>;
   /** Experimental: the screen read shortcut (OCR); off, its key is left to the game. */
   screenRead: boolean;
   /** Experimental: the screen read again by itself when the page under the price labels changes. */

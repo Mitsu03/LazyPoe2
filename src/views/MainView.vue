@@ -13,7 +13,7 @@ import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
-import { applyStrikeRemoved, applyTextColors, getSettings, type Settings } from "../settings";
+import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
 import { marketName } from "../item/market";
 import MarketView from "../components/MarketView.vue";
@@ -64,8 +64,21 @@ watch([optionsOpen, helpOpen], ([options, help]) => {
   invoke("back_to_overlay", { hideMain }).catch(() => {});
 });
 
+const itemText = ref("");
+/** "This is my gear": the item saved in the settings, by hand only. */
+async function saveGear(slot: string, text: string | null) {
+  const fresh = await getSettings();
+  const myGear = { ...(fresh.myGear ?? {}) };
+  if (text) myGear[slot] = text;
+  else delete myGear[slot];
+  const next = { ...fresh, myGear };
+  settings.value = next;
+  await saveSettings(next);
+}
+
 function showItem(text: string) {
   openedFrom = null;
+  itemText.value = text;
   item.value = readItem(text);
   optionsOpen.value = false;
   error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
@@ -156,7 +169,12 @@ onUnmounted(() => {
     <ItemView v-else-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :multi-currency="settings?.currencyMulti" :show-chances="settings?.showChances"
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :rules="profileRules(settings)"
-      @rules="async (r) => (settings = await saveProfileRules(r))" />
+      :score-levels="settings?.itemCheck?.showScore !== false ? settings?.itemCheck?.levels : undefined"
+      :my-gear="settings?.myGear"
+      :item-text="itemText"
+      :compare="settings?.itemCheck?.compare !== false"
+      @rules="async (r) => (settings = await saveProfileRules(r))"
+      @save-gear="saveGear" />
 
     <details class="debug">
       <summary>{{ t("Test without the game: paste item text") }}</summary>

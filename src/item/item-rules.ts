@@ -23,12 +23,16 @@ export interface ItemRule {
   good?: TierRange | null;
   fair?: TierRange | null;
   low?: TierRange | null;
+  /** Gear score: points of the best tier (T1); each lower tier gets 10% of it less. */
+  score?: number | null;
+  /** Points typed for some tiers (index 0 = T1), over the automatic ones. */
+  scores?: (number | null)[] | null;
 }
 
 /** [from, to], or [] for every tier. */
 export type TierRange = [number, number] | [];
 /** A rule's ranges, without what it applies to. */
-export type RuleRanges = Pick<ItemRule, "good" | "fair" | "low">;
+export type RuleRanges = Pick<ItemRule, "good" | "fair" | "low" | "score" | "scores">;
 export const GRADES: Grade[] = ["low", "fair", "good"];
 
 export interface ItemRules {
@@ -64,6 +68,32 @@ export function gradeOf(rule: ItemRule | undefined, tier: number | undefined): G
   return undefined;
 }
 
+/** Automatic points of a tier: T1's points, 10% of them less for each tier below (never under 0). */
+export function autoScore(score: number, tier: number): number {
+  return Math.round(Math.max(0, score * (1 - 0.1 * (tier - 1))) * 10) / 10;
+}
+
+/** A tier's gear score by the rule: typed for that tier, else from T1's points (undefined: none). */
+export function tierScore(rule: ItemRule | undefined, tier: number | undefined): number | undefined {
+  if (!rule || !tier) return undefined;
+  const typed = rule.scores?.[tier - 1];
+  if (typeof typed === "number") return typed;
+  return typeof rule.score === "number" ? autoScore(rule.score, tier) : undefined;
+}
+
+/** Whether any rule gives points (the score is shown only then). */
+export const hasScores = (rules: ItemRules | undefined) => !!rules?.rules.some((r) => r.score != null || r.scores?.some((s) => s != null));
+
+/** The verdict of a score: the highest level it reaches ("Good gear"), and its rank (0 = lowest). */
+export function verdict(score: number, levels: { min: number; label: string }[]): { label: string; rank: number; of: number } | undefined {
+  const sorted = [...levels].filter((l) => l.label.trim()).sort((a, b) => a.min - b.min);
+  let found: { label: string; rank: number; of: number } | undefined;
+  sorted.forEach((l, i) => {
+    if (score >= l.min) found = { label: l.label, rank: i, of: sorted.length };
+  });
+  return found;
+}
+
 /** "all tiers", "T1", "T8–T9". */
 export const rangeLabel = (r: TierRange) =>
   r.length < 2 ? t("all tiers") : r[0] === r[1] ? `T${r[0]}` : `T${Math.min(...r)}–T${Math.max(...r)}`;
@@ -85,7 +115,12 @@ export function withRule(rules: ItemRules, type: string, itemClass: string, rang
     const r = clean(ranges?.[g]);
     if (r) rule[g] = r;
   }
-  if (!GRADES.some((g) => rule[g])) return { ...rules, rules: others };
+  const points = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : null);
+  if (points(ranges?.score) !== null) rule.score = points(ranges?.score);
+  const scores = (ranges?.scores ?? []).map(points);
+  while (scores.length && scores[scores.length - 1] === null) scores.pop();
+  if (scores.length) rule.scores = scores;
+  if (!GRADES.some((g) => rule[g]) && rule.score == null && !rule.scores) return { ...rules, rules: others };
   return { ...rules, rules: [...others, rule] };
 }
 
@@ -105,6 +140,48 @@ export function modTypes(item: ParsedItem, data: ModData): (string | undefined)[
     const def = pool.find((d) => d.kind === mod.kind && d.name === mod.name) ?? data.desecrated.find((d) => d.kind === mod.kind && d.name === mod.name);
     return def ? ruleKey(def.text) : undefined;
   });
+}
+
+/** Each modifier's points on this item, by the profile's rules (undefined: no points), and their sum. */
+export function itemScore(item: ParsedItem, data: ModData, rules: ItemRules | undefined): { total: number; parts: (number | undefined)[] } {
+  const types = modTypes(item, data);
+  const parts = item.mods.map((mod, i) => {
+    const type = types[i];
+    return type ? tierScore(ruleFor(rules, type, item.itemClass), mod.tier) : undefined;
+  });
+  return { total: Math.round(parts.reduce<number>((a, b) => a + (b ?? 0), 0) * 10) / 10, parts };
+}
+
+/**
+ * A trade listing's score: each line's rule by its text (numbers as "#"), its tier from the
+ * trade site ("P6", "S3"). A hybrid modifier's two lines are tried together too.
+ */
+export function listingScore(
+  sections: { kind: string; lines: { text: string; tier?: string }[] }[],
+  itemClass: string,
+  rules: ItemRules | undefined,
+): number | undefined {
+  if (!hasScores(rules)) return undefined;
+  let total = 0;
+  let any = false;
+  for (const s of sections) {
+    if (s.kind !== "explicit" && s.kind !== "fractured" && s.kind !== "desecrated") continue;
+    s.lines.forEach((line, i) => {
+      const tier = Number(/\d+/.exec(line.tier ?? "")?.[0]);
+      if (!tier) return;
+      const next = s.lines[i + 1];
+      const keys = [ruleKey(line.text), ...(next && !next.tier ? [ruleKey(`${line.text}\n${next.text}`)] : [])];
+      for (const key of keys) {
+        const points = tierScore(ruleFor(rules, key, itemClass), tier);
+        if (points !== undefined) {
+          total += points;
+          any = true;
+          break;
+        }
+      }
+    });
+  }
+  return any ? Math.round(total * 10) / 10 : undefined;
 }
 
 /** Each modifier's grade on this item, by the profile's rules (undefined: no rule, or no tier). */

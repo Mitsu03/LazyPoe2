@@ -56,12 +56,13 @@ pub fn summary(app: &AppHandle) -> String {
         format!("System: {}", windows_version()),
         format!("Game window: {game}"),
         format!(
-            "Shortcuts: mod check = {}, stays open = {}, screen read = {}, price check = {}, trade site = {}, keep open = {}, close = {}",
+            "Shortcuts: mod check = {}, stays open = {}, screen read = {}, price check = {}, trade site = {}, compare = {}, keep open = {}, close = {}",
             shortcuts.mod_check.label,
             shortcuts.mod_check_sticky.label,
             shortcuts.screen_read.label,
             shortcuts.trade_search.label,
             shortcuts.trade_site.label,
+            shortcuts.compare.label,
             shortcuts.keep_open.label,
             shortcuts.close_overlay.label
         ),
@@ -91,6 +92,7 @@ pub fn summary(app: &AppHandle) -> String {
                 ("screen read", &alt.screen_read),
                 ("price check", &alt.trade_search),
                 ("trade site", &alt.trade_site),
+                ("compare", &alt.compare),
                 ("keep open", &alt.keep_open),
                 ("close", &alt.close_overlay),
                 ("show window", &alt.show_window),

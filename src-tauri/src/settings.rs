@@ -79,6 +79,8 @@ pub struct Shortcuts {
     /// Reads the modifiers on screen (OCR), for what can't be copied (the Well of Souls…).
     #[serde(default = "default_screen_read")]
     pub screen_read: Binding,
+    /// Copies the hovered item and compares it with the user's saved gear. Not set by default.
+    pub compare: Binding,
 }
 
 impl Default for Shortcuts {
@@ -93,6 +95,7 @@ impl Default for Shortcuts {
             trade_site: default_trade_site(),
             hideout: default_hideout(),
             screen_read: default_screen_read(),
+            compare: Binding::none(),
         }
     }
 }
@@ -110,6 +113,7 @@ impl Shortcuts {
             trade_site: Binding::none(),
             hideout: Binding::none(),
             screen_read: Binding::none(),
+            compare: Binding::none(),
         }
     }
 }
@@ -288,6 +292,12 @@ pub struct ItemRule {
     pub fair: Option<Vec<u32>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub low: Option<Vec<u32>>,
+    /// Gear score: points of the best tier (T1); lower tiers get 10% of it less each.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub score: Option<f64>,
+    /// Points typed for some tiers (index 0 = T1), over the automatic ones.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scores: Option<Vec<Option<f64>>>,
 }
 
 /// Item check: modifiers coloured by the active build profile's tier rules.
@@ -295,11 +305,42 @@ pub struct ItemRule {
 #[serde(rename_all = "camelCase", default)]
 pub struct ItemCheck {
     pub enabled: bool,
+    /// The item's gear score and verdict above its modifiers (when a rule has points).
+    pub show_score: bool,
+    /// "Set as my gear" and "Compare" buttons on equipment.
+    pub compare: bool,
+    /// Verdicts, lowest first: from this score up, this label ("Bad gear"…).
+    pub levels: Vec<ScoreLevel>,
+    /// Price check listings: score at or above this shown in green (None: no highlight).
+    pub trade_highlight: Option<f64>,
+    /// Price check listings: score under this dimmed (None: none dimmed).
+    pub trade_dim: Option<f64>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ScoreLevel {
+    pub min: f64,
+    pub label: String,
+}
+
+impl Default for ScoreLevel {
+    fn default() -> Self {
+        Self { min: 0.0, label: String::new() }
+    }
 }
 
 impl Default for ItemCheck {
     fn default() -> Self {
-        Self { enabled: true }
+        let level = |min: f64, label: &str| ScoreLevel { min, label: label.into() };
+        Self {
+            enabled: true,
+            show_score: true,
+            compare: true,
+            levels: vec![level(0.0, "Bad gear"), level(20.0, "Good gear"), level(40.0, "Awesome gear")],
+            trade_highlight: None,
+            trade_dim: None,
+        }
     }
 }
 
@@ -385,6 +426,8 @@ pub struct Settings {
     /// Also holds the build profiles (used by the map check and the item check).
     pub map_check: MapCheck,
     pub item_check: ItemCheck,
+    /// The user's own gear, saved by hand from a copy in game (slot → item text), to compare with.
+    pub my_gear: std::collections::HashMap<String, String>,
     /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
     /// the user turns them on, at their own risk.
     pub chat_commands: bool,
@@ -428,6 +471,7 @@ impl Default for Settings {
             trade: TradeSettings::default(),
             map_check: MapCheck::default(),
             item_check: ItemCheck::default(),
+            my_gear: Default::default(),
             chat_commands: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),

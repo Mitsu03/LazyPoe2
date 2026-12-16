@@ -2,8 +2,10 @@
 // The item check's three marks on a modifier, as in the map check (⛔ low, ⚠ fair, ★ good), each
 // with its tier range: "from" and "to" boxes (one filled = that tier only, none = every tier).
 // Clicking a mark turns it on (every tier) or off. Each keystroke saves.
+// Then the gear score: T1's points (lower tiers 10% less each), and the points of any tier typed
+// by hand ("per tier").
 import { ref, watch } from "vue";
-import { GRADES, type Grade, type RuleRanges, type TierRange } from "../item/item-rules";
+import { autoScore, GRADES, type Grade, type RuleRanges, type TierRange } from "../item/item-rules";
 import { t } from "../i18n";
 
 const props = defineProps<{ ranges?: RuleRanges; tiers: number }>();
@@ -21,8 +23,15 @@ const current = ref<RuleRanges>({});
 /** The boxes' text, as typed (a single tier shows in "from" only). */
 const texts = ref<Record<Grade, [string, string]>>({ low: ["", ""], fair: ["", ""], good: ["", ""] });
 const root = ref<HTMLElement>();
+/** The points boxes, as typed: T1's, and each tier's (index 0 = T1). */
+const scoreText = ref("");
+const tierTexts = ref<string[]>([]);
+const perTier = ref(false);
 function load(r: RuleRanges | undefined) {
   current.value = { ...r };
+  scoreText.value = r?.score != null ? String(r.score) : "";
+  tierTexts.value = Array.from({ length: props.tiers }, (_, i) => (r?.scores?.[i] != null ? String(r.scores[i]) : ""));
+  if (r?.scores?.some((s) => s != null)) perTier.value = true;
   for (const g of GRADES) {
     const range = r?.[g];
     texts.value[g] = range && range.length === 2 ? [String(range[0]), range[0] === range[1] ? "" : String(range[1])] : ["", ""];
@@ -53,20 +62,73 @@ function edit(g: Grade, side: 0 | 1, value: string) {
   else if (from || to) set(g, [from || to, from || to]);
   else set(g, []);
 }
+const parse = (v: string) => {
+  const n = Number(v.trim().replace(",", "."));
+  return v.trim() && Number.isFinite(n) ? n : null;
+};
+function editScore(value: string) {
+  scoreText.value = value;
+  current.value = { ...current.value, score: parse(value) };
+  emit("change", current.value);
+}
+function editTier(i: number, value: string) {
+  tierTexts.value[i] = value;
+  current.value = { ...current.value, scores: tierTexts.value.map(parse) };
+  emit("change", current.value);
+}
+/** What a tier gets without a typed value. */
+const autoOf = (tier: number) => (current.value.score != null ? String(autoScore(current.value.score, tier)) : "");
 </script>
 
 <template>
-  <span ref="root" class="tier-marks">
+  <span ref="root" class="tier-marks" :class="{ wide: perTier }">
     <span v-for="g in GRADES" :key="g" class="mark" :class="[g, { on: current[g] }]">
       <button type="button" :title="t(TITLES[g])" @click.stop="toggle(g)">{{ ICONS[g] }}</button>
       <input type="text" inputmode="numeric" :value="texts[g][0]" :placeholder="current[g] ? t('all') : 'T'" :title="t('From tier')" @input="edit(g, 0, ($event.target as HTMLInputElement).value)" />
       <input type="text" inputmode="numeric" :value="texts[g][1]" :placeholder="current[g] ? t('all') : 'T'" :title="t('To tier')" @input="edit(g, 1, ($event.target as HTMLInputElement).value)" />
     </span>
+    <span class="score" :class="{ on: current.score != null }">
+      <input
+        type="text"
+        inputmode="decimal"
+        :value="scoreText"
+        placeholder="pts"
+        :title="t('Gear score: points of the best tier (T1). Each lower tier gets 10% of them less.')"
+        @input="editScore(($event.target as HTMLInputElement).value)"
+      />
+      <button type="button" class="per-tier" :class="{ open: perTier }" :title="t('Points of each tier, typed by hand')" @click.stop="perTier = !perTier">
+        {{ t("per tier") }}
+      </button>
+    </span>
+    <span v-if="perTier" class="tiers">
+      <label v-for="(_, i) in tierTexts" :key="i">
+        T{{ i + 1 }}
+        <input type="text" inputmode="decimal" :value="tierTexts[i]" :placeholder="autoOf(i + 1)" @input="editTier(i, ($event.target as HTMLInputElement).value)" />
+      </label>
+    </span>
   </span>
 </template>
 
 <style scoped>
-.tier-marks { display: inline-flex; gap: 0.5rem; flex: none; }
+.tier-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; flex: 0 1 auto; max-width: 100%; }
+/* Each tier's box open: the marks take the whole row, the modifier's text goes under them. */
+.tier-marks.wide { flex-basis: 100%; }
+.score { display: inline-flex; align-items: center; gap: 0.15rem; }
+.score input { width: 2.6em; }
+.score.on input { border-color: #2f6a8a; color: #8fc8e8; }
+.per-tier {
+  background: #1e1a15; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.3rem;
+  cursor: pointer; font: inherit; font-size: 0.8em;
+}
+.per-tier.open { color: #8fc8e8; border-color: #2f6a8a; }
+.tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-basis: 100%; font-size: 0.85em; color: #8a8170; }
+.tiers label { display: inline-flex; align-items: center; gap: 0.15rem; }
+.tiers input { width: 2.4em; }
+.score input, .tiers input {
+  text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
+  border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
+}
+.score input::placeholder, .tiers input::placeholder { color: #5a5246; }
 .mark { display: inline-flex; align-items: center; gap: 0.1rem; }
 .mark button {
   background: #1e1a15; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;

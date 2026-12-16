@@ -26,6 +26,7 @@ const settings = {
     screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
     tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
     tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
+    compare: { code: "", vk: 0, modifiers: [], label: "Not set" },
     hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
@@ -36,7 +37,19 @@ const settings = {
   language: params.get("lang") ?? "en",
   showChances: true,
   // &marks=1: a few waystone mods marked, and a second profile.
-  itemCheck: { enabled: true },
+  itemCheck: {
+    enabled: true,
+    showScore: true,
+    compare: true,
+    levels: [
+      { min: 0, label: "Bad gear" },
+      { min: 20, label: "Good gear" },
+      { min: 40, label: "Awesome gear" },
+    ],
+    tradeHighlight: null,
+    tradeDim: null,
+  },
+  myGear: params.get("mine") ? { Gloves: params.get("mine")! } : {},
   // &rules=1: item rules on the gloves' fire resistance (low) and life hybrid (good).
   mapCheck: params.get("rules")
     ? {
@@ -51,8 +64,8 @@ const settings = {
             items: {
               mode: "exceptions",
               rules: [
-                { type: "#% to fire resistance", itemClass: "", good: [1, 2], low: [5, 8] },
-                { type: "#% increased evasion and energy shield / # to maximum life", itemClass: "", good: [1, 2], fair: [3, 4] },
+                { type: "#% to fire resistance", itemClass: "", good: [1, 2], low: [5, 8], score: 10 },
+                { type: "#% increased evasion and energy shield / # to maximum life", itemClass: "", good: [1, 2], fair: [3, 4], score: 15 },
               ],
             },
           },
@@ -71,7 +84,7 @@ const settings = {
   trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "" },
   chatCommands: params.get("chat") === "1",
   altShortcuts: Object.fromEntries(
-    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [
+    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [
       k,
       k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
     ]),
@@ -164,6 +177,7 @@ mockIPC(
               { description: "Adds 18 to 31 [Physical] Damage", mods: [{ tier: "P3" }] },
               { description: "Leeches 5.49% of [Physical] Damage as Mana", mods: [{ tier: "S4" }] },
               { description: "Gain 35 Mana per enemy killed", mods: [{ tier: "S2" }] },
+              { description: "+30% to [Fire] Resistance", mods: [{ tier: `S${(i % 6) + 1}` }] },
             ],
           },
         }));

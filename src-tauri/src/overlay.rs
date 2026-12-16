@@ -427,7 +427,8 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
             if anchor.trade {
                 if anchor.sticky { &shortcuts.trade_search } else { &shortcuts.trade_site }
             } else if anchor.sticky {
-                &shortcuts.mod_check_sticky
+                // The compare key opens a sticky overlay too: either may be held.
+                if shortcuts.compare.is_set() && !shortcuts.mod_check_sticky.is_set() { &shortcuts.compare } else { &shortcuts.mod_check_sticky }
             } else {
                 &shortcuts.mod_check
             }

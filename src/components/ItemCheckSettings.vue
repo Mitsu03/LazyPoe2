@@ -69,12 +69,35 @@ async function saveEnabled(enabled: boolean) {
   await saveSettings(fresh);
 }
 const setMode = (mode: RuleMode) => saveRules({ ...rules.value, mode });
+/** Gear score options: saved over the item check as it is now. */
+async function saveScore(change: Partial<Settings["itemCheck"]>) {
+  if (!settings.value) return;
+  const fresh = { ...settings.value, itemCheck: { ...settings.value.itemCheck, ...change } };
+  settings.value = fresh;
+  await saveSettings(fresh);
+}
+const DEFAULT_LEVELS = [
+  { min: 0, label: "Bad gear" },
+  { min: 20, label: "Good gear" },
+  { min: 40, label: "Awesome gear" },
+];
+const levels = computed(() => (settings.value?.itemCheck?.levels?.length ? settings.value.itemCheck.levels : DEFAULT_LEVELS));
+function setLevel(i: number, change: Partial<{ min: number; label: string }>) {
+  const next = levels.value.map((l, j) => (j === i ? { ...l, ...change } : l));
+  saveScore({ levels: next });
+}
+/** A number box: empty = off (null). */
+const numberOrNull = (v: string) => {
+  const n = Number(v.trim().replace(",", "."));
+  return v.trim() && Number.isFinite(n) ? n : null;
+};
 const setRule = (type: string, ranges: RuleRanges) => saveRules(withRule(rules.value, type, scope.value, ranges));
 /** "★ T1 · ⛔ T8–T9" */
 const rulesLabel = (rule: RuleRanges) =>
-  (["good", "fair", "low"] as const)
-    .flatMap((g) => (rule[g] ? [`${{ good: "★", fair: "⚠", low: "⛔" }[g]} ${rangeLabel(rule[g]!)}`] : []))
-    .join(" · ");
+  [
+    ...(["good", "fair", "low"] as const).flatMap((g) => (rule[g] ? [`${{ good: "★", fair: "⚠", low: "⛔" }[g]} ${rangeLabel(rule[g]!)}`] : [])),
+    ...(rule.score != null ? [t("{n} pts", { n: rule.score })] : []),
+  ].join(" · ");
 const pick = async (index: number) => {
   if (!settings.value) return;
   const fresh = { ...settings.value, mapCheck: { ...check.value, active: index } };
@@ -105,7 +128,40 @@ onUnmounted(() => unlisten?.());
       </span>
     </label>
 
+    <label class="check">
+      <input type="checkbox" :checked="settings.itemCheck?.compare !== false" @change="saveScore({ compare: settings.itemCheck?.compare === false })" />
+      <span>
+        <span class="name">{{ t("Compare with my gear") }}</span>
+        <span class="help">{{
+          t("Buttons on equipment: \"This is my gear\" saves the item shown as the one you wear (two rings), \"Compare\" puts it side by side with the item shown. Saving is done by hand only: reading what your character wears from the game would break GGG's rules. A shortcut can open the comparison (Options → Shortcuts, not set by default).")
+        }}</span>
+      </span>
+    </label>
     <template v-if="settings.itemCheck?.enabled !== false">
+      <div class="score-options">
+        <label class="check">
+          <input type="checkbox" :checked="settings.itemCheck?.showScore !== false" @change="saveScore({ showScore: settings.itemCheck?.showScore === false })" />
+          <span>
+            <span class="name">{{ t("Gear score") }}</span>
+            <span class="help">{{
+              t("Give points to a modifier's tiers (the \"pts\" box: the best tier's points, each lower tier 10% less; \"per tier\" to type them one by one). The item's score is the sum of its modifiers' points, shown at the top of the item with a verdict, and on the price check's listings.")
+            }}</span>
+          </span>
+        </label>
+        <div v-if="settings.itemCheck?.showScore !== false" class="levels">
+          <span class="label">{{ t("Verdicts, from this score up:") }}</span>
+          <span v-for="(l, i) in levels" :key="i" class="level" :class="`rank${Math.round((i / Math.max(1, levels.length - 1)) * 2)}`">
+            <input type="text" inputmode="decimal" class="min" :value="l.min" @change="setLevel(i, { min: numberOrNull(($event.target as HTMLInputElement).value) ?? 0 })" />
+            <input type="text" class="name-box" :value="t(l.label)" @change="setLevel(i, { label: ($event.target as HTMLInputElement).value })" />
+          </span>
+        </div>
+        <div v-if="settings.itemCheck?.showScore !== false" class="levels">
+          <span class="label">{{ t("Price check listings:") }}</span>
+          <label>{{ t("green from") }} <input type="text" inputmode="decimal" class="min" :value="settings.itemCheck?.tradeHighlight ?? ''" :placeholder="t('off')" @change="saveScore({ tradeHighlight: numberOrNull(($event.target as HTMLInputElement).value) })" /></label>
+          <label>{{ t("dimmed under") }} <input type="text" inputmode="decimal" class="min" :value="settings.itemCheck?.tradeDim ?? ''" :placeholder="t('off')" @change="saveScore({ tradeDim: numberOrNull(($event.target as HTMLInputElement).value) })" /></label>
+        </div>
+      </div>
+
       <div class="row">
         <span class="label">{{ t("Profile") }}</span>
         <select :value="Math.min(check.active, check.profiles.length - 1)" @change="pick(Number(($event.target as HTMLSelectElement).value))">
@@ -173,11 +229,22 @@ select, input.search {
 input.search { width: 14rem; }
 .count { color: #a59e8a; font-size: 0.9em; }
 .list { max-height: max(18rem, 70vh); overflow-y: auto; margin-top: 0.3rem; }
-.mod { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
+.mod { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
 .mod.ruled { background: rgba(60, 140, 90, 0.08); }
 .mod .text { flex: 1; }
 .kind { color: #6b604c; font-size: 0.8em; }
 .mod input { width: 2.8em; margin-left: 0.15rem; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
 .inherited { color: #6b604c; font-size: 0.85em; }
+.score-options { margin: 0.5rem 0; padding: 0.4rem 0.6rem; border: 1px solid #2a3a44; border-radius: 4px; }
+.levels { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.3rem 0 0 1.6rem; color: #c9c2ad; }
+.level { display: inline-flex; gap: 0.2rem; }
+.levels input {
+  background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.3rem;
+}
+.levels input.min { width: 3em; text-align: center; }
+.levels input.name-box { width: 8em; }
+.level.rank0 input.name-box { color: #ff8a8a; }
+.level.rank1 input.name-box { color: #f0a65a; }
+.level.rank2 input.name-box { color: #8fd6a8; }
 .mod button { padding: 0 0.5rem; }
 </style>

@@ -3,6 +3,7 @@
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
 import { listingItem, type ListingItem } from "../item/listing-item";
+import { hasScores, listingScore, type ItemRules } from "../item/item-rules";
 import { computed, nextTick, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
@@ -25,7 +26,24 @@ import {
 import { debugLog } from "../debug";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
 
-const props = defineProps<{ item: ParsedItem; options?: Partial<TradeOptions>; league: string }>();
+const props = defineProps<{
+  item: ParsedItem;
+  options?: Partial<TradeOptions>;
+  league: string;
+  /** Item check rules with points: each listing gets its gear score. */
+  rules?: ItemRules;
+  /** Listings with a score at or above `highlight` in green, under `dim` dimmed (null: off). */
+  scoreMarks?: { highlight: number | null; dim: number | null };
+}>();
+/** A listing's gear score (undefined: no points apply, or the score is off). */
+const scoreOf = (l: { item?: ListingItem }) => (props.rules && l.item ? listingScore(l.item.sections, props.item.itemClass, props.rules) : undefined);
+const showScores = computed(() => !!props.rules && hasScores(props.rules));
+function scoreClass(l: { item?: ListingItem }) {
+  const s = scoreOf(l);
+  const m = props.scoreMarks;
+  if (s === undefined || !m) return {};
+  return { high: m.highlight != null && s >= m.highlight, dim: m.dim != null && s < m.dim };
+}
 const emit = defineEmits<{ back: []; layout: [] }>();
 
 const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.options }));
@@ -394,7 +412,8 @@ function openListing(l: Listing) {
         </p>
         <table v-if="results.listings.length">
           <template v-for="l in results.listings" :key="l.id">
-          <tr :class="{ open: opened[l.id] }">
+          <tr :class="{ open: opened[l.id], ...scoreClass(l) }">
+            <td v-if="showScores" class="score" :title="t('Gear score of this listing, by your item check points')">{{ scoreOf(l) ?? "–" }}</td>
             <td class="amount">{{ l.amount }}</td>
             <td class="currency">
               <img v-if="currencyIcon(l.currency)" :src="currencyIcon(l.currency)" alt="" />{{ currencyName(l.currency) }}
@@ -437,7 +456,7 @@ function openListing(l: Listing) {
             </td>
           </tr>
           <tr v-if="opened[l.id] && l.item" class="item">
-            <td colspan="5">
+            <td :colspan="showScores ? 6 : 5">
               <div class="listed">
                 <p class="title">
                   <span v-if="l.item.name">{{ l.item.name }} · </span>{{ l.item.base }}
@@ -556,4 +575,8 @@ function openListing(l: Listing) {
 .prices .travelled { color: #2fd6a6; font-size: 0.85em; }
 .prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 .prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
+td.score { color: #8fc8e8; font-size: 0.85em; text-align: right; padding-right: 0.4em; }
+tr.high td.score { color: #2fd6a6; font-weight: 700; }
+tr.high { background: rgba(47, 214, 166, 0.08); }
+tr.dim { opacity: 0.45; }
 </style>

@@ -58,6 +58,13 @@ const ROWS: ShortcutRow[] = [
     hold: false,
     optional: true,
   },
+  {
+    id: "compare",
+    name: "Compare with my gear",
+    help: "Copies the hovered item and compares it with the one you saved as yours (\"This is my gear\" on an item). Not set by default: the Compare button on the item does the same.",
+    hold: false,
+    optional: true,
+  },
   { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it, or the mod check key, while moving the mouse away.", hold: true },
   { id: "closeOverlay", name: "Close overlay", help: "Only active while the overlay is shown.", hold: false },
   {
@@ -168,6 +175,7 @@ async function resetDefaults() {
       screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
       tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
       tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
+      compare: NO_BINDING,
       keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
       closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
       showWindow: NO_BINDING,
@@ -212,7 +220,7 @@ function slotWarning(id: ShortcutId, b: Binding): string {
   if (mods === "Alt+Ctrl" && b.code === "KeyC") {
     return t("{key} is the game's own item copy, which LazyPoe2 sends itself. Pick another key.", { key: b.label });
   }
-  if (!["modCheck", "modCheckSticky", "tradeSearch", "tradeSite"].includes(id)) return "";
+  if (!["modCheck", "modCheckSticky", "tradeSearch", "tradeSite", "compare"].includes(id)) return "";
   if (b.modifiers.length) return "";
   const known = b.code === "F5" ? t(" Exiled Exchange uses F5 to go to your hideout.") : "";
   return t(

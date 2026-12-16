@@ -55,12 +55,15 @@ pub enum Trade {
     Panel,
     /// The search opened on the trade site, in the browser.
     Site,
+    /// Not a trade: the item compared with the user's saved gear.
+    Compare,
 }
 
 pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
     let which = match trade {
         Trade::Panel => " (price check)",
         Trade::Site => " (trade site)",
+        Trade::Compare => " (compare)",
         Trade::No if sticky => " (stays open)",
         Trade::No => "",
     };
@@ -95,14 +98,14 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
         game.left,
         game.top
     ));
-    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade: trade != Trade::No });
+    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade: trade == Trade::Panel || trade == Trade::Site });
 
     // The copy shortcuts' own keys (the D of Ctrl + D, the V of Alt + V): released before the
     // copy, as Exiled Exchange 2 does, so the game never gets them (D may move the character).
     let current = settings::current(app);
     let shortcut_keys: Vec<u16> = [current.shortcuts, current.alt_shortcuts]
         .iter()
-        .flat_map(|s| [&s.mod_check, &s.mod_check_sticky, &s.trade_search, &s.trade_site])
+        .flat_map(|s| [&s.mod_check, &s.mod_check_sticky, &s.trade_search, &s.trade_site, &s.compare])
         .filter(|b| b.is_set() && !b.is_mouse())
         .filter_map(|b| u16::try_from(b.vk).ok())
         .collect();
@@ -119,6 +122,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
                     Trade::No => None,
                     Trade::Panel => Some("panel"),
                     Trade::Site => Some("site"),
+                    Trade::Compare => Some("compare"),
                 };
                 // Pinned overlay: shown in another overlay window, if the user wants the pinned one kept.
                 let window = overlay::target_for_new_item(&app);
