@@ -331,6 +331,8 @@ const FR: Record<string, string> = {
   "Totals always ticked, whatever the tiers of their modifiers": "Totaux toujours cochés, quels que soient les tiers de leurs modificateurs",
   "The item's defences (Armour, Evasion, Energy Shield)": "Défenses de l'objet (Armure, Évasion, Bouclier d'énergie)",
   "Resistance totals": "Totaux de résistances",
+  "Total maximum Life": "Vie maximale totale",
+  "Attribute totals (Strength, Dexterity, Intelligence)": "Totaux d'attributs (Force, Dextérité, Intelligence)",
   "Only these total rows, never the modifiers themselves. Unticked: a total is ticked when one of its modifiers is.": "Seulement ces lignes de total, jamais les modificateurs eux-mêmes. Décoché : un total est coché quand l'un de ses modificateurs l'est.",
   "By total: life, resistances, Evasion, DPS… as the trade site adds them up (any item with as much, however it gets it)": "Par total : vie, résistances, évasion, DPS… tels que le site d'échange les additionne (tout objet qui en a autant, peu importe comment)",
   "By modifier: the same modifiers as the item": "Par modificateur : les mêmes modificateurs que l'objet",

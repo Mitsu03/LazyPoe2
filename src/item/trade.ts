@@ -37,13 +37,18 @@ export interface TradeOptions {
 
 export type TotalsMode = "total" | "mods" | "both";
 export type UniqueTicks = "rolled" | "all" | "none";
-/** Defences (Armour, Evasion, Energy Shield), resistance totals, Total / Physical / Elemental DPS. */
-export type AlwaysTick = "defences" | "resistances" | "dps" | "pdps" | "edps";
+/** Defences (Armour, Evasion, Energy Shield), resistance, life and attribute totals, Total / Physical / Elemental DPS. */
+export type AlwaysTick = "defences" | "resistances" | "life" | "attributes" | "dps" | "pdps" | "edps";
 
 /** Whether a row is one of the kinds the user always ticks. */
 export function alwaysTicked(r: TradeRow, kinds: readonly AlwaysTick[]): boolean {
   if (r.group === "defence") return kinds.includes("defences");
-  if (r.group === "total") return kinds.includes("resistances") && /_resistance$/.test(r.target.id);
+  if (r.group === "total") {
+    if (/_resistance$/.test(r.target.id)) return kinds.includes("resistances");
+    if (r.target.id === "pseudo.pseudo_total_life") return kinds.includes("life");
+    if (/_(?:strength|dexterity|intelligence)$/.test(r.target.id)) return kinds.includes("attributes");
+    return false;
+  }
   if (r.group === "weapon") return kinds.includes(r.target.id as AlwaysTick);
   return false;
 }

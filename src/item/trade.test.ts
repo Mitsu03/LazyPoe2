@@ -159,6 +159,7 @@ describe("always ticked rows", () => {
     expect(ticked(["defences"])).toEqual(["Evasion Rating", "Energy Shield"]);
     expect(ticked(["resistances"])).toEqual(expect.arrayContaining(["total to Chaos Resistance"]));
     expect(ticked(["resistances"])).not.toContain("total maximum Life");
+    expect(ticked(["life"])).toEqual(["total maximum Life"]);
     expect(ticked(["defences"], "base")).toEqual([]);
   });
 });
@@ -174,6 +175,8 @@ describe("unique belt (Zerphi's Genesis)", () => {
     // "Both": the total of the rolled Strength too.
     expect(ticked("both")).toContain("total to Strength");
     expect(ticked("mods")).not.toContain("total to Strength");
+    const attributes = presetPicks(found, "similar", { ...OPTIONS, totals: "mods", uniqueTicks: "none", alwaysTick: ["attributes"] });
+    expect(found.rows.filter((r) => attributes[r.key].checked).map((r) => r.label)).toEqual(["total to Strength"]);
     // "Total": the total instead of the line.
     expect(ticked("total")).toContain("total to Strength");
     expect(ticked("total")).not.toContain("+13(10-30) to Strength");

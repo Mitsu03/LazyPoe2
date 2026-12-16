@@ -241,7 +241,7 @@ pub struct TradeSettings {
     pub totals: String,
     /// A unique's lines ticked at first: "rolled", "all" or "none".
     pub unique_ticks: String,
-    /// Rows ticked whatever their modifiers' tiers: "defences", "resistances", "dps", "pdps", "edps".
+    /// Rows ticked whatever their modifiers' tiers: "defences", "resistances", "life", "attributes", "dps", "pdps", "edps".
     pub always_tick: Vec<String>,
     /// The user's account ("Name#1234"): their own listings are left out of the prices.
     pub account: String,

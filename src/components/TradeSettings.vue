@@ -18,6 +18,8 @@ const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
 const ALWAYS: { kind: AlwaysTick; label: string }[] = [
   { kind: "defences", label: "The item's defences (Armour, Evasion, Energy Shield)" },
   { kind: "resistances", label: "Resistance totals" },
+  { kind: "life", label: "Total maximum Life" },
+  { kind: "attributes", label: "Attribute totals (Strength, Dexterity, Intelligence)" },
   { kind: "dps", label: "Total DPS" },
   { kind: "pdps", label: "Physical DPS" },
   { kind: "edps", label: "Elemental DPS" },
