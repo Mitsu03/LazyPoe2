@@ -198,6 +198,11 @@ function startResize(direction: ResizeDirection) {
 }
 
 const hide = () => invoke("hide_overlay");
+/** "?" button: closes the overlay and opens the help in the main window. */
+async function openHelp() {
+  await hide();
+  await invoke("open_help");
+}
 /** Gear button: closes the overlay and opens the options in the main window. */
 async function openOptions() {
   await hide();
@@ -479,6 +484,14 @@ async function searchTrade() {
           <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="10.5" cy="10.5" r="6" />
             <path d="M15 15 20.5 20.5" />
+          </g>
+        </svg>
+      </button>
+      <button class="icon help" :title="t('Help')" :aria-label="t('Help')" @click="openHelp">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 16.6v.4" />
           </g>
         </svg>
       </button>

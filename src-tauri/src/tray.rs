@@ -23,6 +23,13 @@ pub fn open_options(app: AppHandle) {
     let _ = app.emit_to(MAIN_LABEL, "open-options", ());
 }
 
+/// "?" button of the overlay: the main window, on its Help view.
+#[tauri::command]
+pub fn open_help(app: AppHandle) {
+    show_main_window(&app);
+    let _ = app.emit_to(MAIN_LABEL, "open-help", ());
+}
+
 pub fn create(app: &App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open LazyPoe2", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;

@@ -10,6 +10,7 @@ import DonateBar from "../components/DonateBar.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
+import HelpPage from "../components/HelpPage.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyTextColors, getSettings, type Settings } from "../settings";
@@ -29,6 +30,10 @@ const pasted = ref("");
 const settings = ref<Settings | null>(null);
 /** Options view (gear button in the title bar) instead of the item tester. */
 const optionsOpen = ref(false);
+/** Help view ("?" in the title bar): each feature and how to use it. */
+const helpOpen = ref(false);
+watch(optionsOpen, (open) => open && (helpOpen.value = false));
+watch(helpOpen, (open) => open && (optionsOpen.value = false));
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 /** Donors don't see the donate bar. */
@@ -50,6 +55,7 @@ function showItem(text: string) {
 let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
+let unlistenHelp: UnlistenFn | undefined;
 onMounted(async () => {
   watchDebugState();
   try {
@@ -63,6 +69,7 @@ onMounted(async () => {
       refreshSupporter();
       refreshPrices(payload.prices);
     });
+    unlistenHelp = await listen("open-help", () => (helpOpen.value = true));
     unlistenOptions = await listen("open-options", () => {
       optionsOpen.value = true;
       enterCode.value = false;
@@ -79,12 +86,18 @@ onUnmounted(() => {
   unlisten?.();
   unlistenSettings?.();
   unlistenOptions?.();
+  unlistenHelp?.();
 });
 </script>
 
 <template>
   <div class="window">
-  <TitleBar :options-open="optionsOpen" @toggle-options="optionsOpen = !optionsOpen; enterCode = false" />
+  <TitleBar
+    :options-open="optionsOpen"
+    :help-open="helpOpen"
+    @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
+    @toggle-help="helpOpen = !helpOpen"
+  />
   <main class="container">
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
@@ -99,11 +112,12 @@ onUnmounted(() => {
       <h1 class="options-title">{{ t("Options") }}</h1>
       <OptionsPanel :start-unlock="enterCode" />
     </template>
+    <HelpPage v-else-if="helpOpen" :settings="settings" @open-options="optionsOpen = true" />
     <template v-else>
-    <HelpGuide v-if="!item" :settings="settings" @open-options="optionsOpen = true" />
+    <HelpGuide v-if="!item" :settings="settings" @open-options="optionsOpen = true" @open-help="helpOpen = true" />
     <details v-else class="guide-folded">
       <summary>{{ t("What LazyPoe2 does") }}</summary>
-      <HelpGuide :settings="settings" @open-options="optionsOpen = true" />
+      <HelpGuide :settings="settings" @open-options="optionsOpen = true" @open-help="helpOpen = true" />
     </details>
 
     <p v-if="error" class="error">{{ error }}</p>

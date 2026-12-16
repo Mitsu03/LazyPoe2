@@ -240,6 +240,7 @@ pub fn run() {
             prices::price_leagues,
             prices::price_overview,
             tray::open_options,
+            tray::open_help,
             backup::export_settings,
             backup::import_pick,
             backup::import_apply,

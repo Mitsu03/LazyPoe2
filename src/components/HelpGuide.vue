@@ -5,7 +5,7 @@ import { t } from "../i18n";
 import type { Binding, Settings } from "../settings";
 
 const props = defineProps<{ settings: Settings | null }>();
-const emit = defineEmits<{ openOptions: [] }>();
+const emit = defineEmits<{ openOptions: []; openHelp: [] }>();
 
 interface Feature {
   icon: string;
@@ -83,6 +83,7 @@ const isSet = (b?: Binding) => !!b?.code;
         <span class="text">{{ t("Shortcuts, build profiles, item and map rules, prices, backup of your settings.") }}</span>
       </li>
     </ul>
+    <p class="detailed"><button class="link" @click="emit('openHelp')">{{ t("Detailed help: how to use each feature") }} →</button></p>
     <details class="closing">
       <summary>{{ t("How the overlay closes") }}</summary>
       <p>
@@ -110,5 +111,7 @@ kbd {
 .link { background: none; border: none; padding: 0; cursor: pointer; text-align: left; font-size: inherit; }
 .link:hover { color: #d8b36a; text-decoration: underline; }
 .closing summary { cursor: pointer; }
+.detailed { margin: 0 0 0.5rem; }
+.detailed .link { color: #d8b36a; }
 .closing p { margin: 0.4rem 0 0 1rem; }
 </style>
