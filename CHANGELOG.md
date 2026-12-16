@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.13
+
+- Map check: waystones and tablets open on a map check; modifiers marked brick, dangerous or wanted, by build profile, from the overlay or Options → Map check. Copy suffixes such as " — Unscalable Value" are ignored.
+- Item check: per-modifier tier ranges coloured green, orange or red (a mark without range: every tier), in three modes (global, global with exceptions by item type, by item type); click a modifier in the overlay to edit its rule; Options → Item check lists every equipment modifier (same-text modifiers share one rule).
+- Build profiles: shared by the map check and the item check (Options → Build profiles).
+- Backup: export and import of every setting or of the build profiles only; personal data (POESESSID, account name, supporter code) left out by default.
+- Tooltips: ancestors' titles put away while a child's tooltip shows; tooltips placed under or above the hovered element.
+- Options: the section arrows no longer start a drag; map check, item check and profiles use the full width.
+- French items: Gloves and Boots class labels.
+
 ## 0.3.12
 
 - Price check: local stat ids only for the trade site's 8 "(Local)" stats where they are local: a weapon's accuracy and attack speed, an armour's defences, a shield's block. Attack speed and accuracy on gloves and helmets were searched as local (no results).
