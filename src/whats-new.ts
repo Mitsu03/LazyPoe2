@@ -18,6 +18,48 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.17",
+    kind: "features",
+    title: { en: "Prices that follow the page, a poe.ninja link", fr: "Des prix qui suivent la page, un lien poe.ninja" },
+    sections: [
+      {
+        heading: { en: "Screen read (experimental)", fr: "Lecture d'écran (expérimentale)" },
+        items: [
+          {
+            en: "The price labels follow the list: a new page (stash tab, tome) is read again by itself, every 2 s or as soon as it changes (Options → Experimental). A green \"OCR ON\" dot shows it running; everything stops once the list is closed.",
+            fr: "Les étiquettes de prix suivent la liste : une nouvelle page (onglet du coffre, tome) est relue toute seule, toutes les 2 s ou dès qu'elle change (Options → Expérimental). Un point vert « OCR ON » montre qu'elle tourne ; tout s'arrête quand la liste est fermée.",
+          },
+          {
+            en: "Uncut gems and fluxes get the price of their own level; levels poe.ninja doesn't list say \"no price\". Names read elsewhere on screen (the minimap) no longer get a price, and labels no longer blink.",
+            fr: "Les gemmes taillées et les flux ont le prix de leur propre niveau ; les niveaux absents de poe.ninja disent « pas de prix ». Les noms lus ailleurs à l'écran (la mini-carte) n'ont plus de prix, et les étiquettes ne clignotent plus.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Price check", fr: "Price check" },
+        items: [
+          {
+            en: "\"Price on poe.ninja\" opens the item's page on poe.ninja, in your league.",
+            fr: "« Price on poe.ninja » ouvre la page de l'objet sur poe.ninja, dans votre ligue.",
+          },
+          {
+            en: "Negative values keep their minus (\"-13% to Cold Resistance\" was searched as 13 and added to the resistance total).",
+            fr: "Les valeurs négatives gardent leur signe (« -13% to Cold Resistance » était cherché comme 13 et ajouté au total des résistances).",
+          },
+        ],
+      },
+      {
+        heading: { en: "Options", fr: "Options" },
+        items: [
+          {
+            en: "The search goes from one result to the next (arrows, Enter), with a button per section found.",
+            fr: "La recherche passe d'un résultat à l'autre (flèches, Entrée), avec un bouton par section trouvée.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.16",
     kind: "features",
     title: { en: "A help page, a search in the options", fr: "Une page d'aide, une recherche dans les options" },
