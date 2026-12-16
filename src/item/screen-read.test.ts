@@ -77,4 +77,22 @@ describe("screen read", () => {
     // Regular modifiers still follow the item level.
     expect(pool.suffixes.concat(pool.prefixes).filter((f) => !f.abyssal).every((f) => f.tiers.every((t) => t.level <= 61))).toBe(true);
   });
+
+  it("lists the same desecration-only modifiers at item level 1 and 100, on every base", () => {
+    let checked = 0;
+    for (const [name, base] of Object.entries(data.bases)) {
+      const item = (level: number) =>
+        parseItem([`Item Class: ${base.itemClass}`, "Rarity: Rare", "Test", name, "--------", `Item Level: ${level}`].join("\n"));
+      const low = item(1);
+      const high = item(100);
+      if (!low || !high) continue;
+      const abyssal = (level: ReturnType<typeof item>) => {
+        const pool = desecratedMods(level!, data);
+        return pool ? [...pool.prefixes, ...pool.suffixes].filter((f) => f.abyssal).map((f) => f.type).sort() : [];
+      };
+      expect(abyssal(low), name).toEqual(abyssal(high));
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(300);
+  });
 });
