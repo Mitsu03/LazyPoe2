@@ -9,6 +9,7 @@ import TitleBar from "../components/TitleBar.vue";
 import DonateBar from "../components/DonateBar.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
+import HelpGuide from "../components/HelpGuide.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyTextColors, getSettings, type Settings } from "../settings";
@@ -99,14 +100,11 @@ onUnmounted(() => {
       <OptionsPanel :start-unlock="enterCode" />
     </template>
     <template v-else>
-    <p class="hint">
-      {{
-        t(
-          "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.",
-        )
-      }}
-    </p>
-    <p class="hint">{{ t("Mod data: RePoE PoE2 {version} ({date})", { version: modDataVersion.version, date: modDataVersion.date }) }}</p>
+    <HelpGuide v-if="!item" :settings="settings" @open-options="optionsOpen = true" />
+    <details v-else class="guide-folded">
+      <summary>{{ t("What LazyPoe2 does") }}</summary>
+      <HelpGuide :settings="settings" @open-options="optionsOpen = true" />
+    </details>
 
     <p v-if="error" class="error">{{ error }}</p>
     <ItemView v-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :show-chances="settings?.showChances"
@@ -119,6 +117,7 @@ onUnmounted(() => {
       <textarea v-model="pasted" rows="10" :placeholder="t('Paste the text copied with Ctrl+C')"></textarea>
       <button @click="showItem(pasted)">{{ t("Parse") }}</button>
     </details>
+    <p class="hint data">{{ t("Mod data: RePoE PoE2 {version} ({date})", { version: modDataVersion.version, date: modDataVersion.date }) }}</p>
     </template>
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
@@ -145,6 +144,9 @@ onUnmounted(() => {
 }
 .update-banner button { background: #2fd6a6; color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
 .error { color: #e07a5f; }
+.guide-folded { color: #a59d8a; margin-bottom: 0.6rem; }
+.guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }
+.data { margin-top: 1rem; font-size: 0.85em; opacity: 0.8; }
 .options-title { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .debug { margin-top: 1.5rem; color: #a59d8a; }
 .debug textarea { width: 100%; margin: 0.5rem 0; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; }
