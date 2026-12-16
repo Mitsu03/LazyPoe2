@@ -49,4 +49,21 @@ describe("screen read", () => {
     const families = desecratedMods(item, data)!;
     expect(matchScreen([line("Support LazyPoe2", 0), line("Inventory", 30)], [...families.prefixes, ...families.suffixes])).toEqual([]);
   });
+
+  it("reads the Well of Souls' three options, a lord modifier above the item level included", () => {
+    // Seen in game: an ilvl 61 Bloodletting Dagger offered Kurgal's level 65 Cost Efficiency.
+    const dagger = parseItem(
+      ["Item Class: Daggers", "Rarity: Rare", "Hypnotic Scratch", "Bloodletting Dagger", "--------", "Item Level: 61", "--------", "Unrevealed Desecrated Suffix"].join("\n"),
+    )!;
+    const pool = desecratedMods({ ...dagger, itemLevel: 100 }, data)!;
+    const found = matchScreen(
+      [line("+2 TO LEVEL OF ALL MELEE SKILLS", 700), line("15% INCREASED COST EFFICIENCY OF ATTACKS", 810), line("LEECHES 5.13% OF PHYSICAL DAMAGE AS MANA", 920)],
+      [...pool.prefixes, ...pool.suffixes],
+    );
+    expect(found.map((m) => [m.rank, m.family.lord ?? ""])).toEqual([
+      [3, ""],
+      [1, "Kurgal"],
+      [4, ""],
+    ]);
+  });
 });

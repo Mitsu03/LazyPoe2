@@ -11,10 +11,14 @@ import { matchScreen, type ScreenLine } from "../item/screen-read";
 const props = defineProps<{ lines: ScreenLine[]; error?: string | null; item: ParsedItem | null }>();
 const emit = defineEmits<{ back: []; layout: [] }>();
 
-/** Every family the item can get: regular and desecrated (a bone's options can be either). */
+/**
+ * Every family the item can get: regular and desecrated (a bone's options can be either). Item
+ * level not applied: the Well of Souls offered a level 65 Kurgal modifier on an ilvl 61 dagger.
+ */
 const families = computed(() => {
   if (!props.item) return [];
-  const pool = desecratedMods(props.item, modData) ?? possibleMods(props.item, modData);
+  const anyLevel = { ...props.item, itemLevel: 100 };
+  const pool = desecratedMods(anyLevel, modData) ?? possibleMods(anyLevel, modData);
   return pool ? [...pool.prefixes, ...pool.suffixes] : [];
 });
 const matches = computed(() => matchScreen(props.lines, families.value));
@@ -50,7 +54,7 @@ onMounted(() => nextTick(() => emit("layout")));
             <template v-if="m.tier">{{ m.tier.text.replace("\n", " · ") }} · {{ t("roll {pct}", { pct: pct(m.roll) }) }}</template>
             <template v-else>{{ t("The value read fits no tier: it may be misread.") }}</template>
             <template v-if="m.family.lord"> · {{ m.family.lord }}</template>
-            <template v-if="m.tier && item?.itemLevel && m.tier.level > item.itemLevel">
+            <template v-if="m.tier && !m.family.abyssal && item?.itemLevel && m.tier.level > item.itemLevel">
               · {{ t("needs item level {n}", { n: m.tier.level }) }}</template
             >
           </span>
