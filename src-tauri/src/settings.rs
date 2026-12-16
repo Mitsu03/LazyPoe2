@@ -330,6 +330,17 @@ pub struct ScoreLevel {
     pub color: String,
 }
 
+impl ItemCheck {
+    /// Verdicts set before every tier had 100 points by default (0, 20, 40…): far too low now,
+    /// back to the defaults. Run at each load; does nothing once the bounds are on the new scale.
+    fn migrate(&mut self) {
+        let bounds = self.levels.iter().flat_map(|l| [l.min, l.max]).flatten();
+        if !self.levels.is_empty() && bounds.clone().count() > 0 && bounds.fold(f64::MIN, f64::max) <= 60.0 {
+            self.levels = ItemCheck::default().levels;
+        }
+    }
+}
+
 impl Default for ItemCheck {
     fn default() -> Self {
         let level = |min: Option<f64>, max: Option<f64>, label: &str, color: &str| ScoreLevel {
@@ -518,7 +529,11 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
             std::thread::sleep(std::time::Duration::from_millis(150));
         }
         match fs::read_to_string(path) {
-            Ok(text) => return serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})")),
+            Ok(text) => {
+                let mut settings: Settings = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
+                settings.item_check.migrate();
+                return Ok(settings);
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err("missing".into()),
             Err(e) => last = format!("can't be read ({e})"),
         }
@@ -682,6 +697,13 @@ mod tests {
         fs::write(&file, r#"{"language":"fr","overlay":{"scale":1.2}}"#).unwrap();
         let s = read_settings(&file).unwrap();
         assert_eq!(s.language, "fr");
+        // Verdicts on the old scale (before 100 points per T1): back to the defaults.
+        fs::write(&file, r#"{"itemCheck":{"levels":[{"min":0,"max":19,"label":"Bad gear"},{"min":20,"max":39,"label":"Good gear"},{"min":40,"label":"Awesome gear"}]}}"#).unwrap();
+        assert_eq!(read_settings(&file).unwrap().item_check.levels[1].min, Some(300.0));
+        fs::write(&file, r#"{"itemCheck":{"levels":[{"min":0,"max":500,"label":"Bad gear"}]}}"#).unwrap();
+        assert_eq!(read_settings(&file).unwrap().item_check.levels[0].max, Some(500.0));
+        fs::write(&file, r#"{"language":"fr","overlay":{"scale":1.2}}"#).unwrap();
+        let s = read_settings(&file).unwrap();
         assert_eq!(s.overlay.scale, 1.2);
         let _ = fs::remove_dir_all(&dir);
     }
