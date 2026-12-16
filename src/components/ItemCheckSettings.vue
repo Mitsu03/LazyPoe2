@@ -10,6 +10,7 @@ import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
 import { DEFAULT_SKIP, NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
+import { slotTitle } from "../item/gear-slots";
 import { language, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
@@ -136,7 +137,10 @@ const gearTotal = computed(() => {
   return { total: Math.round(scored.reduce((sum, g) => sum + (g.scored?.total ?? 0), 0) * 10) / 10, count: scored.length, left: myGear.value.length - scored.length };
 });
 /** "Ring 1" translated; an item type as it is. */
-const slotName = (slot: string) => (/^Ring \d$/.test(slot) ? t(slot) : slot.replace(/ #2$/, " 2"));
+const slotName = (slot: string) => {
+  const title = slotTitle(slot);
+  return title.params || /^Ring \d$/.test(slot) ? t(title.key, title.params) : slot;
+};
 async function removeGear(slot: string | null) {
   if (!settings.value) return;
   const gear = { ...(settings.value.myGear ?? {}) };

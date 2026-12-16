@@ -538,6 +538,37 @@ fn legacy_settings_path(app: &AppHandle) -> Option<PathBuf> {
 
 /// Reads and parses a settings file. A read that fails (file briefly locked, by an antivirus or
 /// the installer) is tried again a few times.
+/// The weapon set slots ("Weapon 1", "Offhand 1", "Weapon 2", "Offhand 2") an item type can take.
+/// Same lists as src/item/gear-slots.ts.
+fn weapon_slots(class: &str) -> Option<&'static [&'static str]> {
+    const TWO_HANDED: [&str; 8] = ["Two Hand Swords", "Two Hand Axes", "Two Hand Maces", "Quarterstaves", "Staves", "Bows", "Crossbows", "Talismans"];
+    const ONE_HANDED: [&str; 10] = ["One Hand Swords", "One Hand Axes", "One Hand Maces", "Spears", "Claws", "Daggers", "Flails", "Wands", "Sceptres", "Traps"];
+    const OFF_HAND: [&str; 4] = ["Shields", "Bucklers", "Foci", "Quivers"];
+    if TWO_HANDED.contains(&class) {
+        Some(&["Weapon 1", "Weapon 2"])
+    } else if ONE_HANDED.contains(&class) {
+        Some(&["Weapon 1", "Offhand 1", "Weapon 2", "Offhand 2"])
+    } else if OFF_HAND.contains(&class) {
+        Some(&["Offhand 1", "Offhand 2"])
+    } else {
+        None
+    }
+}
+
+/// Weapons saved by 0.3.19 and 0.3.20 under their own type ("Daggers", "Daggers #2") move to the
+/// weapon set slots, each to the first free one it can take.
+fn migrate_gear(gear: &mut std::collections::HashMap<String, String>) {
+    let mut old: Vec<String> = gear.keys().filter(|k| weapon_slots(k.trim_end_matches(" #2")).is_some()).cloned().collect();
+    old.sort();
+    for key in old {
+        let Some(text) = gear.remove(&key) else { continue };
+        let slots = weapon_slots(key.trim_end_matches(" #2")).unwrap_or(&[]);
+        if let Some(free) = slots.iter().find(|s| !gear.contains_key(**s)) {
+            gear.insert((*free).to_string(), text);
+        }
+    }
+}
+
 fn read_settings(path: &Path) -> Result<Settings, String> {
     let mut last = String::new();
     for attempt in 0..5 {
@@ -548,6 +579,7 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
             Ok(text) => {
                 let mut settings: Settings = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
                 settings.item_check.migrate();
+                migrate_gear(&mut settings.my_gear);
                 return Ok(settings);
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err("missing".into()),
@@ -672,6 +704,18 @@ fn write_settings(app: &AppHandle, settings: Settings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn weapons_move_to_weapon_sets() {
+        let mut gear: std::collections::HashMap<String, String> =
+            [("Daggers", "a"), ("Daggers #2", "b"), ("Gloves", "g"), ("Bows", "c")].map(|(k, v)| (k.to_string(), v.to_string())).into();
+        migrate_gear(&mut gear);
+        assert_eq!(gear.get("Weapon 1").map(String::as_str), Some("c"));
+        assert_eq!(gear.get("Offhand 1").map(String::as_str), Some("a"));
+        assert_eq!(gear.get("Weapon 2").map(String::as_str), Some("b"));
+        assert_eq!(gear.get("Gloves").map(String::as_str), Some("g"));
+        assert_eq!(gear.len(), 4);
+    }
 
     /// A settings file written by 0.1.0 (fewer fields) keeps every value after an update.
     #[test]

@@ -8,6 +8,7 @@ import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tie
 import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
 import { TOOLTIP_HIGHLIGHT } from "../tooltip";
+import { gearSlotsFor, slotTitle } from "../item/gear-slots";
 import { tiersTooltip as sharedTiersTooltip } from "../item/tiers-tooltip";
 import {
   baseTiers,
@@ -92,14 +93,21 @@ const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(
 
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
 // slot (three rings: the Ritualist's third ring), and compared with the item shown.
-// One-handed weapons have two slots (dual wielding): the item type, and "<type> #2".
-const ONE_HANDED = /^(daggers?|claws?|one hand (maces?|swords?|axes?)|wands?|sceptres?|spears?|flails?)$|dague|griffe|à une main|baguette|sceptre|lance|fléau/i;
-const gearSlots = computed(() => {
-  if (!props.compare || !possible.value || props.item.rarity === "Currency") return [];
-  const cls = props.item.itemClass;
-  if (/^rings?$/i.test(cls) || /anneau/i.test(cls)) return ["Ring 1", "Ring 2", "Ring 3"];
-  return ONE_HANDED.test(cls) ? [cls, `${cls} #2`] : [cls];
-});
+// Weapons: two weapon sets (swapped in game), a main hand and an off hand each.
+const gearSlots = computed(() => (!props.compare || !possible.value || props.item.rarity === "Currency" ? [] : gearSlotsFor(props.item.itemClass)));
+/** The slot choice of "This is my gear…", open when the item has several slots. */
+const picking = ref(false);
+watch(() => props.item, () => (picking.value = false));
+function saveIn(slot: string) {
+  picking.value = false;
+  emit("saveGear", slot, props.itemText!);
+}
+/** The name of the item saved in a slot, to say what saving there replaces. */
+const savedName = (slot: string) => {
+  const text = props.myGear?.[slot];
+  const item = text ? readItem(text) : null;
+  return item ? item.name || item.baseType : "";
+};
 /** The same item text (line ends and spaces aside). */
 const sameText = (a?: string, b?: string) => !!a && !!b && a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
 /** The slot this very item is saved in, if any: no Compare or Replace for it then. */
@@ -142,9 +150,9 @@ watch(
 );
 /** "Ring 1", or the item type as shown ("Gants"). */
 const slotLabel = (slot: string) => {
-  if (/^Ring \d$/.test(slot)) return t(slot);
-  const label = props.item.itemClassLabel ?? slot;
-  return gearSlots.value.length === 2 ? `${label} ${slot.endsWith(" #2") ? 2 : 1}` : label;
+  const title = slotTitle(slot);
+  if (title.params || /^Ring \d$/.test(slot)) return t(title.key, title.params);
+  return props.item.itemClassLabel ?? slot;
 };
 /** The notice shows until a piece of gear is saved for this item type, and in the comparison. */
 const anySaved = computed(() => gearSlots.value.some((s) => props.myGear?.[s]));
@@ -694,23 +702,34 @@ onUnmounted(() => headObserver.disconnect());
     <div v-if="gearSlots.length && itemText" class="my-gear">
       <span v-if="savedHere" class="saved-here">✓ {{ t("Saved as my gear ({slot})", { slot: slotLabel(savedHere) }) }}</span>
       <template v-for="slot in gearSlots" :key="slot">
-        <template v-if="!savedHere">
         <button
-          v-if="myGear?.[slot]"
+          v-if="slot !== savedHere && myGear?.[slot]"
           :class="{ on: comparing === slot }"
           :title="t('Compare this item with the one you saved as yours.')"
           @click="toggleCompare(slot)"
         >
           ⇄ {{ t("Compare with my gear ({slot})", { slot: slotLabel(slot) }) }}
         </button>
-        <button :title="t('Save this item as the one you wear in this slot, to compare others with it.') + '\n' + t(MANUAL)" @click="emit('saveGear', slot, itemText!)">
-          {{ t(myGear?.[slot] ? "Replace my gear ({slot})" : "This is my gear ({slot})", { slot: slotLabel(slot) }) }}
+      </template>
+      <template v-if="!savedHere">
+        <!-- One slot: saved at once. Several (rings, weapon sets): the slot is chosen first. -->
+        <button
+          v-if="gearSlots.length === 1"
+          :title="t('Save this item as the one you wear in this slot, to compare others with it.') + '\n' + t(MANUAL)"
+          @click="saveIn(gearSlots[0])"
+        >
+          {{ t(myGear?.[gearSlots[0]] ? "Replace my gear ({slot})" : "This is my gear ({slot})", { slot: slotLabel(gearSlots[0]) }) }}
         </button>
-        </template>
-        <button v-else-if="slot !== savedHere && myGear?.[slot]" :class="{ on: comparing === slot }" @click="toggleCompare(slot)">
-          ⇄ {{ t("Compare with my gear ({slot})", { slot: slotLabel(slot) }) }}
+        <button v-else :class="{ on: picking }" :title="t('Save this item as the one you wear in a slot, to compare others with it.') + '\n' + t(MANUAL)" @click="picking = !picking">
+          {{ t("This is my gear…") }}
         </button>
       </template>
+      <div v-if="picking && !savedHere" class="slot-pick">
+        <span class="label">{{ t("Where do you wear it?") }}</span>
+        <button v-for="slot in gearSlots" :key="slot" @click="saveIn(slot)">
+          {{ slotLabel(slot) }}<span v-if="myGear?.[slot]" class="replaces"> · {{ t("replaces {name}", { name: savedName(slot) }) }}</span>
+        </button>
+      </div>
       <span v-if="noGearSaved" class="no-gear">{{ t("No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".") }}</span>
       <span v-if="!anySaved && !noGearSaved" class="manual">{{ t(MANUAL) }}</span>
     </div>
@@ -1102,4 +1121,7 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
 .essence-name { color: #a59d8a; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
 .my-gear .saved-here { color: #8fd6a8; align-self: center; }
+.my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+.my-gear .slot-pick .label { color: #a59d8a; font-size: 0.9em; }
+.my-gear .slot-pick .replaces { color: #8a8170; }
 </style>
