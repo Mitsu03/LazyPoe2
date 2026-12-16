@@ -6,7 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import TradePanel from "../components/TradePanel.vue";
 import ScreenReadView from "../components/ScreenReadView.vue";
-import type { ScreenLine } from "../item/screen-read";
+import { matchNames, type ScreenLine } from "../item/screen-read";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -15,7 +15,7 @@ import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
-import { prices, refreshPrices, resolveLeague } from "../prices";
+import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
 import { modData } from "../mod-data";
 import { tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
@@ -299,8 +299,11 @@ onMounted(async () => {
     }),
   );
   unlisteners.push(
-    await listen<{ lines: ScreenLine[]; error: string | null; window: string }>("screen-read", ({ payload }) => {
+    await listen<{ lines: ScreenLine[]; error: string | null; window: string }>("screen-read", async ({ payload }) => {
       if (!forMe(payload.window)) return;
+      // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
+      // over the game, instead of this panel.
+      if (await showPriceLabels(payload.lines)) return;
       screenRead.value = { lines: payload.lines, error: payload.error };
       tradeMode.value = false;
       error.value = null;
@@ -336,6 +339,30 @@ onUnmounted(() => {
   window.removeEventListener("resize", onResize);
   window.removeEventListener("tooltip-space", onTooltipSpace);
 });
+/**
+ * Price labels beside the priced items a screen read found, over the game (labels window).
+ * False when there's none: the screen read panel shows the modifiers instead.
+ */
+async function showPriceLabels(lines: ScreenLine[]): Promise<boolean> {
+  const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
+  const values = prices.snapshot?.values;
+  if (!values || !units.length) return false;
+  const found = matchNames(lines, Object.keys(values));
+  if (!found.length) return false;
+  const labels = found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?" }));
+  // The lines' area, a little wider, to check they're still on screen.
+  const left = Math.min(...found.map((m) => m.x)) - 10;
+  const top = Math.min(...found.map((m) => m.y)) - 10;
+  const right = Math.max(...found.map((m) => m.x + m.width)) + 10;
+  const bottom = Math.max(...found.map((m) => m.y + m.height)) + 10;
+  try {
+    await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.name) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Back from a screen read: the item again, or nothing to show. */
 async function closeScreenRead() {
   screenRead.value = null;

@@ -183,7 +183,7 @@ fn overlay_window(app: &AppHandle) -> Result<WebviewWindow, String> {
 pub fn hide_for_capture(app: &AppHandle) -> Vec<isize> {
     let mut hidden = Vec::new();
     for (label, window) in app.webview_windows() {
-        if !label.starts_with("overlay") {
+        if !label.starts_with("overlay") && label != crate::labels::LABELS {
             continue;
         }
         let Some(hwnd) = overlay_hwnd(&window) else { continue };

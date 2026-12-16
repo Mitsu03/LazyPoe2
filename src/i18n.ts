@@ -335,6 +335,8 @@ const FR: Record<string, string> = {
   "at 20% quality": "à 20 % qual.",
   "Show the item": "Voir l'objet",
   "Read on screen": "Lu à l'écran",
+  "Prices (poe.ninja)": "Prix (poe.ninja)",
+  "Turn prices on in Options → Prices to see what the items on screen are worth.": "Activez les prix dans Options → Prix pour voir ce que valent les objets à l'écran.",
   "Tiers for your last item checked:": "Tiers pour votre dernier objet vérifié :",
   "Check the item first (mod check), so its tiers are known: then read the screen again.": "Vérifiez d'abord l'objet (mod check) pour connaître ses tiers, puis relisez l'écran.",
   "roll {pct}": "jet {pct}",

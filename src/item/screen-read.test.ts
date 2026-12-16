@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import { desecratedMods, type ModData } from "./possible-mods";
-import { matchScreen, ranges, similarity, skeleton, values, type ScreenLine } from "./screen-read";
+import { matchNames, matchScreen, ranges, similarity, skeleton, values, type ScreenLine } from "./screen-read";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -94,5 +94,18 @@ describe("screen read", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(300);
+  });
+
+  it("finds priced items by name, OCR slips and stacks included", () => {
+    const names = ["Greater Rune of Leadership", "Rune of Leadership", "Exalted Orb", "Divine Orb"];
+    const found = matchNames(
+      [line("GREATER RUNE OF LEADERSHlP", 10), line("3x Exalted Orb", 40), line("Choose a rune", 70), line("Rune of Leadership", 100)],
+      names,
+    );
+    expect(found.map((f) => [f.name, f.count])).toEqual([
+      ["Greater Rune of Leadership", 1],
+      ["Exalted Orb", 3],
+      ["Rune of Leadership", 1],
+    ]);
   });
 });

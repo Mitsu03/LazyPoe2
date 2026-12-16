@@ -37,6 +37,21 @@
         "shadow": false,
         "minWidth": 280,
         "minHeight": 120
+      },
+      {
+        "label": "labels",
+        "title": "LazyPoe2 Labels",
+        "url": "index.html?view=labels",
+        "width": 800,
+        "height": 600,
+        "visible": false,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "resizable": false,
+        "shadow": false
       }
     ],
     "security": {

@@ -2,13 +2,16 @@
 import AppTooltip from "./components/AppTooltip.vue";
 import MainView from "./views/MainView.vue";
 import OverlayView from "./views/OverlayView.vue";
+import LabelsView from "./views/LabelsView.vue";
 
-// The overlay window loads index.html?view=overlay.
-const isOverlay = new URLSearchParams(window.location.search).get("view") === "overlay";
+// The overlay window loads index.html?view=overlay, the price labels index.html?view=labels.
+const view = new URLSearchParams(window.location.search).get("view");
+const isOverlay = view === "overlay";
 </script>
 
 <template>
-  <OverlayView v-if="isOverlay" />
+  <LabelsView v-if="view === 'labels'" />
+  <OverlayView v-else-if="isOverlay" />
   <MainView v-else />
   <AppTooltip />
 </template>

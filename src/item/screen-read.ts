@@ -133,3 +133,60 @@ function tierOf(family: ModFamily, read: number[]): Pick<ScreenMatch, "tier" | "
   }
   return {};
 }
+
+export interface NameMatch {
+  /** The item's name, as priced. */
+  name: string;
+  /** The text as read. */
+  text: string;
+  /** A stack size read with it ("3x", "x3"), else 1. */
+  count: number;
+  score: number;
+  /** The line's box on screen. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** "Greater Rune of Leadership" → "greater rune of leadership": letters only, for names. */
+const nameShape = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z]+/g, " ")
+    .trim();
+
+/**
+ * The priced items named among the lines read (runes, currency, essences…), top to bottom.
+ * A line holding a name with more text around it counts too; the longest name wins.
+ */
+export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
+  const known = names.map((name) => ({ name, shape: nameShape(name) })).filter((n) => n.shape.length >= 4);
+  const found: NameMatch[] = [];
+  for (const line of [...lines].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const text = cleanOcr(line.text);
+    const shape = nameShape(text);
+    if (shape.length < 4) continue;
+    let best: { name: string; score: number } | undefined;
+    for (const n of known) {
+      let score = similarity(shape, n.shape);
+      // The name inside a longer line ("3x Greater Rune of Leadership").
+      if (score < 0.9 && n.shape.length >= 6 && ` ${shape} `.includes(` ${n.shape} `)) score = 0.9 + n.shape.length / 1000;
+      if (score >= 0.85 && (!best || score > best.score)) best = { name: n.name, score };
+    }
+    if (!best) continue;
+    const stack = /(\d+)\s*[x×]\b|\b[x×]\s*(\d+)/i.exec(text);
+    found.push({
+      name: best.name,
+      text: line.text,
+      count: stack ? Number(stack[1] ?? stack[2]) : 1,
+      score: best.score,
+      x: line.x,
+      y: line.y,
+      width: line.width,
+      height: line.height,
+    });
+  }
+  return found;
+}

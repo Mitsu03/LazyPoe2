@@ -5,6 +5,7 @@ mod diagnostics;
 mod hot_corner;
 mod hotkeys;
 mod item_copy;
+mod labels;
 mod log;
 mod ocr;
 mod overlay;
@@ -223,6 +224,9 @@ pub fn run() {
             overlay::remember_overlay_position,
             overlay::fit_overlay_height,
             overlay::overlay_ready,
+            labels::show_labels,
+            labels::hide_labels,
+            labels::read_region,
             trade::trade_search,
             trade::trade_exchange,
             trade::trade_fetch,
