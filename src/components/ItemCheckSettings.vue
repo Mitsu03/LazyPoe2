@@ -162,7 +162,7 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .check.small { align-items: center; }
 .check.small input { margin-top: 0; }
 .name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; margin: 0.2rem 0 0.4rem; }
+.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
 .help.inline { display: inline; margin: 0; }
 .modes { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.5rem 0; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
@@ -172,7 +172,7 @@ select, input.search {
 }
 input.search { width: 14rem; }
 .count { color: #a59e8a; font-size: 0.9em; }
-.list { max-width: 50rem; max-height: 28rem; overflow-y: auto; margin-top: 0.3rem; }
+.list { max-height: max(18rem, 70vh); overflow-y: auto; margin-top: 0.3rem; }
 .mod { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
 .mod.ruled { background: rgba(60, 140, 90, 0.08); }
 .mod .text { flex: 1; }

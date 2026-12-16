@@ -122,7 +122,7 @@ h3 { font-size: 0.95rem; color: #c9b27a; margin: 0.6rem 0 0.2rem; }
 .check.small input { margin-top: 0; }
 .name { display: block; color: #e8e2d0; }
 .help.inline { display: inline; margin: 0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; margin: 0.2rem 0 0.4rem; }
+.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
 .label { color: #e8e2d0; }
 select, input.rename, input.search {
@@ -132,7 +132,6 @@ input.rename { width: 9rem; }
 input.search { width: 16rem; }
 button.armed { color: #ff9a8a; border-color: #b0453a; }
 .count { color: #a59e8a; font-size: 0.9em; }
-.group { max-width: 46rem; }
 .mod { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
 .mod.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.3); font-weight: 600; }
 .mod.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.12); }
