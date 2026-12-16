@@ -1,10 +1,11 @@
-## LazyPoe2 0.3.9
+## LazyPoe2 0.3.10
 
-### New
-- 👁️ **See the listed items**: in the price check, the eye button next to a listing shows its item right under the row — properties, implicit, and modifiers with their tiers (runes, enchants, fractured and desecrated modifiers too). No need to open the trade site to compare.
+### Changed
+- 🟨 **Fractured modifiers are easy to spot**: they show in the game's gold with a **Fractured** badge. No currency can remove them, which is why they're left out of the removal chances.
+- 🦴 **Clicking a currency always shows what it can add**, even with the possible mods hidden in the options — Abyssal bones included. Your default currencies still follow the option.
 
 > **Windows Defender blocks the installer or the update** (`Trojan:Win32/Bearfoos!ml`)? It's a false positive of Defender's machine-learning on an installer that isn't code-signed yet: the app only reads the clipboard after your copy in game. The source is public on this page. **"Windows protected your PC"?** Click **More info → Run anyway**.
 
 ---
 
-🇫🇷 **LazyPoe2 0.3.9 :** dans le price check, le bouton œil à côté d'une annonce affiche son objet sous la ligne : propriétés, implicite, et modificateurs avec leurs tiers.
+🇫🇷 **LazyPoe2 0.3.10 :** les modificateurs fracturés s'affichent en doré avec un badge « Fracturé ». Cliquer sur une monnaie affiche toujours ce qu'elle peut ajouter, même avec les mods possibles masqués dans les options.
