@@ -328,6 +328,9 @@ pub struct ScoreLevel {
     pub label: String,
     /// "#rrggbb"; empty: red, orange or green by its place.
     pub color: String,
+    /// Its price check listings: "highlight", "normal" or "dim" (empty: the best verdict
+    /// highlighted, the worst dimmed).
+    pub listing: String,
 }
 
 impl ItemCheck {
@@ -343,20 +346,21 @@ impl ItemCheck {
 
 impl Default for ItemCheck {
     fn default() -> Self {
-        let level = |min: Option<f64>, max: Option<f64>, label: &str, color: &str| ScoreLevel {
+        let level = |min: Option<f64>, max: Option<f64>, label: &str, color: &str, listing: &str| ScoreLevel {
             min,
             max,
             label: label.into(),
             color: color.into(),
+            listing: listing.into(),
         };
         Self {
             enabled: true,
             show_score: false,
             compare: true,
             levels: vec![
-                level(None, Some(300.0), "Bad gear", "#ff8a8a"),
-                level(Some(300.0), Some(420.0), "Good gear", "#f0a65a"),
-                level(Some(420.0), None, "Awesome gear", "#8fd6a8"),
+                level(None, Some(300.0), "Bad gear", "#ff8a8a", "dim"),
+                level(Some(300.0), Some(420.0), "Good gear", "#f0a65a", "normal"),
+                level(Some(420.0), None, "Awesome gear", "#8fd6a8", "highlight"),
             ],
             trade_verdicts: true,
             grade_frame: "none".into(),

@@ -35,7 +35,7 @@ const props = defineProps<{
   /** Item check rules with points: each listing gets its gear score. */
   rules?: ItemRules;
   /** Verdicts the listings are coloured by (undefined: not coloured). */
-  scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string }[];
+  scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
 }>();
 /** A listing's gear score (undefined: no points apply, or the score is off). */
 const scoreOf = (l: { item?: ListingItem }) => (props.rules && l.item ? listingScore(l.item.sections, props.item.itemClass, props.rules) : undefined);
@@ -49,8 +49,7 @@ const verdictOf = (l: { item?: ListingItem }) => {
 };
 function scoreClass(l: { item?: ListingItem }) {
   const v = verdictOf(l);
-  if (!v || v.of < 2) return {};
-  return { high: v.rank === v.of - 1, dim: v.rank === 0 };
+  return v ? { high: v.listing === "highlight", dim: v.listing === "dim" } : {};
 }
 /** The verdict's colour on the score badge and the row. */
 function scoreStyle(l: { item?: ListingItem }) {

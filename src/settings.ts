@@ -70,7 +70,11 @@ export interface ScoreLevel {
   label: string;
   /** "#rrggbb"; empty: red, orange or green by its place. */
   color?: string;
+  /** Its price check listings (empty: the best verdict highlighted, the worst dimmed). */
+  listing?: ListingLook | "";
 }
+
+export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
   shortcuts: {

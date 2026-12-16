@@ -46,6 +46,7 @@ const settings = {
       max: all[i + 1] ?? null,
       label: ["Bad gear", "Good gear", "Awesome gear"][i] ?? "",
       color: ["#ff8a8a", "#f0a65a", "#8fd6a8"][i] ?? "",
+      listing: (params.get("looks")?.split(",")[i] ?? "") as "",
     })),
     tradeVerdicts: true,
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",

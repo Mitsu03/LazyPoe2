@@ -104,7 +104,7 @@ describe("gear score", () => {
       { min: 20, label: "Good" },
       { min: 40, label: "Awesome" },
     ];
-    expect(verdict(25, levels)).toEqual({ label: "Good", rank: 1, of: 3, color: "#f0a65a" });
+    expect(verdict(25, levels)).toEqual({ label: "Good", rank: 1, of: 3, color: "#f0a65a", listing: "normal" });
     expect(verdict(-5, levels)).toBeUndefined();
     // Ranges, either bound empty: no limit.
     const ranges = [

@@ -4,11 +4,11 @@
 // (the same rules as clicking a tier in the overlay).
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type FrameSpot, type ScoreLevel, type Settings } from "../settings";
+import { getSettings, saveSettings, type FrameSpot, type ListingLook, type ScoreLevel, type Settings } from "../settings";
 import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
-import { NO_RULES, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
+import { NO_RULES, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { language, t } from "../i18n";
 
@@ -78,9 +78,9 @@ async function saveScore(change: Partial<Settings["itemCheck"]>) {
 }
 // With 100 points for T1 (90 for T2…), six modifiers around T4-T5 make about 360: a typical rare.
 const DEFAULT_LEVELS: ScoreLevel[] = [
-  { min: null, max: 300, label: "Bad gear", color: "#ff8a8a" },
-  { min: 300, max: 420, label: "Good gear", color: "#f0a65a" },
-  { min: 420, max: null, label: "Awesome gear", color: "#8fd6a8" },
+  { min: null, max: 300, label: "Bad gear", color: "#ff8a8a", listing: "dim" },
+  { min: 300, max: 420, label: "Good gear", color: "#f0a65a", listing: "normal" },
+  { min: 420, max: null, label: "Awesome gear", color: "#8fd6a8", listing: "highlight" },
 ];
 const resetLevels = () => saveScore({ levels: DEFAULT_LEVELS });
 /** "Clear all": asked to confirm first, in the page (no system dialog). */
@@ -213,11 +213,22 @@ onUnmounted(() => unlisten?.());
             <input type="text" inputmode="decimal" class="min" :value="l.min ?? ''" :placeholder="t('no min')" @change="setLevel(i, { min: numberOrNull(($event.target as HTMLInputElement).value) })" />
             <span class="to">{{ t("to") }}</span>
             <input type="text" inputmode="decimal" class="min" :value="l.max ?? ''" :placeholder="t('no max')" @change="setLevel(i, { max: numberOrNull(($event.target as HTMLInputElement).value) })" />
+            <select
+              v-if="settings.itemCheck?.tradeVerdicts !== false"
+              class="look"
+              :value="listingLook({ rank: i, of: levels.length, listing: l.listing })"
+              :title="t('How the price check shows listings with this verdict')"
+              @change="setLevel(i, { listing: ($event.target as HTMLSelectElement).value as ListingLook })"
+            >
+              <option value="highlight">{{ t("Listings highlighted") }}</option>
+              <option value="normal">{{ t("Listings normal") }}</option>
+              <option value="dim">{{ t("Listings dimmed") }}</option>
+            </select>
           </span>
         </div>
         <label v-if="!!settings.itemCheck?.showScore" class="check sub">
           <input type="checkbox" :checked="settings.itemCheck?.tradeVerdicts !== false" @change="saveScore({ tradeVerdicts: settings.itemCheck?.tradeVerdicts === false })" />
-          <span>{{ t("Colour the price check's listings by these verdicts (the worst one dimmed, the best one highlighted)") }}</span>
+          <span>{{ t("Colour the price check's listings by these verdicts (each verdict's listings highlighted, normal or dimmed, as chosen above)") }}</span>
         </label>
       </div>
 
@@ -351,6 +362,7 @@ input.search { width: 14rem; }
 .levels .to { color: #8a8170; align-self: center; }
 .levels input.min::placeholder { color: #5a5246; font-size: 0.85em; }
 .levels input.name-box { width: 11em; }
+.levels select.look { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.85em; }
 .levels input.colour { width: 1.8em; height: 1.4em; padding: 0; border: 1px solid #3a342a; background: none; cursor: pointer; }
 .frames { margin: 0.4rem 0 0.6rem; color: #c9c2ad; }
 .frame-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin: 0.2rem 0 0 1.6rem; }

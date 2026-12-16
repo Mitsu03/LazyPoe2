@@ -99,19 +99,26 @@ export function verdictColor(v: { rank: number; of: number; color?: string }): s
   return ["#ff8a8a", "#f0a65a", "#8fd6a8"][Math.round((v.rank / Math.max(1, v.of - 1)) * 2)];
 }
 
+/** How a verdict's listings look: its own choice, else the best highlighted and the worst dimmed. */
+export function listingLook(v: { rank: number; of: number; listing?: string }): "highlight" | "normal" | "dim" {
+  if (v.listing === "highlight" || v.listing === "normal" || v.listing === "dim") return v.listing;
+  if (v.of < 2) return "normal";
+  return v.rank === v.of - 1 ? "highlight" : v.rank === 0 ? "dim" : "normal";
+}
+
 export function verdict(
   score: number,
-  levels: { min: number | null; max?: number | null; label: string; color?: string }[],
-): { label: string; rank: number; of: number; color: string } | undefined {
+  levels: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[],
+): { label: string; rank: number; of: number; color: string; listing: "highlight" | "normal" | "dim" } | undefined {
   const named = levels.filter((l) => l.label.trim());
   // The levels whose range holds the score; on a shared bound (20 to 40, 40 and up), the higher one.
-  let found: { label: string; rank: number; of: number; min: number; color?: string } | undefined;
+  let found: { label: string; rank: number; of: number; min: number; color?: string; listing?: string } | undefined;
   named.forEach((l, i) => {
     const min = l.min ?? -Infinity;
     if (score < min || (l.max != null && score > l.max)) return;
-    if (!found || min >= found.min) found = { label: l.label, rank: i, of: named.length, min, color: l.color };
+    if (!found || min >= found.min) found = { label: l.label, rank: i, of: named.length, min, color: l.color, listing: l.listing };
   });
-  return found && { label: found.label, rank: found.rank, of: found.of, color: verdictColor(found) };
+  return found && { label: found.label, rank: found.rank, of: found.of, color: verdictColor(found), listing: listingLook(found) };
 }
 
 /** "all tiers", "T1", "T8–T9". */
