@@ -161,6 +161,21 @@ const nameShape = (s: string) =>
  * The priced items named among the lines read (runes, currency, essences…), top to bottom.
  * A line holding a name with more text around it counts too; the longest name wins.
  */
+/**
+ * Where the "experimental" note goes: above the top line of the biggest column of labels (their
+ * right edges lined up, as in a stash or reward list), not above a lone name read elsewhere on
+ * screen (a minimap label…).
+ */
+export function noteAnchor<T extends { x: number; y: number; width: number; height: number }>(lines: T[]): T | undefined {
+  const right = (l: T) => l.x + l.width;
+  let best: T[] = [];
+  for (const line of lines) {
+    const column = lines.filter((l) => Math.abs(right(l) - right(line)) <= line.height * 3);
+    if (column.length > best.length) best = column;
+  }
+  return [...best].sort((a, b) => a.y - b.y)[0];
+}
+
 export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
   const known = names.map((name) => ({ name, shape: nameShape(name) })).filter((n) => n.shape.length >= 4);
   const found: NameMatch[] = [];

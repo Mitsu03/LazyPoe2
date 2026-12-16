@@ -10,7 +10,7 @@ import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
-import { matchNames, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { matchNames, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -415,7 +415,7 @@ async function showPriceLabels(lines: ScreenLine[]): Promise<boolean> {
     ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true })),
   ];
   // Above the first line: the prices come from an experimental screen read.
-  const first = [...found, ...unpriced].sort((a, b) => a.y - b.y)[0];
+  const first = noteAnchor([...found, ...unpriced])!;
   labels.push({
     x: first.x + first.width,
     y: Math.round(first.y - first.height * 1.4),

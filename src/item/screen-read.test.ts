@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import { desecratedMods, type ModData } from "./possible-mods";
-import { matchNames, unpricedRewards, matchScreen, ranges, similarity, skeleton, values, type ScreenLine } from "./screen-read";
+import { matchNames, unpricedRewards, matchScreen, ranges, similarity, skeleton, values, type ScreenLine, noteAnchor } from "./screen-read";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -129,5 +129,14 @@ describe("screen read", () => {
     const names = ["Thane Myrk's Rune of Summer", "Thane Leld's Rune of Spring", "Rune of Summer"];
     const found = matchNames([line("1x Thane Myrk s Rune of Summer", 10), line("1x Thane MyrksRune 0f Summer", 40), line("1x Thane Leld's Rune of Spring", 70)], names);
     expect(found.map((f) => f.name)).toEqual(["Thane Myrk's Rune of Summer", "Thane Myrk's Rune of Summer", "Thane Leld's Rune of Spring"]);
+  });
+});
+
+describe("noteAnchor", () => {
+  it("goes above the main column, not a lone name read higher elsewhere", () => {
+    const line = (x: number, y: number, width: number) => ({ x, y, width, height: 20 });
+    const minimap = line(1700, 60, 150);
+    const stash = [line(270, 170, 280), line(360, 220, 190), line(420, 270, 130), line(275, 320, 275)];
+    expect(noteAnchor([minimap, ...stash])).toBe(stash[0]);
   });
 });
