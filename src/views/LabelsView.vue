@@ -13,6 +13,8 @@ interface Label {
   y: number;
   height: number;
   text: string;
+  /** A reward without a price: greyed. */
+  muted?: boolean;
 }
 interface Area {
   x: number;
@@ -129,6 +131,7 @@ onUnmounted(() => {
       v-for="(l, i) in labels"
       :key="i"
       class="tag"
+      :class="{ muted: l.muted }"
       :style="{ left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
       >{{ l.text }}</span
     >
@@ -155,4 +158,5 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
+.tag.muted { color: #9a9283; border-color: #4a4338; font-weight: 400; font-size: 0.85rem; }
 </style>

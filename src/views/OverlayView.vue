@@ -10,7 +10,7 @@ import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
-import { matchNames, type ScreenLine } from "../item/screen-read";
+import { matchNames, unpricedRewards, type ScreenLine } from "../item/screen-read";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -359,12 +359,18 @@ async function showPriceLabels(lines: ScreenLine[]): Promise<boolean> {
   if (!values || !units.length) return false;
   const found = matchNames(lines, Object.keys(values));
   if (!found.length) return false;
-  const labels = found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?" }));
+  const unpriced = unpricedRewards(lines, found);
+  const labels = [
+    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false })),
+    // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
+    ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true })),
+  ];
   // The lines' area, a little wider, to check they're still on screen.
-  const left = Math.min(...found.map((m) => m.x)) - 10;
-  const top = Math.min(...found.map((m) => m.y)) - 10;
-  const right = Math.max(...found.map((m) => m.x + m.width)) + 10;
-  const bottom = Math.max(...found.map((m) => m.y + m.height)) + 10;
+  const all = [...found, ...unpriced];
+  const left = Math.min(...all.map((m) => m.x)) - 10;
+  const top = Math.min(...all.map((m) => m.y)) - 10;
+  const right = Math.max(...all.map((m) => m.x + m.width)) + 10;
+  const bottom = Math.max(...all.map((m) => m.y + m.height)) + 10;
   try {
     await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.name) });
     return true;

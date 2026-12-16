@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import { desecratedMods, type ModData } from "./possible-mods";
-import { matchNames, matchScreen, ranges, similarity, skeleton, values, type ScreenLine } from "./screen-read";
+import { matchNames, unpricedRewards, matchScreen, ranges, similarity, skeleton, values, type ScreenLine } from "./screen-read";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -117,5 +117,11 @@ describe("screen read", () => {
       ["Greater Exalted Orb", 3],
       ["Exalted Orb", 2],
     ]);
+  });
+
+  it("finds the reward lines without a price", () => {
+    const lines = [line("1x Uncut Skill Gem (Level 19)", 10), line("Skill: Rain of Blades", 40), line("Support: Fist Of Kalguur", 70), line("Gems", 100), line("2x Mystery Thing", 130)];
+    const priced = matchNames(lines, ["Uncut Skill Gem (Level 19)"]);
+    expect(unpricedRewards(lines, priced).map((l) => l.text)).toEqual(["Skill: Rain of Blades", "Support: Fist Of Kalguur", "2x Mystery Thing"]);
   });
 });

@@ -199,3 +199,14 @@ export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
   }
   return found;
 }
+
+/**
+ * Reward lines no price was found for, among the lines read: a stack ("1x Vorana's Saga") or a
+ * gem ("Skill: Rain of Blades", "Support: Runic Infusion"), not one of the priced lines.
+ */
+export function unpricedRewards(lines: ScreenLine[], priced: NameMatch[]): ScreenLine[] {
+  const pricedAt = new Set(priced.map((m) => `${m.x},${m.y}`));
+  return lines.filter(
+    (line) => !pricedAt.has(`${line.x},${line.y}`) && /^\s*(\d+\s*[x×]\s+[a-z]{3}|(skill|support)\s*[:;]\s*[a-z]{3})/i.test(cleanOcr(line.text)),
+  );
+}

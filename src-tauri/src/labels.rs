@@ -21,6 +21,9 @@ pub struct Label {
     pub y: i32,
     pub height: i32,
     pub text: String,
+    /// Greyed: a reward without a price ("no price").
+    #[serde(default)]
+    pub muted: bool,
 }
 
 /// The screen area to read again, in screen pixels.
