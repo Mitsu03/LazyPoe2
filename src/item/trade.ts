@@ -257,8 +257,10 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       mod.kind === "implicit" ? "implicit" : mod.kind === "prefix" || mod.kind === "suffix" || mod.kind === "unique" ? mod.kind : undefined;
     if (!group) return;
     mod.lines.forEach((line, l) => {
-      // "(implicit)", "(rune)"… the game adds after some lines.
-      const bare = line.replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
+      // "(implicit)", "(rune)"…, and " — Unscalable Value" (a unique's fixed line): added by the game.
+      const bare = line
+        .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
+        .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
       const english = data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
       const { id, sign } = statId(english, group === "implicit" ? "implicit" : "explicit", local, data);
       const { value, range } = lineValue(line);
@@ -409,7 +411,17 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       // A unique: its name fixes the item, so the lines whose value was rolled are what tell copies apart.
       // Granted skills and runes stay unticked (runes can be swapped).
       const ticks = preset === "exact" ? "all" : (options.uniqueTicks ?? "rolled");
-      checked = r.group === "unique" && (ticks === "all" || (ticks === "rolled" && !!r.range && r.range[0] !== r.range[1]));
+      // Its implicits too: a unique's implicit can be rolled ("Has 1(1-2) Charm Slot").
+      const line = (x: TradeRow) =>
+        (x.group === "unique" || x.group === "implicit") &&
+        (ticks === "all" || (ticks === "rolled" && !!x.range && x.range[0] !== x.range[1]));
+      // Totals, defences and DPS follow the same option as on other items.
+      checked = r.parts
+        ? totals !== "mods" && r.parts.some((k) => {
+            const part = found.rows.find((x) => x.key === k);
+            return !!part && line(part);
+          })
+        : line(r) && ownRow(r);
     } else if (preset !== "base") {
       if (r.parts) {
         // A total, a defence or a DPS: ticked when one of its modifiers is, unless the user searches the modifiers alone.

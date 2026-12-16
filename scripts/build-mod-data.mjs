@@ -330,15 +330,6 @@ async function loadTradeStats() {
   const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
   if (!res.ok) throw new Error(`trade stats: HTTP ${res.status}`);
   const groups = (await res.json()).result;
-  // Explicit stats the mods above use ("reduced" ones are searched as "increased", negated).
-  const used = new Set();
-  const addText = (t) =>
-    t.split("\n").forEach((l) => {
-      const k = statKey(l);
-      used.add(k);
-      used.add(k.replace(/\breduced\b/, "increased").replace(/\bless\b/, "more"));
-    });
-  [...usedMods, ...usedDesecrated].forEach((m) => addText(m.text));
   const trade = {};
   for (const group of groups) {
     // "Grants Skill: Level # X" lines (uniques): their own ids, kept whole ("skill.withering_presence").
@@ -350,7 +341,8 @@ async function loadTradeStats() {
     for (const e of group.entries) {
       const local = / \(local\)$/i.test(e.text);
       const key = statKey(e.text.replace(/ \(local\)$/i, ""));
-      if (group.id === "explicit" && !used.has(key)) continue;
+      // Every explicit stat: uniques have lines no craftable modifier has ("Curses you inflict
+      // can affect Hexproof Enemies"), and the price check searches them too.
       const short = e.id.startsWith(`${group.id}.stat_`) ? e.id.slice(group.id.length + 6) : e.id;
       const field = (group.id === "explicit" ? "e" : "i") + (local ? "l" : "");
       trade[key] ??= {};

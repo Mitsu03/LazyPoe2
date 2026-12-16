@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeRow } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeOptions, type TradeRow } from "./trade";
 
 /** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
+import uniqueBelt from "./fixtures/unique-belt.txt?raw";
 import uniqueBody from "./fixtures/unique-body.txt?raw";
 import uniqueHelmet from "./fixtures/unique-helmet.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
@@ -97,7 +98,8 @@ describe("presets", () => {
 describe("unique", () => {
   it("ticks the lines whose value was rolled", () => {
     const found = tradeRows(parseItem(uniqueHelmet)!, data);
-    const picks = presetPicks(found, "similar", OPTIONS);
+    // The lines alone (totals and defences: the belt test).
+    const picks = presetPicks(found, "similar", { ...OPTIONS, totals: "mods" });
     const ticked = found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
     expect(ticked).toEqual([
       "295(200-300)% increased Armour",
@@ -111,8 +113,8 @@ describe("unique", () => {
 describe("unique with runes and a granted skill", () => {
   const found = tradeRows(parseItem(uniqueBody)!, data);
   const row = (start: string) => found.rows.find((r) => r.label.startsWith(start))!;
-  const ticked = (o: Partial<typeof OPTIONS>) => {
-    const picks = presetPicks(found, "similar", { ...OPTIONS, ...o });
+  const ticked = (o: Partial<TradeOptions>) => {
+    const picks = presetPicks(found, "similar", { ...OPTIONS, totals: "mods", ...o });
     return found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
   };
 
@@ -122,6 +124,15 @@ describe("unique with runes and a granted skill", () => {
     expect(row("Grants Skill")).toMatchObject({ group: "skill", target: { id: "skill.withering_presence" }, value: 17 });
   });
 
+  it("knows the unique's fixed lines (\"— Unscalable Value\"), searched as present", () => {
+    expect(found.unknown).toEqual([]);
+    expect(row("Curses you inflict can affect Hexproof Enemies")).toMatchObject({ group: "unique", target: { id: "explicit.stat_1367119630" }, flag: true });
+    expect(row("Withered you inflict has infinite Duration").target.id).toBe("explicit.stat_1354656031");
+    // Fixed: not ticked by "rolled", ticked by "all".
+    expect(ticked({})).not.toContain("Curses you inflict have infinite Duration — Unscalable Value");
+    expect(ticked({ uniqueTicks: "all" })).toContain("Curses you inflict have infinite Duration — Unscalable Value");
+  });
+
   it("ticks the rolled lines, all of them, or none, as the options say", () => {
     const rolled = ["181(150-200)% increased Evasion and Energy Shield", "+24(23-29)% to Chaos Resistance"];
     expect(ticked({})).toEqual(rolled);
@@ -129,6 +140,36 @@ describe("unique with runes and a granted skill", () => {
     // "All": every modifier line the trade site knows, never the runes or the skill.
     expect(ticked({ uniqueTicks: "all" })).toEqual(expect.arrayContaining(rolled));
     expect(ticked({ uniqueTicks: "all" }).some((l) => l.includes("(rune)") || l.startsWith("+75") || l.startsWith("Grants"))).toBe(false);
+  });
+
+  it("ticks the defences and totals of the rolled lines, as on other items", () => {
+    expect(ticked({ totals: "both" })).toEqual(expect.arrayContaining(["Evasion Rating", "Energy Shield", "total to Chaos Resistance"]));
+    expect(ticked({ totals: "both" })).not.toContain("total maximum Life");
+  });
+});
+
+describe("unique belt (Zerphi's Genesis)", () => {
+  it("ticks every rolled line, implicits included, and knows the unique-only stats", () => {
+    const found = tradeRows(parseItem(uniqueBelt)!, data);
+    expect(found.unknown).toEqual([]);
+    const ticked = (totals: "total" | "mods" | "both") => {
+      const picks = presetPicks(found, "similar", { ...OPTIONS, totals });
+      return found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
+    };
+    // "Both": the total of the rolled Strength too.
+    expect(ticked("both")).toContain("total to Strength");
+    expect(ticked("mods")).not.toContain("total to Strength");
+    // "Total": the total instead of the line.
+    expect(ticked("total")).toContain("total to Strength");
+    expect(ticked("total")).not.toContain("+13(10-30) to Strength");
+    expect(ticked("both")).toEqual([
+      "total to Strength",
+      "30(20-30)% increased Stun Threshold",
+      "Has 1(1-2) Charm Slot",
+      "39(25-50)% increased Corrupted Charms effect duration",
+      "+13(10-30) to Strength",
+      "Skills from Corrupted Gems have 23(15-25)% increased Cost Efficiency during any Flask Effect",
+    ]);
   });
 });
 
