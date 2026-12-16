@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.17
+
+- Screen read: the list read again by itself while its labels are shown (every 2 s by default, Options → Experimental, and as soon as its page changes, by the share of changed cells), only the list's area; a green "OCR ON" dot on the note; stops with the labels.
+- Screen read: a number in a priced name must be the line's (gem and flux levels); stack lines without a price get "no price"; labels only for the main column of lines; a line one read misses keeps its label; the note above all labels.
+- Price check: the poe.ninja line links to the item's page (league and category slugs from poe.ninja; Forgemarks have none).
+- Negative values keep their sign (the dash after a digit excepted): price check (searched as a minimum, with its slider), totals, and the screen read's values and tier ranges; reduced lines unchanged.
+- Options search: result count with previous/next (Enter, Shift + Enter) and a button per section found.
+
 ## 0.3.16
 
 - Help page: a ? button in the title bar and on the overlay; each feature's steps with the user's own keys.

@@ -1,20 +1,19 @@
-## LazyPoe2 0.3.16
+## LazyPoe2 0.3.17
 
-### New
-- ❓ **Help page:** a **?** button, in the title bar and on the overlay, explains how to use each feature, step by step.
-- 🔎 **Search in the options:** a search box at the top finds a setting by its name or description (accents and case ignored).
-- 💱 **Currency bar:** one currency at a time by default (clicking one unticks the other). Options → Currency bar keeps several at once, as before; the default currencies follow the mode.
-- ✏️ An option (Options → Overlay) turns off the strike-through on the modifiers a currency would remove: they are only coloured, easier to read.
+### Screen read (experimental)
+- 🔄 **Prices follow the list:** a new page (stash tab, tome…) is read again by itself, every 2 s or as soon as it changes. Set the interval, or turn it off, in Options → Experimental. A green **● OCR ON** dot shows it running; everything stops once the list is closed.
+- 💎 Uncut gems and fluxes get the price of **their own level** (a Level 19 gem was priced as Level 12). Levels poe.ninja doesn't list say "no price".
+- 🗺️ Names read elsewhere on screen (the minimap's "Verisium Anvil") no longer get a price; labels no longer blink from one read to the next.
 
-### Fixes
-- ⌨️ Values can be typed in the overlay's boxes (price check min/max…), not only changed with the arrows.
-- ↩️ Back from the options or help opened from the overlay shows the overlay again, as it was.
-- 💰 Currencies, runes and other stackables show their price in the main window, not an empty crafting view.
-- 🏠 Go to hideout (F5): the keys are sent at once, so the chat no longer flashes on screen.
-- Currency grades: a space between the name and its level ("Greater 35+").
+### Price check
+- 🔗 **"Price on poe.ninja"** opens the item's page on poe.ninja, in your league.
+- ➖ Negative values keep their minus: "-13% to Cold Resistance" was searched as 13 and added to the resistance total.
+
+### Options
+- 🔎 The search goes from one result to the next (arrows, Enter, Shift + Enter), with a button per section found.
 
 > **Windows Defender blocks the installer or the update** (`Trojan:Win32/Bearfoos!ml`)? It's a false positive of Defender's machine-learning on an installer that isn't code-signed yet: the app only reads the clipboard after your copy in game. The source is public on this page. **"Windows protected your PC"?** Click **More info → Run anyway**.
 
 ---
 
-🇫🇷 **LazyPoe2 0.3.16 :** une page d'aide (bouton **?**) qui explique chaque fonction, une recherche dans les options, la barre des monnaies en « une à la fois » par défaut (option pour plusieurs), une option pour ne plus barrer les mods retirés. Corrections : saisie au clavier dans les cases de l'overlay, retour des options vers l'overlay, prix des monnaies dans la fenêtre principale, le chat ne s'affiche plus avec F5 (hideout).
+🇫🇷 **LazyPoe2 0.3.17 :** les étiquettes de prix suivent la liste (relecture toute seule, toutes les 2 s ou dès que la page change, point vert « OCR ON », tout s'arrête quand la liste est fermée). Les gemmes taillées et les flux ont le prix de leur niveau, plus de prix pour les noms lus sur la mini-carte, plus de clignotement. Lien vers la page poe.ninja de l'objet, valeurs négatives correctes dans le price check, recherche des options avec navigation entre les résultats.
