@@ -168,12 +168,21 @@ export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
     const text = cleanOcr(line.text);
     const shape = nameShape(text);
     if (shape.length < 4) continue;
-    let best: { name: string; score: number } | undefined;
+    const words = shape.split(" ");
+    let best: { name: string; score: number; rank: number } | undefined;
     for (const n of known) {
       let score = similarity(shape, n.shape);
-      // The name inside a longer line ("3x Greater Rune of Leadership").
-      if (score < 0.9 && n.shape.length >= 6 && ` ${shape} `.includes(` ${n.shape} `)) score = 0.9 + n.shape.length / 1000;
-      if (score >= 0.85 && (!best || score > best.score)) best = { name: n.name, score };
+      // The name inside a longer line ("3x Greater Exalted Orb"): the line's words, as many as
+      // the name's, compared with it (OCR slips included).
+      const size = n.shape.split(" ").length;
+      if (score < 0.9 && n.shape.length >= 6 && words.length > size) {
+        for (let i = 0; i + size <= words.length; i++) score = Math.max(score, similarity(words.slice(i, i + size).join(" "), n.shape));
+      }
+      if (score < 0.85) continue;
+      // The longer name wins over one it contains ("Greater Exalted Orb" over "Exalted Orb"),
+      // even with an OCR slip in its extra word.
+      const rank = score * n.shape.length;
+      if (!best || rank > best.rank) best = { name: n.name, score, rank };
     }
     if (!best) continue;
     const stack = /(\d+)\s*[x×]\b|\b[x×]\s*(\d+)/i.exec(text);

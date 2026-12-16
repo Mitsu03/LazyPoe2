@@ -108,4 +108,14 @@ describe("screen read", () => {
       ["Rune of Leadership", 1],
     ]);
   });
+
+  it("prefers the longer name in a stack line, OCR slips included", () => {
+    const names = ["Exalted Orb", "Greater Exalted Orb", "Perfect Exalted Orb", "Divine Orb"];
+    const found = matchNames([line("3x Greater Exalted Orb", 10), line("3x Greatcr Exaited Orb", 40), line("2x Exalted Orb", 70)], names);
+    expect(found.map((f) => [f.name, f.count])).toEqual([
+      ["Greater Exalted Orb", 3],
+      ["Greater Exalted Orb", 3],
+      ["Exalted Orb", 2],
+    ]);
+  });
 });
