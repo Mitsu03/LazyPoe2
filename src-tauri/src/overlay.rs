@@ -415,7 +415,7 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
             origin = (cx, cy);
             continue;
         }
-        // Read from the keyboard itself: the copy sends releases of Alt and the shortcut's key.
+        // Released by the copy (Alt, the shortcut's key) but still held: counted as held.
         let held = keep_open.iter().any(|&k| crate::hotkeys::key_held(k)) || opener_held() || crate::mod_check_repeating();
         if fg == overlay || inside || anchor.sticky || held {
             continue; // Interacting with the overlay, opened to stay, or a keep-open key held.

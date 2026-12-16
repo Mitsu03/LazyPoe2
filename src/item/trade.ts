@@ -427,6 +427,13 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
   const totals = options.totals ?? "total";
   /** A modifier is ticked itself when it counts in nothing, or when the user wants the modifiers too. */
   const ownRow = (r: TradeRow) => !r.partOf?.length || totals !== "total";
+  const byKey = new Map(found.rows.map((r) => [r.key, r]));
+  /** A total, a defence or a DPS: ticked when one of its modifiers is, unless the user searches the modifiers alone. */
+  const totalTicked = (r: TradeRow, partTicked: (part: TradeRow) => boolean) =>
+    totals !== "mods" && !!r.parts?.some((k) => {
+      const part = byKey.get(k);
+      return !!part && partTicked(part);
+    });
   for (const r of found.rows) {
     let checked = false;
     if (preset !== "base" && found.unique) {
@@ -438,19 +445,10 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
         (x.group === "unique" || x.group === "implicit") &&
         (ticks === "all" || (ticks === "rolled" && !!x.range && x.range[0] !== x.range[1]));
       // Totals, defences and DPS follow the same option as on other items.
-      checked = r.parts
-        ? totals !== "mods" && r.parts.some((k) => {
-            const part = found.rows.find((x) => x.key === k);
-            return !!part && line(part);
-          })
-        : line(r) && ownRow(r);
+      checked = r.parts ? totalTicked(r, line) : line(r) && ownRow(r);
     } else if (preset !== "base") {
       if (r.parts) {
-        // A total, a defence or a DPS: ticked when one of its modifiers is, unless the user searches the modifiers alone.
-        checked = totals !== "mods" && r.parts.some((k) => {
-          const part = found.rows.find((x) => x.key === k);
-          return !!part && isMod(part) && wanted(part);
-        });
+        checked = totalTicked(r, (part) => isMod(part) && wanted(part));
       } else if (isMod(r)) {
         checked = ownRow(r) && wanted(r);
       } else if (r.group === "implicit") {
@@ -458,10 +456,12 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
         checked = ownRow(r) && !options.sameBase;
       }
     }
-    if (preset !== "base" && alwaysTicked(r, options.alwaysTick ?? [])) checked = true;
-    // "All" or "none" overrides every other setting (Similar and Exact; Base only stays the base).
-    if (preset !== "base" && options.startTicks === "all") checked = true;
-    if (preset !== "base" && options.startTicks === "none") checked = false;
+    if (preset !== "base") {
+      if (alwaysTicked(r, options.alwaysTick ?? [])) checked = true;
+      // "All" or "none" overrides every other setting (Similar and Exact; Base only stays the base).
+      if (options.startTicks === "all") checked = true;
+      if (options.startTicks === "none") checked = false;
+    }
     if (r.flag) {
       picks[r.key] = { checked };
       continue;

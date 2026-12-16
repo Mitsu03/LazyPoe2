@@ -32,8 +32,9 @@ pub fn copy_hovered_item(shortcut_keys: &[u16]) -> Result<String, String> {
     // SAFETY: plain Windows call, no arguments.
     let before = unsafe { GetClipboardSequenceNumber() };
 
+    crate::hotkeys::forget_released_keys();
     release_held(shortcut_keys);
-    send_advanced_copy();
+    send_copy();
 
     let started = Instant::now();
     // SAFETY: as above.
@@ -81,6 +82,7 @@ fn release_held(keys: &[u16]) {
     for &vk in keys {
         let vk = VIRTUAL_KEY(vk);
         if is_key_down(vk) {
+            crate::hotkeys::released_by_copy(vk.0);
             // SAFETY: a fully initialised keyboard event.
             unsafe {
                 SendInput(&[key(vk, true)], std::mem::size_of::<INPUT>() as i32);
@@ -94,12 +96,13 @@ fn release_held(keys: &[u16]) {
 /// Ctrl+Alt+C (a Vaal unique such as Zerphi's Genesis). Alt and Shift still held from the user's
 /// shortcut (Alt + V) are released first, else the game would get Ctrl+Alt+C again; a held Ctrl is
 /// reused and left down.
-fn send_advanced_copy() {
+fn send_copy() {
     let ctrl_held = is_key_down(VK_CONTROL);
 
     let mut inputs = Vec::new();
     for vk in [VK_SHIFT, VK_MENU] {
         if is_key_down(vk) {
+            crate::hotkeys::released_by_copy(vk.0);
             inputs.push(key(vk, true));
         }
     }

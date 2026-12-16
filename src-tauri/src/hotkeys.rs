@@ -15,7 +15,7 @@ use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW,
-    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_LBUTTONDOWN,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYUP, WM_SYSKEYUP, WM_LBUTTONDOWN,
     WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
@@ -292,42 +292,50 @@ pub fn log_registered(app: &AppHandle) {
     debug::line(format!("[keys] reserved now: {}", if list.is_empty() { "none".into() } else { list }));
 }
 
-/// Keys the user holds down, from the keyboard itself: the key releases LazyPoe2 sends before
-/// the item copy (Alt, the shortcut's key) don't count, so the overlay still knows they are held.
-static PHYSICAL_KEYS: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
+/// Keys LazyPoe2 released for the item copy (Alt, the shortcut's key) while the user still held
+/// them: Windows then thinks them up, so they count as held until the keyboard really releases
+/// them. Only kept while the keyboard hook runs (it sees that release).
+static RELEASED_BY_COPY: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 static KEYBOARD_HOOK: AtomicBool = AtomicBool::new(false);
 
+/// Ctrl, Alt, Shift: the keyboard says which side (0xA0–0xA5), the bindings say neither.
+fn either_side(vk: u32) -> u32 {
+    match vk {
+        0xA0 | 0xA1 => 0x10,
+        0xA2 | 0xA3 => 0x11,
+        0xA4 | 0xA5 => 0x12,
+        _ => vk,
+    }
+}
+
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 {
+    if code >= 0 && matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP) {
         // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
         let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
-            let down = match wparam.0 as u32 {
-                WM_KEYDOWN | WM_SYSKEYDOWN => Some(true),
-                WM_KEYUP | WM_SYSKEYUP => Some(false),
-                _ => None,
-            };
-            if let Some(down) = down {
-                PHYSICAL_KEYS[(info.vkCode & 0xFF) as usize].store(down, Ordering::SeqCst);
-            }
+            RELEASED_BY_COPY[(either_side(info.vkCode) & 0xFF) as usize].store(false, Ordering::SeqCst);
         }
     }
     // SAFETY: passes the event on unchanged (only watched, never kept from other apps).
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
-/// Whether the user holds this key down (Ctrl, Alt, Shift: either side).
+/// A new copy: forget the keys released by the last one.
+pub fn forget_released_keys() {
+    RELEASED_BY_COPY.iter().for_each(|k| k.store(false, Ordering::SeqCst));
+}
+
+/// The item copy released this key while the user held it.
+pub fn released_by_copy(vk: u16) {
+    if KEYBOARD_HOOK.load(Ordering::SeqCst) {
+        RELEASED_BY_COPY[(vk & 0xFF) as usize].store(true, Ordering::SeqCst);
+    }
+}
+
+/// Whether the user holds this key down (Ctrl, Alt, Shift: either side), released by the copy or not.
 pub fn key_held(vk: u16) -> bool {
-    if !KEYBOARD_HOOK.load(Ordering::SeqCst) {
-        return is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(vk));
-    }
-    let held = |k: u16| PHYSICAL_KEYS[(k & 0xFF) as usize].load(Ordering::SeqCst);
-    match vk {
-        0x10 => held(0xA0) || held(0xA1) || held(0x10),
-        0x11 => held(0xA2) || held(0xA3) || held(0x11),
-        0x12 => held(0xA4) || held(0xA5) || held(0x12),
-        _ => held(vk),
-    }
+    is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(vk))
+        || RELEASED_BY_COPY[(vk & 0xFF) as usize].load(Ordering::SeqCst)
 }
 
 /// Installs the low-level mouse and keyboard hooks on their own thread (they need a message loop).
