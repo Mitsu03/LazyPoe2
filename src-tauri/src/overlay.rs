@@ -310,6 +310,30 @@ pub fn remember_overlay_position(app: AppHandle, window: WebviewWindow) -> Resul
     settings::persist(&app, current)
 }
 
+/// A box to type in got the focus in the overlay (on: true): the overlay takes the keyboard,
+/// so what the user types goes to it, not to the game. Left (on: false): the game gets the
+/// keyboard back and the overlay goes back to never taking it.
+#[tauri::command]
+pub fn overlay_keyboard(window: WebviewWindow, on: bool) -> Result<(), String> {
+    use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
+    let hwnd = HWND(overlay_hwnd(&window).ok_or("no overlay handle")? as _);
+    // SAFETY: a live window handle of this app, and the game's (or none).
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        if on {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style & !(WS_EX_NOACTIVATE.0 as isize));
+            // The user just clicked the overlay: Windows lets it come to the front.
+            let _ = SetForegroundWindow(hwnd);
+        } else {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | WS_EX_NOACTIVATE.0 as isize);
+            if let Some(game) = win::find_game_window() {
+                let _ = SetForegroundWindow(game);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Pinned overlay whose content changed (a currency ticked…): its height follows the content
 /// (logical pixels), as far as the bottom of the game window. Position and width are kept.
 #[tauri::command]

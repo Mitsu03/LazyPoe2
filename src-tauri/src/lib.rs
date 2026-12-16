@@ -241,6 +241,7 @@ pub fn run() {
             prices::price_overview,
             tray::open_options,
             tray::open_help,
+            overlay::overlay_keyboard,
             backup::export_settings,
             backup::import_pick,
             backup::import_apply,

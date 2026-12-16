@@ -254,8 +254,41 @@ async function onTooltipSpace(event: Event) {
   if (Math.abs(height - window.innerHeight) < 2) return;
   await fitWindow(window.innerWidth, height);
 }
+/**
+ * Typing in the overlay (a value in the price check, a tier…): it never takes the keyboard (the
+ * game keeps it), except while a box to type in has the focus. Then the game gets it back.
+ */
+const TYPED = "input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea";
+let typing = false;
+/** Our own giving back of the keyboard makes the window lose the focus: not a click in the game. */
+let releasedAt = 0;
+/** A click in a box to type in: the window isn't active yet, so this comes before any focus. */
+function onPointerDownType(e: PointerEvent) {
+  if (typing || !(e.target as Element | null)?.closest?.(TYPED)) return;
+  typing = true;
+  invoke("overlay_keyboard", { on: true }).catch(() => {});
+}
+function onFocusIn(e: FocusEvent) {
+  if (typing || !(e.target as Element | null)?.matches?.(TYPED)) return;
+  typing = true;
+  invoke("overlay_keyboard", { on: true }).catch(() => {});
+}
+function onFocusOut(e: FocusEvent) {
+  if (!typing || (e.relatedTarget as Element | null)?.matches?.(TYPED)) return;
+  typing = false;
+  releasedAt = performance.now();
+  invoke("overlay_keyboard", { on: false }).catch(() => {});
+}
 // Clicking back into the game closes the overlay, unless it is pinned.
-const onBlur = () => !pinned.value && hide();
+const onBlur = () => {
+  if (typing) {
+    // Focus taken by the game while typing (a click in it): the overlay goes back to not taking it.
+    typing = false;
+    invoke("overlay_keyboard", { on: false }).catch(() => {});
+  }
+  if (performance.now() - releasedAt < 500) return;
+  if (!pinned.value) hide();
+};
 
 async function togglePin() {
   pinned.value = !pinned.value;
@@ -286,6 +319,9 @@ onMounted(async () => {
   watchDebugState();
   document.documentElement.classList.add("overlay");
   window.addEventListener("blur", onBlur);
+  window.addEventListener("focusin", onFocusIn);
+  window.addEventListener("pointerdown", onPointerDownType, true);
+  window.addEventListener("focusout", onFocusOut);
   window.addEventListener("resize", onResize);
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
@@ -351,6 +387,9 @@ onMounted(async () => {
 onUnmounted(() => {
   unlisteners.forEach((unlisten) => unlisten());
   window.removeEventListener("blur", onBlur);
+  window.removeEventListener("focusin", onFocusIn);
+  window.removeEventListener("pointerdown", onPointerDownType, true);
+  window.removeEventListener("focusout", onFocusOut);
   window.removeEventListener("resize", onResize);
   window.removeEventListener("tooltip-space", onTooltipSpace);
 });
