@@ -18,6 +18,21 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.9",
+    kind: "features",
+    title: { en: "See the listed items", fr: "Voir les objets en vente" },
+    sections: [
+      {
+        items: [
+          {
+            en: "In the price check, the eye button next to a listing shows its item under the row: properties, implicit, and modifiers with their tiers.",
+            fr: "Dans le price check, le bouton œil à côté d'une annonce affiche son objet sous la ligne : propriétés, implicite, et modificateurs avec leurs tiers.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.8",
     kind: "fixes",
     title: { en: "More accurate price check values", fr: "Des valeurs de price check plus justes" },
