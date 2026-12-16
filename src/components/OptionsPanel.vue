@@ -135,11 +135,16 @@ const found = ref<Set<string> | null>(null);
 /** Lowercase, without accents: "Réglages" is found with "reglages". */
 const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const LINES = "label, li, p, h3, tr, summary, .row, option";
+/** The lines found, in order, and the one shown (arrows, Enter / Shift + Enter). */
+const results = ref<Element[]>([]);
+const current = ref(0);
 watch(query, async (text) => {
   for (const el of document.querySelectorAll(".search-hit")) el.classList.remove("search-hit");
   const q = fold(text.trim());
+  document.querySelector(".search-current")?.classList.remove("search-current");
   if (!q) {
     found.value = null;
+    results.value = [];
     return;
   }
   const hits = new Set<string>();
@@ -149,18 +154,38 @@ watch(query, async (text) => {
   }
   found.value = hits;
   await nextTick();
-  let first: Element | undefined;
-  for (const id of hits) {
+  const all: Element[] = [];
+  // In the order shown: a section found by its title alone counts by its title.
+  for (const { id } of ordered.value.filter((s) => hits.has(s.id))) {
     const body = bodies.value[id];
     if (!body) continue;
     const has = (el: Element) => fold(el.textContent ?? "").includes(q);
     // The innermost lines with the text.
     const lines = [...body.querySelectorAll(LINES)].filter((el) => has(el) && ![...el.querySelectorAll(LINES)].some(has));
-    for (const el of lines.slice(0, 200)) el.classList.add("search-hit");
-    first ??= lines[0];
+    const head = body.parentElement?.querySelector(".option-head");
+    all.push(...(lines.length ? lines.slice(0, 200) : head ? [head] : []));
   }
-  first?.scrollIntoView({ block: "center" });
+  for (const el of all) el.classList.add("search-hit");
+  results.value = all;
+  goTo(0);
 });
+
+function goTo(index: number) {
+  const list = results.value;
+  document.querySelector(".search-current")?.classList.remove("search-current");
+  if (!list.length) return;
+  current.value = (index + list.length) % list.length;
+  const el = list[current.value];
+  el.classList.add("search-current");
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+/** The sections found, in order: a click goes to the first line found in it. */
+const foundSections = computed(() => (found.value ? ordered.value.filter((s) => found.value!.has(s.id)) : []));
+function goToSection(id: string) {
+  const body = bodies.value[id];
+  const i = results.value.findIndex((el) => body?.parentElement?.contains(el));
+  if (i >= 0) goTo(i);
+}
 const open = (id: string) => (found.value ? true : !isCollapsed(id));
 
 let unlisten: UnlistenFn | undefined;
@@ -180,8 +205,22 @@ onUnmounted(() => {
 <template>
   <LeagueSetting />
   <div class="search">
-    <input v-model="query" type="search" :placeholder="t('Search the options…')" :aria-label="t('Search the options')" />
-    <span v-if="found" class="count">{{ found.size === 1 ? t("1 section") : found.size ? t("{n} sections", { n: found.size }) : t("Nothing found") }}</span>
+    <input
+      v-model="query"
+      type="search"
+      :placeholder="t('Search the options…')"
+      :aria-label="t('Search the options')"
+      @keydown.enter.prevent="goTo(current + ($event.shiftKey ? -1 : 1))"
+    />
+    <template v-if="found">
+      <span v-if="results.length" class="count">{{ current + 1 }} / {{ results.length }}</span>
+      <span v-else class="count">{{ t("Nothing found") }}</span>
+      <button v-if="results.length > 1" class="nav" :title="t('Previous result (Shift + Enter)')" @click="goTo(current - 1)">▲</button>
+      <button v-if="results.length > 1" class="nav" :title="t('Next result (Enter)')" @click="goTo(current + 1)">▼</button>
+    </template>
+  </div>
+  <div v-if="foundSections.length > 1" class="found-sections">
+    <button v-for="s in foundSections" :key="s.id" @click="goToSection(s.id)">{{ t(s.title) }}</button>
   </div>
   <p v-if="!found" class="tip">{{ t("Click a title to collapse it; drag it, use its arrows or right-click it to move it.") }}</p>
   <div
@@ -237,7 +276,19 @@ onUnmounted(() => {
   background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;
 }
 .search input:focus { outline: none; border-color: #d8b36a; }
-.search .count { color: #8a8170; font-size: 0.85em; }
+.search .count { color: #8a8170; font-size: 0.85em; min-width: 3.5em; }
+.search .nav {
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px;
+  padding: 0.15rem 0.5rem; cursor: pointer; font-size: 0.8em;
+}
+.search .nav:hover { border-color: #d8b36a; color: #d8b36a; }
+.found-sections { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: -0.2rem 0 0.6rem; }
+.found-sections button {
+  background: #1e1a15; color: #d8b36a; border: 1px solid #3a342a; border-radius: 12px;
+  padding: 0.1rem 0.6rem; cursor: pointer; font-size: 0.85em;
+}
+.found-sections button:hover { border-color: #d8b36a; }
+:deep(.search-current) { outline-width: 2px !important; background: rgba(216, 179, 106, 0.18) !important; }
 .option-body :deep(.search-hit) { outline: 1px solid #d8b36a; outline-offset: 2px; border-radius: 3px; background: rgba(216, 179, 106, 0.08); }
 .option { border: 1px solid #2a251e; border-radius: 6px; margin-bottom: 0.6rem; background: #17140f; }
 .option.over { border-color: #d8b36a; }

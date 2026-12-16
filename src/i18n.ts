@@ -81,6 +81,8 @@ const FR: Record<string, string> = {
   "Read every": "Relire toutes les",
   "seconds": "secondes",
   "Shorter: prices follow sooner, more processor use (2 s: about an eighth of one core while the labels are shown).": "Plus court : les prix suivent plus vite, mais le processeur travaille plus (2 s : environ un huitième d'un cœur tant que les étiquettes sont affichées).",
+  "Previous result (Shift + Enter)": "Résultat précédent (Maj + Entrée)",
+  "Next result (Enter)": "Résultat suivant (Entrée)",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",
