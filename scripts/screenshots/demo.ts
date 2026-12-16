@@ -39,9 +39,9 @@ const settings = {
   // &marks=1: a few waystone mods marked, and a second profile.
   itemCheck: {
     enabled: true,
-    showScore: true,
+    showScore: params.get("score") !== "0",
     compare: true,
-    levels: ((params.get("levels") ?? "0,20,40").split(",").map(Number) as number[]).map((min, i, all) => ({
+    levels: ((params.get("levels") ?? "0,300,420").split(",").map(Number) as number[]).map((min, i, all) => ({
       min: i ? min : null,
       max: all[i + 1] ?? null,
       label: ["Bad gear", "Good gear", "Awesome gear"][i] ?? "",

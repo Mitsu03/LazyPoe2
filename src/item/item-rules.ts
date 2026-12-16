@@ -74,15 +74,23 @@ export function autoScore(score: number, tier: number): number {
 }
 
 /** A tier's gear score by the rule: typed for that tier, else from T1's points (undefined: none). */
+/** T1's points of a modifier without its own: 100, then 90, 80… down the tiers. */
+export const DEFAULT_T1_POINTS = 100;
+
+/**
+ * A tier's gear score: typed for that tier, else from T1's points (the rule's, or 100 by default,
+ * so every modifier counts from the start).
+ */
 export function tierScore(rule: ItemRule | undefined, tier: number | undefined): number | undefined {
-  if (!rule || !tier) return undefined;
-  const typed = rule.scores?.[tier - 1];
+  if (!tier) return undefined;
+  const typed = rule?.scores?.[tier - 1];
   if (typeof typed === "number") return typed;
-  return typeof rule.score === "number" ? autoScore(rule.score, tier) : undefined;
+  return autoScore(typeof rule?.score === "number" ? rule.score : DEFAULT_T1_POINTS, tier);
 }
 
 /** Whether any rule gives points (the score is shown only then). */
-export const hasScores = (rules: ItemRules | undefined) => !!rules?.rules.some((r) => r.score != null || r.scores?.some((s) => s != null));
+/** Whether the score can be shown: every modifier has points (100 for T1 by default). */
+export const hasScores = (rules: ItemRules | undefined) => !!rules;
 
 /** The verdict of a score: the highest level it reaches ("Good gear"), and its rank (0 = lowest). */
 /** A verdict's colour: its own, else red, orange or green by its place among the levels. */

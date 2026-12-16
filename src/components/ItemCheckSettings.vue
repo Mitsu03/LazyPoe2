@@ -76,11 +76,19 @@ async function saveScore(change: Partial<Settings["itemCheck"]>) {
   settings.value = fresh;
   await saveSettings(fresh);
 }
+// With 100 points for T1 (90 for T2…), six modifiers around T4-T5 make about 360: a typical rare.
 const DEFAULT_LEVELS: ScoreLevel[] = [
-  { min: null, max: 20, label: "Bad gear" },
-  { min: 20, max: 40, label: "Good gear" },
-  { min: 40, max: null, label: "Awesome gear" },
+  { min: null, max: 300, label: "Bad gear", color: "#ff8a8a" },
+  { min: 300, max: 420, label: "Good gear", color: "#f0a65a" },
+  { min: 420, max: null, label: "Awesome gear", color: "#8fd6a8" },
 ];
+const resetLevels = () => saveScore({ levels: DEFAULT_LEVELS });
+/** "Clear all": asked to confirm first, in the page (no system dialog). */
+const confirmClear = ref(false);
+async function clearAll() {
+  confirmClear.value = false;
+  await saveRules({ ...rules.value, rules: [] });
+}
 const levels = computed(() => {
   const saved = settings.value?.itemCheck?.levels;
   if (!saved?.length) return DEFAULT_LEVELS;
@@ -186,16 +194,19 @@ onUnmounted(() => unlisten?.());
     <template v-if="settings.itemCheck?.enabled !== false">
       <div class="score-options">
         <label class="check">
-          <input type="checkbox" :checked="settings.itemCheck?.showScore !== false" @change="saveScore({ showScore: settings.itemCheck?.showScore === false })" />
+          <input type="checkbox" :checked="!!settings.itemCheck?.showScore" @change="saveScore({ showScore: !settings.itemCheck?.showScore })" />
           <span>
             <span class="name">{{ t("Gear score") }}</span>
             <span class="help">{{
-              t("Give points to a modifier's tiers (the \"pts\" box: the best tier's points, each lower tier 10% less; \"per tier\" to type them one by one). The item's score is the sum of its modifiers' points, shown at the top of the item with a verdict, and on the price check's listings.")
+              t("Every modifier's tiers are worth points: 100 for T1, 90 for T2, 80 for T3… The item's score is the sum of its modifiers' points, shown at the top of the item with a verdict, and on the price check's listings. Change a modifier's points in its \"pts\" box (the best tier's points, each lower tier 10% less; \"per tier\" to type them one by one, 0 to ignore it).")
             }}</span>
           </span>
         </label>
-        <div v-if="settings.itemCheck?.showScore !== false" class="levels">
-          <span class="label">{{ t("Verdicts (score from … to …; an empty box has no limit):") }}</span>
+        <div v-if="!!settings.itemCheck?.showScore" class="levels">
+          <span class="label"
+            >{{ t("Verdicts (score from … to …; an empty box has no limit):") }}
+            <button type="button" class="small-btn" :title="t('Bad up to 300, Good from 300 to 420, Awesome from 420')" @click="resetLevels">{{ t("Default values") }}</button></span
+          >
           <span v-for="(l, i) in levels" :key="i" class="level">
             <input type="color" class="colour" :value="levelColor(l, i)" :title="t('Colour of this verdict')" @change="setLevel(i, { color: ($event.target as HTMLInputElement).value })" />
             <input type="text" class="name-box" :style="{ color: levelColor(l, i) }" :value="t(l.label)" @change="setLevel(i, { label: ($event.target as HTMLInputElement).value })" />
@@ -204,7 +215,7 @@ onUnmounted(() => unlisten?.());
             <input type="text" inputmode="decimal" class="min" :value="l.max ?? ''" :placeholder="t('no max')" @change="setLevel(i, { max: numberOrNull(($event.target as HTMLInputElement).value) })" />
           </span>
         </div>
-        <label v-if="settings.itemCheck?.showScore !== false" class="check sub">
+        <label v-if="!!settings.itemCheck?.showScore" class="check sub">
           <input type="checkbox" :checked="settings.itemCheck?.tradeVerdicts !== false" @change="saveScore({ tradeVerdicts: settings.itemCheck?.tradeVerdicts === false })" />
           <span>{{ t("Colour the price check's listings by these verdicts (the worst one dimmed, the best one highlighted)") }}</span>
         </label>
@@ -267,6 +278,14 @@ onUnmounted(() => unlisten?.());
         {{ t("Rules for {type} replace the global ones on that item type. Without one, the global rule applies (shown greyed).", { type: scope }) }}
       </p>
 
+      <div class="clear-all">
+        <button v-if="!confirmClear" type="button" class="small-btn danger" :disabled="!rules.rules.length" @click="confirmClear = true">{{ t("Clear all") }}</button>
+        <div v-else class="confirm">
+          <p>⚠ {{ t("This removes every rule of the profile \"{name}\": all the tier marks (★ ⚠ ⛔) and the points you typed, on every item type. It can't be undone.", { name: profile.name }) }}</p>
+          <button type="button" class="small-btn danger" @click="clearAll">{{ t("Yes, remove everything") }}</button>
+          <button type="button" class="small-btn" @click="confirmClear = false">{{ t("Cancel") }}</button>
+        </div>
+      </div>
       <div class="list">
         <div v-for="r in rows" :key="r.type" class="mod" :class="{ ruled: r.own }">
           <TierMarks :ranges="r.own" :tiers="r.tiers" @change="(ranges) => setRule(r.type, ranges)" />
@@ -338,6 +357,16 @@ input.search { width: 14rem; }
 .frame-name { min-width: 15em; color: #a59d8a; }
 .spot { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
 .spot.taken { opacity: 0.4; cursor: not-allowed; }
+.small-btn {
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #4a4234; border-radius: 4px; cursor: pointer; font: inherit; font-size: 0.85em; padding: 0.1em 0.6em; margin-left: 0.4em;
+}
+.small-btn:disabled { opacity: 0.4; cursor: default; }
+.small-btn.danger { color: #ff8a8a; border-color: #7a2a30; }
+.small-btn.danger:hover:not(:disabled) { background: rgba(170, 20, 30, 0.25); }
+.clear-all { margin: 0.3rem 0; }
+.clear-all .small-btn { margin-left: 0; margin-right: 0.4em; }
+.confirm { border: 1px solid #7a2a30; background: rgba(170, 20, 30, 0.12); border-radius: 4px; padding: 0.4rem 0.6rem; }
+.confirm p { margin: 0 0 0.4rem; color: #ffb3b3; }
 .check.sub { margin: 0.4rem 0 0 1.6rem; font-size: 0.9em; }
 .mod button { padding: 0 0.5rem; }
 </style>

@@ -169,7 +169,7 @@ onUnmounted(() => {
     <ItemView v-else-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :multi-currency="settings?.currencyMulti" :show-chances="settings?.showChances"
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :rules="profileRules(settings)"
-      :score-levels="settings?.itemCheck?.showScore !== false ? settings?.itemCheck?.levels : undefined"
+      :score-levels="settings?.itemCheck?.showScore ? settings?.itemCheck?.levels : undefined"
       :my-gear="settings?.myGear"
       :item-text="itemText"
       :compare="settings?.itemCheck?.compare !== false"

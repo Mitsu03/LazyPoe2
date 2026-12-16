@@ -82,9 +82,12 @@ const emit = defineEmits<{
 }>();
 
 // Gear score: the sum of the modifiers' points by the profile's rules, with its verdict.
-const score = computed(() =>
-  props.scoreLevels && props.rules && hasScores(props.rules) ? itemScore(props.item, modData, props.rules) : undefined,
-);
+const score = computed(() => {
+  if (!props.scoreLevels || !hasScores(props.rules) || props.item.rarity === "Unique") return undefined;
+  const result = itemScore(props.item, modData, props.rules);
+  // No modifier with a known tier (a plain copy, a normal item): nothing to score.
+  return result.parts.some((p) => p !== undefined) ? result : undefined;
+});
 const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(score.value.total, props.scoreLevels) : undefined));
 
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
@@ -681,9 +684,6 @@ onUnmounted(() => headObserver.disconnect());
       <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
       <span v-if="gradeCount('low')" class="g-low">⛔ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
     </p>
-    <p v-if="scoreLevels && rules && !score && item.rarity !== 'Unique' && types.some(Boolean)" class="gear-score none">
-      {{ t("Gear score: no points yet. Click a modifier's tier (T1…) and type its points in the \"pts\" box.") }}
-    </p>
     <p v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? '#a59d8a' }">
       <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
     </p>
@@ -830,7 +830,6 @@ onUnmounted(() => headObserver.disconnect());
           @click="rules && types[index] && toggleEdit(index)"
         >
           <span class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
-          <span v-if="score?.parts[index] != null" class="pts" :title="t('Gear score points of this tier')">+{{ score.parts[index] }}</span>
           <span v-if="removeChances" class="chance"
             ><span class="remove-chance">{{ removeChanceLabel(removedBy) }}</span
             ><span v-if="fracture !== undefined" class="fracture-chance"
@@ -842,6 +841,7 @@ onUnmounted(() => headObserver.disconnect());
               >{{ line }}<span v-if="j === 0 && isFractured(mod)" class="fractured-badge">◈ {{ t("Fractured") }}</span></span
             ></span
           >
+          <span v-if="score?.parts[index] != null" class="pts" :title="t('Gear score points of this tier')">{{ t("{n} pts", { n: score.parts[index]! }) }}</span>
         </li>
         <li v-if="rules && editing === index" class="rule-edit">
           <select v-model="editScope" :title="scopeTitle">
@@ -986,7 +986,13 @@ onUnmounted(() => headObserver.disconnect());
 .unique-mods .mod-lines { display: flex; flex-direction: column; }
 .gear-score { margin: 0.2rem 0; font-size: 0.95em; }
 .gear-score.none { color: #7d725d; font-size: 0.8em; }
-.pts { color: #8fc8e8; font-size: 0.8em; margin-right: 0.3em; }
+/* A modifier's gear score points: a badge at the far right, apart from its stats. */
+.current li:has(.pts) { width: 100%; }
+.pts {
+  margin-left: auto; padding-left: 1em; flex: none; align-self: flex-start;
+  color: #8fc8e8; font-size: 0.75em; font-weight: 600; white-space: nowrap;
+}
+.pts::before { content: "◆ "; color: #2f6a8a; }
 .my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.25rem 0; }
 .my-gear button {
   font: inherit; font-size: 0.8em; padding: 0.1em 0.5em; cursor: pointer;

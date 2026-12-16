@@ -5,7 +5,7 @@
 // Then the gear score: T1's points (lower tiers 10% less each), and the points of any tier typed
 // by hand ("per tier").
 import { ref, watch } from "vue";
-import { autoScore, GRADES, type Grade, type RuleRanges, type TierRange } from "../item/item-rules";
+import { autoScore, DEFAULT_T1_POINTS, GRADES, type Grade, type RuleRanges, type TierRange } from "../item/item-rules";
 import { t } from "../i18n";
 
 const props = defineProps<{ ranges?: RuleRanges; tiers: number }>();
@@ -77,7 +77,7 @@ function editTier(i: number, value: string) {
   emit("change", current.value);
 }
 /** What a tier gets without a typed value. */
-const autoOf = (tier: number) => (current.value.score != null ? String(autoScore(current.value.score, tier)) : "");
+const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT_T1_POINTS, tier));
 </script>
 
 <template>
@@ -92,8 +92,8 @@ const autoOf = (tier: number) => (current.value.score != null ? String(autoScore
         type="text"
         inputmode="decimal"
         :value="scoreText"
-        placeholder="pts"
-        :title="t('Gear score: points of the best tier (T1). Each lower tier gets 10% of them less.')"
+        :placeholder="`${DEFAULT_T1_POINTS} pts`"
+        :title="t('Gear score: points of the best tier (T1), 100 when empty. Each lower tier gets 10% of them less.')"
         @input="editScore(($event.target as HTMLInputElement).value)"
       />
       <button type="button" class="per-tier" :class="{ open: perTier }" :title="t('Points of each tier, typed by hand')" @click.stop="perTier = !perTier">
@@ -114,7 +114,7 @@ const autoOf = (tier: number) => (current.value.score != null ? String(autoScore
 /* Each tier's box open: the marks take the whole row, the modifier's text goes under them. */
 .tier-marks.wide { flex-basis: 100%; }
 .score { display: inline-flex; align-items: center; gap: 0.15rem; }
-.score input { width: 2.6em; }
+.score input { width: 3.8em; }
 .score.on input { border-color: #2f6a8a; color: #8fc8e8; }
 .per-tier {
   background: #1e1a15; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.3rem;

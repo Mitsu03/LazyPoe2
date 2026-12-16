@@ -340,12 +340,12 @@ impl Default for ItemCheck {
         };
         Self {
             enabled: true,
-            show_score: true,
+            show_score: false,
             compare: true,
             levels: vec![
-                level(None, Some(20.0), "Bad gear", "#ff8a8a"),
-                level(Some(20.0), Some(40.0), "Good gear", "#f0a65a"),
-                level(Some(40.0), None, "Awesome gear", "#8fd6a8"),
+                level(None, Some(300.0), "Bad gear", "#ff8a8a"),
+                level(Some(300.0), Some(420.0), "Good gear", "#f0a65a"),
+                level(Some(420.0), None, "Awesome gear", "#8fd6a8"),
             ],
             trade_verdicts: true,
             grade_frame: "none".into(),
