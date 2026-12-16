@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8
+
+- Price check: defences and Physical DPS at 20% quality count quality as its own multiplier, as the trade site does (they were up to 5% too low).
+- Price check: an "at 20% quality" badge and the current value on those rows.
+- Price check: total Life counts 2 per Strength, total Mana 2 per Intelligence, as the trade site does.
+
 ## 0.3.7
 
 - Price check: the value bars are thinner (3 px, filled up to the handle) and a softer green; their colour is in Options → Overlay, with the text colours.
