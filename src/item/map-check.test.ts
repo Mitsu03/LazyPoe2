@@ -27,12 +27,15 @@ describe("map check", () => {
   });
 
   it("cycles marks and saves them in the active profile only", () => {
-    expect([nextMark(undefined), nextMark("danger"), nextMark("wanted")]).toEqual(["danger", "wanted", undefined]);
+    expect([nextMark(undefined), nextMark("danger"), nextMark("brick"), nextMark("wanted")]).toEqual(["danger", "brick", "wanted", undefined]);
     const key = "monsters deal #% of damage as extra fire";
     const marked = withMark(profile, key, "danger");
     expect(marked.danger).toContain(key);
-    expect(withMark(marked, key, "wanted")).toMatchObject({ danger: profile.danger, wanted: [...profile.wanted, key] });
-    const other = { name: "Witch", danger: [], wanted: [] };
+    expect(withMark(marked, key, "wanted")).toMatchObject({ danger: profile.danger, wanted: [...profile.wanted, key], brick: [] });
+    const bricked = withMark(marked, key, "brick");
+    expect(bricked).toMatchObject({ danger: profile.danger, brick: [key] });
+    expect(mapLines(item, bricked)[0].mark).toBe("brick");
+    const other = { name: "Witch", brick: [], danger: [], wanted: [] };
     const check = withProfile({ enabled: true, active: 1, profiles: [profile, other] }, marked);
     expect(check.profiles).toEqual([profile, marked]);
   });

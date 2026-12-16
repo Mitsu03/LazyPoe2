@@ -6,17 +6,18 @@ import { modData } from "../mod-data";
 import { t } from "../i18n";
 import type { ParsedItem } from "../item/parser";
 import type { MapCheck } from "../settings";
-import { activeProfile, mapLines, mapSummary, nextMark, withMark, withProfile, type MapLine } from "../item/map-check";
+import { activeProfile, mapLines, mapSummary, markCount, nextMark, withMark, withProfile, type MapLine } from "../item/map-check";
 
 const props = defineProps<{ item: ParsedItem; check: MapCheck }>();
 const emit = defineEmits<{ change: [check: MapCheck]; layout: [] }>();
 
 const profile = computed(() => activeProfile(props.check));
 const lines = computed(() => mapLines(props.item, profile.value, modData.fr?.toEnglish));
+const bricks = computed(() => lines.value.filter((l) => l.mark === "brick").length);
 const dangers = computed(() => lines.value.filter((l) => l.mark === "danger").length);
 const wanted = computed(() => lines.value.filter((l) => l.mark === "wanted").length);
 const summary = computed(() => mapSummary(props.item));
-const noMarks = computed(() => !profile.value.danger.length && !profile.value.wanted.length);
+const noMarks = computed(() => !markCount(profile.value));
 
 function cycle(line: MapLine) {
   emit("change", withProfile(props.check, withMark(profile.value, line.key, nextMark(line.mark))));
@@ -27,8 +28,10 @@ function pickProfile(index: number) {
 }
 
 const markTitle = (l: MapLine) =>
-  l.mark === "danger"
-    ? t("Dangerous for this profile. Click: wanted.")
+  l.mark === "brick"
+    ? t("Brick for this profile: can't run it. Click: wanted.")
+    : l.mark === "danger"
+    ? t("Dangerous for this profile. Click: brick.")
     : l.mark === "wanted"
       ? t("Wanted for this profile. Click: no mark.")
       : t("Click: dangerous.");
@@ -49,8 +52,9 @@ onMounted(() => nextTick(() => emit("layout")));
       </label>
     </header>
 
+    <p v-if="bricks" class="banner brick">⛔ {{ t("Don't run this map") }} · {{ t(bricks === 1 ? "1 brick modifier" : "{n} brick modifiers", { n: bricks }) }}</p>
     <p v-if="dangers" class="banner danger">⚠ {{ t(dangers === 1 ? "1 dangerous modifier" : "{n} dangerous modifiers", { n: dangers }) }}</p>
-    <p v-else-if="!noMarks" class="banner safe">✓ {{ t("No dangerous modifier") }}</p>
+    <p v-else-if="!noMarks && !bricks" class="banner safe">✓ {{ t("No dangerous modifier") }}</p>
     <p v-if="wanted" class="banner wanted">★ {{ t(wanted === 1 ? "1 wanted modifier" : "{n} wanted modifiers", { n: wanted }) }}</p>
 
     <dl v-if="summary.length" class="summary">
@@ -64,7 +68,7 @@ onMounted(() => nextTick(() => emit("layout")));
       <li v-for="(l, i) in lines" :key="i">
         <!-- A button: clicking it marks the line (the overlay's drag leaves buttons alone). -->
         <button type="button" :class="[l.mark, l.kind]" :title="markTitle(l)" @click="cycle(l)">
-          <span class="icon">{{ l.mark === "danger" ? "⚠" : l.mark === "wanted" ? "★" : "" }}</span>
+          <span class="icon">{{ l.mark === "brick" ? "⛔" : l.mark === "danger" ? "⚠" : l.mark === "wanted" ? "★" : "" }}</span>
           <span class="text">{{ l.text }}</span>
         </button>
       </li>
@@ -73,7 +77,7 @@ onMounted(() => nextTick(() => emit("layout")));
     <p v-if="item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
 
     <p v-if="noMarks && lines.length" class="hint">
-      {{ t("Click a modifier to mark it dangerous for your build, again for wanted, again to clear it. Your marks are kept for every waystone.") }}
+      {{ t("Click a modifier to mark it dangerous for your build, again for brick (can't run it), again for wanted, again to clear it. Your marks are kept for every waystone.") }}
     </p>
   </section>
 </template>
@@ -85,7 +89,8 @@ h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
 .profile { display: flex; gap: 0.35rem; align-items: center; color: #8a8170; font-size: 0.85em; }
 .profile select { background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
 .banner { margin: 0; padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 600; }
-.banner.danger { background: rgba(190, 50, 40, 0.25); border: 1px solid #b0453a; color: #ff9a8a; }
+.banner.brick { background: rgba(170, 20, 30, 0.45); border: 1px solid #d03a44; color: #ffd0d0; }
+.banner.danger { background: rgba(200, 120, 40, 0.2); border: 1px solid #a8692c; color: #f5bd80; }
 .banner.safe { background: rgba(60, 140, 90, 0.18); border: 1px solid #3f7d58; color: #8fd6a8; }
 .banner.wanted { background: rgba(60, 140, 90, 0.12); border: 1px solid #335f45; color: #8fd6a8; font-weight: 500; }
 .summary { display: grid; grid-template-columns: auto 1fr; gap: 0.05rem 0.8rem; margin: 0; font-size: 0.9em; }
@@ -99,7 +104,8 @@ h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
 }
 .lines button:hover { border-color: #3a342a; background: #1d1913; }
 .lines button.implicit { color: #b8b0a0; }
-.lines button.danger { color: #ff8a7a; background: rgba(190, 50, 40, 0.14); }
+.lines button.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.28); font-weight: 600; }
+.lines button.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.14); }
 .lines button.wanted { color: #8fd6a8; background: rgba(60, 140, 90, 0.12); }
 .icon { width: 1em; flex: none; text-align: center; }
 .none, .hint { margin: 0; color: #8a8170; font-size: 0.85em; }

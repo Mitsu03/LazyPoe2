@@ -5,7 +5,8 @@ import type { MapCheck, MapProfile } from "../settings";
 import { statKey } from "./french";
 import type { ModKind, ParsedItem } from "./parser";
 
-export type Mark = "danger" | "wanted";
+/** Brick: can't run the map with this build. Danger: runnable, but careful. Wanted: worth it. */
+export type Mark = "brick" | "danger" | "wanted";
 
 export interface MapLine {
   /** As shown in game. */
@@ -23,10 +24,11 @@ export function isMapItem(item: ParsedItem): boolean {
 
 /** The profile in use (the first when the index is out of range). */
 export function activeProfile(check: MapCheck): MapProfile {
-  return check.profiles[check.active] ?? check.profiles[0] ?? { name: "Default", danger: [], wanted: [] };
+  return check.profiles[check.active] ?? check.profiles[0] ?? { name: "Default", brick: [], danger: [], wanted: [] };
 }
 
 export function markOf(profile: MapProfile, key: string): Mark | undefined {
+  if (profile.brick?.includes(key)) return "brick";
   if (profile.danger.includes(key)) return "danger";
   if (profile.wanted.includes(key)) return "wanted";
   return undefined;
@@ -49,15 +51,21 @@ export function mapLines(item: ParsedItem, profile: MapProfile, toEnglish: Recor
   return out;
 }
 
-/** Neutral → dangerous → wanted → neutral. */
+/** Neutral → dangerous → brick → wanted → neutral. */
 export function nextMark(mark: Mark | undefined): Mark | undefined {
-  return mark === undefined ? "danger" : mark === "danger" ? "wanted" : undefined;
+  return mark === undefined ? "danger" : mark === "danger" ? "brick" : mark === "brick" ? "wanted" : undefined;
+}
+
+/** How many marks a profile has. */
+export function markCount(profile: MapProfile): number {
+  return (profile.brick?.length ?? 0) + profile.danger.length + profile.wanted.length;
 }
 
 /** The profile with `key` marked `mark` (or unmarked): a new object, the old one untouched. */
 export function withMark(profile: MapProfile, key: string, mark: Mark | undefined): MapProfile {
   return {
     ...profile,
+    brick: mark === "brick" ? [...new Set([...(profile.brick ?? []), key])] : (profile.brick ?? []).filter((k) => k !== key),
     danger: mark === "danger" ? [...new Set([...profile.danger, key])] : profile.danger.filter((k) => k !== key),
     wanted: mark === "wanted" ? [...new Set([...profile.wanted, key])] : profile.wanted.filter((k) => k !== key),
   };

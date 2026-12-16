@@ -40,6 +40,8 @@ export function applyTextColors(colors: Settings["textColors"] | undefined) {
 /** One build's marks: modifier texts with "#" for numbers ("monsters deal #% of damage as extra fire"). */
 export interface MapProfile {
   name: string;
+  /** The map can't be run with this build ("bricked"). Missing in settings saved before it existed. */
+  brick?: string[];
   danger: string[];
   wanted: string[];
 }

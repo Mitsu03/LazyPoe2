@@ -248,13 +248,15 @@ pub struct MapCheck {
 #[serde(rename_all = "camelCase", default)]
 pub struct MapProfile {
     pub name: String,
+    /// The map can't be run with this build ("bricked").
+    pub brick: Vec<String>,
     pub danger: Vec<String>,
     pub wanted: Vec<String>,
 }
 
 impl Default for MapProfile {
     fn default() -> Self {
-        Self { name: "Default".into(), danger: Vec::new(), wanted: Vec::new() }
+        Self { name: "Default".into(), brick: Vec::new(), danger: Vec::new(), wanted: Vec::new() }
     }
 }
 

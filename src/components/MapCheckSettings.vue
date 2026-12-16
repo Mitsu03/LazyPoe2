@@ -6,7 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type MapCheck, type Settings } from "../settings";
 import { modData } from "../mod-data";
 import { frenchModText } from "../item/french";
-import { activeProfile, mapModTexts, markOf, withMark, withProfile, type Mark } from "../item/map-check";
+import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../item/map-check";
 import { language, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
@@ -54,7 +54,10 @@ const pick = (index: number) => save({ ...check.value, active: index });
 
 function addProfile(copy: boolean) {
   const name = t("Profile {n}", { n: check.value.profiles.length + 1 });
-  const fresh = copy ? { ...profile.value, name, danger: [...profile.value.danger], wanted: [...profile.value.wanted] } : { name, danger: [], wanted: [] };
+  const p = profile.value;
+  const fresh = copy
+    ? { ...p, name, brick: [...(p.brick ?? [])], danger: [...p.danger], wanted: [...p.wanted] }
+    : { name, brick: [], danger: [], wanted: [] };
   save({ ...check.value, profiles: [...check.value.profiles, fresh], active: check.value.profiles.length });
 }
 function rename(name: string) {
@@ -69,7 +72,7 @@ function removeProfile() {
 }
 function clearMarks() {
   if (!confirmed("clear")) return;
-  save(withProfile(check.value, { ...profile.value, danger: [], wanted: [] }));
+  save(withProfile(check.value, { ...profile.value, brick: [], danger: [], wanted: [] }));
 }
 
 let unlisten: UnlistenFn | undefined;
@@ -88,7 +91,7 @@ onUnmounted(() => unlisten?.());
       <span>
         <span class="name">{{ t("Show the map check for waystones and tablets") }}</span>
         <span class="help">{{
-          t("With the mod check shortcut, a waystone or tablet opens on its map check: the modifiers you marked dangerous in red, the wanted ones in green. Tabs switch to crafting or price. Click a modifier in the overlay, or here, to mark it.")
+          t("With the mod check shortcut, a waystone or tablet opens on its map check: bricks (can't run it) in red, dangerous modifiers in orange, wanted ones in green. Tabs switch to crafting or price. Click a modifier in the overlay, or here, to mark it.")
         }}</span>
       </span>
     </label>
@@ -111,8 +114,8 @@ onUnmounted(() => unlisten?.());
       <div class="row">
         <input v-model="search" class="search" type="search" :placeholder="t('Search a modifier…')" />
         <label class="check small"><input v-model="onlyMarked" type="checkbox" /> {{ t("Only marked") }}</label>
-        <span class="count">⚠ {{ profile.danger.length }} · ★ {{ profile.wanted.length }}</span>
-        <button :disabled="!profile.danger.length && !profile.wanted.length" :class="{ armed: armed === 'clear' }" @click="clearMarks">
+        <span class="count">⛔ {{ profile.brick?.length ?? 0 }} · ⚠ {{ profile.danger.length }} · ★ {{ profile.wanted.length }}</span>
+        <button :disabled="!markCount(profile)" :class="{ armed: armed === 'clear' }" @click="clearMarks">
           {{ armed === "clear" ? t("Click again to clear") : t("Clear marks") }}
         </button>
       </div>
@@ -121,8 +124,9 @@ onUnmounted(() => unlisten?.());
         <h3>{{ t(g.title) }}</h3>
         <div v-for="r in g.rows" :key="r.key" class="mod" :class="r.mark">
           <span class="marks">
-            <button :class="{ on: r.mark === 'danger' }" :title="t('Dangerous')" @click="setMark(r.key, r.mark === 'danger' ? undefined : 'danger')">⚠</button>
-            <button :class="{ on: r.mark === 'wanted' }" :title="t('Wanted')" @click="setMark(r.key, r.mark === 'wanted' ? undefined : 'wanted')">★</button>
+            <button class="brick" :class="{ on: r.mark === 'brick' }" :title="t('Brick: can\'t run it with this build')" @click="setMark(r.key, r.mark === 'brick' ? undefined : 'brick')">⛔</button>
+            <button class="danger" :class="{ on: r.mark === 'danger' }" :title="t('Dangerous')" @click="setMark(r.key, r.mark === 'danger' ? undefined : 'danger')">⚠</button>
+            <button class="wanted" :class="{ on: r.mark === 'wanted' }" :title="t('Wanted')" @click="setMark(r.key, r.mark === 'wanted' ? undefined : 'wanted')">★</button>
           </span>
           <span class="text">{{ r.label }}</span>
         </div>
@@ -153,12 +157,17 @@ button.armed { color: #ff9a8a; border-color: #b0453a; }
 .count { color: #a59e8a; font-size: 0.9em; }
 .group { max-width: 46rem; }
 .mod { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
-.mod.danger { color: #ff8a7a; background: rgba(190, 50, 40, 0.12); }
+.mod.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.3); font-weight: 600; }
+.mod.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.12); }
 .mod.wanted { color: #8fd6a8; background: rgba(60, 140, 90, 0.1); }
 .marks { display: flex; gap: 0.2rem; flex: none; }
 .marks button {
   width: 1.7rem; padding: 0; background: #1e1a15; color: #5f584a; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit;
 }
-.marks button.on:first-child { color: #ff8a7a; border-color: #b0453a; }
-.marks button.on:last-child { color: #8fd6a8; border-color: #3f7d58; }
+/* Emojis keep their colour: the ones not chosen are dimmed. */
+.marks button:not(.on) { opacity: 0.35; filter: grayscale(1); }
+.marks button:not(.on):hover { opacity: 0.8; filter: none; }
+.marks button.brick.on { color: #ff6b6b; border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
+.marks button.danger.on { color: #f0a65a; border-color: #a8692c; }
+.marks button.wanted.on { color: #8fd6a8; border-color: #3f7d58; }
 </style>
