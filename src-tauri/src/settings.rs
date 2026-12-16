@@ -313,6 +313,11 @@ pub struct ItemCheck {
     pub levels: Vec<ScoreLevel>,
     /// Price check listings coloured by their verdict (the worst one dimmed).
     pub trade_verdicts: bool,
+    /// The overlay's title bar or border ("title", "border", "none") in the colour of the
+    /// item's most frequent tier mark.
+    pub grade_frame: String,
+    /// Same, in the colour of the gear score's verdict.
+    pub score_frame: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -343,6 +348,8 @@ impl Default for ItemCheck {
                 level(Some(40.0), None, "Awesome gear", "#8fd6a8"),
             ],
             trade_verdicts: true,
+            grade_frame: "none".into(),
+            score_frame: "none".into(),
         }
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
 import { tradeRows } from "../item/trade";
 import { gameName, itemModText, language, t } from "../i18n";
@@ -73,7 +73,13 @@ const props = withDefaults(
   { columns: 1, currencyBar: false, defaultCurrencies: () => BASIC_CURRENCIES, hidden: () => [], showChances: false },
 );
 /** Emitted when the content height may change (another currency picked). */
-const emit = defineEmits<{ layout: []; rules: [rules: ItemRules]; saveGear: [slot: string, text: string | null] }>();
+const emit = defineEmits<{
+  layout: [];
+  rules: [rules: ItemRules];
+  saveGear: [slot: string, text: string | null];
+  /** The item's colours for the overlay's title bar or border: its most frequent tier mark, its verdict. */
+  frame: [colours: { grade?: string; score?: string }];
+}>();
 
 // Gear score: the sum of the modifiers' points by the profile's rules, with its verdict.
 const score = computed(() =>
@@ -142,6 +148,15 @@ const types = computed(() => (props.rules ? modTypes(props.item, data) : []));
 const modGrades = computed(() => (props.rules ? itemGrades(props.item, data, props.rules) : []));
 const gradeCount = (g: string) => modGrades.value.filter((x) => x === g).length;
 const hasGrades = computed(() => modGrades.value.some(Boolean));
+const GRADE_COLOURS = { good: "#8fd6a8", fair: "#f0a65a", low: "#ff7a6b" } as const;
+/** The most frequent tier mark's colour (a tie goes to the worse mark). */
+const gradeColour = computed(() => {
+  let best: keyof typeof GRADE_COLOURS | undefined;
+  for (const g of ["low", "fair", "good"] as const) {
+    if (gradeCount(g) && (!best || gradeCount(g) > gradeCount(best))) best = g;
+  }
+  return best && GRADE_COLOURS[best];
+});
 /** The modifier whose rule is being edited (its index), and where the rule goes ("" = every item). */
 const editing = ref<number | null>(null);
 const editScope = ref("");
@@ -620,6 +635,14 @@ const formatDps = (n: number) => (n >= 10 ? Math.round(n).toString() : n.toFixed
 const dpsTitle = computed(() =>
   t("Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included)."),
 );
+
+// The item's colours for the overlay's title bar or border (after everything they read).
+watch(
+  () => ({ grade: gradeColour.value, score: score.value ? scoreVerdict.value?.color : undefined }),
+  (colours) => emit("frame", colours),
+  { immediate: true, deep: true },
+);
+onUnmounted(() => emit("frame", {}));
 </script>
 
 <template>

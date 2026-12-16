@@ -60,6 +60,9 @@ export interface MapCheck {
   profiles: MapProfile[];
 }
 
+/** Where the overlay shows a colour: its title bar, its border, or nowhere. */
+export type FrameSpot = "none" | "title" | "border";
+
 /** A gear score verdict: scores from `min` to `max` (null: no limit). */
 export interface ScoreLevel {
   min: number | null;
@@ -133,6 +136,10 @@ export interface Settings {
     levels: ScoreLevel[];
     /** Price check listings coloured by their verdict (the worst one dimmed). */
     tradeVerdicts: boolean;
+    /** The overlay's title bar or border in the colour of the item's most frequent tier mark. */
+    gradeFrame: FrameSpot;
+    /** Same, in the colour of the gear score's verdict. */
+    scoreFrame: FrameSpot;
   };
   /** The user's own gear, saved by hand from a copy in game (slot → item text), to compare with. */
   myGear: Record<string, string>;

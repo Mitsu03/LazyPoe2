@@ -48,6 +48,8 @@ const settings = {
       color: ["#ff8a8a", "#f0a65a", "#8fd6a8"][i] ?? "",
     })),
     tradeVerdicts: true,
+    gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
+    scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
   },
   myGear: params.get("gear")
     ? {

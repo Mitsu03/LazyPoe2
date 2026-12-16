@@ -40,6 +40,15 @@ const RESIZE_EDGES: ResizeDirection[] = [
 const item = ref<ParsedItem | null>(null);
 /** The copied text of the item shown (saved as "my gear" on request). */
 const itemText = ref("");
+/** The shown item's colours (most frequent tier mark, gear score verdict), for the title bar or border. */
+const frameColours = ref<{ grade?: string; score?: string }>({});
+/** The colour each spot gets, as the options place them. */
+const frameAt = (spot: "title" | "border") => {
+  const ic = settings.value?.itemCheck;
+  if (ic?.gradeFrame === spot && frameColours.value.grade) return frameColours.value.grade;
+  if (ic?.scoreFrame === spot && frameColours.value.score) return frameColours.value.score;
+  return undefined;
+};
 /** Opened with the compare shortcut: the comparison is shown at once. */
 const compareNow = ref(false);
 /** "This is my gear": the copied item saved in the settings, by hand only. */
@@ -105,6 +114,8 @@ const panelStyle = computed(() => ({
   background: `rgba(20, 17, 14, ${settings.value?.overlay.opacity ?? 0.95})`,
   // Behind the sticky item name: nearly opaque, so what scrolls under it doesn't show through.
   "--panel-bg": `rgba(20, 17, 14, ${Math.max(settings.value?.overlay.opacity ?? 0.95, 0.97)})`,
+  ...(frameAt("title") ? { "--head-tint": frameAt("title") } : {}),
+  ...(frameAt("border") ? { borderColor: frameAt("border"), boxShadow: `inset 0 0 0 1px ${frameAt("border")}` } : {}),
 }));
 
 /** Full height of the panel content, borders included, without scrolling. */
@@ -664,6 +675,7 @@ async function searchTrade() {
       :compare="settings?.itemCheck?.compare !== false"
       @rules="async (r) => (settings = await saveProfileRules(r))"
       @save-gear="saveGear"
+      @frame="(c) => (frameColours = c)"
       @layout="onLayout"
     />
     <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->
@@ -746,6 +758,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   /* A soft edge, so a line half under it reads as scrolled away. */
   box-shadow: 0 0.35rem 0.35rem -0.2rem var(--panel-bg);
   background: var(--panel-bg);
+}
+/* The title bar in the item's colour (Options → Item check): a tint behind the name. */
+.panel[style*="--head-tint"] :deep(.item-head) {
+  background: linear-gradient(color-mix(in srgb, var(--head-tint) 32%, transparent), color-mix(in srgb, var(--head-tint) 32%, transparent)), var(--panel-bg);
+  margin-left: -0.8rem; margin-right: -0.8rem; padding-left: 0.8rem; padding-right: 0.8rem;
 }
 .icon {
   display: flex; align-items: center; justify-content: center;

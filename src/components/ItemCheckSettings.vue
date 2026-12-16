@@ -4,7 +4,7 @@
 // (the same rules as clicking a tier in the overlay).
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type ScoreLevel, type Settings } from "../settings";
+import { getSettings, saveSettings, type FrameSpot, type ScoreLevel, type Settings } from "../settings";
 import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
@@ -112,6 +112,14 @@ async function removeGear(slot: string | null) {
   settings.value = fresh;
   await saveSettings(fresh);
 }
+const SPOTS: { id: FrameSpot; label: string }[] = [
+  { id: "none", label: "Off" },
+  { id: "title", label: "Title bar" },
+  { id: "border", label: "Border" },
+];
+/** A spot the other colour already uses is greyed out ("none" never is). */
+const takenBy = (which: "gradeFrame" | "scoreFrame", spot: FrameSpot) =>
+  spot !== "none" && settings.value?.itemCheck?.[which === "gradeFrame" ? "scoreFrame" : "gradeFrame"] === spot;
 /** A number box: empty = off (null). */
 const numberOrNull = (v: string) => {
   const n = Number(v.trim().replace(",", "."));
@@ -200,6 +208,29 @@ onUnmounted(() => unlisten?.());
           <input type="checkbox" :checked="settings.itemCheck?.tradeVerdicts !== false" @change="saveScore({ tradeVerdicts: settings.itemCheck?.tradeVerdicts === false })" />
           <span>{{ t("Colour the price check's listings by these verdicts (the worst one dimmed, the best one highlighted)") }}</span>
         </label>
+      </div>
+
+      <div class="frames">
+        <span class="label">{{ t("Overlay colours:") }}</span>
+        <div v-for="f in ([{ key: 'gradeFrame', label: 'Most frequent tier mark (★ ⚠ ⛔)' }, { key: 'scoreFrame', label: 'Gear score verdict' }] as const)" :key="f.key" class="frame-row">
+          <span class="frame-name">{{ t(f.label) }}</span>
+          <label
+            v-for="spot in SPOTS"
+            :key="spot.id"
+            class="spot"
+            :class="{ taken: takenBy(f.key, spot.id) }"
+            :title="takenBy(f.key, spot.id) ? t('Already used by the other colour') : ''"
+          >
+            <input
+              type="radio"
+              :name="f.key"
+              :disabled="takenBy(f.key, spot.id)"
+              :checked="(settings.itemCheck?.[f.key] ?? 'none') === spot.id"
+              @change="saveScore({ [f.key]: spot.id })"
+            />
+            {{ t(spot.label) }}
+          </label>
+        </div>
       </div>
 
       <div class="row">
@@ -302,6 +333,11 @@ input.search { width: 14rem; }
 .levels input.min::placeholder { color: #5a5246; font-size: 0.85em; }
 .levels input.name-box { width: 11em; }
 .levels input.colour { width: 1.8em; height: 1.4em; padding: 0; border: 1px solid #3a342a; background: none; cursor: pointer; }
+.frames { margin: 0.4rem 0 0.6rem; color: #c9c2ad; }
+.frame-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin: 0.2rem 0 0 1.6rem; }
+.frame-name { min-width: 15em; color: #a59d8a; }
+.spot { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
+.spot.taken { opacity: 0.4; cursor: not-allowed; }
 .check.sub { margin: 0.4rem 0 0 1.6rem; font-size: 0.9em; }
 .mod button { padding: 0 0.5rem; }
 </style>
