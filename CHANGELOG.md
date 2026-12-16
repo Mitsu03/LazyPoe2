@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.6
+
+- Price check (Alt + F): the item as rows (defences at 20% quality, weapon DPS, life / resistance / attribute totals, modifiers) with their tiers, pre-ticked by tier, and the 10 or 20 cheapest offers from the official trade API in the overlay. Similar / Exact / Base only, Tick all / Untick all, sliders and min / max values; Alt + T or "Trade site" opens the same search on pathofexile.com.
+- Price check options: listings searched (Instant Buyout by default), tiers ticked (from T-min to T-max, otherwise the N best), totals searched by total, by modifier or both, totals always ticked (defences, resistances, life, attributes, DPS), rows ticked at first (as set, all or none), a unique's lines ticked (rolled, all, none).
+- Uniques: rolled lines and implicits ticked, fixed lines (" — Unscalable Value") and every trade-site stat found, runes and granted skills listed.
+- Currency-like items (every poe.ninja category: currency, essences, runes, soul cores, fragments, omens…): Alt + V shows the price, the last 7 days and the volume; Alt + F lists the currency exchange's sellers, with "Exchange on the trade site".
+- Travel to a seller's hideout from the overlay (opt-in trade-site login, POESESSID never logged, your own listings hidden). Chat commands (F5 = /hideout) as an opt-in option, off by default.
+- Shortcuts: a main and an alternate key for every shortcut. Main window: a pin keeps it above the game. "What's new" shown once after an update.
+- Item copy: Ctrl+C as Exiled Exchange 2 (the game puts tiers and ranges in it, and answers it on every item), the shortcut's own key released first, the clipboard read once per key press.
+- Defaults on install: hot corner top right (2 s, in game), price check at 100% with totals and modifiers, overlay opacity 95%.
+
 ## 0.3.5
 
 - Overlay: the currency bar (the coin button at the top) is shown by default. Hide it with the button: LazyPoe2 remembers it, and shows it again only when you click it again.
