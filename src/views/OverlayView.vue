@@ -356,7 +356,7 @@ onMounted(async () => {
       if (!forMe(payload.window)) return;
       // Read again by itself (the page changed): new labels, or none; never the panel.
       if (payload.auto) {
-        if (!(await showPriceLabels(payload.lines))) invoke("hide_labels").catch(() => {});
+        if (!(await showPriceLabels(payload.lines, true))) invoke("hide_labels").catch(() => {});
         return;
       }
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
@@ -407,7 +407,10 @@ onUnmounted(() => {
  * Price labels beside the priced items a screen read found, over the game (labels window).
  * False when there's none: the screen read panel shows the modifiers instead.
  */
-async function showPriceLabels(lines: ScreenLine[]): Promise<boolean> {
+type PriceTag = { x: number; y: number; height: number; text: string; muted: boolean; key: string };
+/** The labels last put (without the note), to keep a line one read misses (read again: same page). */
+let lastTags: PriceTag[] = [];
+async function showPriceLabels(lines: ScreenLine[], again = false): Promise<boolean> {
   const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
   const values = prices.snapshot?.values;
   if (!values || !units.length) return false;
@@ -419,11 +422,21 @@ async function showPriceLabels(lines: ScreenLine[]): Promise<boolean> {
   const found = matched.filter((m) => kept.has(m));
   const unpriced = rewards.filter((l) => kept.has(l));
   if (!found.length) return false;
-  const labels = [
-    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false })),
+  const tags: PriceTag[] = [
+    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name })),
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
-    ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true })),
+    ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true, key: l.text })),
   ];
+  // Read again on the same page (most lines found again): a line this read missed keeps its
+  // label, so it doesn't blink on and off from one read to the next.
+  const keys = new Set(tags.map((tag) => tag.key));
+  if (again && lastTags.filter((tag) => keys.has(tag.key)).length * 2 >= lastTags.length) {
+    for (const old of lastTags) {
+      if (!tags.some((tag) => Math.abs(tag.y - old.y) < old.height)) tags.push(old);
+    }
+  }
+  lastTags = tags;
+  const labels = tags.map(({ x, y, height, text, muted }) => ({ x, y, height, text, muted }));
   // Above the first line: the prices come from an experimental screen read.
   const first = noteAnchor([...found, ...unpriced])!;
   labels.push({

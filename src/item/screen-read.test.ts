@@ -150,3 +150,11 @@ describe("inList", () => {
     expect(inList([minimap, list[0]])).toHaveLength(2);
   });
 });
+
+describe("matchNames with numbers", () => {
+  it("takes the gem level read, not another level", () => {
+    const line = { text: "lx Uncut Skill Gem (Level 19)", x: 360, y: 146, width: 321, height: 22 };
+    const names = ["Uncut Skill Gem (Level 1)", "Uncut Skill Gem (Level 12)", "Uncut Skill Gem (Level 9)", "Uncut Skill Gem (Level 19)"];
+    expect(matchNames([line], names).map((m) => m.name)).toEqual(["Uncut Skill Gem (Level 19)"]);
+  });
+});

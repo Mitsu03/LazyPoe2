@@ -191,15 +191,20 @@ export function inList<T extends { x: number; y: number; width: number; height: 
 }
 
 export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
-  const known = names.map((name) => ({ name, shape: nameShape(name) })).filter((n) => n.shape.length >= 4);
+  const numbers = (s: string): string[] => s.match(/\d+/g) ?? [];
+  const known = names.map((name) => ({ name, shape: nameShape(name), numbers: numbers(name) })).filter((n) => n.shape.length >= 4);
   const found: NameMatch[] = [];
   for (const line of [...lines].sort((a, b) => a.y - b.y || a.x - b.x)) {
     const text = cleanOcr(line.text);
     const shape = nameShape(text);
     if (shape.length < 4) continue;
     const words = shape.split(" ");
+    // Without the stack size ("1x"), which isn't part of a name.
+    const inLine = numbers(text.replace(/\d+\s*[x×]\s|\b[x×]\s*\d+/gi, " "));
     let best: { name: string; score: number; rank: number } | undefined;
     for (const n of known) {
+      // A number in the name (a gem's level) must be the line's: "Level 19" isn't "Level 12".
+      if (n.numbers.some((d) => !inLine.includes(d))) continue;
       let score = similarity(shape, n.shape);
       // The name inside a longer line ("3x Greater Exalted Orb"): the line's words, as many as
       // the name's, compared with it (OCR slips included).
@@ -215,7 +220,7 @@ export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
       if (score < 0.85) continue;
       // The longer name wins over one it contains ("Greater Exalted Orb" over "Exalted Orb"),
       // even with an OCR slip in its extra word.
-      const rank = score * n.shape.length;
+      const rank = score * n.shape.length + n.numbers.length;
       if (!best || rank > best.rank) best = { name: n.name, score, rank };
     }
     if (!best) continue;
