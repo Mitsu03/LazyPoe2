@@ -622,8 +622,8 @@ const dpsTitle = computed(() =>
             :title="gradeTitle(g)"
             @click="grades[p.currency.id] = g.id"
           >
-            {{ t(g.label) }}<span v-if="g.minLevel" class="lvl"> {{ g.minLevel }}+</span
-            ><span v-else-if="g.maxItemLevel" class="lvl"> ≤{{ g.maxItemLevel }}</span>
+            {{ t(g.label) }}<span v-if="g.minLevel" class="lvl">{{ g.minLevel }}+</span
+            ><span v-else-if="g.maxItemLevel" class="lvl">≤{{ g.maxItemLevel }}</span>
           </button>
         </span>
       </div>
@@ -828,7 +828,7 @@ const dpsTitle = computed(() =>
   color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
 }
 .grades button.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
-.lvl { color: #7d725d; }
+.lvl { color: #7d725d; margin-left: 0.3em; }
 .grades button.active .lvl { color: #2fd6a6; }
 h2 { margin: 0; color: #f0d98a; font-size: 1.05em; line-height: 1.25; }
 h2.base { color: #e8e2d0; }
