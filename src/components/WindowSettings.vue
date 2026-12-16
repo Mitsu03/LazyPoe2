@@ -9,6 +9,11 @@ import { t } from "../i18n";
 const settings = ref<Settings | null>(null);
 /** Start with Windows: stored by Windows itself (Run key), not in the settings file. */
 const autostart = ref(false);
+/**
+ * Development build: it would register its own exe (target\debug, with a console window) to start
+ * with Windows. Only unticking is allowed then.
+ */
+const devBuild = import.meta.env.DEV;
 
 async function toggleAutostart() {
   try {
@@ -58,10 +63,11 @@ onUnmounted(() => unlisten?.());
 
     <h2 class="next">{{ t("Startup and window") }}</h2>
     <label class="check startup">
-      <input type="checkbox" :checked="autostart" @change="toggleAutostart" />
+      <input type="checkbox" :checked="autostart" :disabled="devBuild && !autostart" @change="toggleAutostart" />
       <span>
         <span class="name">{{ t("Start with Windows") }}</span>
         <span class="help">{{ t("LazyPoe2 waits in the tray, ready when you start the game.") }}</span>
+        <span v-if="devBuild" class="help">{{ t("Development build: set it in the installed LazyPoe2, or this build would start with Windows.") }}</span>
       </span>
     </label>
     <label class="check">

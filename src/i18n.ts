@@ -36,6 +36,7 @@ const FR: Record<string, string> = {
   "Types /hideout in the game chat.": "Tape /hideout dans le chat du jeu.",
   "Set a key in the Options": "Choisissez une touche dans les Options",
   "Experimental OCR: a line may be missed or misread": "OCR expérimental : une ligne peut être ratée ou mal lue",
+  "Development build: set it in the installed LazyPoe2, or this build would start with Windows.": "Version de développement : réglez-le dans LazyPoe2 installé, sinon c'est cette version qui démarrerait avec Windows.",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",
