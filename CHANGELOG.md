@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.9
+
+- Price check: an eye button shows each listing's item under its row (properties, implicit, modifiers with their tiers), from the answer the price check already has.
+
 ## 0.3.8
 
 - Price check: defences and Physical DPS at 20% quality count quality as its own multiplier, as the trade site does (they were up to 5% too low).
