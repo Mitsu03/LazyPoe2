@@ -124,4 +124,10 @@ describe("screen read", () => {
     const priced = matchNames(lines, ["Uncut Skill Gem (Level 19)"]);
     expect(unpricedRewards(lines, priced).map((l) => l.text)).toEqual(["Skill: Rain of Blades", "Support: Fist Of Kalguur", "2x Mystery Thing"]);
   });
+
+  it("finds names the OCR split or joined", () => {
+    const names = ["Thane Myrk's Rune of Summer", "Thane Leld's Rune of Spring", "Rune of Summer"];
+    const found = matchNames([line("1x Thane Myrk s Rune of Summer", 10), line("1x Thane MyrksRune 0f Summer", 40), line("1x Thane Leld's Rune of Spring", 70)], names);
+    expect(found.map((f) => f.name)).toEqual(["Thane Myrk's Rune of Summer", "Thane Myrk's Rune of Summer", "Thane Leld's Rune of Spring"]);
+  });
 });

@@ -175,8 +175,13 @@ export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {
       // The name inside a longer line ("3x Greater Exalted Orb"): the line's words, as many as
       // the name's, compared with it (OCR slips included).
       const size = n.shape.split(" ").length;
-      if (score < 0.9 && n.shape.length >= 6 && words.length > size) {
-        for (let i = 0; i + size <= words.length; i++) score = Math.max(score, similarity(words.slice(i, i + size).join(" "), n.shape));
+      // Spaces left out: the OCR splits or joins words ("Myrk s", "RuneofSummer"), so windows of
+      // one word more or less count too.
+      if (score < 0.9 && n.shape.length >= 6) {
+        const flat = n.shape.replace(/ /g, "");
+        for (let w = Math.max(1, size - 1); w <= Math.min(words.length, size + 1); w++) {
+          for (let i = 0; i + w <= words.length; i++) score = Math.max(score, similarity(words.slice(i, i + w).join(""), flat));
+        }
       }
       if (score < 0.85) continue;
       // The longer name wins over one it contains ("Greater Exalted Orb" over "Exalted Orb"),
