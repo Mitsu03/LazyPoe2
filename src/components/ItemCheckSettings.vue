@@ -76,6 +76,8 @@ async function saveScore(change: Partial<Settings["itemCheck"]>) {
   settings.value = fresh;
   await saveSettings(fresh);
 }
+/** The gear score is made for endgame items: while levelling, nearly everything looks bad. */
+const ENDGAME_WARNING = "⚠ An endgame feature: the scores are made for high-level items. While levelling, almost everything you find will show as \"Bad gear\", which doesn't mean it is: a low-level item has low tiers by nature and can be the best you can get. Turn the gear score off while levelling if it gets in your way.";
 /** Item types left out of the gear score or the price check's colours (uniques by default). */
 const skipTypes = computed(() => [UNIQUE_TYPE, ...scoreTypes(modData)]);
 const skipList = (key: "scoreSkip" | "tradeSkip") => settings.value?.itemCheck?.[key] ?? DEFAULT_SKIP;
@@ -230,6 +232,7 @@ onUnmounted(() => unlisten?.());
             <span class="help">{{
               t("Every modifier's tiers are worth points: 100 for T1, 90 for T2, 80 for T3… The item's score is the sum of its modifiers' points, shown at the top of the item with a verdict, and on the price check's listings. Change a modifier's points in its \"pts\" box (the best tier's points, each lower tier 10% less; \"per tier\" to type them one by one, 0 to ignore it).")
             }}</span>
+            <span class="endgame">{{ t(ENDGAME_WARNING) }}</span>
           </span>
         </label>
         <div v-if="!!settings.itemCheck?.showScore" class="levels">
@@ -451,4 +454,5 @@ input.search { width: 14rem; }
 .skip td { padding: 0.05rem 0.8em 0.05rem 0; color: #c9c2ad; }
 .skip td:not(:first-child) { text-align: center; }
 .skip tr.unique td:first-child { color: #c9a26a; }
+.score-options .endgame { display: block; margin-top: 0.3em; color: #f0a65a; font-size: 0.9em; }
 </style>

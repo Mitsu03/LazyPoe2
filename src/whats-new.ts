@@ -29,6 +29,10 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
             fr: "Options → Contrôle d'objet → Mon équipement enregistré affiche le score de chaque objet et votre score d'équipement total.",
           },
           {
+            en: "The gear score is an endgame feature: while levelling, almost everything shows as \"Bad gear\", which doesn't mean it is. The options now say so; turn it off while levelling if it gets in your way.",
+            fr: "Le score d'équipement est une fonction de fin de jeu : pendant le leveling, presque tout est marqué « mauvais équipement », ce qui ne veut pas dire qu'il l'est. Les options le précisent désormais ; désactivez-le pendant le leveling s'il vous gêne.",
+          },
+          {
             en: "One-handed weapons have two gear slots, for dual wielding. An item you already saved says so, without Compare or Replace.",
             fr: "Les armes à une main ont deux emplacements, pour le double maniement. Un objet déjà enregistré l'indique, sans Comparer ni Remplacer.",
           },
