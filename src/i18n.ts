@@ -31,7 +31,7 @@ const FR: Record<string, string> = {
   "Mod data: RePoE PoE2 {version} ({date})": "Données des mods : RePoE PoE2 {version} ({date})",
   "This text is not a Path of Exile 2 item.": "Ce texte n'est pas un objet de Path of Exile 2.",
   "Test without the game: paste item text": "Tester sans le jeu : coller le texte d'un objet",
-  "Paste the text copied with Ctrl+Alt+C": "Collez le texte copié avec Ctrl+Alt+C",
+  "Paste the text copied with Ctrl+C": "Collez le texte copié avec Ctrl+C",
   Parse: "Analyser",
   "Support LazyPoe2": "Soutenir LazyPoe2",
   "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going, and removes this bar for good:":

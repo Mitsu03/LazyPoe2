@@ -1,7 +1,7 @@
 //! Copies the hovered item's text from Path of Exile 2.
 //!
 //! GGG compliance: one user key press triggers exactly one in-game action,
-//! the game's own advanced copy (Ctrl+Alt+C), and the clipboard is read once:
+//! the game's own item copy (Ctrl+C, advanced text included), and the clipboard is read once:
 //! "Reading from the screen or clipboard may only be performed once per manual key press."
 //! We never read game memory or network traffic; the only data source is the clipboard.
 //!
@@ -27,7 +27,7 @@ const SEQUENCE_POLL: Duration = Duration::from_millis(10);
 /// Once the number moved, how long it must hold still (the game done writing) before the one read.
 const SETTLE: Duration = Duration::from_millis(60);
 
-/// Sends Ctrl+Alt+C to the game and returns the copied item text (one clipboard read).
+/// Sends Ctrl+C to the game and returns the copied item text (one clipboard read).
 pub fn copy_hovered_item(shortcut_keys: &[u16]) -> Result<String, String> {
     // SAFETY: plain Windows call, no arguments.
     let before = unsafe { GetClipboardSequenceNumber() };
@@ -89,34 +89,27 @@ fn release_held(keys: &[u16]) {
     }
 }
 
-/// Presses Ctrl+Alt+C once. The user may still hold modifiers of their own
-/// shortcut: Ctrl/Alt already down are reused (and left down), Shift is lifted
-/// during the copy and restored afterwards.
+/// Presses Ctrl+C once, as Exiled Exchange 2 does: the game now puts the advanced text (modifier
+/// headers, tiers, ranges) in its plain copy, and it answers Ctrl+C on items where it ignores
+/// Ctrl+Alt+C (a Vaal unique such as Zerphi's Genesis). Alt and Shift still held from the user's
+/// shortcut (Alt + V) are released first, else the game would get Ctrl+Alt+C again; a held Ctrl is
+/// reused and left down.
 fn send_advanced_copy() {
     let ctrl_held = is_key_down(VK_CONTROL);
-    let alt_held = is_key_down(VK_MENU);
-    let shift_held = is_key_down(VK_SHIFT);
 
     let mut inputs = Vec::new();
-    if shift_held {
-        inputs.push(key(VK_SHIFT, true));
+    for vk in [VK_SHIFT, VK_MENU] {
+        if is_key_down(vk) {
+            inputs.push(key(vk, true));
+        }
     }
     if !ctrl_held {
         inputs.push(key(VK_CONTROL, false));
     }
-    if !alt_held {
-        inputs.push(key(VK_MENU, false));
-    }
     inputs.push(key(VK_C, false));
     inputs.push(key(VK_C, true));
-    if !alt_held {
-        inputs.push(key(VK_MENU, true));
-    }
     if !ctrl_held {
         inputs.push(key(VK_CONTROL, true));
-    }
-    if shift_held {
-        inputs.push(key(VK_SHIFT, false));
     }
 
     for (i, input) in inputs.iter().enumerate() {

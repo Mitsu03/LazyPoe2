@@ -112,7 +112,7 @@ onUnmounted(() => {
 
     <details class="debug">
       <summary>{{ t("Test without the game: paste item text") }}</summary>
-      <textarea v-model="pasted" rows="10" :placeholder="t('Paste the text copied with Ctrl+Alt+C')"></textarea>
+      <textarea v-model="pasted" rows="10" :placeholder="t('Paste the text copied with Ctrl+C')"></textarea>
       <button @click="showItem(pasted)">{{ t("Parse") }}</button>
     </details>
     </template>

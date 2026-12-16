@@ -85,7 +85,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
         return;
     };
     debug::line(format!(
-        "[copy] sending the game's item copy (Ctrl+Alt+C); cursor {:?}, game area {}x{} at {},{}",
+        "[copy] sending the game's item copy (Ctrl+C); cursor {:?}, game area {}x{} at {},{}",
         win::cursor_pos(),
         game.width,
         game.height,
