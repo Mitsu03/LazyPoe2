@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import waystone from "./fixtures/rare-waystone.txt?raw";
+import waystoneT1 from "./fixtures/rare-waystone-t1.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem } from "./parser";
 import modData from "../data/mod-data.json";
@@ -58,6 +59,26 @@ describe("map check", () => {
     expect(new Set(all.map((m) => m.key)).size).toBe(all.length);
     // Every line of the fixture is in the list: a mark made in the options matches it.
     const keys = new Set(all.map((m) => m.key));
-    for (const l of mapLines(item, profile)) expect(keys.has(l.key)).toBe(true);
+    for (const l of [...mapLines(item, profile), ...mapLines(parseItem(waystoneT1)!, profile)]) expect(keys.has(l.key), l.key).toBe(true);
+  });
+
+  it("matches a fixed-value line the game copies with \" — Unscalable Value\"", () => {
+    const lines = mapLines(parseItem(waystoneT1)!, { name: "Me", danger: ["players are periodically cursed with temporal chains"], wanted: [] });
+    const curse = lines.find((l) => l.key.includes("temporal chains"))!;
+    expect(curse).toMatchObject({ text: "Players are periodically Cursed with Temporal Chains", mark: "danger" });
+  });
+
+  it("reads the copy's odd formats: negative and reversed ranges, French suffix, reminder lines", () => {
+    const text = waystoneT1
+      .replace("Monsters are Evasive", "Monsters are Evasive\n(Evasive monsters have more Evasion)")
+      .replace("10(10-14)% more Monster Life", "-10(-10--8)% maximum Player Resistances\nPlayers gain 24(24-20)% reduced Flask Charges")
+      .replace("Temporal Chains — Unscalable Value", "Temporal Chains — Valeur non modulable");
+    const keys = mapLines(parseItem(text)!, profile).map((l) => l.key);
+    expect(keys).toContain("#% maximum player resistances");
+    expect(keys).toContain("players gain #% reduced flask charges");
+    expect(keys).toContain("players are periodically cursed with temporal chains");
+    expect(keys.some((k) => k.includes("evasive monsters have"))).toBe(false);
+    const listed = new Set(mapModTexts(modData as never).map((m) => m.key));
+    for (const k of keys) expect(listed.has(k), k).toBe(true);
   });
 });

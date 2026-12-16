@@ -39,7 +39,12 @@ export function mapLines(item: ParsedItem, profile: MapProfile, toEnglish: Recor
   const out: MapLine[] = [];
   for (const mod of item.mods) {
     for (const text of mod.lines) {
-      const bare = text.replace(/ \((?:implicit|enchant|desecrated|fractured|rune)\)$/, "");
+      // A reminder line in brackets ("(Evasive monsters…)"), if the game adds one: not a modifier.
+      if (/^\(.*[a-z]{3}.*\)$/i.test(text.trim()) && !/^\(?[+-]?\d/.test(text.trim())) continue;
+      // Added by the game: "(implicit)"…, and " — Unscalable Value" on fixed values (Temporal Chains…).
+      const bare = text
+        .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
+        .replace(/ \((?:implicit|enchant|desecrated|fractured|rune)\)$/, "");
       const key = toEnglish[statKey(bare)] ?? statKey(bare);
       out.push({ text: bare, key, kind: mod.kind, mark: markOf(profile, key) });
     }
