@@ -34,7 +34,8 @@ import {
   type Grade,
 } from "../item/currency";
 import { priceLabel, prices } from "../prices";
-import { defaultScope, itemGrades, modTypes, ruleFor, withRule, type ItemRules } from "../item/item-rules";
+import { defaultScope, itemGrades, modTypes, rangeLabel, ruleFor, withRule, type ItemRules, type RuleRanges } from "../item/item-rules";
+import TierMarks from "./TierMarks.vue";
 import { debugLog, debugState } from "../debug";
 
 const props = withDefaults(
@@ -88,19 +89,18 @@ const editedRule = computed(() => {
   const type = types.value[editing.value]!;
   return props.rules.rules.find((r) => r.type === type && r.itemClass === editScope.value);
 });
-function setRule(green: number, orange: number) {
+function setRule(ranges: RuleRanges) {
   if (editing.value === null || !props.rules) return;
-  emit("rules", withRule(props.rules, types.value[editing.value]!, editScope.value, { green, orange }));
-}
-function removeRule() {
-  if (editing.value === null || !props.rules) return;
-  emit("rules", withRule(props.rules, types.value[editing.value]!, editScope.value, null));
+  emit("rules", withRule(props.rules, types.value[editing.value]!, editScope.value, ranges));
 }
 const ruleTitle = (index: number) => {
   const rule = props.rules && types.value[index] ? ruleFor(props.rules, types.value[index]!, props.item.itemClass) : undefined;
-  return rule
-    ? t("Your rule: T1–T{green} good, up to T{orange} fair, beyond low. Click to change it.", { green: rule.green, orange: rule.orange })
-    : t("Click to set which tiers of this modifier are good for your build.");
+  const parts = rule
+    ? (["good", "fair", "low"] as const).flatMap((g) => (rule[g] ? [`${{ good: "★", fair: "⚠", low: "⛔" }[g]} ${rangeLabel(rule[g]!)}`] : []))
+    : [];
+  return parts.length
+    ? t("Your rule: {rule}. Click to change it.", { rule: parts.join(" · ") })
+    : t("Click to mark which tiers of this modifier are wanted, fair or too low for your build.");
 };
 const data = modData;
 
@@ -555,9 +555,9 @@ const dpsTitle = computed(() =>
       >
     </p>
     <p v-if="hasGrades" class="grades">
-      <span v-if="gradeCount('good')" class="g-good">✓ {{ t(gradeCount("good") === 1 ? "1 good modifier" : "{n} good modifiers", { n: gradeCount("good") }) }}</span>
-      <span v-if="gradeCount('fair')" class="g-fair">◐ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
-      <span v-if="gradeCount('low')" class="g-low">✗ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
+      <span v-if="gradeCount('good')" class="g-good">★ {{ t(gradeCount("good") === 1 ? "1 good modifier" : "{n} good modifiers", { n: gradeCount("good") }) }}</span>
+      <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
+      <span v-if="gradeCount('low')" class="g-low">⛔ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
     </p>
     <p v-if="dps && !hidden.includes('dps')" class="dps" :title="dpsTitle">
       <span class="dps-total">{{ t("DPS") }} {{ formatDps(dps.total) }}</span>
@@ -680,17 +680,7 @@ const dpsTitle = computed(() =>
             </select>
           </label>
           <span v-else class="scope-fixed">{{ rules.mode === "perType" ? (item.itemClassLabel ?? item.itemClass) : t("Every item") }}</span>
-          <label class="g-good">
-            {{ t("Good up to") }} T<input type="number" min="1" :max="tiers?.length ?? 20" :value="editedRule?.green ?? ''" :placeholder="String(Math.min(2, tiers?.length ?? 2))"
-              @change="setRule(Number(($event.target as HTMLInputElement).value) || 1, editedRule?.orange ?? Math.max(Number(($event.target as HTMLInputElement).value) || 1, Math.ceil((tiers?.length ?? 6) / 2)))" />
-          </label>
-          <label class="g-fair">
-            {{ t("Fair up to") }} T<input type="number" min="1" :max="tiers?.length ?? 20" :value="editedRule?.orange ?? ''" :placeholder="String(Math.ceil((tiers?.length ?? 6) / 2))"
-              @change="setRule(editedRule?.green ?? Math.min(2, tiers?.length ?? 2), Number(($event.target as HTMLInputElement).value) || 1)" />
-          </label>
-          <span class="g-low">{{ t("beyond: low") }}</span>
-          <button v-if="!editedRule" type="button" @click="setRule(Math.min(2, tiers?.length ?? 2), Math.ceil((tiers?.length ?? 6) / 2))">{{ t("Set") }}</button>
-          <button v-else type="button" @click="removeRule">{{ t("Remove") }}</button>
+          <TierMarks :ranges="editedRule" :tiers="tiers?.length ?? mod.tier ?? 1" @change="setRule" />
         </li>
         </template>
       </ul>

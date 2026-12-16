@@ -51,8 +51,8 @@ const settings = {
             items: {
               mode: "exceptions",
               rules: [
-                { type: "#% to fire resistance", itemClass: "", green: 2, orange: 4 },
-                { type: "#% increased evasion and energy shield / # to maximum life", itemClass: "", green: 2, orange: 4 },
+                { type: "#% to fire resistance", itemClass: "", good: [1, 2], low: [5, 8] },
+                { type: "#% increased evasion and energy shield / # to maximum life", itemClass: "", good: [1, 2], fair: [3, 4] },
               ],
             },
           },

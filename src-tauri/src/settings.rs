@@ -271,15 +271,21 @@ impl Default for ItemRules {
     }
 }
 
-/// Tiers 1 to `green` good, up to `orange` fair, beyond low, for one modifier family (the data's
-/// mod type) on one item type ("" = every item).
+/// Tier ranges coloured green (good), orange (fair) and red (low), each optional (empty: every
+/// tier), for one
+/// modifier (its text) on one item type ("" = every item).
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ItemRule {
     pub r#type: String,
     pub item_class: String,
-    pub green: u32,
-    pub orange: u32,
+    /// [from, to], or empty for every tier.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub good: Option<Vec<u32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fair: Option<Vec<u32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub low: Option<Vec<u32>>,
 }
 
 /// Item check: modifiers coloured by the active build profile's tier rules.

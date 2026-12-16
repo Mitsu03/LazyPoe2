@@ -1,8 +1,11 @@
-// Item check: the user's rules on modifier tiers, by build profile. A rule on a modifier family
-// ("+# to maximum Life") colours its tier: up to `green` good, up to `orange` fair, beyond low.
+// Item check: the user's rules on modifier tiers, by build profile. A rule on a modifier
+// ("+# to maximum Life") colours its tier: a tier range for green (good), orange (fair) and red
+// (low), each optional ("red T8–T9, green T1 only"), or every tier when the mark has no range; a
+// tier in no range is not coloured.
 // Rules are global, global with exceptions by item type, or by item type only (the user's choice).
 
 import { classLabel } from "./french";
+import { t } from "../i18n";
 import { canSpawn, findBaseName, type ModData, type ModDef } from "./possible-mods";
 import type { ParsedItem } from "./parser";
 
@@ -16,11 +19,17 @@ export interface ItemRule {
   type: string;
   /** Item type as the game names it ("Helmets"…), or "" for every item. */
   itemClass: string;
-  /** Tiers 1 to `green`: good. */
-  green: number;
-  /** Tiers up to `orange`: fair; beyond: low. */
-  orange: number;
+  /** Tier ranges [from, to], each optional. */
+  good?: TierRange | null;
+  fair?: TierRange | null;
+  low?: TierRange | null;
 }
+
+/** [from, to], or [] for every tier. */
+export type TierRange = [number, number] | [];
+/** A rule's ranges, without what it applies to. */
+export type RuleRanges = Pick<ItemRule, "good" | "fair" | "low">;
+export const GRADES: Grade[] = ["low", "fair", "good"];
 
 export interface ItemRules {
   mode: RuleMode;
@@ -48,18 +57,36 @@ export function defaultScope(mode: RuleMode, itemClass: string): string {
 
 export function gradeOf(rule: ItemRule | undefined, tier: number | undefined): Grade | undefined {
   if (!rule || !tier) return undefined;
-  if (tier <= rule.green) return "good";
-  if (tier <= rule.orange) return "fair";
-  return "low";
+  const has = (r: TierRange | null | undefined) => !!r && (r.length < 2 || (tier >= Math.min(...r) && tier <= Math.max(...r)));
+  if (has(rule.good)) return "good";
+  if (has(rule.fair)) return "fair";
+  if (has(rule.low)) return "low";
+  return undefined;
 }
 
-/** The rules with this one set (same family and item type replaced), or removed when `rule` is null. */
-export function withRule(rules: ItemRules, type: string, itemClass: string, rule: Omit<ItemRule, "type" | "itemClass"> | null): ItemRules {
+/** "all tiers", "T1", "T8–T9". */
+export const rangeLabel = (r: TierRange) =>
+  r.length < 2 ? t("all tiers") : r[0] === r[1] ? `T${r[0]}` : `T${Math.min(...r)}–T${Math.max(...r)}`;
+
+/**
+ * The rules with this one set (same modifier and item type replaced), or removed when `ranges` is
+ * null or has no range left.
+ */
+export function withRule(rules: ItemRules, type: string, itemClass: string, ranges: RuleRanges | null): ItemRules {
   const others = rules.rules.filter((r) => !(r.type === type && r.itemClass === itemClass));
-  if (!rule) return { ...rules, rules: others };
-  const green = Math.max(1, Math.round(rule.green));
-  const orange = Math.max(green, Math.round(rule.orange));
-  return { ...rules, rules: [...others, { type, itemClass, green, orange }] };
+  const clean = (r: TierRange | null | undefined): TierRange | undefined => {
+    if (!r) return undefined;
+    if (r.length < 2) return [];
+    const [a, b] = r.map((n) => Math.max(1, Math.round(n)));
+    return [Math.min(a, b), Math.max(a, b)];
+  };
+  const rule: ItemRule = { type, itemClass };
+  for (const g of GRADES) {
+    const r = clean(ranges?.[g]);
+    if (r) rule[g] = r;
+  }
+  if (!GRADES.some((g) => rule[g])) return { ...rules, rules: others };
+  return { ...rules, rules: [...others, rule] };
 }
 
 /** A modifier's rule key: its English text, lowercased, numbers as "#", lines joined by " / ". */

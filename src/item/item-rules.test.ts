@@ -9,9 +9,13 @@ const data = modData as unknown as ModData;
 const gloves = parseItem(rareGloves)!;
 
 describe("item rules", () => {
-  it("grades a tier: good up to green, fair up to orange, low beyond", () => {
-    const rule = { type: "# to maximum life", itemClass: "", green: 2, orange: 6 };
-    expect([1, 2, 3, 6, 7].map((t) => gradeOf(rule, t))).toEqual(["good", "good", "fair", "fair", "low"]);
+  it("grades a tier by the range it falls in; none: no colour", () => {
+    const rule = { type: "# to maximum life", itemClass: "", good: [1, 1] as [number, number], low: [8, 9] as [number, number] };
+    expect([1, 2, 5, 8, 9, 10].map((t) => gradeOf(rule, t))).toEqual(["good", undefined, undefined, "low", "low", undefined]);
+    expect(gradeOf({ ...rule, fair: [2, 7] }, 4)).toBe("fair");
+    // A mark without a range: every tier.
+    expect([1, 9].map((t) => gradeOf({ type: "x", itemClass: "", low: [] }, t))).toEqual(["low", "low"]);
+    expect(gradeOf({ type: "x", itemClass: "", low: [], good: [1, 1] }, 1)).toBe("good");
     expect(gradeOf(undefined, 1)).toBeUndefined();
     expect(gradeOf(rule, undefined)).toBeUndefined();
   });
@@ -20,23 +24,25 @@ describe("item rules", () => {
     const rules: ItemRules = {
       mode: "global",
       rules: [
-        { type: "# to maximum life", itemClass: "", green: 2, orange: 5 },
-        { type: "# to maximum life", itemClass: "Helmets", green: 4, orange: 8 },
+        { type: "# to maximum life", itemClass: "", good: [1, 2] },
+        { type: "# to maximum life", itemClass: "Helmets", good: [1, 4] },
       ],
     };
-    expect(ruleFor(rules, "# to maximum life", "Helmets")?.green).toBe(2);
-    expect(ruleFor({ ...rules, mode: "exceptions" }, "# to maximum life", "Helmets")?.green).toBe(4);
-    expect(ruleFor({ ...rules, mode: "exceptions" }, "# to maximum life", "Gloves")?.green).toBe(2);
+    expect(ruleFor(rules, "# to maximum life", "Helmets")?.good).toEqual([1, 2]);
+    expect(ruleFor({ ...rules, mode: "exceptions" }, "# to maximum life", "Helmets")?.good).toEqual([1, 4]);
+    expect(ruleFor({ ...rules, mode: "exceptions" }, "# to maximum life", "Gloves")?.good).toEqual([1, 2]);
     expect(ruleFor({ ...rules, mode: "perType" }, "# to maximum life", "Gloves")).toBeUndefined();
-    expect(ruleFor({ ...rules, mode: "perType" }, "# to maximum life", "Helmets")?.green).toBe(4);
+    expect(ruleFor({ ...rules, mode: "perType" }, "# to maximum life", "Helmets")?.good).toEqual([1, 4]);
   });
 
-  it("sets, replaces and removes a rule, orange never below green", () => {
+  it("sets, replaces and removes a rule; ranges kept in order", () => {
     let rules: ItemRules = { mode: "global", rules: [] };
-    rules = withRule(rules, "# to maximum life", "", { green: 3, orange: 1 });
-    expect(rules.rules).toEqual([{ type: "# to maximum life", itemClass: "", green: 3, orange: 3 }]);
-    rules = withRule(rules, "# to maximum life", "", { green: 1, orange: 4 });
-    expect(rules.rules).toEqual([{ type: "# to maximum life", itemClass: "", green: 1, orange: 4 }]);
+    rules = withRule(rules, "# to maximum life", "", { good: [1, 1], low: [9, 8] });
+    expect(rules.rules).toEqual([{ type: "# to maximum life", itemClass: "", good: [1, 1], low: [8, 9] }]);
+    rules = withRule(rules, "# to maximum life", "", { low: [7, 9], good: null });
+    expect(rules.rules).toEqual([{ type: "# to maximum life", itemClass: "", low: [7, 9] }]);
+    expect(withRule(rules, "# to maximum life", "", { low: null }).rules).toEqual([]);
+    expect(withRule(rules, "# to maximum life", "", { fair: [] }).rules).toEqual([{ type: "# to maximum life", itemClass: "", fair: [] }]);
     expect(withRule(rules, "# to maximum life", "", null).rules).toEqual([]);
   });
 
@@ -48,7 +54,7 @@ describe("item rules", () => {
     // The fire resistance is Tier 5.
     const fire = gloves.mods.findIndex((m) => m.lines.some((l) => l.includes("Fire Resistance")));
     expect(types[fire]).toBe("#% to fire resistance");
-    const grades = itemGrades(gloves, data, { mode: "global", rules: [{ type: "#% to fire resistance", itemClass: "", green: 2, orange: 4 }] });
+    const grades = itemGrades(gloves, data, { mode: "global", rules: [{ type: "#% to fire resistance", itemClass: "", good: [1, 2], low: [5, 8] }] });
     expect(grades[fire]).toBe("low");
     expect(grades.filter(Boolean)).toHaveLength(1);
   });

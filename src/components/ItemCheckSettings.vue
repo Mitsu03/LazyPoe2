@@ -8,7 +8,8 @@ import { getSettings, saveSettings, type Settings } from "../settings";
 import { modData } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
-import { NO_RULES, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode } from "../item/item-rules";
+import { NO_RULES, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
+import TierMarks from "./TierMarks.vue";
 import { language, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
@@ -68,8 +69,12 @@ async function saveEnabled(enabled: boolean) {
   await saveSettings(fresh);
 }
 const setMode = (mode: RuleMode) => saveRules({ ...rules.value, mode });
-const setRule = (type: string, green: number, orange: number) => saveRules(withRule(rules.value, type, scope.value, { green, orange }));
-const removeRule = (type: string) => saveRules(withRule(rules.value, type, scope.value, null));
+const setRule = (type: string, ranges: RuleRanges) => saveRules(withRule(rules.value, type, scope.value, ranges));
+/** "★ T1 · ⛔ T8–T9" */
+const rulesLabel = (rule: RuleRanges) =>
+  (["good", "fair", "low"] as const)
+    .flatMap((g) => (rule[g] ? [`${{ good: "★", fair: "⚠", low: "⛔" }[g]} ${rangeLabel(rule[g]!)}`] : []))
+    .join(" · ");
 const pick = async (index: number) => {
   if (!settings.value) return;
   const fresh = { ...settings.value, mapCheck: { ...check.value, active: index } };
@@ -78,7 +83,6 @@ const pick = async (index: number) => {
 };
 /** "Gloves, Helmets, Quivers…": where a modifier rolls, to tell same-text families apart. */
 const classesShort = (list: string[]) => (list.length > 3 ? `${list.slice(0, 3).join(", ")}… (${list.length})` : list.join(", "));
-const num = (e: Event) => Number((e.target as HTMLInputElement).value) || 1;
 
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
@@ -96,7 +100,7 @@ onUnmounted(() => unlisten?.());
       <span>
         <span class="name">{{ t("Colour each modifier by its tier") }}</span>
         <span class="help">{{
-          t("For the modifiers you set a rule on: tiers 1 to N in green, up to M in orange, beyond in red, with a summary at the top of the item. Click a modifier's tier in the overlay, or set it here.")
+          t("Mark the tiers of a modifier ★ green (wanted), ⚠ orange (fair) or ⛔ red (too low): the overlay colours them, with a summary at the top of the item. Each mark has a tier range (\"from\" and \"to\"; one box for one tier, none for every tier), and any can stay off. Click a modifier's tier in the overlay, or set it here.")
         }}</span>
       </span>
     </label>
@@ -138,20 +142,11 @@ onUnmounted(() => unlisten?.());
 
       <div class="list">
         <div v-for="r in rows" :key="r.type" class="mod" :class="{ ruled: r.own }">
+          <TierMarks :ranges="r.own" :tiers="r.tiers" @change="(ranges) => setRule(r.type, ranges)" />
           <span class="text" :title="`${t('{n} tiers at most', { n: r.tiers })}\n${r.classes.join(', ')}`"
             >{{ r.label }} <span class="kind">{{ t(r.kind === "prefix" ? "prefix" : "suffix") }}<template v-if="!scope"> · {{ classesShort(r.classes) }}</template></span></span
           >
-          <template v-if="r.own">
-            <label class="g-good">T1–T<input type="number" min="1" :max="r.tiers" :value="r.own.green" @change="setRule(r.type, num($event), r.own.orange)" /></label>
-            <label class="g-fair">→T<input type="number" min="1" :max="r.tiers" :value="r.own.orange" @change="setRule(r.type, r.own.green, num($event))" /></label>
-            <button :title="t('Remove')" @click="removeRule(r.type)">✕</button>
-          </template>
-          <template v-else>
-            <span v-if="r.inherited" class="inherited">{{ t("global: T1–T{green} → T{orange}", { green: r.inherited.green, orange: r.inherited.orange }) }}</span>
-            <button @click="setRule(r.type, r.inherited?.green ?? Math.min(2, r.tiers), r.inherited?.orange ?? Math.ceil(r.tiers / 2))">
-              {{ r.inherited ? t("Own rule") : t("Set") }}
-            </button>
-          </template>
+          <span v-if="r.inherited" class="inherited" :title="t('The global rule applies here, until you set one for this item type.')">{{ t("global: {rule}", { rule: rulesLabel(r.inherited) }) }}</span>
         </div>
         <p v-if="!rows.length" class="help">{{ t("No modifier matches.") }}</p>
       </div>
@@ -183,8 +178,6 @@ input.search { width: 14rem; }
 .mod .text { flex: 1; }
 .kind { color: #6b604c; font-size: 0.8em; }
 .mod input { width: 2.8em; margin-left: 0.15rem; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.g-good { color: #8fd6a8; }
-.g-fair { color: #f0a65a; }
 .inherited { color: #6b604c; font-size: 0.85em; }
 .mod button { padding: 0 0.5rem; }
 </style>
