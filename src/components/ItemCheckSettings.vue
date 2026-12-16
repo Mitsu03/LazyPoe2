@@ -151,14 +151,22 @@ onUnmounted(() => unlisten?.());
         <div v-if="settings.itemCheck?.showScore !== false" class="levels">
           <span class="label">{{ t("Verdicts, from this score up:") }}</span>
           <span v-for="(l, i) in levels" :key="i" class="level" :class="`rank${Math.round((i / Math.max(1, levels.length - 1)) * 2)}`">
-            <input type="text" inputmode="decimal" class="min" :value="l.min" @change="setLevel(i, { min: numberOrNull(($event.target as HTMLInputElement).value) ?? 0 })" />
             <input type="text" class="name-box" :value="t(l.label)" @change="setLevel(i, { label: ($event.target as HTMLInputElement).value })" />
+            <input type="text" inputmode="decimal" class="min" :value="l.min" @change="setLevel(i, { min: numberOrNull(($event.target as HTMLInputElement).value) ?? 0 })" />
           </span>
         </div>
         <div v-if="settings.itemCheck?.showScore !== false" class="levels">
           <span class="label">{{ t("Price check listings:") }}</span>
-          <label>{{ t("green from") }} <input type="text" inputmode="decimal" class="min" :value="settings.itemCheck?.tradeHighlight ?? ''" :placeholder="t('off')" @change="saveScore({ tradeHighlight: numberOrNull(($event.target as HTMLInputElement).value) })" /></label>
-          <label>{{ t("dimmed under") }} <input type="text" inputmode="decimal" class="min" :value="settings.itemCheck?.tradeDim ?? ''" :placeholder="t('off')" @change="saveScore({ tradeDim: numberOrNull(($event.target as HTMLInputElement).value) })" /></label>
+          <label class="threshold">
+            <input type="checkbox" :checked="settings.itemCheck?.tradeHighlight != null" @change="saveScore({ tradeHighlight: settings.itemCheck?.tradeHighlight != null ? null : (levels[levels.length - 1]?.min ?? 40) })" />
+            {{ t("In green from a score of") }}
+            <input type="text" inputmode="decimal" class="min" :disabled="settings.itemCheck?.tradeHighlight == null" :value="settings.itemCheck?.tradeHighlight ?? ''" @change="saveScore({ tradeHighlight: numberOrNull(($event.target as HTMLInputElement).value) })" />
+          </label>
+          <label class="threshold">
+            <input type="checkbox" :checked="settings.itemCheck?.tradeDim != null" @change="saveScore({ tradeDim: settings.itemCheck?.tradeDim != null ? null : (levels[1]?.min ?? 20) })" />
+            {{ t("Dimmed under a score of") }}
+            <input type="text" inputmode="decimal" class="min" :disabled="settings.itemCheck?.tradeDim == null" :value="settings.itemCheck?.tradeDim ?? ''" @change="saveScore({ tradeDim: numberOrNull(($event.target as HTMLInputElement).value) })" />
+          </label>
         </div>
       </div>
 
@@ -236,13 +244,15 @@ input.search { width: 14rem; }
 .mod input { width: 2.8em; margin-left: 0.15rem; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
 .inherited { color: #6b604c; font-size: 0.85em; }
 .score-options { margin: 0.5rem 0; padding: 0.4rem 0.6rem; border: 1px solid #2a3a44; border-radius: 4px; }
-.levels { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.3rem 0 0 1.6rem; color: #c9c2ad; }
-.level { display: inline-flex; gap: 0.2rem; }
+.levels { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin: 0.4rem 0 0 1.6rem; color: #c9c2ad; }
+.level { display: inline-flex; gap: 0.3rem; }
+.threshold { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.levels input:disabled { opacity: 0.4; }
 .levels input {
   background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.3rem;
 }
 .levels input.min { width: 3em; text-align: center; }
-.levels input.name-box { width: 8em; }
+.levels input.name-box { width: 11em; }
 .level.rank0 input.name-box { color: #ff8a8a; }
 .level.rank1 input.name-box { color: #f0a65a; }
 .level.rank2 input.name-box { color: #8fd6a8; }
