@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.19
+
+- Gear score: every tier worth points (100 for T1, 10 less per tier; per modifier or per tier in Options → Item check, 0 to ignore), summed with a verdict (Bad / Good / Awesome gear: name, colour, score range, listing look each); on by default.
+- Price check: each listing scored and coloured by its verdict (highlighted, normal or dimmed); per-line points in the opened listing; the item's own score and verdict; every tier listed on hover.
+- Overlay title bar or border in the verdict's colour or the most frequent tier mark's (Options → Item check).
+- Compare with my gear: "This is my gear" saves the copied item by slot (three rings), by hand only (GGG's rules); a Compare view side by side; the list in the options, each removable; an optional Compare shortcut (not set).
+- Uniques list their own modifiers; Default points and Clear all, with a confirmation; verdicts on the old scale reset at load.
+
 ## 0.3.18
 
 - About: the author's in-game name (CIDGENO#0748) with a copy button.
