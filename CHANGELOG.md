@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.10
+
+- Overlay: fractured modifiers in the game's gold, with a Fractured badge and tooltip.
+- Overlay: a currency clicked in the bar always shows what it can add, even with the possible mods hidden in the options.
+
 ## 0.3.9
 
 - Price check: an eye button shows each listing's item under its row (properties, implicit, modifiers with their tiers), from the answer the price check already has.
