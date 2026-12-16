@@ -115,6 +115,8 @@ const FR: Record<string, string> = {
   "No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".": "Aucun équipement enregistré pour cet emplacement : copiez votre propre objet en jeu, puis cliquez sur « C'est mon équipement ».",
   "In green from a score of": "En vert à partir d'un score de",
   "Dimmed under a score of": "Grisées sous un score de",
+  "Unique modifiers": "Modificateurs uniques",
+  "Gear score: no points yet. Click a modifier's tier (T1…) and type its points in the \"pts\" box.": "Score d'équipement : aucun point pour l'instant. Cliquez sur le tier d'un modificateur (T1…) et tapez ses points dans la case « pts ».",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",

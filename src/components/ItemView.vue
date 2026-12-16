@@ -387,6 +387,10 @@ const withTiers = (kind: "prefix" | "suffix") =>
     .map((mod, i) => ({ mod, index: i, tiers: modTiers.value[i], removedBy: removable.value.get(i), fracture: fracturable.value.get(i) }))
     .filter(({ mod }) => mod.kind === kind);
 
+/** A unique's implicit and unique modifiers (shown in place of the empty prefixes and suffixes). */
+const uniqueMods = computed(() =>
+  props.item.rarity === "Unique" ? props.item.mods.filter((m) => m.kind === "implicit" || m.kind === "unique") : [],
+);
 const groups = computed(() => [
   {
     label: "Prefixes",
@@ -658,6 +662,9 @@ const dpsTitle = computed(() =>
       <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
       <span v-if="gradeCount('low')" class="g-low">⛔ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
     </p>
+    <p v-if="scoreLevels && rules && !score && item.rarity !== 'Unique' && types.some(Boolean)" class="gear-score none">
+      {{ t("Gear score: no points yet. Click a modifier's tier (T1…) and type its points in the \"pts\" box.") }}
+    </p>
     <p v-if="score" class="gear-score" :class="`rank${verdictColour(scoreVerdict)}`">
       <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
     </p>
@@ -767,7 +774,16 @@ const dpsTitle = computed(() =>
       <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
     </div>
 
-    <div class="groups" :style="{ gridTemplateColumns: `repeat(${columns}, 1fr)` }">
+    <!-- A unique has no prefixes or suffixes to craft: its own modifiers instead. -->
+    <div v-if="uniqueMods.length" class="group unique-mods">
+      <h3>{{ t("Unique modifiers") }}</h3>
+      <ul class="current">
+        <li v-for="(mod, i) in uniqueMods" :key="i" :class="{ implicit: mod.kind === 'implicit' }">
+          <span class="mod-lines"><span v-for="line in mod.lines" :key="line">{{ line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, "") }}</span></span>
+        </li>
+      </ul>
+    </div>
+    <div v-else class="groups" :style="{ gridTemplateColumns: `repeat(${columns}, 1fr)` }">
     <div v-for="group in groups" :key="group.label" class="group">
       <h3>
         {{ t(group.label) }} {{ group.slot.used }}/{{ group.slot.max }}
@@ -946,7 +962,11 @@ const dpsTitle = computed(() =>
 }
 .grades button.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
 .lvl { color: #7d725d; margin-left: 0.3em; }
+.unique-mods li { list-style: none; }
+.unique-mods li:not(.implicit) .mod-lines { color: #c9a26a; }
+.unique-mods .mod-lines { display: flex; flex-direction: column; }
 .gear-score { margin: 0.2rem 0; font-size: 0.95em; }
+.gear-score.none { color: #7d725d; font-size: 0.8em; }
 .gear-score.rank0 { color: #ff8a8a; }
 .gear-score.rank1 { color: #f0a65a; }
 .gear-score.rank2 { color: #8fd6a8; }
