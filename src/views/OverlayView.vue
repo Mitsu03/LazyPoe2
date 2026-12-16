@@ -352,8 +352,13 @@ onMounted(async () => {
     }),
   );
   unlisteners.push(
-    await listen<{ lines: ScreenLine[]; error: string | null; window: string }>("screen-read", async ({ payload }) => {
+    await listen<{ lines: ScreenLine[]; error: string | null; window: string; auto: boolean }>("screen-read", async ({ payload }) => {
       if (!forMe(payload.window)) return;
+      // Read again by itself (the page changed): new labels, or none; never the panel.
+      if (payload.auto) {
+        if (!(await showPriceLabels(payload.lines))) invoke("hide_labels").catch(() => {});
+        return;
+      }
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
       // over the game, instead of this panel.
       if (await showPriceLabels(payload.lines)) return;

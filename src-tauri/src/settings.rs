@@ -370,6 +370,9 @@ pub struct Settings {
     pub show_chances: bool,
     /// Experimental: the screen read shortcut (OCR). Off: its key isn't taken from the game.
     pub screen_read: bool,
+    /// Experimental: the screen read again by itself when the page under the price labels
+    /// changes (a stash tab's page…), only that list's part of the screen; stops with the labels.
+    pub screen_read_follow: bool,
     pub text_colors: TextColors,
     /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
     pub default_currencies: Vec<String>,
@@ -414,6 +417,7 @@ impl Default for Settings {
             language: "auto".into(),
             show_chances: true,
             screen_read: true,
+            screen_read_follow: true,
             text_colors: TextColors::default(),
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
             currency_multi: false,

@@ -21,6 +21,13 @@ async function toggleScreenRead() {
   settings.value = next;
 }
 
+async function toggleFollow() {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, screenReadFollow: !settings.value.screenReadFollow };
+  await saveSettings(next);
+  settings.value = next;
+}
+
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   settings.value = await getSettings();
@@ -54,6 +61,17 @@ onUnmounted(() => unlisten?.());
         }}</span>
       </span>
     </label>
+    <label class="check sub" :class="{ off: !settings.screenRead }">
+      <input type="checkbox" :checked="settings.screenReadFollow" :disabled="!settings.screenRead" @change="toggleFollow" />
+      <span>
+        <span class="name">{{ t("Read again when the page changes") }}</span>
+        <span class="help">{{
+          t(
+            "While price labels are shown, a new page of the list (stash tab, tome…) is read by itself, without pressing the key again: only the list's part of the screen, about a quarter of a second of one processor core each time, at most every 1.5 s, and only when the list changes. Nothing runs once the labels are gone (list closed, or nothing priced left).",
+          )
+        }}</span>
+      </span>
+    </label>
   </section>
 </template>
 
@@ -67,6 +85,8 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .check + .check { margin-top: 0.6rem; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
 .check input { margin-top: 0.25rem; }
+.check.sub { margin-left: 1.6rem; }
+.check.off { opacity: 0.5; cursor: default; }
 .name { display: block; color: #e8e2d0; }
 .help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; }
 </style>

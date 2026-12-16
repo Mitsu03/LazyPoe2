@@ -7,6 +7,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { matchNames, type ScreenLine } from "../item/screen-read";
+import { getSettings, type Settings } from "../settings";
 
 interface Label {
   x: number;
@@ -33,18 +34,27 @@ let timer: number | undefined;
 /** The area's look when the labels appeared (see region_signature). */
 let reference: number[] | null = null;
 let busy = false;
+/** Options → Experimental: read the whole screen again when the area changed (a new page). */
+let follow = false;
+/** The previous look, to read again once the page has settled (not mid-animation). */
+let previous: number[] | null = null;
+let lastReread = 0;
 let lastRead = 0;
 /** Mean brightness change of the area's cells (0-255) worth reading the names again. */
 const CHANGED = 8;
 let unlisten: UnlistenFn | undefined;
+let unlistenSettings: UnlistenFn | undefined;
 const dpr = () => window.devicePixelRatio || 1;
 
 /** How much the area changed since the labels appeared: mean change of its cells. */
 function change(now: number[]): number {
-  if (!reference || reference.length !== now.length || !now.length) return 0;
+  return reference ? diff(now, reference) : 0;
+}
+function diff(a: number[], b: number[]): number {
+  if (a.length !== b.length || !a.length) return 0;
   let sum = 0;
-  for (let i = 0; i < now.length; i++) sum += Math.abs(now[i] - reference[i]);
-  return sum / now.length;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
 }
 
 /**
@@ -61,6 +71,28 @@ async function tick() {
     if (!reference) {
       reference = now;
       return;
+    }
+    if (follow) {
+      const moving = previous ? diff(now, previous) >= 2 : true;
+      previous = now;
+      if (change(now) >= CHANGED) {
+        // Settled (two looks alike) and not read again in the last second: the whole screen
+        // is read again, and the overlay puts new labels (or none).
+        if (!moving && Date.now() - lastReread > 1500 && watch) {
+          lastReread = Date.now();
+          reference = now;
+          // The list's area, wider to the left (longer names) and down (more lines); not to
+          // the right, where the labels are.
+          const area = {
+            x: Math.round(watch.x - watch.width * 0.5),
+            y: Math.round(watch.y - watch.height * 0.1),
+            width: Math.round(watch.width * 1.5),
+            height: Math.round(watch.height * 1.4),
+          };
+          await invoke("screen_reread", { area });
+        }
+        return;
+      }
     }
     if (change(now) >= CHANGED || Date.now() - lastRead > 2000) {
       await check();
@@ -107,8 +139,11 @@ function stop() {
 
 onMounted(async () => {
   document.documentElement.classList.add("labels");
+  follow = (await getSettings().catch(() => null))?.screenReadFollow ?? false;
+  unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => (follow = payload.screenReadFollow));
   unlisten = await listen<{ labels: Label[]; watch: Area | null; names: string[] }>("labels", ({ payload }) => {
     stop();
+    previous = null;
     labels.value = payload.labels;
     watch = payload.watch;
     names = [...new Set(payload.names)];
@@ -122,6 +157,7 @@ onMounted(async () => {
 onUnmounted(() => {
   stop();
   unlisten?.();
+  unlistenSettings?.();
 });
 </script>
 

@@ -144,6 +144,38 @@ struct ScreenReadEvent {
     lines: Vec<ocr::Line>,
     error: Option<String>,
     window: String,
+    /// Read again by itself (the page under the price labels changed), not by the key.
+    auto: bool,
+}
+
+/// The list under the price labels changed (a new stash page; Options → Experimental, "read
+/// again"): only that part of the screen read again, without the key. Only while the game is in
+/// front; nothing is sent to the game. The labels sit right of it, so they aren't read.
+#[tauri::command]
+fn screen_reread(app: AppHandle, area: labels::Area) {
+    if !settings::current(&app).screen_read_follow || !win::is_game_focused() {
+        return;
+    }
+    let Some(game) = win::game_client_rect() else { return };
+    if READING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(move || {
+        let start = std::time::Instant::now();
+        // Inside the game window.
+        let left = area.x.max(game.left);
+        let top = area.y.max(game.top);
+        let right = (area.x + area.width).min(game.left + game.width);
+        let bottom = (area.y + area.height).min(game.top + game.height);
+        let rect = win::Rect { left, top, width: (right - left).max(1), height: (bottom - top).max(1) };
+        let scale = if game.height <= 1600 { 2 } else { 1 };
+        let read = ocr::capture(rect).and_then(|image| ocr::read_both(&image, "en", scale, (left, top)));
+        READING.store(false, std::sync::atomic::Ordering::SeqCst);
+        let window = overlay::current_label(&app);
+        let lines = read.unwrap_or_default();
+        debug::line(format!("[ocr] read again: {} lines in {} ms", lines.len(), start.elapsed().as_millis()));
+        let _ = app.emit("screen-read", ScreenReadEvent { lines, error: None, window, auto: true });
+    });
 }
 
 /// Screen read: one capture of the game window, read with Windows' OCR, for what can't be
@@ -154,6 +186,11 @@ pub fn on_screen_read(app: &AppHandle) {
         debug::line("[ocr] ignored: the game isn't in front");
         return;
     }
+    screen_read(app);
+}
+
+fn screen_read(app: &AppHandle) {
+    let auto = false;
     if READING.swap(true, std::sync::atomic::Ordering::SeqCst) {
         debug::line("[ocr] ignored: a screen read is already in progress");
         return;
@@ -183,12 +220,12 @@ pub fn on_screen_read(app: &AppHandle) {
             Ok(lines) => {
                 // The count only: the text read stays out of the log.
                 log::line(format!("Screen read: {} lines read in {} ms.", lines.len(), start.elapsed().as_millis()));
-                ScreenReadEvent { lines, error: None, window }
+                ScreenReadEvent { lines, error: None, window, auto }
             }
             Err(error) => {
                 debug::line(format!("[ocr] failed: {error}"));
                 log::line(format!("Screen read: {error}"));
-                ScreenReadEvent { lines: Vec::new(), error: Some(error), window }
+                ScreenReadEvent { lines: Vec::new(), error: Some(error), window, auto }
             }
         };
         let _ = app.emit("screen-read", event);
@@ -242,6 +279,7 @@ pub fn run() {
             tray::open_options,
             tray::open_help,
             tray::back_to_overlay,
+            screen_reread,
             overlay::overlay_keyboard,
             backup::export_settings,
             backup::import_pick,

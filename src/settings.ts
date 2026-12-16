@@ -115,6 +115,8 @@ export interface Settings {
   itemCheck: { enabled: boolean };
   /** Experimental: the screen read shortcut (OCR); off, its key is left to the game. */
   screenRead: boolean;
+  /** Experimental: the screen read again by itself when the page under the price labels changes. */
+  screenReadFollow: boolean;
   /** Text colours of the item view ("#rrggbb"). */
   textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string; priceBars: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */

@@ -75,6 +75,8 @@ const FR: Record<string, string> = {
   "Ticked in the overlay's currency bar when an item is shown, if it can be used on it: one at most, as the bar takes one at a time.": "Cochée dans la barre des monnaies de l'overlay quand un objet s'affiche, si elle peut s'utiliser dessus : une au plus, puisque la barre en prend une à la fois.",
   "None by default": "Aucune par défaut",
   "Strike through the modifiers a currency would remove": "Barrer les modificateurs qu'une monnaie retirerait",
+  "Read again when the page changes": "Relire quand la page change",
+  "While price labels are shown, a new page of the list (stash tab, tome…) is read by itself, without pressing the key again: only the list's part of the screen, about a quarter of a second of one processor core each time, at most every 1.5 s, and only when the list changes. Nothing runs once the labels are gone (list closed, or nothing priced left).": "Tant que des étiquettes de prix sont affichées, une nouvelle page de la liste (onglet du coffre, tome…) est relue toute seule, sans réappuyer sur la touche : seulement la partie de l'écran où est la liste, environ un quart de seconde d'un cœur du processeur à chaque fois, au plus toutes les 1,5 s, et seulement quand la liste change. Plus rien ne tourne une fois les étiquettes parties (liste fermée, ou plus rien à prix).",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",
