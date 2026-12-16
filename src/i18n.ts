@@ -332,6 +332,7 @@ const FR: Record<string, string> = {
   "The item's defences (Armour, Evasion, Energy Shield)": "Défenses de l'objet (Armure, Évasion, Bouclier d'énergie)",
   "Resistance totals": "Totaux de résistances",
   "New features": "Nouveautés",
+  "Price check bars": "Barres du price check",
   "Rows ticked at first": "Lignes cochées au départ",
   "As the settings below say (tiers, totals, uniques)": "Selon les réglages ci-dessous (tiers, totaux, uniques)",
   "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.": "Toutes ou Aucune remplace tous les réglages de price check ci-dessous : tiers, totaux, totaux toujours cochés et uniques sont alors ignorés. Base only cherche toujours la base seule.",

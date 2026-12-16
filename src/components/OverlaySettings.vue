@@ -45,6 +45,7 @@ const COLOR_ROWS: { key: keyof Settings["textColors"]; name: string }[] = [
   { key: "possibleMods", name: "Possible modifiers" },
   { key: "canRoll", name: '"Can roll" titles' },
   { key: "destructive", name: "Titles when a mod is lost" },
+  { key: "priceBars", name: "Price check bars" },
 ];
 
 const percent = (v: number) => `${Math.round(v * 100)} %`;

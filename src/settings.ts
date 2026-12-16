@@ -25,7 +25,7 @@ export const ITEM_SECTIONS: { id: ItemSection; name: string }[] = [
   { id: "source", name: "Note on the values shown" },
 ];
 
-export const DEFAULT_TEXT_COLORS = { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f" };
+export const DEFAULT_TEXT_COLORS = { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f", priceBars: "#4f8f7b" };
 
 /** Puts the text colours in CSS variables, used by the item view. */
 export function applyTextColors(colors: Settings["textColors"] | undefined) {
@@ -34,6 +34,7 @@ export function applyTextColors(colors: Settings["textColors"] | undefined) {
   document.documentElement.style.setProperty("--possible-mods", c.possibleMods);
   document.documentElement.style.setProperty("--can-roll", c.canRoll);
   document.documentElement.style.setProperty("--destructive", c.destructive);
+  document.documentElement.style.setProperty("--price-bars", c.priceBars);
 }
 
 export interface Settings {
@@ -82,7 +83,7 @@ export interface Settings {
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
   /** Text colours of the item view ("#rrggbb"). */
-  textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string };
+  textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string; priceBars: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */
   defaultCurrencies: CurrencyId[];
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */

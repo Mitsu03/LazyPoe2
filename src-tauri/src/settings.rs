@@ -169,6 +169,8 @@ pub struct TextColors {
     pub can_roll: String,
     /// Those titles when the currency removes or replaces existing modifiers.
     pub destructive: String,
+    /// The price check's value sliders.
+    pub price_bars: String,
 }
 
 impl Default for TextColors {
@@ -178,6 +180,7 @@ impl Default for TextColors {
             possible_mods: "#c9c2ad".into(),
             can_roll: "#7bc67b".into(),
             destructive: "#e05a4f".into(),
+            price_bars: "#4f8f7b".into(),
         }
     }
 }

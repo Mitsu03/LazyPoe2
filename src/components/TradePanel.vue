@@ -102,6 +102,14 @@ function setBound(r: TradeRow, bound: "min" | "max", raw: string) {
   picks.value[r.key] = { ...picks.value[r.key], [bound]: Number.isFinite(n) ? n : undefined, checked: true };
 }
 
+/** How far the slider's handle is, for the coloured part of its bar ("40%"). */
+function fill(r: TradeRow): string {
+  const b = bounds(r);
+  if (!b || b[1] === b[0]) return "100%";
+  const v = picks.value[r.key]?.min ?? r.value;
+  return `${Math.min(100, Math.max(0, ((v - b[0]) / (b[1] - b[0])) * 100))}%`;
+}
+
 /** Ticks or unticks every row at once, values kept. */
 function tickAll(on: boolean) {
   const next: Picks = {};
@@ -318,6 +326,7 @@ function openListing(l: Listing) {
           :max="bounds(r)![1]"
           :step="step(r)"
           :value="picks[r.key]?.min"
+          :style="{ '--fill': fill(r) }"
           @input="setBound(r, 'min', ($event.target as HTMLInputElement).value)"
         />
         <p v-if="r.partOf?.length && !picks[r.key]?.checked" class="counted">{{ countedIn(r) }}</p>
@@ -404,7 +413,33 @@ function openListing(l: Listing) {
 .min {
   width: 3.9rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
 }
-.slider { width: calc(100% - 1.6rem); margin: 0.1rem 0 0.1rem 1.4rem; accent-color: #2fd6a6; display: block; }
+/* A thin bar in the user's colour (Options → Overlay), filled up to the handle. */
+.slider {
+  --bar: var(--price-bars, #4f8f7b);
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: calc(100% - 1.6rem);
+  height: 0.7rem;
+  margin: 0 0 0.05rem 1.4rem;
+  background: transparent;
+  cursor: pointer;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--bar) var(--fill, 0%), #3a342a var(--fill, 0%));
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--bar);
+  border: 1px solid #1b1713;
+}
+.slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
 .counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
 .unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
