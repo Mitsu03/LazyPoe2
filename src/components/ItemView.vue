@@ -39,7 +39,7 @@ import {
   type Grade,
 } from "../item/currency";
 import { priceLabel, prices } from "../prices";
-import { defaultScope, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
+import { defaultScope, gradeColourOf, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { debugLog, debugState } from "../debug";
 
@@ -151,15 +151,8 @@ const types = computed(() => (props.rules ? modTypes(props.item, data) : []));
 const modGrades = computed(() => (props.rules ? itemGrades(props.item, data, props.rules) : []));
 const gradeCount = (g: string) => modGrades.value.filter((x) => x === g).length;
 const hasGrades = computed(() => modGrades.value.some(Boolean));
-const GRADE_COLOURS = { good: "#8fd6a8", fair: "#f0a65a", low: "#ff7a6b" } as const;
 /** The most frequent tier mark's colour (a tie goes to the worse mark). */
-const gradeColour = computed(() => {
-  let best: keyof typeof GRADE_COLOURS | undefined;
-  for (const g of ["low", "fair", "good"] as const) {
-    if (gradeCount(g) && (!best || gradeCount(g) > gradeCount(best))) best = g;
-  }
-  return best && GRADE_COLOURS[best];
-});
+const gradeColour = computed(() => gradeColourOf(modGrades.value));
 /** The modifier whose rule is being edited (its index), and where the rule goes ("" = every item). */
 const editing = ref<number | null>(null);
 const editScope = ref("");

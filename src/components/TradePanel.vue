@@ -3,10 +3,10 @@
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
 import { listingItem, type ListingItem } from "../item/listing-item";
-import { hasScores, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
+import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../mod-data";
@@ -34,6 +34,10 @@ const props = defineProps<{
   league: string;
   /** Item check rules with points: each listing gets its gear score. */
   rules?: ItemRules;
+  /** The item check's rules (its tier marks), for the title bar or border colour. */
+  gradeRules?: ItemRules;
+  /** The gear score verdicts, for this item's own score (undefined: the score is off). */
+  ownLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
   /** Verdicts the listings are coloured by (undefined: not coloured). */
   scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
 }>();
@@ -56,7 +60,18 @@ function scoreStyle(l: { item?: ListingItem }) {
   const v = verdictOf(l);
   return v ? { "--verdict": v.color } : {};
 }
-const emit = defineEmits<{ back: []; layout: [] }>();
+const emit = defineEmits<{ back: []; layout: []; frame: [colours: { grade?: string; score?: string }] }>();
+
+// This item's own gear score and verdict, and its colours for the title bar or border, as in the
+// item view.
+const ownScore = computed(() => (props.ownLevels && props.rules ? itemVerdict(props.item, modData, props.rules, props.ownLevels) : undefined));
+const ownGrade = computed(() => (props.gradeRules ? gradeColourOf(itemGrades(props.item, modData, props.gradeRules)) : undefined));
+watch(
+  () => ({ grade: ownGrade.value, score: ownScore.value?.verdict?.color }),
+  (colours) => emit("frame", colours),
+  { immediate: true, deep: true },
+);
+onUnmounted(() => emit("frame", {}));
 
 const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.options }));
 const found = computed(() => tradeRows(props.item, modData));
@@ -322,10 +337,13 @@ function openListing(l: Listing) {
 
 <template>
   <section class="trade">
-    <header class="head">
+    <header class="head item-head">
       <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · {{ league }} · {{ saleLabel }}</p>
     </header>
+    <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? '#a59d8a' }">
+      <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
+    </p>
 
     <div class="presets">
       <button :class="{ active: preset === 'similar' }" :title="t('The good tiers, values a bit lowered (Options → Price check)')" @click="apply('similar')">
@@ -609,4 +627,5 @@ tr.high { background: color-mix(in srgb, var(--verdict) 10%, transparent); }
 tr.dim { opacity: 0.45; }
 .listed-score { margin: 0.1rem 0 0.2rem; color: var(--verdict, #8fc8e8); font-weight: 600; }
 .listed .pts { color: #8fc8e8; font-size: 0.85em; margin-left: 0.4em; }
+.own-score { margin: 0.2rem 0 0.3rem; font-size: 0.95em; }
 </style>

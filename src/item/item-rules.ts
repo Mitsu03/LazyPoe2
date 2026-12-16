@@ -212,6 +212,35 @@ export function listingScore(sections: ListingSections, itemClass: string, rules
   return Math.round(total * 10) / 10;
 }
 
+/** The colours of the tier marks (★ good, ⚠ fair, ⛔ low). */
+export const GRADE_COLOURS = { good: "#8fd6a8", fair: "#f0a65a", low: "#ff7a6b" } as const;
+
+/** The most frequent tier mark's colour (a tie goes to the worse mark; undefined: no mark). */
+export function gradeColourOf(grades: (Grade | undefined)[]): string | undefined {
+  const count = (g: Grade) => grades.filter((x) => x === g).length;
+  let best: Grade | undefined;
+  for (const g of ["low", "fair", "good"] as const) {
+    if (count(g) && (!best || count(g) > count(best))) best = g;
+  }
+  return best && GRADE_COLOURS[best];
+}
+
+/**
+ * An item's gear score with its verdict (undefined: not scored, as a unique or an item without
+ * known tiers), as the item view shows it.
+ */
+export function itemVerdict(
+  item: ParsedItem,
+  data: ModData,
+  rules: ItemRules | undefined,
+  levels: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[],
+) {
+  if (!rules || item.rarity === "Unique") return undefined;
+  const result = itemScore(item, data, rules);
+  if (!result.parts.some((p) => p !== undefined)) return undefined;
+  return { total: result.total, verdict: verdict(result.total, levels) };
+}
+
 /** Each modifier's grade on this item, by the profile's rules (undefined: no rule, or no tier). */
 export function itemGrades(item: ParsedItem, data: ModData, rules: ItemRules | undefined): (Grade | undefined)[] {
   const types = modTypes(item, data);
