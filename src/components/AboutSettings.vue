@@ -6,7 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { checkForUpdate, installUpdate, updateState } from "../updates";
-import { DISCORD_URL, DONATE_URL, REPO_URL as REPO } from "../links";
+import { AUTHOR_HANDLE, DISCORD_URL, DONATE_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
 
@@ -121,6 +121,14 @@ onUnmounted(() => {
   unlisten?.();
   window.clearInterval(countdown);
 });
+
+/** The author's in-game name, copied to paste in a whisper or a friend request. */
+const handleCopied = ref(false);
+async function copyHandle() {
+  await navigator.clipboard.writeText(AUTHOR_HANDLE).catch(() => {});
+  handleCopied.value = true;
+  window.setTimeout(() => (handleCopied.value = false), 1500);
+}
 </script>
 
 <template>
@@ -153,6 +161,11 @@ onUnmounted(() => {
       <button @click="copyDiagnostic">{{ t("Copy diagnostic info") }}</button>
       <button @click="openLog">{{ t("Open the log") }}</button>
     </div>
+
+    <p class="line contact">
+      {{ t("The author in game:") }} <strong class="handle">{{ AUTHOR_HANDLE }}</strong>
+      <button class="small" @click="copyHandle">{{ t(handleCopied ? "Copied" : "Copy") }}</button>
+    </p>
 
     <div class="record" :class="{ on: debugState.recording }">
       <p>
@@ -210,6 +223,9 @@ button {
 button:hover { border-color: #8a7c60; }
 button:disabled { opacity: 0.6; cursor: default; }
 button.primary { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
+.contact { margin-top: 0.6rem; color: #c9c2ad; }
+.handle { color: #d8b36a; user-select: all; margin: 0 0.3rem; }
+button.small { padding: 0.05rem 0.5rem; font-size: 0.85em; }
 .check { display: flex; align-items: center; gap: 0.3rem; color: #c9c2ad; }
 .record { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
 .record.on { border-color: #c0392b; }
