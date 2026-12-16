@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.15
+
+- Main window: the help lists every feature with its shortcut (a "no key" button opens the options); how the overlay closes is folded; the data version moves to the bottom.
+- Screen read: two OCR reads (enlarged and as is) merged, for lines Windows OCR leaves out at one scale; used by the price labels and the Well of Souls read.
+- Screen read: names matched over the line's words without spaces, the longer name winning ("3x Greater Exalted Orb" was priced as Exalted Orbs).
+- Screen read: greyed "no price" labels for unpriced rewards (stacks, named skill and support gems); an experimental note above the labels and in the screen read panel.
+
 ## 0.3.14
 
 - Currencies: Reforging (Conquerors of Wraeclast), one bar entry with the item's own materials: Forgemark, Greater (level 35+), Perfect (level 50+), Upgrading (items of level 35 or less), Bloodmark (a suffix, Bloodforged modifiers of the item's kind, item level 65+). Items with a Fractured modifier can't be marked. Bloodforged modifiers and material icons from the game data.
