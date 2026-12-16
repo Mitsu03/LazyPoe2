@@ -50,7 +50,7 @@ const settings = {
   checkUpdates: true,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
-  lastSeenVersion: "0.3.6",
+  lastSeenVersion: params.get("seen") ?? "0.3.6",
 };
 
 // The overlay view loads with ?view=overlay, like the real overlay window.
@@ -143,7 +143,7 @@ mockIPC(
       case "supporter_status":
         return false;
       case "plugin:app|version":
-        return "0.1.0";
+        return params.get("version") ?? "0.1.0";
       case "plugin:autostart|is_enabled":
         return true;
       default:

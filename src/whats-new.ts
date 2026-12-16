@@ -169,6 +169,14 @@ function compare(a: string, b: string): number {
 }
 
 /** The notes of the releases after `lastSeen`, up to `current`, newest first. */
+/** Every release's notes on GitHub, for the older ones. */
+export const RELEASES_URL = "https://github.com/andyanthoine/LazyPoe2/releases";
+
+/** The last `count` releases up to the running one, newest first. */
+export function recentNotes(current: string, count = 10, notes = RELEASE_NOTES): ReleaseNotes[] {
+  return notes.filter((n) => compare(n.version, current) <= 0).slice(0, count);
+}
+
 export function unseenNotes(lastSeen: string, current: string, notes = RELEASE_NOTES): ReleaseNotes[] {
   return notes.filter((n) => compare(n.version, current) <= 0 && (!lastSeen || compare(n.version, lastSeen) > 0));
 }

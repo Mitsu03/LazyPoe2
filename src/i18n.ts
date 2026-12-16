@@ -349,6 +349,8 @@ const FR: Record<string, string> = {
   "Untick all": "Tout décocher",
   "Bug fixes": "Corrections",
   "Got it": "Compris",
+  New: "Nouveau",
+  "Every update on GitHub": "Toutes les mises à jour sur GitHub",
   "Total maximum Life": "Vie maximale totale",
   "Attribute totals (Strength, Dexterity, Intelligence)": "Totaux d'attributs (Force, Dextérité, Intelligence)",
   "Only these total rows, never the modifiers themselves. Unticked: a total is ticked when one of its modifiers is.": "Seulement ces lignes de total, jamais les modificateurs eux-mêmes. Décoché : un total est coché quand l'un de ses modificateurs l'est.",
