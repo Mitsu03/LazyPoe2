@@ -31,6 +31,8 @@ const emit = defineEmits<{ back: []; layout: [] }>();
 const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.options }));
 const found = computed(() => tradeRows(props.item, modData));
 const sameBase = ref(opts.value.sameBase);
+/** Only items needing at most this item's character level (levelling gear). */
+const maxRequiredLevel = ref(false);
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -43,6 +45,7 @@ watch(
   found,
   () => {
     sameBase.value = opts.value.sameBase;
+    maxRequiredLevel.value = false;
     apply("similar");
   },
   { immediate: true },
@@ -121,7 +124,8 @@ function tickAll(on: boolean) {
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 
-const currentQuery = () => tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value }, props.item);
+const currentQuery = () =>
+  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, maxRequiredLevel: maxRequiredLevel.value }, props.item);
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -287,6 +291,10 @@ function openListing(l: Listing) {
     <label v-if="!found.unique && found.category" class="check base">
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: found.base }) }}
+    </label>
+    <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
+      <input v-model="maxRequiredLevel" type="checkbox" />
+      {{ t("Requires level {n} or less", { n: item.requiredLevel }) }}
     </label>
 
     <div v-for="g in groups" :key="g.id" class="group">

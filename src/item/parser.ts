@@ -48,6 +48,8 @@ export interface ParsedItem {
   /** Base type for normal/rare/unique items; full name line for magic items. */
   baseType: string;
   itemLevel?: number;
+  /** "Requires: Level 61": the character level needed to use it. */
+  requiredLevel?: number;
   quality?: number;
   corrupted: boolean;
   /** Sanctified (Omen of Sanctification) or Mirrored: can't be modified any more. */
@@ -203,6 +205,12 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   for (const line of section) {
     const itemLevel = labels.itemLevel.exec(line);
     if (itemLevel) item.itemLevel = Number(itemLevel[1]);
+    // "Requires: Level 61, 42 Dex" (French: "Nécessite : Niveau 61"), or a "Requirements:"
+    // section with a "Level: 61" line.
+    const required =
+      /^(?:Requires|Requirements|N[ée]cessite|Requiert|Pr[ée]requis)\s*:?\s*(?:Level|Niveau)\s*:?\s*(\d+)/i.exec(line) ??
+      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite)/i.test(section[0]) ? /^(?:Level|Niveau)\s*:\s*(\d+)/i.exec(line) : null);
+    if (required) item.requiredLevel = Number(required[1]);
     const stack = /^(?:Stack Size|Taille de la pile|Taille de pile)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
