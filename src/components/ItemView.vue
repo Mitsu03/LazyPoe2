@@ -7,7 +7,8 @@ import type { ItemSection } from "../settings";
 import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
 import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
-import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../tooltip";
+import { TOOLTIP_HIGHLIGHT } from "../tooltip";
+import { tiersTooltip as sharedTiersTooltip } from "../item/tiers-tooltip";
 import {
   baseTiers,
   corruptionFamilies,
@@ -83,11 +84,11 @@ const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(
 const verdictColour = (v: { rank: number; of: number } | undefined) => (v ? Math.round((v.rank / Math.max(1, v.of - 1)) * 2) : 0);
 
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
-// slot (two rings), and compared with the item shown.
+// slot (three rings: the Ritualist's third ring), and compared with the item shown.
 const gearSlots = computed(() => {
   if (!props.compare || !possible.value || props.item.rarity === "Currency") return [];
   const cls = props.item.itemClass;
-  return /^rings?$/i.test(cls) || /anneau/i.test(cls) ? ["Ring 1", "Ring 2"] : [cls];
+  return /^rings?$/i.test(cls) || /anneau/i.test(cls) ? ["Ring 1", "Ring 2", "Ring 3"] : [cls];
 });
 const comparing = ref<string | null>(null);
 const mine = computed(() => {
@@ -585,20 +586,7 @@ const defenceType = computed(() => {
 });
 
 /** Hover text listing every tier of a mod family. */
-function tiersTooltip(tiers: ModTier[] | undefined, currentTier?: number): string {
-  if (!tiers?.length) return "";
-  const itemLevel = props.item.itemLevel ?? 100;
-  const lines = tiers.map((tier) => {
-    const marks = [
-      tier.tier === currentTier ? t("◀ this item") : "",
-      tier.level > itemLevel ? t("(needs item level {level})", { level: tier.level }) : "",
-    ].filter(Boolean);
-    const name = props.item.language === "fr" ? "" : `  ${tier.name}`;
-    const line = `T${tier.tier}${name}  (ilvl ${tier.level}):  ${modText(tier.text).replace(/\n/g, " / ")}  ${marks.join(" ")}`.trimEnd();
-    return tier.tier === currentTier ? TOOLTIP_HIGHLIGHT + line : tier.level > itemLevel ? TOOLTIP_DIM + line : line;
-  });
-  return [t("All tiers (this item: level {level})", { level: itemLevel }), ...lines].join("\n");
-}
+const tiersTooltip = (tiers: ModTier[] | undefined, currentTier?: number) => sharedTiersTooltip(props.item, tiers, currentTier);
 
 function formatBaseProps(p: BaseProps): string {
   const parts: string[] = [];

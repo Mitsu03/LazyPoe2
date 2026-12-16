@@ -133,7 +133,7 @@ onUnmounted(() => unlisten?.());
       <span>
         <span class="name">{{ t("Compare with my gear") }}</span>
         <span class="help">{{
-          t("Buttons on equipment: \"This is my gear\" saves the item shown as the one you wear (two rings), \"Compare\" puts it side by side with the item shown. Saving is done by hand only: reading what your character wears from the game would break GGG's rules. A shortcut can open the comparison (Options → Shortcuts, not set by default).")
+          t("Buttons on equipment: \"This is my gear\" saves the item shown as the one you wear (one per slot, three rings for the Ritualist), \"Compare\" puts it side by side with the item shown. Saving is done by hand only: reading what your character wears from the game would break GGG's rules. A shortcut can open the comparison (Options → Shortcuts, not set by default).")
         }}</span>
       </span>
     </label>

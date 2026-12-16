@@ -4,6 +4,8 @@
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
 import { listingItem, type ListingItem } from "../item/listing-item";
 import { hasScores, listingScore, type ItemRules } from "../item/item-rules";
+import { tiersTooltip } from "../item/tiers-tooltip";
+import { currentModTiers } from "../item/possible-mods";
 import { computed, nextTick, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
@@ -108,6 +110,15 @@ const labelOf = (r: TradeRow) => found.value.rows.find((x) => x.key === r.key)?.
 /** "counted in Evasion Rating", for a modifier searched through a total or a defence. */
 const countedIn = (r: TradeRow) =>
   r.partOf?.length ? t("Counted in {totals}", { totals: r.partOf.map((k) => t(labelOf({ key: k } as TradeRow))).join(", ") }) : "";
+/** Every tier of each of the item's modifiers (as in the item view), for the rows' hover text. */
+const modTiers = computed(() => currentModTiers(props.item, modData));
+/** A modifier row's hover text: what it's counted in, then every tier of its family. */
+function rowTitle(r: TradeRow): string {
+  const m = /^m(\d+)l/.exec(r.key);
+  const index = m ? Number(m[1]) : -1;
+  const tiers = index >= 0 ? tiersTooltip(props.item, modTiers.value[index], props.item.mods[index]?.tier) : "";
+  return [countedIn(r), tiers].filter(Boolean).join("\n\n");
+}
 
 /** A total or a defence shows its value; a modifier line already has it. */
 const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total";
@@ -341,7 +352,7 @@ function openListing(l: Listing) {
         :key="r.key"
         class="row"
         :class="{ on: picks[r.key]?.checked, covered: r.partOf?.length && !picks[r.key]?.checked }"
-        :title="countedIn(r)"
+        :title="rowTitle(r)"
       >
         <label class="line">
           <input type="checkbox" :checked="picks[r.key]?.checked" @change="toggle(r)" />
