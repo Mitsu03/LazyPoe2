@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.18
+
+- About: the author's in-game name (CIDGENO#0748) with a copy button.
+
 ## 0.3.17
 
 - Screen read: the list read again by itself while its labels are shown (every 2 s by default, Options → Experimental, and as soon as its page changes, by the share of changed cells), only the list's area; a green "OCR ON" dot on the note; stops with the labels.
