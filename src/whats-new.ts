@@ -18,6 +18,35 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.14",
+    kind: "features",
+    title: { en: "Reforging: Forgemarks and Bloodvials", fr: "Reforgeage : Forgemarks et Bloodvials" },
+    sections: [
+      {
+        heading: { en: "Currencies", fr: "Monnaies" },
+        items: [
+          {
+            en: "A new Reforging icon in the currency bar groups the Conquerors of Wraeclast materials: only the ones your item can use show, Forgemark, Greater (level 35+), Perfect (level 50+), Upgrading (items of level 35 or less) and Bloodmark.",
+            fr: "Une nouvelle icône Reforgeage dans la barre des monnaies regroupe les matériaux de Conquerors of Wraeclast : seuls ceux utilisables sur votre objet s'affichent, Forgemark, Greater (niveau 35+), Perfect (niveau 50+), Amélioration (objets de niveau 35 ou moins) et Bloodmark.",
+          },
+          {
+            en: "See the modifiers you can mark and what reforging can turn them into: the item's usual pool for Forgemarks (a prefix stays a prefix), the exclusive Bloodforged modifiers of your item type for a Bloodmark (a suffix, one per item).",
+            fr: "Voyez les modificateurs que vous pouvez marquer et ce que le reforgeage peut en faire : le pool habituel de l'objet pour les Forgemarks (un préfixe reste un préfixe), les modificateurs Bloodforged exclusifs de votre type d'objet pour un Bloodmark (un suffixe, un par objet).",
+          },
+        ],
+      },
+      {
+        heading: { en: "Fixes", fr: "Corrections" },
+        items: [
+          {
+            en: "The overlay no longer closes when picking a currency version makes it smaller under the cursor.",
+            fr: "L'overlay ne se ferme plus quand le choix d'une version de monnaie le rétrécit sous le curseur.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.13",
     kind: "features",
     title: { en: "Map check, item check and build profiles", fr: "Vérif. de carte, vérif. des objets et profils de build" },
