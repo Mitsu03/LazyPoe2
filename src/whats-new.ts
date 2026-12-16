@@ -18,6 +18,37 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.11",
+    kind: "features",
+    title: { en: "Read the screen (experimental)", fr: "Lire l'écran (expérimental)" },
+    intro: {
+      en: "Press Alt + B for what can't be copied. LazyPoe2 reads the screen with Windows' text recognition, only when you press the key, and sends nothing to the game. Turn it off in Options → Experimental.",
+      fr: "Appuyez sur Alt + B pour ce qui ne peut pas être copié. LazyPoe2 lit l'écran avec la reconnaissance de texte de Windows, seulement quand vous appuyez sur la touche, et n'envoie rien au jeu. Désactivable dans Options → Expérimental.",
+    },
+    sections: [
+      {
+        items: [
+          {
+            en: "Runeshape tome: the price of each rune (poe.ninja) beside its line, over the game, until you close the tome.",
+            fr: "Tome Runeshape : le prix de chaque rune (poe.ninja) à côté de sa ligne, par-dessus le jeu, jusqu'à ce que vous fermiez le tome.",
+          },
+          {
+            en: "Well of Souls: the tier of each option offered, for the last item you checked.",
+            fr: "Puits des âmes : le tier de chaque choix proposé, pour le dernier objet vérifié.",
+          },
+          {
+            en: "Abyssal bones: the lords' modifiers are listed whatever the item level, as the game offers them.",
+            fr: "Os abyssaux : les modificateurs des seigneurs sont listés quel que soit le niveau de l'objet, comme le jeu les propose.",
+          },
+          {
+            en: "What's new shows the last 10 updates, with a link to all of them on GitHub. \"Mod check (stays open)\" no longer has a default key: set one in Options → Shortcuts.",
+            fr: "Les nouveautés montrent les 10 dernières mises à jour, avec un lien vers toutes sur GitHub. « Vérif. des mods (reste ouvert) » n'a plus de touche par défaut : choisissez-en une dans Options → Raccourcis.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.10",
     kind: "features",
     title: { en: "Clearer crafting overlay", fr: "Un overlay de craft plus clair" },
