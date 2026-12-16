@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7
+
+- Price check: the value bars are thinner (3 px, filled up to the handle) and a softer green; their colour is in Options → Overlay, with the text colours.
+
 ## 0.3.6
 
 - Price check (Alt + F): the item as rows (defences at 20% quality, weapon DPS, life / resistance / attribute totals, modifiers) with their tiers, pre-ticked by tier, and the 10 or 20 cheapest offers from the official trade API in the overlay. Similar / Exact / Base only, Tick all / Untick all, sliders and min / max values; Alt + T or "Trade site" opens the same search on pathofexile.com.
