@@ -882,7 +882,7 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 /* Chance of a Fracturing Orb to lock this modifier. */
 .fracture-chance { color: #c4ab72; } /* the game's fractured-mod colour, a little lighter */
 .removal { color: var(--destructive, #e05a4f); font-size: 0.9em; margin: 0.2rem 0 0; }
-.current li.removable .mod-lines { color: var(--destructive, #e05a4f); text-decoration: line-through; }
+.current li.removable .mod-lines { color: var(--destructive, #e05a4f); text-decoration: var(--removed-line, line-through); }
 /* Fractured: the game's gold, and a badge saying so. */
 .current li.fractured .mod-lines { color: #c4ab72; }
 .fractured-badge {

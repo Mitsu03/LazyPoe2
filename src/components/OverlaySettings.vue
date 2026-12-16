@@ -118,6 +118,10 @@ onUnmounted(() => unlisten?.());
       </label>
       <button class="reset" @click="resetColors">{{ t("Default colours") }}</button>
     </div>
+    <label class="check strike">
+      <input type="checkbox" :checked="settings.overlay.strikeRemoved !== false" @change="update({ strikeRemoved: ($event.target as HTMLInputElement).checked })" />
+      {{ t("Strike through the modifiers a currency would remove") }}
+    </label>
     <p class="help">{{ t("In the overlay and the main window.") }}</p>
 
     <p class="name sections-title">{{ t("Shown in the overlay") }}</p>
@@ -142,5 +146,6 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .color { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 .color input { width: 2rem; height: 1.5rem; padding: 0; border: 1px solid #3a342a; background: none; cursor: pointer; }
 .reset { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.2rem 0.7rem; cursor: pointer; }
+.check.strike { margin-top: 0.4rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
 </style>

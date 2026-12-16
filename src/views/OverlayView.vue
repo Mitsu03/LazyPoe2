@@ -18,7 +18,7 @@ import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
-import { applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
+import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
 import { modData } from "../mod-data";
 import { tradeSearch, tradeUrl } from "../item/trade";
@@ -47,6 +47,7 @@ const panel = ref<HTMLElement | null>(null);
 const settings = ref<Settings | null>(null);
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
+watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
 const columns = ref(1);
 const pinned = ref(false);
 /** Equipment, jewels and flasks: the items the trade search knows how to describe. */

@@ -38,6 +38,11 @@ export function applyTextColors(colors: Settings["textColors"] | undefined) {
   document.documentElement.style.setProperty("--price-bars", c.priceBars);
 }
 
+/** Modifiers a currency would remove: struck through (default) or only coloured. */
+export function applyStrikeRemoved(strike: boolean | undefined) {
+  document.documentElement.style.setProperty("--removed-line", strike === false ? "none" : "line-through");
+}
+
 /** One build's marks: modifier texts with "#" for numbers ("monsters deal #% of damage as extra fire"). */
 export interface MapProfile {
   name: string;
@@ -97,6 +102,8 @@ export interface Settings {
     currencyBar: boolean;
     /** A check while the overlay is pinned opens another overlay (true, default) or replaces the pinned one's item. */
     pinnedStays: boolean;
+    /** The modifiers a currency would remove are struck through (as well as coloured). */
+    strikeRemoved: boolean;
   };
   /** Interface language. */
   language: "auto" | "en" | "fr";

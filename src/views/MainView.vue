@@ -13,7 +13,7 @@ import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
-import { applyTextColors, getSettings, type Settings } from "../settings";
+import { applyStrikeRemoved, applyTextColors, getSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
 import { marketName } from "../item/market";
 import MarketView from "../components/MarketView.vue";
@@ -40,6 +40,7 @@ watch(optionsOpen, (open) => open && (helpOpen.value = false));
 watch(helpOpen, (open) => open && (optionsOpen.value = false));
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
+watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
 /** Donors don't see the donate bar. */
 const supporter = ref(true);
 /** "I have a code" in the donate bar: options open on the donor code form. */
