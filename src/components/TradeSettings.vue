@@ -16,7 +16,7 @@ const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
 
 /** "Always ticked" rows: the user's choice, in a fixed order. */
 const ALWAYS: { kind: AlwaysTick; label: string }[] = [
-  { kind: "defences", label: "Defences (Armour, Evasion, Energy Shield)" },
+  { kind: "defences", label: "The item's defences (Armour, Evasion, Energy Shield)" },
   { kind: "resistances", label: "Resistance totals" },
   { kind: "dps", label: "Total DPS" },
   { kind: "pdps", label: "Physical DPS" },
@@ -118,12 +118,12 @@ onUnmounted(() => unlisten?.());
       {{ t("Both: the total and the modifiers (fewest results)") }}
     </label>
 
-    <p class="name next">{{ t("Always ticked, whatever the tiers of their modifiers") }}</p>
+    <p class="name next">{{ t("Totals always ticked, whatever the tiers of their modifiers") }}</p>
     <label v-for="a in ALWAYS" :key="a.kind" class="check">
       <input type="checkbox" :checked="(trade().alwaysTick ?? []).includes(a.kind)" @change="setAlways(a.kind, ($event.target as HTMLInputElement).checked)" />
       {{ t(a.label) }}
     </label>
-    <p class="help">{{ t("Otherwise they are ticked when one of their modifiers is.") }}</p>
+    <p class="help">{{ t("Only these total rows, never the modifiers themselves. Unticked: a total is ticked when one of its modifiers is.") }}</p>
 
     <p class="name next">{{ t("A unique's lines ticked at first") }}</p>
     <label class="check">
