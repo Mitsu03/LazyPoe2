@@ -308,3 +308,16 @@ describe("tradeQuery", () => {
     expect(url.startsWith("https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast?q=")).toBe(true);
   });
 });
+
+describe("negative values", () => {
+  it("keeps the minus of a negative roll and searches it as a minimum", () => {
+    const text = rareGloves.replace("+24(21-25)% to Fire Resistance", "-13(-15--10)% to Fire Resistance");
+    const found = tradeRows(parseItem(text)!, data);
+    const row = found.rows.find((r) => r.label.startsWith("-13"))!;
+    expect(row.value).toBe(-13);
+    expect(row.range).toEqual([-15, -10]);
+    const pick = presetPicks(found, "exact", OPTIONS)[row.key];
+    expect(pick.min).toBe(-13);
+    expect(pick.max).toBeUndefined();
+  });
+});

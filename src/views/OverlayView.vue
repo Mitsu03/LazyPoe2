@@ -438,9 +438,10 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   lastTags = tags;
   const labels = tags.map(({ x, y, height, text, muted }) => ({ x, y, height, text, muted }));
   // Above the first line: the prices come from an experimental screen read.
-  const first = noteAnchor([...found, ...unpriced])!;
+  // Of all the labels, kept ones included.
+  const first = noteAnchor(tags.map((tag) => ({ ...tag, width: 0 })))!;
   labels.push({
-    x: first.x + first.width,
+    x: first.x,
     y: Math.round(first.y - first.height * 1.4),
     height: first.height,
     text: t("Experimental OCR: a line may be missed or misread"),

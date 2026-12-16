@@ -135,6 +135,8 @@ export interface TradeRow {
   target: { kind: "stat"; id: string } | { kind: "equipment"; id: string };
   /** The item's value (negative for a "reduced" line searched as "increased"). */
   value: number;
+  /** Negative as written on the item ("-13% to Cold Resistance"): searched as a minimum. */
+  negative?: boolean;
   /** The tier's roll range, for a modifier from the advanced copy. */
   range?: [number, number];
   tier?: number;
@@ -171,15 +173,21 @@ export interface TradeRows {
 
 const NUM = String.raw`[+-]?\d+(?:[.,]\d+)?`;
 const VALUE = new RegExp(String.raw`(${NUM})(?:\((${NUM})-(${NUM})\))?`, "g");
-const num = (s: string) => Math.abs(Number(s.replace(",", ".")));
+const num = (s: string) => Number(s.replace(",", "."));
 
-/** The value the trade site compares (the average for "Adds X to Y") and the tier's roll range. */
+/**
+ * The value the trade site compares (the average for "Adds X to Y") and the tier's roll range.
+ * A minus sign counts ("-13% to Cold Resistance"), but not the dash of "1-3" after a digit.
+ */
 function lineValue(line: string): { value?: number; range?: [number, number] } {
-  const found = [...line.matchAll(VALUE)].map((m) => ({
-    v: num(m[1]),
-    lo: m[2] !== undefined ? num(m[2]) : undefined,
-    hi: m[3] !== undefined ? num(m[3]) : undefined,
-  }));
+  const found = [...line.matchAll(VALUE)].map((m) => {
+    const afterDigit = /\d/.test(line[(m.index ?? 0) - 1] ?? "");
+    return {
+      v: afterDigit ? Math.abs(num(m[1])) : num(m[1]),
+      lo: m[2] !== undefined ? num(m[2]) : undefined,
+      hi: m[3] !== undefined ? num(m[3]) : undefined,
+    };
+  });
   if (!found.length) return {};
   const pick = found.length >= 2 && /\badds\b|ajoute/i.test(line) ? found.slice(0, 2) : found.slice(0, 1);
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -190,8 +198,10 @@ function lineValue(line: string): { value?: number; range?: [number, number] } {
 }
 
 /** Lowest value to search: the item's, or a share of it (whole numbers unless the value is small). */
-export function minimum(value: number, percent: number): number {
+export function minimum(value: number, percent: number, negative = false): number {
   if (Math.abs(value) < 10) return Math.round(value * 100) / 100;
+  // A negative roll ("-13% to Cold Resistance"): as bad or better, with the share's margin below.
+  if (negative) return percent >= 100 ? Math.trunc(value) : Math.floor(value * (2 - percent / 100));
   // Whole numbers from 10 up (83.22 DPS → 83), toward zero so the item itself still matches.
   if (percent >= 100) return Math.trunc(value);
   return Math.floor(value * (percent / 100));
@@ -211,6 +221,8 @@ interface StatLine {
   flag: boolean;
   range?: [number, number];
   tier?: number;
+  /** A "reduced" line searched as a negative "increased". */
+  reduced?: boolean;
 }
 
 function statId(english: string, kind: "explicit" | "implicit" | "rune", local: boolean, data: ModData): { id?: string; sign: number } {
@@ -320,7 +332,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
         same.tier = Math.min(same.tier ?? 99, mod.tier ?? 99);
         return;
       }
-      lines.push({ key: `m${m}l${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier });
+      lines.push({ key: `m${m}l${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier, reduced: sign < 0 });
     });
   });
 
@@ -348,6 +360,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       range: x.range,
       tier: x.tier,
       flag: x.flag || undefined,
+      negative: (x.value < 0 && !x.reduced) || undefined,
     }));
   const linkTo = (total: TradeRow, parts: StatLine[]) => {
     total.parts = parts.map((p) => p.key);
@@ -497,8 +510,8 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       picks[r.key] = { checked };
       continue;
     }
-    const min = minimum(r.value, percent);
-    picks[r.key] = min < 0 ? { checked, max: min } : { checked, min };
+    const min = minimum(r.value, percent, r.negative);
+    picks[r.key] = min < 0 && !r.negative ? { checked, max: min } : { checked, min };
   }
   return picks;
 }
