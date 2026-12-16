@@ -10,7 +10,9 @@ import App from "../../src/App.vue";
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
 const fixtures = import.meta.glob("../../src/item/fixtures/*.txt", { query: "?raw", import: "default", eager: true });
-const itemText = fixtures[`../../src/item/fixtures/${params.get("item") ?? "rare-crossbow"}.txt`] as string;
+const fixtureText = fixtures[`../../src/item/fixtures/${params.get("item") ?? "rare-crossbow"}.txt`] as string;
+// &fractured=1: the first prefix is fractured.
+const itemText = params.get("fractured") ? fixtureText.replace("{ Prefix Modifier", "{ Fractured Prefix Modifier") : fixtureText;
 
 const settings = {
   shortcuts: {

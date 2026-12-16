@@ -154,6 +154,7 @@ const noneApplies = computed(
  * on their own, don't count.
  */
 const showPossibleMods = computed(() => !props.hidden.includes("possible") || (touched.value && selected.value.length > 0));
+const isFractured = (mod: ParsedItem["mods"][number]) => !!mod.qualifier?.includes("Fractured");
 function toggle(id: CurrencyId) {
   touched.value = true;
   selected.value = selected.value.includes(id) ? selected.value.filter((c) => c !== id) : [...selected.value, id];
@@ -585,9 +586,10 @@ const dpsTitle = computed(() =>
         <li
           v-for="({ mod, tiers, removedBy, fracture }, i) in group.mods"
           :key="i"
-          :class="{ hint: tiers, removable: removedBy }"
+          :class="{ hint: tiers, removable: removedBy, fractured: isFractured(mod) }"
           :title="
             tiersTooltip(tiers, mod.tier) +
+            (isFractured(mod) ? `\n\n${t('Fractured: no currency can remove or change this modifier.')}` : '') +
             (removedBy
               ? `\n\n${t('Can be removed by: {currencies}', {
                   currencies: removedBy.map((r) => (r.chance === undefined ? r.name : `${r.name} (${formatChance(r.chance)})`)).join(', '),
@@ -603,7 +605,11 @@ const dpsTitle = computed(() =>
               >{{ removedBy?.some((r) => r.chance !== undefined) ? " / " : "" }}{{ formatChance(fracture) }}</span
             ></span
           >
-          <span class="mod-lines"><span v-for="line in mod.lines" :key="line">{{ line }}</span></span>
+          <span class="mod-lines"
+            ><span v-for="(line, j) in mod.lines" :key="line"
+              >{{ line }}<span v-if="j === 0 && isFractured(mod)" class="fractured-badge">◈ {{ t("Fractured") }}</span></span
+            ></span
+          >
         </li>
       </ul>
       <template v-if="showPossibleMods && showPossible(group)">
@@ -767,6 +773,19 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .fracture-chance { color: #c4ab72; } /* the game's fractured-mod colour, a little lighter */
 .removal { color: var(--destructive, #e05a4f); font-size: 0.9em; margin: 0.2rem 0 0; }
 .current li.removable .mod-lines { color: var(--destructive, #e05a4f); text-decoration: line-through; }
+/* Fractured: the game's gold, and a badge saying so. */
+.current li.fractured .mod-lines { color: #c4ab72; }
+.fractured-badge {
+  margin-left: 0.4rem;
+  padding: 0 0.25rem;
+  font-size: 0.75em;
+  color: #e2c98c;
+  border: 1px solid #7a6638;
+  border-radius: 3px;
+  background: #2a2317;
+  white-space: nowrap;
+  vertical-align: middle;
+}
 .free { color: #7bc67b; font-size: 0.85em; margin-left: 0.3em; }
 .muted { color: #a59d8a; font-size: 0.85em; margin-left: 0.3em; }
 .info { color: #c9c2ad; font-size: 0.9em; }

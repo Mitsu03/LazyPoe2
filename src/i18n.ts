@@ -334,6 +334,8 @@ const FR: Record<string, string> = {
   "New features": "Nouveautés",
   "at 20% quality": "à 20 % qual.",
   "Show the item": "Voir l'objet",
+  "Fractured: no currency can remove or change this modifier.": "Fracturé : aucune monnaie ne peut retirer ni changer ce modificateur.",
+  Fractured: "Fracturé",
   "Hide the item": "Masquer l'objet",
   "ilvl {n}": "niv. {n}",
   "now {value}": "actuel {value}",
