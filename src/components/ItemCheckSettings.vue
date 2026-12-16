@@ -100,7 +100,7 @@ onUnmounted(() => unlisten?.());
       <span>
         <span class="name">{{ t("Colour each modifier by its tier") }}</span>
         <span class="help">{{
-          t("Mark the tiers of a modifier ★ green (wanted), ⚠ orange (fair) or ⛔ red (too low): the overlay colours them, with a summary at the top of the item. Each mark has a tier range (\"from\" and \"to\"; one box for one tier, none for every tier), and any can stay off. Click a modifier's tier in the overlay, or set it here.")
+          t("Mark the tiers of a modifier ★ green (wanted), ⚠ orange (fair) or ⛔ red (too low): the overlay colours them, with a summary at the top of the item. Each mark has a tier range (\"from\" and \"to\"; one box for one tier, none for every tier), and any can stay off. Click a modifier in the overlay, or set it here.")
         }}</span>
       </span>
     </label>

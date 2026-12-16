@@ -38,6 +38,10 @@
 |:---:|:---:|:---:|
 | <img src="docs/price-check.png" width="260" alt="Price check"> | <img src="docs/main-window.png" width="300" alt="Main window"> | <img src="docs/options.png" width="300" alt="Options"> |
 
+| Map check on a waystone | Item check: your tiers in colour | Item check rules in the options |
+|:---:|:---:|:---:|
+| <img src="docs/map-check.png" width="280" alt="Map check: a brick, a dangerous and a wanted modifier on a waystone"> | <img src="docs/item-check.png" width="280" alt="Item check on rare gloves: a good modifier in green, a low tier in red, and the rule editor open"> | <img src="docs/options-item-check.png" width="300" alt="Options, Item check: the three modes and every modifier with its tier marks"> |
+
 ## Safe to use
 
 LazyPoe2 follows Grinding Gear Games' rules for third-party tools:
@@ -62,6 +66,14 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 - 🔮 **Omens** — tick an omen (Sinistral, Dextral, Greater, the Abyssal lords'…) and the lists follow it.
 - 💰 **Currency prices** — a ticked currency shows its price from poe.ninja, in Exalted, Chaos and/or Divine Orbs, for the league you play (the current one by default).
 
+**Maps and builds**
+
+- 🗺️ **Map check** — copy a waystone or tablet with **Alt + V** and it opens on its map check. Click a modifier to mark it ⛔ **brick** (you can't run the map with this build), ⚠ **dangerous** or ★ **wanted**: next time, the banner tells you at a glance ("Don't run this map", "1 dangerous modifier"…). The **Crafting** and **Price** tabs are one click away. Every waystone and tablet modifier is also listed in Options → Map check, with a search.
+- 🎯 **Item check** — decide which tiers you want on each modifier: ★ green (wanted), ⚠ orange (fair), ⛔ red (too low), each with a tier range ("T1 only", "T8–T9") or every tier. The overlay colours your item's modifiers and sums them up ("★ 2 good modifiers · ⛔ 1 low tier"). Click a modifier in the overlay to set its rule on the spot.
+- 🧩 **Rules your way** — pick how rules apply: **global** (one rule per modifier for every item), **global with exceptions** (other tiers for some item types, like life on helmets), or **by item type** only. Options → Item check lists every equipment modifier, with where it rolls and a search.
+- 👤 **Build profiles** — one per character: each has its own map marks and item rules, and the overlay can switch between them.
+- 💾 **Backup** — Options → Backup exports your settings to a file and imports them back (another PC, a reinstall), or shares only your build profiles with a friend. Your trade-site login, account name and supporter code are left out unless you choose otherwise.
+
 **Price check**
 
 - 🏷️ **Price check** — hover an item and press **Alt + F**: the overlay lists its defences (at 20% quality), weapon DPS, totals (life, resistances, attributes) and modifiers, each with its tier, ticks the best ones, and shows the 10 or 20 cheapest offers from the official trade site. Untick, move a slider or type a min / max, and search again. **Similar**, **Exact**, **Base only**, **Tick all** and **Untick all** in one click; **Trade site ↗** (or **Alt + T**) opens the same search on pathofexile.com.
@@ -70,6 +82,10 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 - 🪙 **Currency and stackables** — currency, essences, runes, soul cores, fragments, omens…: **Alt + V** shows the poe.ninja price for one and for the stack, its last 7 days and the volume traded; **Alt + F** also lists the currency exchange's sellers.
 - 🏠 **Travel to the seller's hideout** *(optional)* — add your trade-site login in the options, and the house button next to an offer takes you there. Your own listings are hidden from the prices; the login stays on your PC and is never written to the log.
 
+**Reading the screen** *(experimental, can be turned off)*
+
+- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line until you close the tome; on the **Well of Souls**, the tier of each option for the item you last checked.
+
 **Everything else**
 
 - 📌 **An overlay that stays out of the way** — it never takes the focus (the game's "mute in background" keeps the sound on), closes when you click elsewhere, move away or leave the game, and can be pinned, moved and resized. Its ⚙ button opens the options.
@@ -77,6 +93,7 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 - ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers, and each one can have an alternate key.
 - 📍 **A pin** keeps the main window above the game, and a **What's new** page shows once after each update.
 - 🧭 Equipment, jewels, flasks, charms, waystones and tablets.
+- 💬 **Tooltips that stay out of the way** — hover a line for every tier and more, in the app's own style, never over the text you're pointing at.
 - ⬆️ **Updates in one click**, a log and a "Copy diagnostic info" button for bug reports.
 - 🎙️ **Record a problem** — something goes wrong? Start a recording in Options → About, do it again, stop, and copy the report: it shows what LazyPoe2 did (shortcuts, the game window, the item read, what the overlay showed). Questions and reports are welcome on [Discord](https://discord.gg/97XVhFRtr5).
 - 🇫🇷 **English and French** — the interface (⚙ Options → Language, Windows language by default), and items copied from a French game client.

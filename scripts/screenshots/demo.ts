@@ -196,5 +196,21 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   }
   await nextTick();
   await wait(300);
+  // &edit=<text>: opens the item check editor of the modifier line holding that text.
+  const edit = params.get("edit");
+  if (edit) [...document.querySelectorAll<HTMLElement>("li.rule-click")].find((li) => li.innerText.includes(edit))?.click();
+  // &scroll=<selector>: brings that part of the page to the top (for screenshots of the options).
+  const scroll = params.get("scroll");
+  if (scroll) document.querySelector(scroll)?.closest(".option")?.scrollIntoView();
+  // &search=<text>: types it in the first search box of that part.
+  const search = params.get("search");
+  if (scroll && search) {
+    const box = document.querySelector<HTMLInputElement>(`${scroll} input[type=search]`);
+    if (box) {
+      box.value = search;
+      box.dispatchEvent(new Event("input"));
+    }
+  }
+  await wait(300);
   document.title = "ready";
 })();
