@@ -5,7 +5,7 @@
 //! "Open the LazyPoe2 window" acts nowhere in the game, so its key is only watched, never
 //! reserved: it still reaches the game and other apps (Exiled Exchange's F5, a browser…).
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
@@ -14,7 +14,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetMessageW, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW, WH_MOUSE_LL, WM_LBUTTONDOWN,
+    CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_LBUTTONDOWN,
     WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
@@ -291,12 +292,54 @@ pub fn log_registered(app: &AppHandle) {
     debug::line(format!("[keys] reserved now: {}", if list.is_empty() { "none".into() } else { list }));
 }
 
-/// Installs the low-level mouse hook on its own thread (it needs a message loop).
+/// Keys the user holds down, from the keyboard itself: the key releases LazyPoe2 sends before
+/// the item copy (Alt, the shortcut's key) don't count, so the overlay still knows they are held.
+static PHYSICAL_KEYS: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
+static KEYBOARD_HOOK: AtomicBool = AtomicBool::new(false);
+
+unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code >= 0 {
+        // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
+        let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        if info.flags.0 & LLKHF_INJECTED.0 == 0 {
+            let down = match wparam.0 as u32 {
+                WM_KEYDOWN | WM_SYSKEYDOWN => Some(true),
+                WM_KEYUP | WM_SYSKEYUP => Some(false),
+                _ => None,
+            };
+            if let Some(down) = down {
+                PHYSICAL_KEYS[(info.vkCode & 0xFF) as usize].store(down, Ordering::SeqCst);
+            }
+        }
+    }
+    // SAFETY: passes the event on unchanged (only watched, never kept from other apps).
+    unsafe { CallNextHookEx(None, code, wparam, lparam) }
+}
+
+/// Whether the user holds this key down (Ctrl, Alt, Shift: either side).
+pub fn key_held(vk: u16) -> bool {
+    if !KEYBOARD_HOOK.load(Ordering::SeqCst) {
+        return is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(vk));
+    }
+    let held = |k: u16| PHYSICAL_KEYS[(k & 0xFF) as usize].load(Ordering::SeqCst);
+    match vk {
+        0x10 => held(0xA0) || held(0xA1) || held(0x10),
+        0x11 => held(0xA2) || held(0xA3) || held(0x11),
+        0x12 => held(0xA4) || held(0xA5) || held(0x12),
+        _ => held(vk),
+    }
+}
+
+/// Installs the low-level mouse and keyboard hooks on their own thread (they need a message loop).
 pub fn start_mouse_hook(app: AppHandle) {
     let _ = HOOK_APP.set(app);
     std::thread::spawn(|| {
-        // SAFETY: installs a global low-level hook; the message loop below keeps it alive.
+        // SAFETY: installs global low-level hooks; the message loop below keeps them alive.
         unsafe {
+            match SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_proc), None, 0) {
+                Ok(_) => KEYBOARD_HOOK.store(true, Ordering::SeqCst),
+                Err(e) => crate::log::line(format!("[hotkeys] keyboard hook failed: {e}")),
+            }
             if let Err(e) = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), None, 0) {
                 crate::log::line(format!("[hotkeys] mouse hook failed: {e}"));
                 return;

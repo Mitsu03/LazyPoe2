@@ -18,7 +18,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use windows::Win32::Foundation::{HWND, RECT};
-use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_LBUTTON, VK_RBUTTON};
+use windows::Win32::UI::Input::KeyboardAndMouse::{VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_NOACTIVATE,
@@ -347,8 +347,8 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
     let current = settings::current(&app);
     // Main and alternate keys alike.
     let sets = [&current.shortcuts, &current.alt_shortcuts];
-    let keep_open: Vec<VIRTUAL_KEY> =
-        sets.iter().filter(|s| s.keep_open.is_set()).map(|s| VIRTUAL_KEY(s.keep_open.vk as u16)).collect();
+    let keep_open: Vec<u16> =
+        sets.iter().filter(|s| s.keep_open.is_set()).map(|s| s.keep_open.vk as u16).collect();
     // Holding the shortcut that opened the overlay keeps it open too (a mouse button bound to
     // a key, for instance): a mouse button is swallowed by the hook, so the hook tracks it.
     let openers: Vec<&crate::settings::Binding> = sets
@@ -365,7 +365,7 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
         .filter(|b| b.is_set())
         .collect();
     let opener_held = || {
-        openers.iter().any(|b| if b.is_mouse() { crate::hotkeys::action_button_held() } else { is_key_down(VIRTUAL_KEY(b.vk as u16)) })
+        openers.iter().any(|b| if b.is_mouse() { crate::hotkeys::action_button_held() } else { crate::hotkeys::key_held(b.vk as u16) })
     };
     let state = app.state::<OverlayState>();
     let is_current = || state.generation.load(Ordering::SeqCst) == generation;
@@ -415,7 +415,8 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
             origin = (cx, cy);
             continue;
         }
-        let held = keep_open.iter().any(|&k| is_key_down(k)) || opener_held() || crate::mod_check_repeating();
+        // Read from the keyboard itself: the copy sends releases of Alt and the shortcut's key.
+        let held = keep_open.iter().any(|&k| crate::hotkeys::key_held(k)) || opener_held() || crate::mod_check_repeating();
         if fg == overlay || inside || anchor.sticky || held {
             continue; // Interacting with the overlay, opened to stay, or a keep-open key held.
         }
