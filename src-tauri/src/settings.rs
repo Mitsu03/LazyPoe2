@@ -287,6 +287,9 @@ pub struct Settings {
     pub last_update_check: u64,
     /// Name or e-mail used for a donation, and the code received for it (hides the donate button).
     pub supporter: Option<SupporterCode>,
+    /// The version whose "What's new" the user has seen. Empty in settings from before it existed
+    /// (so an update shows it); a new install starts at its own version (nothing to show).
+    pub last_seen_version: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -314,6 +317,7 @@ impl Default for Settings {
             check_updates: true,
             last_update_check: 0,
             supporter: None,
+            last_seen_version: String::new(),
         }
     }
 }
@@ -368,6 +372,7 @@ pub fn load(app: &AppHandle) -> Settings {
         log::line("Settings: no config folder, defaults used.");
         return Settings::default();
     };
+    let new_install = !path.exists();
     let backup = path.with_file_name("settings.backup.json");
     match read_settings(&path) {
         Ok(settings) => {
@@ -391,7 +396,11 @@ pub fn load(app: &AppHandle) -> Settings {
         }
     }
     log::line("Settings: defaults used.");
-    Settings::default()
+    let mut settings = Settings::default();
+    if new_install {
+        settings.last_seen_version = app.package_info().version.to_string();
+    }
+    settings
 }
 
 pub fn current(app: &AppHandle) -> Settings {
@@ -406,7 +415,11 @@ pub fn get_settings(app: AppHandle) -> Settings {
 }
 
 #[tauri::command]
-pub fn save_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
+pub fn save_settings(app: AppHandle, mut settings: Settings) -> Result<(), String> {
+    // A window may save a copy read before "What's new" was closed: keep the version seen.
+    if settings.last_seen_version.is_empty() {
+        settings.last_seen_version = current(&app).last_seen_version;
+    }
     persist(&app, settings)
 }
 

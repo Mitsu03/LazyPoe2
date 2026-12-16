@@ -101,6 +101,7 @@ export interface Settings {
   lastUpdateCheck: number;
   /** Donor name and code (hides the donate button). */
   supporter: { name: string; code: string } | null;
+  lastSeenVersion: string;
 }
 
 /** The trade site's listing types ("status"): Instant Buyout, Instant Buyout and In Person, In Person… */

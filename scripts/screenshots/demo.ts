@@ -48,6 +48,7 @@ const settings = {
   checkUpdates: true,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
+  lastSeenVersion: "0.3.6",
 };
 
 // The overlay view loads with ?view=overlay, like the real overlay window.

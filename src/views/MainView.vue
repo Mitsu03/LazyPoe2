@@ -8,6 +8,7 @@ import ItemView from "../components/ItemView.vue";
 import TitleBar from "../components/TitleBar.vue";
 import DonateBar from "../components/DonateBar.vue";
 import CrashDialog from "../components/CrashDialog.vue";
+import WhatsNew from "../components/WhatsNew.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyTextColors, getSettings, type Settings } from "../settings";
@@ -118,6 +119,7 @@ onUnmounted(() => {
     </template>
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
+  <WhatsNew />
   <CrashDialog />
   </div>
 </template>

@@ -1,0 +1,98 @@
+// "What's new": shown once in the main window, the first time an updated version starts.
+// Add an entry for each release (newest first); a release without one shows nothing.
+
+export interface Text {
+  en: string;
+  fr: string;
+}
+
+export interface ReleaseNotes {
+  /** "0.3.6": betas of that version show it too. */
+  version: string;
+  /** New features, or only bug fixes. */
+  kind: "features" | "fixes";
+  title: Text;
+  intro?: Text;
+  sections: { heading?: Text; items: Text[] }[];
+}
+
+export const RELEASE_NOTES: ReleaseNotes[] = [
+  {
+    version: "0.3.6",
+    kind: "features",
+    title: { en: "Price check is here", fr: "Le price check est arrivé" },
+    intro: {
+      en: "LazyPoe2 now prices your items right in the game, from the official trade site and poe.ninja.",
+      fr: "LazyPoe2 estime maintenant le prix de vos objets directement en jeu, avec le site d'échange officiel et poe.ninja.",
+    },
+    sections: [
+      {
+        heading: { en: "How it works", fr: "Comment ça marche" },
+        items: [
+          {
+            en: "Hover an item and press Alt + F: the overlay lists its defences, DPS, totals and modifiers, each with its tier.",
+            fr: "Survolez un objet et appuyez sur Alt + F : l'overlay liste ses défenses, son DPS, ses totaux et ses modificateurs, chacun avec son tier.",
+          },
+          {
+            en: "Its best modifiers are already ticked (T1 to T2 by default). Tick, untick, move a slider or type a value, then Search prices: the cheapest offers appear below.",
+            fr: "Ses meilleurs modificateurs sont déjà cochés (T1 à T2 par défaut). Cochez, décochez, déplacez un curseur ou tapez une valeur, puis Search prices : les offres les moins chères s'affichent dessous.",
+          },
+          {
+            en: "Similar, Exact or Base only in one click. Trade site ↗ (or Alt + T) opens the same search on pathofexile.com.",
+            fr: "Similar, Exact ou Base only en un clic. Trade site ↗ (ou Alt + T) ouvre la même recherche sur pathofexile.com.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Currency, uniques and more", fr: "Monnaie, uniques et le reste" },
+        items: [
+          {
+            en: "Currency, essences, runes, soul cores, fragments…: Alt + V shows the poe.ninja price, its last 7 days and the volume traded. Alt + F also lists the exchange's sellers.",
+            fr: "Monnaie, essences, runes, soul cores, fragments… : Alt + V montre le prix poe.ninja, ses 7 derniers jours et le volume échangé. Alt + F liste aussi les vendeurs de l'échange.",
+          },
+          {
+            en: "Uniques: the lines whose value was rolled are ticked, and runes and granted skills are listed.",
+            fr: "Uniques : les lignes dont la valeur a été tirée sont cochées, les runes et les compétences conférées sont listées.",
+          },
+          {
+            en: "Optional: add your trade-site login in Options to travel to a seller's hideout with the house button. Your own listings are hidden.",
+            fr: "En option : ajoutez votre connexion au site d'échange dans les Options pour aller au repaire d'un vendeur avec le bouton maison. Vos propres annonces sont masquées.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Make it yours", fr: "À votre goût" },
+        items: [
+          {
+            en: "Options → Price check: the tiers ticked, totals or modifiers, the totals always ticked, the listings searched.",
+            fr: "Options → Price check : les tiers cochés, totaux ou modificateurs, les totaux toujours cochés, les annonces cherchées.",
+          },
+          {
+            en: "Also new: an alternate key for every shortcut, and a pin that keeps the main window above the game. The item copy now works on every item.",
+            fr: "Aussi : une touche alternative pour chaque raccourci, et une punaise qui garde la fenêtre principale au-dessus du jeu. La copie d'objet marche maintenant sur tous les objets.",
+          },
+        ],
+      },
+    ],
+  },
+];
+
+/** "0.3.6-beta.1" → [0, 3, 6]. */
+function numbers(version: string): number[] {
+  return version.split("-")[0].split(".").map((n) => Number(n) || 0);
+}
+
+function compare(a: string, b: string): number {
+  const x = numbers(a);
+  const y = numbers(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+/** The notes of the releases after `lastSeen`, up to `current`, newest first. */
+export function unseenNotes(lastSeen: string, current: string, notes = RELEASE_NOTES): ReleaseNotes[] {
+  return notes.filter((n) => compare(n.version, current) <= 0 && (!lastSeen || compare(n.version, lastSeen) > 0));
+}
