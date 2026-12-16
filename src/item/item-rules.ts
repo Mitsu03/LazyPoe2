@@ -229,13 +229,27 @@ export function gradeColourOf(grades: (Grade | undefined)[]): string | undefined
  * An item's gear score with its verdict (undefined: not scored, as a unique or an item without
  * known tiers), as the item view shows it.
  */
+/** Unique items, in the lists of item types left out of the gear score. */
+export const UNIQUE_TYPE = "Unique";
+
+/** Whether this item's type is left out (undefined list: uniques only). */
+export function scoreSkipped(item: { itemClass: string; rarity: string }, skip: string[] | undefined): boolean {
+  return (skip ?? [UNIQUE_TYPE]).some((s) => (s === UNIQUE_TYPE ? item.rarity === "Unique" : s === item.itemClass));
+}
+
+/** Every item type that can have a gear score, for the options (equipment, jewels, flasks, charms). */
+export function scoreTypes(data: ModData): string[] {
+  const domains = new Set(["item", "flask", "misc"]);
+  return [...new Set(Object.values(data.bases).filter((b) => domains.has(b.domain)).map((b) => classLabel(b.itemClass)))].sort();
+}
+
 export function itemVerdict(
   item: ParsedItem,
   data: ModData,
   rules: ItemRules | undefined,
   levels: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[],
 ) {
-  if (!rules || item.rarity === "Unique") return undefined;
+  if (!rules) return undefined;
   const result = itemScore(item, data, rules);
   if (!result.parts.some((p) => p !== undefined)) return undefined;
   return { total: result.total, verdict: verdict(result.total, levels) };

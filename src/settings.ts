@@ -144,6 +144,10 @@ export interface Settings {
     gradeFrame: FrameSpot;
     /** Same, in the colour of the gear score's verdict. */
     scoreFrame: FrameSpot;
+    /** Item types without a gear score (item classes as shown, "Unique" for every unique). */
+    scoreSkip?: string[];
+    /** Item types whose price check listings are neither scored nor coloured. */
+    tradeSkip?: string[];
   };
   /** The user's own gear, saved by hand from a copy in game (slot → item text), to compare with. */
   myGear: Record<string, string>;

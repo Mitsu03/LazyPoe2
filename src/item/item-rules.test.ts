@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { scoreSkipped } from "./item-rules";
 import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem } from "./parser";
@@ -124,5 +125,14 @@ describe("gear score", () => {
     // Life: its rule's 10 points (T3: 8); fire resistance: the default 100 (T2: 90).
     expect(listingScore(sections, "Gloves", rules)).toBe(98);
     expect(listingScore([{ kind: "implicit", lines: [{ text: "+20% to Fire Resistance", tier: "S2" }] }], "Gloves", rules)).toBe(0);
+  });
+});
+
+describe("item types left out of the gear score", () => {
+  it("leaves uniques out by default, and the types listed", () => {
+    expect(scoreSkipped({ itemClass: "Gloves", rarity: "Unique" }, undefined)).toBe(true);
+    expect(scoreSkipped({ itemClass: "Gloves", rarity: "Rare" }, undefined)).toBe(false);
+    expect(scoreSkipped({ itemClass: "Charms", rarity: "Magic" }, ["Charms"])).toBe(true);
+    expect(scoreSkipped({ itemClass: "Gloves", rarity: "Unique" }, ["Charms"])).toBe(false);
   });
 });

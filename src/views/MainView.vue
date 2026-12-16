@@ -5,6 +5,7 @@ import { debugState, watchDebugState } from "../debug";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import OptionsPanel from "../components/OptionsPanel.vue";
 import ItemView from "../components/ItemView.vue";
+import { scoreSkipped } from "../item/item-rules";
 import TitleBar from "../components/TitleBar.vue";
 import DonateBar from "../components/DonateBar.vue";
 import CrashDialog from "../components/CrashDialog.vue";
@@ -169,7 +170,7 @@ onUnmounted(() => {
     <ItemView v-else-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :multi-currency="settings?.currencyMulti" :show-chances="settings?.showChances"
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :rules="profileRules(settings)"
-      :score-levels="settings?.itemCheck?.showScore ? settings?.itemCheck?.levels : undefined"
+      :score-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
       :my-gear="settings?.myGear"
       :item-text="itemText"
       :compare="settings?.itemCheck?.compare !== false"

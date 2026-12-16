@@ -8,7 +8,7 @@ import { getSettings, saveSettings, type FrameSpot, type ListingLook, type Score
 import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
-import { NO_RULES, itemVerdict, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
+import { NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { language, t } from "../i18n";
 
@@ -76,6 +76,13 @@ async function saveScore(change: Partial<Settings["itemCheck"]>) {
   settings.value = fresh;
   await saveSettings(fresh);
 }
+/** Item types left out of the gear score or the price check's colours (uniques by default). */
+const skipTypes = computed(() => [UNIQUE_TYPE, ...scoreTypes(modData)]);
+const skipList = (key: "scoreSkip" | "tradeSkip") => settings.value?.itemCheck?.[key] ?? [UNIQUE_TYPE];
+function toggleSkip(key: "scoreSkip" | "tradeSkip", type: string) {
+  const list = skipList(key);
+  saveScore({ [key]: list.includes(type) ? list.filter((s) => s !== type) : [...list, type] });
+}
 // With 100 points for T1 (90 for T2…), six modifiers around T4-T5 make about 360: a typical rare.
 const DEFAULT_LEVELS: ScoreLevel[] = [
   { min: null, max: 300, label: "Bad gear", color: "#ff8a8a", listing: "dim" },
@@ -116,7 +123,7 @@ const myGear = computed(() =>
     .map(([slot, text]) => {
       const item = readItem(text);
       // Its gear score and verdict, as the overlay shows them (none for uniques).
-      const scored = item && settings.value?.itemCheck?.showScore ? itemVerdict(item, modData, rules.value, levels.value) : undefined;
+      const scored = item && settings.value?.itemCheck?.showScore && !scoreSkipped(item, settings.value.itemCheck.scoreSkip) ? itemVerdict(item, modData, rules.value, levels.value) : undefined;
       return { slot, name: item?.name || item?.baseType || t("Unknown item"), base: item?.name ? item.baseType : "", rarity: item?.rarity ?? "", scored };
     })
     .sort((a, b) => a.slot.localeCompare(b.slot)),
@@ -209,7 +216,7 @@ onUnmounted(() => unlisten?.());
       <p v-if="gearTotal.count" class="gear-total">
         <b>{{ t("Total gear score: {n}", { n: gearTotal.total }) }}</b>
         <span class="help">
-          {{ gearTotal.count === 1 ? t("1 item") : t("{n} items, average {avg}", { n: gearTotal.count, avg: Math.round(gearTotal.total / gearTotal.count) }) }}<template v-if="gearTotal.left"> · {{ t("{n} not scored (uniques)", { n: gearTotal.left }) }}</template>
+          {{ gearTotal.count === 1 ? t("1 item") : t("{n} items, average {avg}", { n: gearTotal.count, avg: Math.round(gearTotal.total / gearTotal.count) }) }}<template v-if="gearTotal.left"> · {{ t("{n} not scored (types left out)", { n: gearTotal.left }) }}</template>
         </span>
       </p>
       <button v-if="myGear.length > 1" type="button" class="clear" @click="removeGear(null)">{{ t("Remove all") }}</button>
@@ -253,6 +260,25 @@ onUnmounted(() => unlisten?.());
           <input type="checkbox" :checked="settings.itemCheck?.tradeVerdicts !== false" @change="saveScore({ tradeVerdicts: settings.itemCheck?.tradeVerdicts === false })" />
           <span>{{ t("Colour the price check's listings by these verdicts (each verdict's listings highlighted, normal or dimmed, as chosen above)") }}</span>
         </label>
+        <details v-if="!!settings.itemCheck?.showScore" class="skip">
+          <summary>
+            {{ t("Item types left out") }}
+            <span class="help">{{ t("{a} from the gear score, {b} from the price check", { a: skipList('scoreSkip').length, b: skipList('tradeSkip').length }) }}</span>
+          </summary>
+          <p class="help">{{ t("A type left out of the gear score gets no score or verdict (flasks and charms would always look bad, for example); left out of the price check, its listings are neither scored nor coloured. Uniques are hard to scale: left out of both by default.") }}</p>
+          <table>
+            <thead>
+              <tr><th></th><th>{{ t("Gear score") }}</th><th>{{ t("Price check") }}</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="type in skipTypes" :key="type" :class="{ unique: type === UNIQUE_TYPE }">
+                <td>{{ type === UNIQUE_TYPE ? t("Uniques (every type)") : type }}</td>
+                <td><input type="checkbox" :checked="!skipList('scoreSkip').includes(type)" :title="t('Counted in the gear score')" @change="toggleSkip('scoreSkip', type)" /></td>
+                <td><input type="checkbox" :checked="!skipList('tradeSkip').includes(type)" :title="t('Scored and coloured in the price check')" @change="toggleSkip('tradeSkip', type)" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </details>
       </div>
 
       <div class="frames">
@@ -417,4 +443,12 @@ input.search { width: 14rem; }
 .my-gear .gear-pts { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .my-gear .gear-total { margin: 0.3em 0; color: #e6dcc0; }
 .my-gear .gear-total .help { margin-left: 0.5em; }
+.skip { margin: 0.4rem 0 0 1.6rem; }
+.skip summary { cursor: pointer; color: #c9c2ad; }
+.skip summary .help { margin-left: 0.5em; }
+.skip table { border-collapse: collapse; margin-top: 0.3rem; }
+.skip th { font-weight: normal; color: #8a8170; font-size: 0.85em; padding: 0 0.8em; }
+.skip td { padding: 0.05rem 0.8em 0.05rem 0; color: #c9c2ad; }
+.skip td:not(:first-child) { text-align: center; }
+.skip tr.unique td:first-child { color: #c9a26a; }
 </style>

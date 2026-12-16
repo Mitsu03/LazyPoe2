@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
+import { scoreSkipped } from "../item/item-rules";
 import TradePanel from "../components/TradePanel.vue";
 import ScreenReadView from "../components/ScreenReadView.vue";
 import MapCheckView from "../components/MapCheckView.vue";
@@ -656,9 +657,9 @@ async function searchTrade() {
       :item="item"
       :options="settings?.trade"
       :league="league"
-      :rules="settings?.itemCheck?.showScore ? profileRules(settings) : undefined"
+      :rules="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.tradeSkip) ? profileRules(settings) : undefined"
       :grade-rules="profileRules(settings)"
-      :own-levels="settings?.itemCheck?.showScore ? settings?.itemCheck?.levels : undefined"
+      :own-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
       @frame="(c) => (frameColours = c)"
       :score-levels="settings?.itemCheck?.tradeVerdicts !== false ? settings?.itemCheck?.levels : undefined"
       @back="toggleTrade"
@@ -671,7 +672,7 @@ async function searchTrade() {
       :hidden="settings?.overlay.hiddenSections"
       :show-chances="settings?.showChances"
       :rules="profileRules(settings)"
-      :score-levels="settings?.itemCheck?.showScore ? settings?.itemCheck?.levels : undefined"
+      :score-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
       :my-gear="settings?.myGear"
       :item-text="itemText"
       :compare-now="compareNow"

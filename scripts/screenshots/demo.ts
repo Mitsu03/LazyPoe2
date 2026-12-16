@@ -51,6 +51,8 @@ const settings = {
     tradeVerdicts: true,
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
     scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
+    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique"],
+    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique"],
   },
   myGear: params.get("gear")
     ? {

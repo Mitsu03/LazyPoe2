@@ -64,7 +64,7 @@ const emit = defineEmits<{ back: []; layout: []; frame: [colours: { grade?: stri
 
 // This item's own gear score and verdict, and its colours for the title bar or border, as in the
 // item view.
-const ownScore = computed(() => (props.ownLevels && props.rules ? itemVerdict(props.item, modData, props.rules, props.ownLevels) : undefined));
+const ownScore = computed(() => (props.ownLevels && props.gradeRules ? itemVerdict(props.item, modData, props.gradeRules, props.ownLevels) : undefined));
 const ownGrade = computed(() => (props.gradeRules ? gradeColourOf(itemGrades(props.item, modData, props.gradeRules)) : undefined));
 watch(
   () => ({ grade: ownGrade.value, score: ownScore.value?.verdict?.color }),

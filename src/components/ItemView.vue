@@ -83,7 +83,7 @@ const emit = defineEmits<{
 
 // Gear score: the sum of the modifiers' points by the profile's rules, with its verdict.
 const score = computed(() => {
-  if (!props.scoreLevels || !hasScores(props.rules) || props.item.rarity === "Unique") return undefined;
+  if (!props.scoreLevels || !hasScores(props.rules)) return undefined;
   const result = itemScore(props.item, modData, props.rules);
   // No modifier with a known tier (a plain copy, a normal item): nothing to score.
   return result.parts.some((p) => p !== undefined) ? result : undefined;

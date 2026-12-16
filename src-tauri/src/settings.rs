@@ -318,6 +318,10 @@ pub struct ItemCheck {
     pub grade_frame: String,
     /// Same, in the colour of the gear score's verdict.
     pub score_frame: String,
+    /// Item types without a gear score (item classes as shown, "Unique" for every unique).
+    pub score_skip: Vec<String>,
+    /// Item types whose price check listings are neither scored nor coloured.
+    pub trade_skip: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -365,6 +369,8 @@ impl Default for ItemCheck {
             trade_verdicts: true,
             grade_frame: "none".into(),
             score_frame: "none".into(),
+            score_skip: vec!["Unique".into()],
+            trade_skip: vec!["Unique".into()],
         }
     }
 }
