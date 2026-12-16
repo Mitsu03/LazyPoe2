@@ -179,7 +179,8 @@ pub fn on_screen_read(app: &AppHandle) {
         let window = overlay::current_label(&app);
         let event = match read {
             Ok(lines) => {
-                debug::line(format!("[ocr] {} lines read in {} ms", lines.len(), start.elapsed().as_millis()));
+                // The count only: the text read stays out of the log.
+                log::line(format!("Screen read: {} lines read in {} ms.", lines.len(), start.elapsed().as_millis()));
                 ScreenReadEvent { lines, error: None, window }
             }
             Err(error) => {
