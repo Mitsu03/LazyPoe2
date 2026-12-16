@@ -127,7 +127,7 @@ const gearTotal = computed(() => {
   return { total: Math.round(scored.reduce((sum, g) => sum + (g.scored?.total ?? 0), 0) * 10) / 10, count: scored.length, left: myGear.value.length - scored.length };
 });
 /** "Ring 1" translated; an item type as it is. */
-const slotName = (slot: string) => (/^Ring \d$/.test(slot) ? t(slot) : slot);
+const slotName = (slot: string) => (/^Ring \d$/.test(slot) ? t(slot) : slot.replace(/ #2$/, " 2"));
 async function removeGear(slot: string | null) {
   if (!settings.value) return;
   const gear = { ...(settings.value.myGear ?? {}) };

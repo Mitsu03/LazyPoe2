@@ -92,11 +92,18 @@ const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(
 
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
 // slot (three rings: the Ritualist's third ring), and compared with the item shown.
+// One-handed weapons have two slots (dual wielding): the item type, and "<type> #2".
+const ONE_HANDED = /^(daggers?|claws?|one hand (maces?|swords?|axes?)|wands?|sceptres?|spears?|flails?)$|dague|griffe|à une main|baguette|sceptre|lance|fléau/i;
 const gearSlots = computed(() => {
   if (!props.compare || !possible.value || props.item.rarity === "Currency") return [];
   const cls = props.item.itemClass;
-  return /^rings?$/i.test(cls) || /anneau/i.test(cls) ? ["Ring 1", "Ring 2", "Ring 3"] : [cls];
+  if (/^rings?$/i.test(cls) || /anneau/i.test(cls)) return ["Ring 1", "Ring 2", "Ring 3"];
+  return ONE_HANDED.test(cls) ? [cls, `${cls} #2`] : [cls];
 });
+/** The same item text (line ends and spaces aside). */
+const sameText = (a?: string, b?: string) => !!a && !!b && a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
+/** The slot this very item is saved in, if any: no Compare or Replace for it then. */
+const savedHere = computed(() => gearSlots.value.find((s) => sameText(props.myGear?.[s], props.itemText)));
 const comparing = ref<string | null>(null);
 const mine = computed(() => {
   const text = comparing.value ? props.myGear?.[comparing.value] : undefined;
@@ -127,14 +134,18 @@ watch(
     comparing.value = null;
     noGearSaved.value = false;
     if (!now || !gearSlots.value.length) return;
-    const saved = gearSlots.value.find((s) => props.myGear?.[s]);
+    const saved = gearSlots.value.find((s) => props.myGear?.[s] && s !== savedHere.value);
     if (saved) comparing.value = saved;
     else noGearSaved.value = true;
   },
   { immediate: true },
 );
 /** "Ring 1", or the item type as shown ("Gants"). */
-const slotLabel = (slot: string) => (/^Ring \d$/.test(slot) ? t(slot) : (props.item.itemClassLabel ?? slot));
+const slotLabel = (slot: string) => {
+  if (/^Ring \d$/.test(slot)) return t(slot);
+  const label = props.item.itemClassLabel ?? slot;
+  return gearSlots.value.length === 2 ? `${label} ${slot.endsWith(" #2") ? 2 : 1}` : label;
+};
 /** The notice shows until a piece of gear is saved for this item type, and in the comparison. */
 const anySaved = computed(() => gearSlots.value.some((s) => props.myGear?.[s]));
 function toggleCompare(slot: string) {
@@ -681,7 +692,9 @@ onUnmounted(() => headObserver.disconnect());
       <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
     </p>
     <div v-if="gearSlots.length && itemText" class="my-gear">
+      <span v-if="savedHere" class="saved-here">✓ {{ t("Saved as my gear ({slot})", { slot: slotLabel(savedHere) }) }}</span>
       <template v-for="slot in gearSlots" :key="slot">
+        <template v-if="!savedHere">
         <button
           v-if="myGear?.[slot]"
           :class="{ on: comparing === slot }"
@@ -692,6 +705,10 @@ onUnmounted(() => headObserver.disconnect());
         </button>
         <button :title="t('Save this item as the one you wear in this slot, to compare others with it.') + '\n' + t(MANUAL)" @click="emit('saveGear', slot, itemText!)">
           {{ t(myGear?.[slot] ? "Replace my gear ({slot})" : "This is my gear ({slot})", { slot: slotLabel(slot) }) }}
+        </button>
+        </template>
+        <button v-else-if="slot !== savedHere && myGear?.[slot]" :class="{ on: comparing === slot }" @click="toggleCompare(slot)">
+          ⇄ {{ t("Compare with my gear ({slot})", { slot: slotLabel(slot) }) }}
         </button>
       </template>
       <span v-if="noGearSaved" class="no-gear">{{ t("No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".") }}</span>
@@ -1084,4 +1101,5 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
 .essence-name { color: #a59d8a; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
+.my-gear .saved-here { color: #8fd6a8; align-self: center; }
 </style>

@@ -147,6 +147,7 @@ const FR: Record<string, string> = {
   "{n} items, average {avg}": "{n} objets, moyenne {avg}",
   "{n} not scored (uniques)": "{n} sans score (uniques)",
   "1 item": "1 objet",
+  "Saved as my gear ({slot})": "Enregistré comme mon équipement ({slot})",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",
