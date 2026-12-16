@@ -176,7 +176,7 @@ pub fn on_screen_read(app: &AppHandle) {
         overlay::show_after_capture(&hidden);
         // Small game text reads better enlarged: twice up to 1600 px high.
         let scale = if game.height <= 1600 { 2 } else { 1 };
-        let read = image.and_then(|image| ocr::read(&image, "en", scale, (game.left, game.top)));
+        let read = image.and_then(|image| ocr::read_both(&image, "en", scale, (game.left, game.top)));
         READING.store(false, std::sync::atomic::Ordering::SeqCst);
         let window = overlay::current_label(&app);
         let event = match read {

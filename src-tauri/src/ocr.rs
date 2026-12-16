@@ -129,6 +129,27 @@ pub fn read(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Re
     Ok(lines)
 }
 
+/// Reads the image enlarged, then as it is, and keeps both reads' lines: Windows OCR sometimes
+/// leaves out a whole line at one scale that it reads at the other (a rune of the Runeshape
+/// tome). A line of the second read that overlaps one of the first is left out.
+pub fn read_both(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Result<Vec<Line>, String> {
+    let mut lines = read(image, language, scale, origin)?;
+    if scale > 1 {
+        let more = read(image, language, 1, origin).unwrap_or_default();
+        let extra: Vec<Line> = more.into_iter().filter(|m| !lines.iter().any(|l| overlap(l, m))).collect();
+        lines.extend(extra);
+        lines.sort_by_key(|l| (l.y, l.x));
+    }
+    Ok(lines)
+}
+
+/// The two lines share a good part of their height and some of their width.
+fn overlap(a: &Line, b: &Line) -> bool {
+    let shared_h = (a.y + a.height).min(b.y + b.height) - a.y.max(b.y);
+    let shared_w = (a.x + a.width).min(b.x + b.width) - a.x.max(b.x);
+    shared_h * 2 > a.height.min(b.height) && shared_w > 0
+}
+
 /// Each pixel becomes a `scale` × `scale` square.
 fn enlarge(image: &Image, scale: i32) -> Image {
     let (w, h) = (image.width * scale, image.height * scale);
@@ -182,7 +203,7 @@ mod tests {
         let scale: u32 = std::env::var("OCR_SCALE").ok().and_then(|s| s.parse().ok()).unwrap_or(2);
         let image = super::load(&std::fs::read(path).unwrap()).unwrap();
         let start = std::time::Instant::now();
-        let lines = super::read(&image, "en", scale, (0, 0)).unwrap();
+        let lines = super::read_both(&image, "en", scale, (0, 0)).unwrap();
         println!("{}x{}, scale {scale}, {} ms", image.width, image.height, start.elapsed().as_millis());
         for l in lines {
             println!("{:>5},{:<5} {}", l.x, l.y, l.text);

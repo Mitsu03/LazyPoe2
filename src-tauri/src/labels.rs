@@ -142,7 +142,7 @@ pub async fn read_region(area: Area) -> Result<RegionRead, String> {
         }
         let rect = win::Rect { left: area.x, top: area.y, width: area.width, height: area.height };
         let image = ocr::capture(rect)?;
-        let lines = ocr::read(&image, "en", 2, (area.x, area.y))?;
+        let lines = ocr::read_both(&image, "en", 2, (area.x, area.y))?;
         Ok(RegionRead { focused: true, lines })
     })
     .await
