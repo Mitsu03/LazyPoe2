@@ -348,6 +348,8 @@ const FR: Record<string, string> = {
   "Orange: fair tiers": "Orange : tiers moyens",
   "Green: the tiers you want": "Vert : les tiers voulus",
   "From tier": "Du tier",
+  "Setting a mark here switches the item check to \"Global, with exceptions by item type\" (Options → Item check).": "Une marque posée ici passe la vérif. des objets en « Global, avec des exceptions par type d'objet » (Options → Vérif. des objets).",
+  "Where this rule applies: every item, or only this item type.": "Où cette règle s'applique : tous les objets, ou seulement ce type d'objet.",
   all: "tous",
   "all tiers": "tous les tiers",
   "To tier": "Au tier",

@@ -167,7 +167,7 @@ let dragStart = { x: 0, y: 0, left: 0, top: 0 };
 let dragMoved = false;
 async function onPointerDown(e: PointerEvent) {
   // Controls keep their own drag (sliders, number boxes, checkboxes…): only the rest moves the window.
-  if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, select, textarea, label, a")) return;
+  if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, select, textarea, label, a, .rule-click")) return;
   panel.value?.setPointerCapture(e.pointerId);
   dragging.value = true;
   dragMoved = false;

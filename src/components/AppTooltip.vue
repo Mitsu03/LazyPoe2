@@ -14,6 +14,25 @@ const text = ref("");
 const style = ref<Record<string, string>>({});
 const box = ref<HTMLElement>();
 let target: HTMLElement | null = null;
+/** Ancestors' titles, put away while a child's tooltip shows (else the browser shows theirs). */
+let parked: HTMLElement[] = [];
+function park(el: HTMLElement) {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const title = p.getAttribute("title");
+    if (title === null) continue;
+    p.setAttribute("data-tip-parked", title);
+    p.removeAttribute("title");
+    parked.push(p);
+  }
+}
+function unpark() {
+  for (const p of parked) {
+    const title = p.getAttribute("data-tip-parked");
+    if (title !== null && p.getAttribute("title") === null) p.setAttribute("title", title);
+    p.removeAttribute("data-tip-parked");
+  }
+  parked = [];
+}
 let timer: number | undefined;
 let mouse = { x: 0, y: 0 };
 let grown = false;
@@ -75,9 +94,15 @@ async function place(el: HTMLElement, fontSize: string) {
   const w = tip.offsetWidth;
   const h = tip.offsetHeight;
   let x = mouse.x + OFFSET;
-  let y = mouse.y + OFFSET;
   if (x + w > vw - MARGIN) x = Math.max(MARGIN, mouse.x - OFFSET - w);
-  if (y + h > vh - MARGIN) y = Math.max(MARGIN, mouse.y - OFFSET - h);
+  // Under the hovered element, or above it: never over its own text.
+  const rect = el.getBoundingClientRect();
+  let y = rect.bottom + 4;
+  if (y + h > vh - MARGIN) y = rect.top - 4 - h;
+  if (y < MARGIN) {
+    y = mouse.y + OFFSET;
+    if (y + h > vh - MARGIN) y = Math.max(MARGIN, mouse.y - OFFSET - h);
+  }
   if (x + w > vw - MARGIN) x = Math.max(MARGIN, vw - MARGIN - w);
   if (y + h > vh - MARGIN) y = Math.max(MARGIN, vh - MARGIN - h);
   style.value = { ...style.value, left: `${x}px`, top: `${y}px`, visibility: "visible" };
@@ -92,6 +117,7 @@ function hide() {
     target.removeAttribute("data-tip");
   }
   target = null;
+  unpark();
   text.value = "";
   if (grown) {
     grown = false;
@@ -124,11 +150,14 @@ function hideOnClick() {
 }
 
 function onOver(event: MouseEvent) {
-  const el = (event.target as HTMLElement | null)?.closest?.<HTMLElement>("[title], [data-tip]");
-  if (el === target) return;
+  const find = () => (event.target as HTMLElement | null)?.closest?.<HTMLElement>("[title], [data-tip]");
+  if (find() === target) return;
   hide();
+  // Found again: an ancestor's title, put away for the last tooltip, is back.
+  const el = find();
   if (!el) return;
   target = el;
+  park(el);
   if (!tipOf(el).trim()) return;
   timer = window.setTimeout(() => {
     if (target !== el) return;

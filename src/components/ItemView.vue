@@ -34,7 +34,7 @@ import {
   type Grade,
 } from "../item/currency";
 import { priceLabel, prices } from "../prices";
-import { defaultScope, itemGrades, modTypes, rangeLabel, ruleFor, withRule, type ItemRules, type RuleRanges } from "../item/item-rules";
+import { defaultScope, itemGrades, modTypes, rangeLabel, ruleFor, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { debugLog, debugState } from "../debug";
 
@@ -91,8 +91,17 @@ const editedRule = computed(() => {
 });
 function setRule(ranges: RuleRanges) {
   if (editing.value === null || !props.rules) return;
-  emit("rules", withRule(props.rules, types.value[editing.value]!, editScope.value, ranges));
+  const next = withRule(props.rules, types.value[editing.value]!, editScope.value, ranges);
+  emit("rules", { ...next, mode: modeFor(props.rules.mode, editScope.value) });
 }
+/** A rule for one item type in global mode, or for every item in "by item type" mode: both kinds are needed. */
+const modeFor = (mode: RuleMode, scope: string): RuleMode =>
+  (mode === "global" && scope) || (mode === "perType" && !scope) ? "exceptions" : mode;
+const scopeTitle = computed(() =>
+  props.rules && modeFor(props.rules.mode, editScope.value) !== props.rules.mode
+    ? t("Setting a mark here switches the item check to \"Global, with exceptions by item type\" (Options → Item check).")
+    : t("Where this rule applies: every item, or only this item type."),
+);
 const ruleTitle = (index: number) => {
   const rule = props.rules && types.value[index] ? ruleFor(props.rules, types.value[index]!, props.item.itemClass) : undefined;
   const parts = rule
@@ -639,7 +648,10 @@ const dpsTitle = computed(() =>
       <ul class="current">
         <template v-for="({ mod, index, tiers, removedBy, fracture }, i) in group.mods" :key="i">
         <li
-          :class="[{ hint: tiers, removable: removedBy, fractured: isFractured(mod) }, modGrades[index] ? `g-${modGrades[index]}` : '']"
+          :class="[
+            { hint: tiers, removable: removedBy, fractured: isFractured(mod), 'rule-click': rules && types[index], open: editing === index },
+            modGrades[index] ? `g-${modGrades[index]}` : '',
+          ]"
           :title="
             tiersTooltip(tiers, mod.tier) +
             (isFractured(mod) ? `\n\n${t('Fractured: no currency can remove or change this modifier.')}` : '') +
@@ -648,18 +660,12 @@ const dpsTitle = computed(() =>
                   currencies: removedBy.map((r) => (r.chance === undefined ? r.name : `${r.name} (${formatChance(r.chance)})`)).join(', '),
                 })}`
               : '') +
-            (fracture !== undefined ? `\n\n${t('Chance to be fractured: {chance}', { chance: formatChance(fracture) })}` : '')
+            (fracture !== undefined ? `\n\n${t('Chance to be fractured: {chance}', { chance: formatChance(fracture) })}` : '') +
+            (rules && types[index] ? `\n\n${ruleTitle(index)}` : '')
           "
+          @click="rules && types[index] && toggleEdit(index)"
         >
-          <button
-            v-if="rules && types[index] && mod.tier"
-            type="button"
-            class="tier rule"
-            :class="{ open: editing === index }"
-            :title="ruleTitle(index)"
-            @click.stop="toggleEdit(index)"
-          >T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></button>
-          <span v-else class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
+          <span class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
           <span v-if="removeChances" class="chance"
             ><span class="remove-chance">{{ removeChanceLabel(removedBy) }}</span
             ><span v-if="fracture !== undefined" class="fracture-chance"
@@ -673,13 +679,10 @@ const dpsTitle = computed(() =>
           >
         </li>
         <li v-if="rules && editing === index" class="rule-edit">
-          <label v-if="rules.mode === 'exceptions'" class="scope">
-            <select v-model="editScope">
-              <option value="">{{ t("Every item") }}</option>
-              <option :value="item.itemClass">{{ t("Only {type}", { type: item.itemClassLabel ?? item.itemClass }) }}</option>
-            </select>
-          </label>
-          <span v-else class="scope-fixed">{{ rules.mode === "perType" ? (item.itemClassLabel ?? item.itemClass) : t("Every item") }}</span>
+          <select v-model="editScope" :title="scopeTitle">
+            <option value="">{{ t("Every item") }}</option>
+            <option :value="item.itemClass">{{ t("Only {type}", { type: item.itemClassLabel ?? item.itemClass }) }}</option>
+          </select>
           <TierMarks :ranges="editedRule" :tiers="tiers?.length ?? mod.tier ?? 1" @change="setRule" />
         </li>
         </template>
@@ -842,14 +845,8 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .g-good { color: #8fd6a8; }
 .g-fair { color: #f0a65a; }
 .g-low { color: #ff7a6b; }
-button.tier.rule {
-  background: none; border: 1px dashed transparent; border-radius: 3px; padding: 0 0.15em; margin: 0;
-  font: inherit; font-size: 0.85em; color: #a59d8a; cursor: pointer; text-align: left;
-}
-button.tier.rule:hover, button.tier.rule.open { border-color: #6b604c; color: #e8e2d0; }
-li.g-good button.tier.rule { color: #8fd6a8; }
-li.g-fair button.tier.rule { color: #f0a65a; }
-li.g-low button.tier.rule { color: #ff7a6b; }
+.current li.rule-click { cursor: pointer; border-radius: 3px; }
+.current li.rule-click:hover, .current li.rule-click.open { background: rgba(255, 255, 255, 0.05); }
 .current li.rule-edit {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.1rem 0 0.4rem 3.6em;
   padding: 0.25rem 0.4rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; font-size: 0.85em;
