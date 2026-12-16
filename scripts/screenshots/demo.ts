@@ -116,7 +116,23 @@ mockIPC(
             whisper: i % 3 ? undefined : "@Oswald Hi, I would like to buy…",
             indexed: new Date(Date.now() - (i + 1) * 47 * 60000).toISOString(),
           },
-          item: { ilvl: 80 },
+          item: {
+            ilvl: 80,
+            name: ["Eagle Core", "Storm Bolt", "Dread Thirst"][i % 3],
+            typeLine: "Siege Crossbow",
+            properties: [
+              { name: "[Crossbow]", values: [] },
+              { name: "[Quality]", values: [["+20%", 1]] },
+              { name: "[Physical] Damage", values: [["48-191", 1]] },
+              { name: "Attacks per Second", values: [["1.65", 0]] },
+            ],
+            implicitMods: ["Grenade Skills have +1 Cooldown Use"],
+            explicitMods: [
+              { description: "Adds 18 to 31 [Physical] Damage", mods: [{ tier: "P3" }] },
+              { description: "Leeches 5.49% of [Physical] Damage as Mana", mods: [{ tier: "S4" }] },
+              { description: "Gain 35 Mana per enemy killed", mods: [{ tier: "S2" }] },
+            ],
+          },
         }));
       case "overlay_max_height":
         return Number(params.get("maxh") ?? 4000);

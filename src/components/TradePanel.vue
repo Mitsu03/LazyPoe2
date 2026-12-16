@@ -2,6 +2,7 @@
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
+import { listingItem, type ListingItem } from "../item/listing-item";
 import { computed, nextTick, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
@@ -144,6 +145,8 @@ interface Listing {
   indexed: string;
   ilvl?: number;
   corrupted?: boolean;
+  /** The listed item, from the same fetch answer. */
+  item?: ListingItem;
 }
 const results = ref<{ id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string } | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
@@ -157,6 +160,12 @@ const isOwn = (account: string) => {
   return own.value.includes("#") ? a === own.value : a.replace(/#\d+$/, "") === own.value;
 };
 const travelled = ref<Record<string, string>>({});
+/** The listings whose item is shown under their row. */
+const opened = ref<Record<string, boolean>>({});
+function toggleItem(l: Listing) {
+  opened.value[l.id] = !opened.value[l.id];
+  nextTick(() => emit("layout"));
+}
 const loading = ref(false);
 const priceError = ref("");
 /** The ticks changed since the prices were searched. */
@@ -186,6 +195,7 @@ async function fetchMore() {
         indexed: x.listing?.indexed ?? "",
         ilvl: x.item?.ilvl,
         corrupted: x.item?.corrupted,
+        item: listingItem(x.item),
       })),
     );
   } catch (e) {
@@ -356,7 +366,8 @@ function openListing(l: Listing) {
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
         <table v-if="results.listings.length">
-          <tr v-for="l in results.listings" :key="l.id">
+          <template v-for="l in results.listings" :key="l.id">
+          <tr :class="{ open: opened[l.id] }">
             <td class="amount">{{ l.amount }}</td>
             <td class="currency">
               <img v-if="currencyIcon(l.currency)" :src="currencyIcon(l.currency)" alt="" />{{ currencyName(l.currency) }}
@@ -366,6 +377,18 @@ function openListing(l: Listing) {
               <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
             </td>
             <td class="go">
+              <button
+                v-if="l.item"
+                class="see"
+                :class="{ on: opened[l.id] }"
+                :title="t(opened[l.id] ? 'Hide the item' : 'Show the item')"
+                @click="toggleItem(l)"
+              >
+                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
+                  <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                  <circle cx="12" cy="12" r="2.8" fill="currentColor" />
+                </svg>
+              </button>
               <span v-if="travelled[l.id]" class="travelled">{{ travelled[l.id] }}</span>
               <button
                 v-else-if="l.instant"
@@ -386,6 +409,24 @@ function openListing(l: Listing) {
               </button>
             </td>
           </tr>
+          <tr v-if="opened[l.id] && l.item" class="item">
+            <td colspan="5">
+              <div class="listed">
+                <p class="title">
+                  <span v-if="l.item.name">{{ l.item.name }} · </span>{{ l.item.base }}
+                  <span v-if="l.item.ilvl" class="ilvl">{{ t("ilvl {n}", { n: l.item.ilvl }) }}</span>
+                </p>
+                <p v-for="(p, i) in l.item.properties" :key="'p' + i" class="prop">{{ p }}</p>
+                <div v-for="s in l.item.sections" :key="s.kind" class="mods" :class="s.kind">
+                  <p v-for="(m, i) in s.lines" :key="i">
+                    <span v-if="m.tier" class="tier">{{ m.tier }}</span>{{ m.text }}
+                  </p>
+                </div>
+                <p v-if="l.item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
+              </div>
+            </td>
+          </tr>
+          </template>
         </table>
 
       </template>
@@ -464,7 +505,23 @@ function openListing(l: Listing) {
 .prices .age { color: #8a8170; white-space: nowrap; }
 .prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
 .prices .instant { margin-right: 0.2rem; }
-.prices .go { width: 3.4rem; text-align: right; white-space: nowrap; }
+.prices .go { width: 5rem; text-align: right; white-space: nowrap; }
+.prices .go button { vertical-align: middle; line-height: 1; }
+.prices .go .see { color: #a59e8a; padding: 0.1rem 0.3rem; }
+.prices .go .see.on { color: #e8c477; border-color: #6b5a2e; }
+.prices tr.open td { border-bottom-color: transparent; }
+.prices tr.item td { padding: 0 0.25rem 0.35rem; }
+.listed { background: #15120e; border: 1px solid #3a342a; border-radius: 3px; padding: 0.3rem 0.45rem; }
+.listed p { margin: 0; line-height: 1.35; }
+.listed .title { color: #e8c477; font-weight: 600; }
+.listed .ilvl { margin-left: 0.4rem; color: #8a8170; font-weight: 400; font-size: 0.9em; }
+.listed .prop { color: #a59e8a; font-size: 0.95em; }
+.listed .mods { margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid #2a251e; color: var(--current-mods, #8888ff); }
+.listed .mods.implicit, .listed .mods.enchant, .listed .mods.rune { color: #b9b4ff; }
+.listed .mods.fractured { color: #c8a36a; }
+.listed .mods.desecrated { color: #c58ad8; }
+.listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
+.listed .corrupted { margin-top: 0.2rem; color: #e05a4f; }
 .prices .go button + button { margin-left: 0.2rem; }
 .prices .go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
 .prices .go .hideout.off { opacity: 0.45; }
