@@ -355,7 +355,7 @@ impl Default for ItemCheck {
         };
         Self {
             enabled: true,
-            show_score: false,
+            show_score: true,
             compare: true,
             levels: vec![
                 level(None, Some(300.0), "Bad gear", "#ff8a8a", "dim"),
