@@ -78,6 +78,18 @@ function move(id: string, how: Move) {
 
 // Drag a title onto another: the dragged section takes its place.
 const dragged = ref<string | null>(null);
+/** Pressed on an arrow: no drag, even if the mouse moves a little (a Windows drag would start). */
+let fromArrow = false;
+function onHeadPointerDown(e: PointerEvent) {
+  fromArrow = !!(e.target as HTMLElement).closest(".arrows");
+}
+function onDragStart(id: string, e: DragEvent) {
+  if (fromArrow) {
+    e.preventDefault();
+    return;
+  }
+  dragged.value = id;
+}
 const over = ref<string | null>(null);
 function drop(target: string) {
   const id = dragged.value;
@@ -134,17 +146,18 @@ onUnmounted(() => {
     <header
       class="option-head"
       draggable="true"
-      :title="t(isCollapsed(s.id) ? 'Expand' : 'Collapse')"
       @click="toggle(s.id)"
       @contextmenu.prevent.stop="openMenu(s.id, $event)"
-      @dragstart="dragged = s.id"
+      @pointerdown="onHeadPointerDown"
+      @dragstart="onDragStart(s.id, $event)"
       @dragend="dragged = over = null"
       @dragover.prevent="over = s.id"
       @dragleave="over === s.id && (over = null)"
       @drop.prevent="drop(s.id)"
     >
       <span class="chevron" aria-hidden="true">{{ isCollapsed(s.id) ? "▸" : "▾" }}</span>
-      <h2>{{ t(s.title) }}<span v-if="s.id === 'experimental'" class="badge">{{ t("beta") }}</span></h2>
+      <!-- The tooltip on the title only: the arrows have their own. -->
+      <h2 :title="t(isCollapsed(s.id) ? 'Expand' : 'Collapse')">{{ t(s.title) }}<span v-if="s.id === 'experimental'" class="badge">{{ t("beta") }}</span></h2>
       <span class="arrows">
         <button :disabled="i === 0" :title="t('Move up')" @click.stop="move(s.id, 'up')">▲</button>
         <button :disabled="i === ordered.length - 1" :title="t('Move down')" @click.stop="move(s.id, 'down')">▼</button>
