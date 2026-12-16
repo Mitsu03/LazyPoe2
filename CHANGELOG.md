@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.11
+
+- Screen read (Alt + B, experimental, can be turned off in Options → Experimental): Windows OCR of the game window, only on the key press.
+- Screen read: on the Runeshape tome, each rune's poe.ninja price beside its line, in a click-through layer, gone as soon as the tome closes.
+- Screen read: on the Well of Souls, the tier of each option for the last item checked.
+- Abyssal bones: desecration-only modifiers are listed whatever the item level.
+- What's new: the last 10 releases, the new ones marked, with a link to GitHub.
+- Shortcuts: "Mod check (stays open)" has no default key.
+
 ## 0.3.10
 
 - Overlay: fractured modifiers in the game's gold, with a Fractured badge and tooltip.
