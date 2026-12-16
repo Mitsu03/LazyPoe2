@@ -77,11 +77,17 @@ async function saveGear(slot: string, text: string | null) {
   await saveSettings(next);
 }
 
-function showItem(text: string) {
-  openedFrom = null;
+/**
+ * Shows an item. A copy in game (fromGame) keeps the options or help open: the overlay shows the
+ * item, and the main window (often pinned on the options) stays where it was, the item ready behind.
+ */
+function showItem(text: string, fromGame = false) {
+  if (!fromGame) {
+    openedFrom = null;
+    optionsOpen.value = false;
+  }
   itemText.value = text;
   item.value = readItem(text);
-  optionsOpen.value = false;
   error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
 }
 
@@ -112,7 +118,7 @@ onMounted(async () => {
       enterCode.value = false;
     });
     unlisten = await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
-      if (payload.status === "copied") showItem(payload.text);
+      if (payload.status === "copied") showItem(payload.text, true);
       else error.value = payload.error;
     });
   } catch {
