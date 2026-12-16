@@ -84,10 +84,19 @@ const DEFAULT_LEVELS: ScoreLevel[] = [
 ];
 const resetLevels = () => saveScore({ levels: DEFAULT_LEVELS });
 /** "Clear all": asked to confirm first, in the page (no system dialog). */
-const confirmClear = ref(false);
+const confirmClear = ref<"all" | "points" | null>(null);
 async function clearAll() {
-  confirmClear.value = false;
+  confirmClear.value = null;
   await saveRules({ ...rules.value, rules: [] });
+}
+/** Typed points removed (back to 100 for T1, 90 for T2…), tier marks kept; verdicts back to 300 / 420. */
+async function resetPoints() {
+  confirmClear.value = null;
+  const kept = rules.value.rules
+    .map(({ score: _s, scores: _t, ...rest }) => rest)
+    .filter((r) => r.good || r.fair || r.low);
+  await saveRules({ ...rules.value, rules: kept });
+  await resetLevels();
 }
 const levels = computed(() => {
   const saved = settings.value?.itemCheck?.levels;
@@ -290,11 +299,21 @@ onUnmounted(() => unlisten?.());
       </p>
 
       <div class="clear-all">
-        <button v-if="!confirmClear" type="button" class="small-btn danger" :disabled="!rules.rules.length" @click="confirmClear = true">{{ t("Clear all") }}</button>
+        <template v-if="!confirmClear">
+          <button type="button" class="small-btn" :title="t('Points back to 100 for T1, 90 for T2… and verdicts back to 300 / 420. Tier marks (★ ⚠ ⛔) are kept.')" @click="confirmClear = 'points'">
+            {{ t("Default points") }}
+          </button>
+          <button type="button" class="small-btn danger" :disabled="!rules.rules.length" @click="confirmClear = 'all'">{{ t("Clear all") }}</button>
+        </template>
+        <div v-else-if="confirmClear === 'points'" class="confirm">
+          <p>⚠ {{ t("This removes the points you typed on every modifier of the profile \"{name}\" (back to 100 for T1, 90 for T2…) and sets the verdicts back to 300 / 420. Your tier marks (★ ⚠ ⛔) are kept. It can't be undone.", { name: profile.name }) }}</p>
+          <button type="button" class="small-btn danger" @click="resetPoints">{{ t("Yes, back to the default points") }}</button>
+          <button type="button" class="small-btn" @click="confirmClear = null">{{ t("Cancel") }}</button>
+        </div>
         <div v-else class="confirm">
           <p>⚠ {{ t("This removes every rule of the profile \"{name}\": all the tier marks (★ ⚠ ⛔) and the points you typed, on every item type. It can't be undone.", { name: profile.name }) }}</p>
           <button type="button" class="small-btn danger" @click="clearAll">{{ t("Yes, remove everything") }}</button>
-          <button type="button" class="small-btn" @click="confirmClear = false">{{ t("Cancel") }}</button>
+          <button type="button" class="small-btn" @click="confirmClear = null">{{ t("Cancel") }}</button>
         </div>
       </div>
       <div class="list">
