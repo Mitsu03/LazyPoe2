@@ -18,6 +18,29 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.20",
+    kind: "features",
+    title: { en: "Your total gear score, two weapon slots", fr: "Votre score d'équipement total, deux emplacements d'arme" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Options → Item check → My saved gear shows each item's gear score and your total gear score.",
+            fr: "Options → Contrôle d'objet → Mon équipement enregistré affiche le score de chaque objet et votre score d'équipement total.",
+          },
+          {
+            en: "One-handed weapons have two gear slots, for dual wielding. An item you already saved says so, without Compare or Replace.",
+            fr: "Les armes à une main ont deux emplacements, pour le double maniement. Un objet déjà enregistré l'indique, sans Comparer ni Remplacer.",
+          },
+          {
+            en: "Tooltips no longer cover the line you hover in a small overlay: they shrink to fit beside it.",
+            fr: "Les info-bulles ne recouvrent plus la ligne survolée dans un petit overlay : elles se réduisent pour tenir à côté.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.19",
     kind: "features",
     title: { en: "Gear score, and compare with your own gear", fr: "Score d'équipement, et comparaison avec votre équipement" },
