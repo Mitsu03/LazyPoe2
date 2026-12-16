@@ -18,6 +18,21 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.18",
+    kind: "features",
+    title: { en: "Find the author in game", fr: "Retrouver l'auteur en jeu" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Options → About shows the author's in-game name (CIDGENO#0748), with a button to copy it for a whisper or a friend request.",
+            fr: "Options → À propos affiche le pseudo en jeu de l'auteur (CIDGENO#0748), avec un bouton pour le copier dans un message ou une demande d'ami.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.17",
     kind: "features",
     title: { en: "Prices that follow the page, a poe.ninja link", fr: "Des prix qui suivent la page, un lien poe.ninja" },
