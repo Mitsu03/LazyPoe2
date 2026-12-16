@@ -18,6 +18,25 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.7",
+    kind: "features",
+    title: { en: "Softer price check bars", fr: "Des barres de price check plus discrètes" },
+    sections: [
+      {
+        items: [
+          {
+            en: "The price check's value bars are thinner and a softer green.",
+            fr: "Les barres de valeur du price check sont plus fines, dans un vert plus doux.",
+          },
+          {
+            en: "Choose their colour in Options → Overlay, with the text colours.",
+            fr: "Choisissez leur couleur dans Options → Overlay, avec les couleurs de texte.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.6",
     kind: "features",
     title: { en: "Price check is here", fr: "Le price check est arrivé" },
