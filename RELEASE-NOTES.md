@@ -1,17 +1,14 @@
-## LazyPoe2 0.3.11
+## LazyPoe2 0.3.12
 
-### New: read the screen (experimental) — Alt + B
-For what can't be copied. LazyPoe2 reads the screen with Windows' text recognition, **only when you press the key**, and sends nothing to the game. Turn it off in **Options → Experimental** (the key then goes back to the game).
-- 🔷 **Runeshape tome**: the **price of each rune** (poe.ninja) appears beside its line, over the game (the mouse goes through), and goes away as soon as you close the tome.
-- 🕳️ **Well of Souls**: the **tier of each option** offered, for the last item you checked.
+### Fixed
+- 🧤 **Attack speed and accuracy on gloves, helmets and other armour** are searched as the trade site counts them (global): these price checks used to find nothing. Thanks to the player who reported it!
+- 🔷 **Runes in sockets** that add accuracy or attack speed to a weapon, or Armour, Evasion or Energy Shield to armour, are searched with the right stat too.
 
-### Changed
-- 🦴 **Abyssal bones**: the lords' modifiers are listed whatever the item level, as the game offers them.
-- 📰 **What's new** shows the last 10 updates, with a link to all of them on GitHub.
-- ⌨️ **Mod check (stays open)** no longer has a default key: set one in Options → Shortcuts if you used it.
+### New
+- 📈 **"Requires level … or less"** in the price check, for levelling gear: only items you can use at that level. It starts at the item's required level, and you can type another one.
 
 > **Windows Defender blocks the installer or the update** (`Trojan:Win32/Bearfoos!ml`)? It's a false positive of Defender's machine-learning on an installer that isn't code-signed yet: the app only reads the clipboard after your copy in game. The source is public on this page. **"Windows protected your PC"?** Click **More info → Run anyway**.
 
 ---
 
-🇫🇷 **LazyPoe2 0.3.11 :** nouveau, lire l'écran (expérimental) avec Alt + B : le prix de chaque rune du tome Runeshape à côté de sa ligne jusqu'à sa fermeture, et le tier des choix du Puits des âmes. Les mods des seigneurs (os abyssaux) sont listés quel que soit le niveau de l'objet. Les nouveautés montrent les 10 dernières mises à jour. « Vérif. des mods (reste ouvert) » n'a plus de touche par défaut.
+🇫🇷 **LazyPoe2 0.3.12 :** la vitesse d'attaque et la précision sur les gants, casques et autres armures sont recherchées correctement (ces recherches ne trouvaient rien), ainsi que les runes en châsse. Nouvelle case « Niveau requis … ou moins » dans la recherche de prix, pour l'équipement de leveling, avec un niveau modifiable.

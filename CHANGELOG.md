@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.12
+
+- Price check: local stat ids only for the trade site's 8 "(Local)" stats where they are local: a weapon's accuracy and attack speed, an armour's defences, a shield's block. Attack speed and accuracy on gloves and helmets were searched as local (no results).
+- Price check: socketed runes use the local stat id for those stats too.
+- Price check: "Requires level … or less" (the trade site's requirement filter), starting at the item's required level, editable.
+
 ## 0.3.11
 
 - Screen read (Alt + B, experimental, can be turned off in Options → Experimental): Windows OCR of the game window, only on the key press.
