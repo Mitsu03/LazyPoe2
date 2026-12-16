@@ -49,7 +49,12 @@ const settings = {
     tradeHighlight: null,
     tradeDim: null,
   },
-  myGear: params.get("mine") ? { Gloves: params.get("mine")! } : {},
+  myGear: params.get("gear")
+    ? {
+        Gloves: fixtures["../../src/item/fixtures/rare-gloves.txt"] as string,
+        "Body Armours": fixtures["../../src/item/fixtures/unique-body.txt"] as string,
+      }
+    : {},
   // &rules=1: item rules on the gloves' fire resistance (low) and life hybrid (good).
   mapCheck: params.get("rules")
     ? {

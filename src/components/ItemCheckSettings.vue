@@ -5,7 +5,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { modData } from "../mod-data";
+import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
 import { NO_RULES, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
@@ -86,6 +86,25 @@ function setLevel(i: number, change: Partial<{ min: number; label: string }>) {
   const next = levels.value.map((l, j) => (j === i ? { ...l, ...change } : l));
   saveScore({ levels: next });
 }
+/** The saved gear ("This is my gear"), by slot, with each item's name to show. */
+const myGear = computed(() =>
+  Object.entries(settings.value?.myGear ?? {})
+    .map(([slot, text]) => {
+      const item = readItem(text);
+      return { slot, name: item?.name || item?.baseType || t("Unknown item"), base: item?.name ? item.baseType : "", rarity: item?.rarity ?? "" };
+    })
+    .sort((a, b) => a.slot.localeCompare(b.slot)),
+);
+/** "Ring 1" translated; an item type as it is. */
+const slotName = (slot: string) => (/^Ring \d$/.test(slot) ? t(slot) : slot);
+async function removeGear(slot: string | null) {
+  if (!settings.value) return;
+  const gear = { ...(settings.value.myGear ?? {}) };
+  if (slot) delete gear[slot];
+  const fresh = { ...settings.value, myGear: slot ? gear : {} };
+  settings.value = fresh;
+  await saveSettings(fresh);
+}
 /** A number box: empty = off (null). */
 const numberOrNull = (v: string) => {
   const n = Number(v.trim().replace(",", "."));
@@ -137,6 +156,18 @@ onUnmounted(() => unlisten?.());
         }}</span>
       </span>
     </label>
+    <div v-if="settings.itemCheck?.compare !== false" class="my-gear">
+      <span class="label">{{ t("My saved gear:") }}</span>
+      <p v-if="!myGear.length" class="help">{{ t("None yet: copy your own item in game, then click \"This is my gear\" on it.") }}</p>
+      <ul v-else>
+        <li v-for="g in myGear" :key="g.slot">
+          <span class="slot">{{ slotName(g.slot) }}</span>
+          <span class="item" :class="g.rarity.toLowerCase()">{{ g.name }}<span v-if="g.base" class="base"> · {{ g.base }}</span></span>
+          <button type="button" :title="t('Forget this item (save another one from the overlay)')" @click="removeGear(g.slot)">✕</button>
+        </li>
+      </ul>
+      <button v-if="myGear.length > 1" type="button" class="clear" @click="removeGear(null)">{{ t("Remove all") }}</button>
+    </div>
     <template v-if="settings.itemCheck?.enabled !== false">
       <div class="score-options">
         <label class="check">
@@ -243,6 +274,20 @@ input.search { width: 14rem; }
 .kind { color: #6b604c; font-size: 0.8em; }
 .mod input { width: 2.8em; margin-left: 0.15rem; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
 .inherited { color: #6b604c; font-size: 0.85em; }
+.my-gear { margin: 0.2rem 0 0.6rem 1.6rem; color: #c9c2ad; }
+.my-gear ul { list-style: none; margin: 0.2rem 0; padding: 0; }
+.my-gear li { display: flex; align-items: center; gap: 0.6rem; padding: 0.1rem 0; }
+.my-gear .slot { color: #8a8170; flex: 0 0 auto; width: 7.5em; }
+.my-gear li { flex-wrap: wrap; }
+.my-gear .item { flex: 1; color: #e8e2d0; }
+.my-gear .item.rare { color: #e8d77a; }
+.my-gear .item.unique { color: #c9a26a; }
+.my-gear .item.magic { color: #8888ff; }
+.my-gear .base { color: #8a8170; }
+.my-gear button {
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.4rem;
+}
+.my-gear button:hover { color: #ff8a8a; border-color: #7a2a30; }
 .score-options { margin: 0.5rem 0; padding: 0.4rem 0.6rem; border: 1px solid #2a3a44; border-radius: 4px; }
 .levels { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin: 0.4rem 0 0 1.6rem; color: #c9c2ad; }
 .level { display: inline-flex; gap: 0.3rem; }
