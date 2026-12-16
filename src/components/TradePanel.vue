@@ -33,6 +33,13 @@ const found = computed(() => tradeRows(props.item, modData));
 const sameBase = ref(opts.value.sameBase);
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
+/** The level searched: the item's at first, changed by the user. */
+const levelLimit = ref(props.item.requiredLevel ?? 1);
+function setLevelLimit(text: string) {
+  const n = Math.round(Number(text));
+  if (Number.isFinite(n) && n >= 1) levelLimit.value = Math.min(n, 100);
+  maxRequiredLevel.value = true;
+}
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -46,6 +53,7 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
+    levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
   },
   { immediate: true },
@@ -125,7 +133,7 @@ const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 
 const currentQuery = () =>
-  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, maxRequiredLevel: maxRequiredLevel.value }, props.item);
+  tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item);
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -294,7 +302,17 @@ function openListing(l: Listing) {
     </label>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
-      {{ t("Requires level {n} or less", { n: item.requiredLevel }) }}
+      {{ t("Requires level") }}
+      <input
+        class="level"
+        type="number"
+        min="1"
+        max="100"
+        :value="levelLimit"
+        @change="setLevelLimit(($event.target as HTMLInputElement).value)"
+        @click.stop
+      />
+      {{ t("or less") }}
     </label>
 
     <div v-for="g in groups" :key="g.id" class="group">
@@ -452,6 +470,7 @@ function openListing(l: Listing) {
 }
 .presets button.active { border-color: #2fd6a6; color: #2fd6a6; }
 .presets button.all { margin-left: auto; }
+.check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
 .check { display: flex; align-items: center; gap: 0.4rem; color: #c9c2ad; font-size: 0.85em; cursor: pointer; }
 .group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #8a7c60; }
 .row { padding: 0.15rem 0.3rem; border-radius: 3px; }

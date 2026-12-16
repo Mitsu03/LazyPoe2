@@ -14,8 +14,8 @@ export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 export interface TradeOptions {
   /** Only the item's base, or any item of its kind ("Body Armour"…). */
   sameBase: boolean;
-  /** Only items needing at most the item's character level (levelling gear); ticked in the panel. */
-  maxRequiredLevel?: boolean;
+  /** Only items needing at most this character level (levelling gear); set in the panel. */
+  maxRequiredLevel?: number;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
@@ -529,7 +529,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
       type_filters: { filters: typeFilters },
       // Corruption changes what an item can still become: search the same state.
       misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" } } },
-      ...(options.maxRequiredLevel && item.requiredLevel ? { req_filters: { filters: { lvl: { max: item.requiredLevel } } } } : {}),
+      ...(options.maxRequiredLevel ? { req_filters: { filters: { lvl: { max: options.maxRequiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },
   };

@@ -64,7 +64,7 @@ describe("tradeRows", () => {
     const picks = presetPicks(found, "similar", OPTIONS);
     const filters = (q: object) => (q as Query).query.filters;
     expect(filters(tradeQuery(found, picks, OPTIONS, bow)).req_filters).toBeUndefined();
-    expect(filters(tradeQuery(found, picks, { ...OPTIONS, maxRequiredLevel: true }, bow)).req_filters).toEqual({ filters: { lvl: { max: 75 } } });
+    expect(filters(tradeQuery(found, picks, { ...OPTIONS, maxRequiredLevel: 68 }, bow)).req_filters).toEqual({ filters: { lvl: { max: 68 } } });
     expect(parseItem(rareGloves.replace("Requires: Level 61, 42 Dex, 42 Int", "Requirements:\nLevel: 61\nDex: 42"))!.requiredLevel).toBe(61);
   });
 
