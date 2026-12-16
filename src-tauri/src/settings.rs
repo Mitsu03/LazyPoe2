@@ -373,6 +373,8 @@ pub struct Settings {
     /// Experimental: the screen read again by itself when the page under the price labels
     /// changes (a stash tab's page…), only that list's part of the screen; stops with the labels.
     pub screen_read_follow: bool,
+    /// Seconds between two reads of that list while its labels are shown.
+    pub screen_read_interval: f64,
     pub text_colors: TextColors,
     /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
     pub default_currencies: Vec<String>,
@@ -418,6 +420,7 @@ impl Default for Settings {
             show_chances: true,
             screen_read: true,
             screen_read_follow: true,
+            screen_read_interval: 2.0,
             text_colors: TextColors::default(),
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
             currency_multi: false,

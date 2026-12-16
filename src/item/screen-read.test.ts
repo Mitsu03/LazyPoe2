@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import { desecratedMods, type ModData } from "./possible-mods";
-import { matchNames, unpricedRewards, matchScreen, ranges, similarity, skeleton, values, type ScreenLine, noteAnchor } from "./screen-read";
+import { matchNames, unpricedRewards, matchScreen, ranges, similarity, skeleton, values, type ScreenLine, noteAnchor, inList } from "./screen-read";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -138,5 +138,15 @@ describe("noteAnchor", () => {
     const minimap = line(1700, 60, 150);
     const stash = [line(270, 170, 280), line(360, 220, 190), line(420, 270, 130), line(275, 320, 275)];
     expect(noteAnchor([minimap, ...stash])).toBe(stash[0]);
+  });
+});
+
+describe("inList", () => {
+  it("leaves out a lone name read away from the list", () => {
+    const line = (x: number, y: number, width: number) => ({ x, y, width, height: 20 });
+    const minimap = line(1700, 60, 150);
+    const list = [line(270, 170, 280), line(360, 220, 190), line(420, 270, 130)];
+    expect(inList([minimap, ...list])).toEqual(list);
+    expect(inList([minimap, list[0]])).toHaveLength(2);
   });
 });

@@ -36,6 +36,8 @@ let reference: number[] | null = null;
 let busy = false;
 /** Options → Experimental: read the whole screen again when the area changed (a new page). */
 let follow = false;
+/** Seconds between two reads of the list (Options → Experimental). */
+let interval = 2;
 /** The previous look, to read again once the page has settled (not mid-animation). */
 let previous: number[] | null = null;
 let lastReread = 0;
@@ -49,6 +51,13 @@ const dpr = () => window.devicePixelRatio || 1;
 /** How much the area changed since the labels appeared: mean change of its cells. */
 function change(now: number[]): number {
   return reference ? diff(now, reference) : 0;
+}
+/** Share of the cells that clearly changed: new words on the same background barely move the mean. */
+function changedCells(a: number[], b: number[]): number {
+  if (a.length !== b.length || !a.length) return 0;
+  let n = 0;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) >= 10) n++;
+  return n / a.length;
 }
 function diff(a: number[], b: number[]): number {
   if (a.length !== b.length || !a.length) return 0;
@@ -73,26 +82,27 @@ async function tick() {
       return;
     }
     if (follow) {
+      // Read again: every few seconds (Options → Experimental), or sooner when the list looks
+      // different (another page: its text changed) once it has settled. The overlay then puts
+      // new labels, or none (the list closed); then all this stops.
       const moving = previous ? diff(now, previous) >= 2 : true;
       previous = now;
-      if (change(now) >= CHANGED) {
-        // Settled (two looks alike) and not read again in the last second: the whole screen
-        // is read again, and the overlay puts new labels (or none).
-        if (!moving && Date.now() - lastReread > 1500 && watch) {
-          lastReread = Date.now();
-          reference = now;
-          // The list's area, wider to the left (longer names) and down (more lines); not to
-          // the right, where the labels are.
-          const area = {
-            x: Math.round(watch.x - watch.width * 0.5),
-            y: Math.round(watch.y - watch.height * 0.1),
-            width: Math.round(watch.width * 1.5),
-            height: Math.round(watch.height * 1.4),
-          };
-          await invoke("screen_reread", { area });
-        }
-        return;
+      const since = Date.now() - lastReread;
+      const newPage = !moving && changedCells(now, reference) >= 0.04 && since > 700;
+      if ((newPage || since > interval * 1000) && watch) {
+        lastReread = Date.now();
+        reference = now;
+        // The list's area, wider to the left (longer names) and down (more lines); not to
+        // the right, where the labels are.
+        const area = {
+          x: Math.round(watch.x - watch.width * 0.5),
+          y: Math.round(watch.y - watch.height * 0.1),
+          width: Math.round(watch.width * 1.5),
+          height: Math.round(watch.height * 1.4),
+        };
+        await invoke("screen_reread", { area });
       }
+      return;
     }
     if (change(now) >= CHANGED || Date.now() - lastRead > 2000) {
       await check();
@@ -139,8 +149,12 @@ function stop() {
 
 onMounted(async () => {
   document.documentElement.classList.add("labels");
-  follow = (await getSettings().catch(() => null))?.screenReadFollow ?? false;
-  unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => (follow = payload.screenReadFollow));
+  const applySettings = (s: Settings | null) => {
+    follow = s?.screenReadFollow ?? false;
+    interval = Math.max(0.5, s?.screenReadInterval ?? 2);
+  };
+  applySettings(await getSettings().catch(() => null));
+  unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => applySettings(payload));
   unlisten = await listen<{ labels: Label[]; watch: Area | null; names: string[] }>("labels", ({ payload }) => {
     stop();
     previous = null;

@@ -63,6 +63,7 @@ const settings = {
     : { enabled: true, active: 0, profiles: [{ name: "Default", danger: [], wanted: [] }] },
   screenRead: true,
   screenReadFollow: true,
+  screenReadInterval: 2,
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f", priceBars: "#4f8f7b" },
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   currencyMulti: params.get("multi") === "1",

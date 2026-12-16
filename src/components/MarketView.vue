@@ -8,7 +8,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ParsedItem } from "../item/parser";
 import { exchangeOffers, exchangeQuery, exchangeUrl, type Offer } from "../item/market";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
-import { formatPrice, priceLabel, prices, valueLabel } from "../prices";
+import { formatPrice, ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
 import { modData } from "../mod-data";
 import type { TradeOptions } from "../item/trade";
 import { t } from "../i18n";
@@ -25,6 +25,8 @@ const props = defineProps<{
 const emit = defineEmits<{ layout: [] }>();
 const layout = () => nextTick(() => emit("layout"));
 
+/** This item's page on poe.ninja, in the prices' league. */
+const ninjaPage = computed(() => ninjaUrl(props.name));
 const units = computed(() => (props.units?.length ? props.units : ["exalted", "divine"]));
 const one = computed(() => priceLabel(props.name, units.value));
 const stack = computed(() => (props.item.stackSize && props.item.stackSize > 1 ? priceLabel(props.name, units.value, props.item.stackSize) : ""));
@@ -146,7 +148,12 @@ watch([one, stack, sparkline], layout);
       <p v-if="volume" class="price">
         <span class="label">{{ t("Volume an hour") }}</span> <span class="volume">{{ volume }}</span>
       </p>
-      <p class="source">{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }}</p>
+      <p class="source">
+        <a v-if="ninjaPage" :href="ninjaPage" :title="t('Open this item on poe.ninja')" @click.prevent="openUrl(ninjaPage)"
+          >{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }} ↗</a
+        >
+        <template v-else>{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }}</template>
+      </p>
     </template>
     <p v-else class="source">{{ prices.error ? prices.error : t("No poe.ninja price for this item yet.") }}</p>
 
@@ -200,6 +207,8 @@ h2 { margin: 0; color: #e8e2d0; font-size: 1.1em; }
 .price b.down { color: #e05a4f; }
 .price .volume { color: #e8e2d0; }
 .source { margin: 0.4rem 0; color: #7d7564; font-size: 0.85em; }
+.source a { color: inherit; text-decoration: underline dotted; cursor: pointer; }
+.source a:hover { color: #d8b36a; }
 .actions { margin-top: 0.5rem; display: flex; gap: 0.4rem; }
 .actions button {
   background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;

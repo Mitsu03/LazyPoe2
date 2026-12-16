@@ -167,13 +167,27 @@ const nameShape = (s: string) =>
  * screen (a minimap label…).
  */
 export function noteAnchor<T extends { x: number; y: number; width: number; height: number }>(lines: T[]): T | undefined {
+  return [...mainColumn(lines)].sort((a, b) => a.y - b.y)[0];
+}
+
+/** The biggest column of lines whose right edges line up (a stash or reward list). */
+export function mainColumn<T extends { x: number; y: number; width: number; height: number }>(lines: T[]): T[] {
   const right = (l: T) => l.x + l.width;
   let best: T[] = [];
   for (const line of lines) {
     const column = lines.filter((l) => Math.abs(right(l) - right(line)) <= line.height * 3);
     if (column.length > best.length) best = column;
   }
-  return [...best].sort((a, b) => a.y - b.y)[0];
+  return best;
+}
+
+/**
+ * The lines of a list only: with three lines or more lined up, a name read elsewhere on screen
+ * (the minimap's "Verisium Anvil"…) is left out.
+ */
+export function inList<T extends { x: number; y: number; width: number; height: number }>(lines: T[]): T[] {
+  const column = mainColumn(lines);
+  return column.length >= 3 ? lines.filter((l) => column.includes(l)) : lines;
 }
 
 export function matchNames(lines: ScreenLine[], names: string[]): NameMatch[] {

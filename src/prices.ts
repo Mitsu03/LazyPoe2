@@ -10,6 +10,8 @@ export interface PriceLeague {
   displayName: string;
   hardcore: boolean;
   indexed: boolean;
+  /** The league in poe.ninja's page addresses ("conquerorsofwraeclast"). */
+  url?: string;
 }
 
 export type PriceUnit = "exalted" | "chaos" | "divine";
@@ -21,11 +23,18 @@ export const PRICE_UNITS: { id: PriceUnit; name: string; short: string }[] = [
 
 /** Overviews read: every category of poe.ninja's PoE2 economy (must match prices.rs). */
 const CATEGORIES = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium", "Forgemarks"];
+/** Each category's part of poe.ninja's page addresses (Forgemarks: not known, no page). */
+const CATEGORY_PAGES: Record<string, string> = {
+  Currency: "currency", Fragments: "fragments", Abyss: "abyssal-bones", UncutGems: "uncut-gems",
+  LineageSupportGems: "lineage-support-gems", Essences: "essences", SoulCores: "soul-cores", Idols: "idols",
+  Runes: "runes", Ritual: "omens", Expedition: "expedition", Delirium: "liquid-emotions",
+  Breach: "breach-catalyst", Verisium: "verisium",
+};
 const MAX_AGE = 60 * 60 * 1000;
 const STORAGE_KEY = "lazypoe2-prices";
 
 interface Overview {
-  items?: { id: string; name: string }[];
+  items?: { id: string; name: string; detailsId?: string }[];
   lines?: {
     id: string;
     primaryValue: number;
@@ -44,6 +53,10 @@ interface Snapshot {
   categories?: number;
   /** By name: the last 7 days (change in % each day, from the first known one) and the trade volume an hour. */
   trends?: Record<string, Trend>;
+  /** The league in poe.ninja's page addresses. */
+  leagueUrl?: string;
+  /** By name: the item's page on poe.ninja, after the league ("currency/divine-orb"). */
+  pages?: Record<string, string>;
 }
 
 export interface Trend {
@@ -108,20 +121,22 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       adoptNewer();
       const league = await resolveLeague(settings.league ?? "");
       const s = prices.snapshot;
-      if (!force && s && s.league === league && s.categories === CATEGORIES.length && s.trends && Date.now() - s.fetchedAt < MAX_AGE) return;
+      if (!force && s && s.league === league && s.categories === CATEGORIES.length && s.trends && s.pages && Date.now() - s.fetchedAt < MAX_AGE) return;
       const overviews = await Promise.all(
-        CATEGORIES.map((category) =>
+        CATEGORIES.map((category, index) =>
           invoke<Overview>("price_overview", { league, category }).catch((e) => {
             debugLog(`prices: ${category} of ${league} failed: ${e}`);
             return {} as Overview;
-          }),
+          }).then((o) => ({ ...o, page: CATEGORY_PAGES[CATEGORIES[index]] })),
         ),
       );
+      const pages: Record<string, string> = {};
       const values: Record<string, number> = {};
       const trends: Record<string, Trend> = {};
       const byId: Record<string, number> = {};
       for (const o of overviews) {
         const names = new Map((o.items ?? []).map((i) => [i.id, i.name]));
+        for (const i of o.items ?? []) if (o.page && i.detailsId) pages[i.name] ??= `${o.page}/${i.detailsId}`;
         for (const line of o.lines ?? []) {
           byId[line.id] ??= line.primaryValue;
           const name = names.get(line.id);
@@ -133,7 +148,8 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       if (!Object.keys(values).length) throw new Error("no prices for this league");
       const units: Snapshot["units"] = {};
       for (const u of PRICE_UNITS) if (byId[u.id]) units[u.id] = byId[u.id];
-      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length, trends };
+      const leagueUrl = (await loadLeagues().catch(() => [] as PriceLeague[])).find((l) => l.name === league)?.url;
+      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length, trends, leagueUrl, pages };
       prices.error = "";
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
       debugLog(`prices: ${Object.keys(values).length} prices of ${league} fetched (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
@@ -145,6 +161,13 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
     }
   })();
   return loading;
+}
+
+/** The item's page on poe.ninja, in the prices' league (undefined: no known page). */
+export function ninjaUrl(name: string): string | undefined {
+  const s = prices.snapshot;
+  const page = s?.pages?.[name];
+  return s?.leagueUrl && page ? `https://poe.ninja/poe2/economy/${s.leagueUrl}/${page}` : undefined;
 }
 
 /** "0.17 ex · 0.03 div": the price of an item (English name) in the chosen units, or "" (count: a stack). */

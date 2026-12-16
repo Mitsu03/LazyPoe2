@@ -21,6 +21,16 @@ async function toggleScreenRead() {
   settings.value = next;
 }
 
+async function setReadInterval(e: Event) {
+  if (!settings.value) return;
+  const value = Number((e.target as HTMLInputElement).value);
+  if (!Number.isFinite(value)) return;
+  const screenReadInterval = Math.min(30, Math.max(0.5, value));
+  const next: Settings = { ...settings.value, screenReadInterval };
+  await saveSettings(next);
+  settings.value = next;
+}
+
 async function toggleFollow() {
   if (!settings.value) return;
   const next: Settings = { ...settings.value, screenReadFollow: !settings.value.screenReadFollow };
@@ -67,11 +77,19 @@ onUnmounted(() => unlisten?.());
         <span class="name">{{ t("Read again when the page changes") }}</span>
         <span class="help">{{
           t(
-            "While price labels are shown, a new page of the list (stash tab, tome…) is read by itself, without pressing the key again: only the list's part of the screen, about a quarter of a second of one processor core each time, at most every 1.5 s, and only when the list changes. Nothing runs once the labels are gone (list closed, or nothing priced left).",
+            "While price labels are shown, the list (stash tab, tome…) is read again by itself, without pressing the key: at once when its page changes, and every few seconds anyway. Only the list's part of the screen: about a quarter of a second of one processor core each read. Nothing runs once the labels are gone (list closed, or nothing priced left).",
           )
         }}</span>
       </span>
     </label>
+    <div v-if="settings.screenRead && settings.screenReadFollow" class="interval">
+      <label>
+        {{ t("Read every") }}
+        <input type="number" min="0.5" max="30" step="0.5" :value="settings.screenReadInterval ?? 2" @change="setReadInterval" />
+        {{ t("seconds") }}
+      </label>
+      <span class="help">{{ t("Shorter: prices follow sooner, more processor use (2 s: about an eighth of one core while the labels are shown).") }}</span>
+    </div>
   </section>
 </template>
 
@@ -86,6 +104,8 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
 .check input { margin-top: 0.25rem; }
 .check.sub { margin-left: 1.6rem; }
+.interval { margin: 0.4rem 0 0 3.2rem; color: #e8e2d0; }
+.interval input { width: 4.5em; margin: 0 0.3em; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.3rem; }
 .check.off { opacity: 0.5; cursor: default; }
 .name { display: block; color: #e8e2d0; }
 .help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; }

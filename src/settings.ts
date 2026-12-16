@@ -117,6 +117,8 @@ export interface Settings {
   screenRead: boolean;
   /** Experimental: the screen read again by itself when the page under the price labels changes. */
   screenReadFollow: boolean;
+  /** Seconds between two reads of that list while its labels are shown. */
+  screenReadInterval: number;
   /** Text colours of the item view ("#rrggbb"). */
   textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string; priceBars: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */
