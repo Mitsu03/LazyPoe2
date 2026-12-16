@@ -322,6 +322,11 @@ pub struct ItemCheck {
     pub score_skip: Vec<String>,
     /// Item types whose price check listings are neither scored nor coloured.
     pub trade_skip: Vec<String>,
+    /// Weapon sets in my gear: "swap" (only the set in use counts, swapped in the options) or
+    /// "both" (both sets count).
+    pub weapon_sets: String,
+    /// The weapon set in use (1 or 2), in "swap" mode.
+    pub active_set: u8,
 }
 
 /// Item types left out of the gear score and of the price check's colours by default: uniques
@@ -377,6 +382,8 @@ impl Default for ItemCheck {
             score_frame: "none".into(),
             score_skip: default_skip(),
             trade_skip: default_skip(),
+            weapon_sets: "swap".into(),
+            active_set: 1,
         }
     }
 }

@@ -148,6 +148,10 @@ export interface Settings {
     scoreSkip?: string[];
     /** Item types whose price check listings are neither scored nor coloured. */
     tradeSkip?: string[];
+    /** Weapon sets in my gear: only the set in use counts ("swap", the default), or both. */
+    weaponSets?: "swap" | "both";
+    /** The weapon set in use, in "swap" mode. */
+    activeSet?: 1 | 2;
   };
   /** The user's own gear, saved by hand from a copy in game (slot → item text), to compare with. */
   myGear: Record<string, string>;

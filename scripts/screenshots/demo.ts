@@ -52,12 +52,16 @@ const settings = {
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
     scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
     scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks"],
+    weaponSets: (params.get("sets") ?? "swap") as "swap",
+    activeSet: Number(params.get("set") ?? 1) as 1,
     tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks"],
   },
   myGear: params.get("gear")
     ? {
         Gloves: fixtures["../../src/item/fixtures/rare-gloves.txt"] as string,
         "Body Armours": fixtures["../../src/item/fixtures/unique-body.txt"] as string,
+        "Weapon 1": fixtures["../../src/item/fixtures/rare-crossbow.txt"] as string,
+        "Weapon 2": fixtures["../../src/item/fixtures/magic-sword.txt"] as string,
       }
     : {},
   // &rules=1: item rules on the gloves' fire resistance (low) and life hybrid (good).

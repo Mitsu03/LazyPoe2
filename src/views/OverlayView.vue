@@ -679,6 +679,8 @@ async function searchTrade() {
       :compare="settings?.itemCheck?.compare !== false"
       @rules="async (r) => (settings = await saveProfileRules(r))"
       @save-gear="saveGear"
+      :weapon-sets="settings?.itemCheck?.weaponSets"
+      :active-set="settings?.itemCheck?.activeSet"
       @frame="(c) => (frameColours = c)"
       @layout="onLayout"
     />

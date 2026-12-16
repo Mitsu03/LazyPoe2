@@ -10,7 +10,7 @@ import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
 import { DEFAULT_SKIP, NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
-import { slotTitle } from "../item/gear-slots";
+import { WEAPON_SLOTS, inactiveSlot, slotTitle } from "../item/gear-slots";
 import { language, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
@@ -73,7 +73,9 @@ const setMode = (mode: RuleMode) => saveRules({ ...rules.value, mode });
 /** Gear score options: saved over the item check as it is now. */
 async function saveScore(change: Partial<Settings["itemCheck"]>) {
   if (!settings.value) return;
-  const fresh = { ...settings.value, itemCheck: { ...settings.value.itemCheck, ...change } };
+  // From the settings as saved, not this panel's copy: another window may have changed them.
+  const saved = await getSettings();
+  const fresh = { ...saved, itemCheck: { ...saved.itemCheck, ...change } };
   settings.value = fresh;
   await saveSettings(fresh);
 }
@@ -127,14 +129,24 @@ const myGear = computed(() =>
       const item = readItem(text);
       // Its gear score and verdict, as the overlay shows them (none for uniques).
       const scored = item && settings.value?.itemCheck?.showScore && !scoreSkipped(item, settings.value.itemCheck.scoreSkip) ? itemVerdict(item, modData, rules.value, levels.value) : undefined;
-      return { slot, name: item?.name || item?.baseType || t("Unknown item"), base: item?.name ? item.baseType : "", rarity: item?.rarity ?? "", scored };
+      const inactive = inactiveSlot(slot, settings.value?.itemCheck?.weaponSets, settings.value?.itemCheck?.activeSet);
+      return { slot, name: item?.name || item?.baseType || t("Unknown item"), base: item?.name ? item.baseType : "", rarity: item?.rarity ?? "", scored, inactive };
     })
-    .sort((a, b) => a.slot.localeCompare(b.slot)),
+    .sort((a, b) => slotOrder(a.slot) - slotOrder(b.slot) || a.slot.localeCompare(b.slot)),
 );
-/** The saved gear's total gear score (uniques and items without known tiers left out). */
+/** Weapon sets first (set 1, then set 2), then the rest by name. */
+const slotOrder = (slot: string) => {
+  const i = WEAPON_SLOTS.indexOf(slot);
+  return i < 0 ? 9 : i;
+};
+/** Weapon set slots saved: the choice between one set in use and both sets shows then. */
+const hasWeapons = computed(() => myGear.value.some((g) => WEAPON_SLOTS.includes(g.slot)));
+const weaponSets = computed(() => settings.value?.itemCheck?.weaponSets ?? "swap");
+const activeSet = computed(() => settings.value?.itemCheck?.activeSet ?? 1);
+/** The saved gear's total gear score (uniques, items without known tiers and the set not in use left out). */
 const gearTotal = computed(() => {
-  const scored = myGear.value.filter((g) => g.scored);
-  return { total: Math.round(scored.reduce((sum, g) => sum + (g.scored?.total ?? 0), 0) * 10) / 10, count: scored.length, left: myGear.value.length - scored.length };
+  const scored = myGear.value.filter((g) => g.scored && !g.inactive);
+  return { total: Math.round(scored.reduce((sum, g) => sum + (g.scored?.total ?? 0), 0) * 10) / 10, count: scored.length, left: myGear.value.filter((g) => !g.scored && !g.inactive).length };
 });
 /** "Ring 1" translated; an item type as it is. */
 const slotName = (slot: string) => {
@@ -143,9 +155,10 @@ const slotName = (slot: string) => {
 };
 async function removeGear(slot: string | null) {
   if (!settings.value) return;
-  const gear = { ...(settings.value.myGear ?? {}) };
+  const saved = await getSettings();
+  const gear = { ...(saved.myGear ?? {}) };
   if (slot) delete gear[slot];
-  const fresh = { ...settings.value, myGear: slot ? gear : {} };
+  const fresh = { ...saved, myGear: slot ? gear : {} };
   settings.value = fresh;
   await saveSettings(fresh);
 }
@@ -212,13 +225,27 @@ onUnmounted(() => unlisten?.());
       <span class="label">{{ t("My saved gear:") }}</span>
       <p v-if="!myGear.length" class="help">{{ t("None yet: copy your own item in game, then click \"This is my gear\" on it.") }}</p>
       <ul v-else>
-        <li v-for="g in myGear" :key="g.slot">
+        <li v-for="g in myGear" :key="g.slot" :class="{ inactive: g.inactive }" :title="g.inactive ? t('Weapon set not in use: left out of the total') : ''">
           <span class="slot">{{ slotName(g.slot) }}</span>
           <span class="item" :class="g.rarity.toLowerCase()">{{ g.name }}<span v-if="g.base" class="base"> · {{ g.base }}</span></span>
           <span v-if="g.scored" class="gear-pts" :style="{ color: g.scored.verdict?.color }" :title="g.scored.verdict ? t(g.scored.verdict.label) : ''">{{ g.scored.total }}</span>
           <button type="button" :title="t('Forget this item (save another one from the overlay)')" @click="removeGear(g.slot)">✕</button>
         </li>
       </ul>
+      <div v-if="hasWeapons" class="weapon-sets">
+        <span class="label">{{ t("Weapon sets:") }}</span>
+        <label>
+          <input type="radio" name="weapon-sets" :checked="weaponSets === 'swap'" @change="saveScore({ weaponSets: 'swap' })" />
+          {{ t("Only the set in use counts") }}
+        </label>
+        <button v-if="weaponSets === 'swap'" type="button" class="swap" :title="t('Swap weapon sets, as in game: the other set counts in the total and is compared with')" @click="saveScore({ activeSet: activeSet === 1 ? 2 : 1 })">
+          ⇄ {{ t("Set {n} in use: swap", { n: activeSet }) }}
+        </button>
+        <label>
+          <input type="radio" name="weapon-sets" :checked="weaponSets === 'both'" @change="saveScore({ weaponSets: 'both' })" />
+          {{ t("Both sets count") }}
+        </label>
+      </div>
       <p v-if="gearTotal.count" class="gear-total">
         <b>{{ t("Total gear score: {n}", { n: gearTotal.total }) }}</b>
         <span class="help">
@@ -459,4 +486,7 @@ input.search { width: 14rem; }
 .skip td:not(:first-child) { text-align: center; }
 .skip tr.unique td:first-child { color: #c9a26a; }
 .score-options .endgame { display: block; margin-top: 0.3em; color: #f0a65a; font-size: 0.9em; }
+.my-gear li.inactive { opacity: 0.45; }
+.my-gear .weapon-sets { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; margin: 0.3rem 0; }
+.my-gear .weapon-sets label { display: inline-flex; gap: 0.3em; align-items: center; cursor: pointer; }
 </style>

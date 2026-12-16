@@ -18,6 +18,12 @@ export function gearSlotsFor(itemClass: string): string[] {
   return [itemClass];
 }
 
+/** A weapon slot of the set not in use (only the set in use counts in "swap" mode). */
+export function inactiveSlot(slot: string, mode: "swap" | "both" | undefined, active: 1 | 2 | undefined): boolean {
+  const set = /^(?:Weapon|Offhand) ([12])$/.exec(slot)?.[1];
+  return !!set && (mode ?? "swap") === "swap" && Number(set) !== (active ?? 1);
+}
+
 /** A slot's name to show, in English (translated by the caller): "Set 1 · main hand", "Ring 2", or the item type. */
 export function slotTitle(slot: string): { key: string; params?: Record<string, number> } {
   const weapon = /^(Weapon|Offhand) ([12])$/.exec(slot);

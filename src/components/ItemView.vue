@@ -8,7 +8,7 @@ import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tie
 import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
 import { TOOLTIP_HIGHLIGHT } from "../tooltip";
-import { gearSlotsFor, slotTitle } from "../item/gear-slots";
+import { gearSlotsFor, inactiveSlot, slotTitle } from "../item/gear-slots";
 import { tiersTooltip as sharedTiersTooltip } from "../item/tiers-tooltip";
 import {
   baseTiers,
@@ -64,6 +64,9 @@ const props = withDefaults(
     scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string }[];
     /** The user's own gear, saved by hand (slot → item text), to compare with. */
     myGear?: Record<string, string>;
+    /** Weapon sets: only the set in use is compared with ("swap"), or both. */
+    weaponSets?: "swap" | "both";
+    activeSet?: 1 | 2;
     /** This item's copied text, to save it as the user's gear. */
     itemText?: string;
     /** "This is my gear" and "Compare" buttons shown. */
@@ -142,7 +145,7 @@ watch(
     comparing.value = null;
     noGearSaved.value = false;
     if (!now || !gearSlots.value.length) return;
-    const saved = gearSlots.value.find((s) => props.myGear?.[s] && s !== savedHere.value);
+    const saved = gearSlots.value.find((s) => props.myGear?.[s] && s !== savedHere.value && !inactiveSlot(s, props.weaponSets, props.activeSet));
     if (saved) comparing.value = saved;
     else noGearSaved.value = true;
   },
@@ -703,7 +706,7 @@ onUnmounted(() => headObserver.disconnect());
       <span v-if="savedHere" class="saved-here">✓ {{ t("Saved as my gear ({slot})", { slot: slotLabel(savedHere) }) }}</span>
       <template v-for="slot in gearSlots" :key="slot">
         <button
-          v-if="slot !== savedHere && myGear?.[slot]"
+          v-if="slot !== savedHere && myGear?.[slot] && !inactiveSlot(slot, weaponSets, activeSet)"
           :class="{ on: comparing === slot }"
           :title="t('Compare this item with the one you saved as yours.')"
           @click="toggleCompare(slot)"

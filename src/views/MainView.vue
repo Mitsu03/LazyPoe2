@@ -181,7 +181,9 @@ onUnmounted(() => {
       :item-text="itemText"
       :compare="settings?.itemCheck?.compare !== false"
       @rules="async (r) => (settings = await saveProfileRules(r))"
-      @save-gear="saveGear" />
+      @save-gear="saveGear"
+      :weapon-sets="settings?.itemCheck?.weaponSets"
+      :active-set="settings?.itemCheck?.activeSet" />
 
     <details class="debug">
       <summary>{{ t("Test without the game: paste item text") }}</summary>
