@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.16
+
+- Help page: a ? button in the title bar and on the overlay; each feature's steps with the user's own keys.
+- Options: a search box (accents and case ignored) keeps the matching sections, opened, with the matching lines outlined.
+- Currency bar: one currency at a time by default, or several at once (Options → Currency bar); the default currencies follow the mode.
+- Option: strike through the modifiers a currency would remove (on by default) or only colour them.
+- Overlay: a click in a box to type in gives the overlay the keyboard; leaving it gives it back to the game.
+- Back from the options or help opened from the overlay shows the overlay again; the main window shows currencies and stackables with their price.
+- Go to hideout: the keys go in one SendInput call, so the chat isn't drawn.
+- Currency grades: a gap between the name and its level.
+- Development builds: no console window, can't register to start with Windows.
+
 ## 0.3.15
 
 - Main window: the help lists every feature with its shortcut (a "no key" button opens the options); how the overlay closes is folded; the data version moves to the bottom.
