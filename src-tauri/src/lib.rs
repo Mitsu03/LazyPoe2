@@ -94,10 +94,20 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
     ));
     overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade: trade != Trade::No });
 
+    // The copy shortcuts' own keys (the D of Ctrl + D, the V of Alt + V): released before the
+    // copy, as Exiled Exchange 2 does, so the game never gets them (D may move the character).
+    let current = settings::current(app);
+    let shortcut_keys: Vec<u16> = [current.shortcuts, current.alt_shortcuts]
+        .iter()
+        .flat_map(|s| [&s.mod_check, &s.mod_check_sticky, &s.trade_search, &s.trade_site])
+        .filter(|b| b.is_set() && !b.is_mouse())
+        .filter_map(|b| u16::try_from(b.vk).ok())
+        .collect();
+
     let app = app.clone();
     // Clipboard polling blocks, so keep it off the shortcut thread.
     std::thread::spawn(move || {
-        let copied = item_copy::copy_hovered_item();
+        let copied = item_copy::copy_hovered_item(&shortcut_keys);
         COPYING.store(false, std::sync::atomic::Ordering::SeqCst);
         let event = match copied {
             Ok(text) => {

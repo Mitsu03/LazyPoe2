@@ -28,10 +28,11 @@ const SEQUENCE_POLL: Duration = Duration::from_millis(10);
 const SETTLE: Duration = Duration::from_millis(60);
 
 /// Sends Ctrl+Alt+C to the game and returns the copied item text (one clipboard read).
-pub fn copy_hovered_item() -> Result<String, String> {
+pub fn copy_hovered_item(shortcut_keys: &[u16]) -> Result<String, String> {
     // SAFETY: plain Windows call, no arguments.
     let before = unsafe { GetClipboardSequenceNumber() };
 
+    release_held(shortcut_keys);
     send_advanced_copy();
 
     let started = Instant::now();
@@ -73,6 +74,20 @@ pub fn copy_hovered_item() -> Result<String, String> {
 /// once per frame) can miss the Alt release: it then believes Alt is still held and leaves the
 /// item's detailed tooltip open and stuck. Same keys, same single copy, just spaced out.
 pub(crate) const KEY_GAP: Duration = Duration::from_millis(25);
+
+/// Releases the shortcut's own key if the user still holds it (key-up only, nothing pressed):
+/// otherwise its key repeats reach the game once Alt joins the held keys (D moves the character).
+fn release_held(keys: &[u16]) {
+    for &vk in keys {
+        let vk = VIRTUAL_KEY(vk);
+        if is_key_down(vk) {
+            // SAFETY: a fully initialised keyboard event.
+            unsafe {
+                SendInput(&[key(vk, true)], std::mem::size_of::<INPUT>() as i32);
+            }
+        }
+    }
+}
 
 /// Presses Ctrl+Alt+C once. The user may still hold modifiers of their own
 /// shortcut: Ctrl/Alt already down are reused (and left down), Shift is lifted
