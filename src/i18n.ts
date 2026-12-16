@@ -35,6 +35,7 @@ const FR: Record<string, string> = {
   "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Au Well of Souls, le tier de chaque option. Expérimental : lit l'écran (OCR de Windows) et peut rater ou mal lire une ligne.",
   "Types /hideout in the game chat.": "Tape /hideout dans le chat du jeu.",
   "Set a key in the Options": "Choisissez une touche dans les Options",
+  "Experimental OCR: a line may be missed or misread": "OCR expérimental : une ligne peut être ratée ou mal lue",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",

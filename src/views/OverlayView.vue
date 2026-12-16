@@ -365,6 +365,15 @@ async function showPriceLabels(lines: ScreenLine[]): Promise<boolean> {
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
     ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true })),
   ];
+  // Above the first line: the prices come from an experimental screen read.
+  const first = [...found, ...unpriced].sort((a, b) => a.y - b.y)[0];
+  labels.push({
+    x: first.x + first.width,
+    y: Math.round(first.y - first.height * 1.4),
+    height: first.height,
+    text: t("Experimental OCR: a line may be missed or misread"),
+    muted: true,
+  });
   // The lines' area, a little wider, to check they're still on screen.
   const all = [...found, ...unpriced];
   const left = Math.min(...all.map((m) => m.x)) - 10;
