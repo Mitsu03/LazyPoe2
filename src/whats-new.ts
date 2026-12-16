@@ -18,6 +18,51 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.16",
+    kind: "features",
+    title: { en: "A help page, a search in the options", fr: "Une page d'aide, une recherche dans les options" },
+    sections: [
+      {
+        heading: { en: "New", fr: "Nouveautés" },
+        items: [
+          {
+            en: "A ? button, in the title bar and on the overlay, opens a help page: how to use each feature, step by step.",
+            fr: "Un bouton ?, dans la barre de titre et sur l'overlay, ouvre une page d'aide : comment utiliser chaque fonction, pas à pas.",
+          },
+          {
+            en: "A search box at the top of the options finds a setting by its name or description.",
+            fr: "Une zone de recherche en haut des options retrouve un réglage par son nom ou sa description.",
+          },
+          {
+            en: "Currency bar: one currency at a time by default (clicking one unticks the other); an option keeps several at once.",
+            fr: "Barre des monnaies : une monnaie à la fois par défaut (en cliquer une décoche l'autre) ; une option garde plusieurs à la fois.",
+          },
+          {
+            en: "An option turns off the strike-through on the modifiers a currency would remove: they are only coloured.",
+            fr: "Une option enlève le trait sur les modificateurs qu'une monnaie retirerait : ils sont seulement colorés.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Fixes", fr: "Corrections" },
+        items: [
+          {
+            en: "Values can be typed in the overlay's boxes (price check), not only changed with the arrows.",
+            fr: "Les valeurs se tapent au clavier dans les cases de l'overlay (price check), plus seulement avec les flèches.",
+          },
+          {
+            en: "Back from the options opened from the overlay shows the overlay again; currencies show their price in the main window.",
+            fr: "Revenir des options ouvertes depuis l'overlay réaffiche l'overlay ; les monnaies affichent leur prix dans la fenêtre principale.",
+          },
+          {
+            en: "Go to hideout (F5): the chat no longer flashes on screen.",
+            fr: "Aller au hideout (F5) : le chat ne s'affiche plus à l'écran.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.15",
     kind: "features",
     title: { en: "A clearer help, better screen reads", fr: "Une aide plus claire, de meilleures lectures d'écran" },
