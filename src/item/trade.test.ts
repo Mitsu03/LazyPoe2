@@ -23,6 +23,59 @@ describe("tradeRows", () => {
   const row = (key: string) => found.rows.find((r) => r.key === key)!;
   const byLabel = (label: string) => found.rows.find((r) => r.label.startsWith(label))!;
 
+  it("searches attack speed and accuracy on gloves as global stats, the defences as local", () => {
+    const text = rareGloves
+      .replace("+24(21-25)% to Fire Resistance", "+24(21-25)% to Fire Resistance\n8% increased Attack Speed\n+120 to Accuracy Rating");
+    const rows = tradeRows(parseItem(text)!, data).rows;
+    const id = (label: string) => rows.find((r) => r.label.startsWith(label))?.target;
+    expect(id("8% increased Attack Speed")).toEqual({ kind: "stat", id: "explicit.stat_681332047" });
+    expect(id("+120 to Accuracy Rating")).toEqual({ kind: "stat", id: "explicit.stat_803737631" });
+    expect(id("+72(65-78) to Evasion Rating")).toEqual({ kind: "stat", id: "explicit.stat_53045048" });
+  });
+
+  it("searches a rune's local stats with the local id, its other stats with the global one", () => {
+    const gloveRunes = rareGloves.replace("+18% to Lightning Resistance (rune)", "+30 to Evasion Rating (rune)\n+50 to Accuracy Rating (rune)");
+    const gRows = tradeRows(parseItem(gloveRunes)!, data).rows;
+    const g = (label: string) => gRows.find((r) => r.label.startsWith(label))?.target;
+    expect(g("+30 to Evasion Rating")).toEqual({ kind: "stat", id: "rune.stat_53045048" });
+    expect(g("+50 to Accuracy Rating")).toEqual({ kind: "stat", id: "rune.stat_803737631" });
+    const bowRunes = rareCrossbow.replace("Item Level: 77\n--------", "Item Level: 77\n--------\n+50 to Accuracy Rating (rune)\n--------");
+    const bRows = tradeRows(parseItem(bowRunes)!, data).rows;
+    expect(bRows.find((r) => r.label.startsWith("+50 to Accuracy Rating"))?.target).toEqual({ kind: "stat", id: "rune.stat_691932474" });
+  });
+
+  it("searches a shield's block and armour as local stats", () => {
+    const shield = [
+      "Item Class: Shields", "Rarity: Rare", "Grim Wall", "Splintered Tower Shield", "--------",
+      "Block chance: 26%", "Armour: 120 (augmented)", "--------", "Item Level: 70", "--------",
+      "{ Prefix Modifier \"Reinforced\" (Tier: 3) — Defences, Armour }", "40% increased Armour",
+      "{ Suffix Modifier \"of the Wall\" (Tier: 2) — Block }", "20% increased Block chance",
+    ].join("\n");
+    const rows = tradeRows(parseItem(shield)!, data).rows;
+    const id = (label: string) => rows.find((r) => r.label.startsWith(label))?.target;
+    expect(id("20% increased Block chance")).toEqual({ kind: "stat", id: "explicit.stat_2481353198" });
+    expect(id("40% increased Armour")).toEqual({ kind: "stat", id: "explicit.stat_1062208444" });
+  });
+
+  it("searches items needing at most the item's level when asked", () => {
+    const bow = parseItem(rareCrossbow)!;
+    expect(bow.requiredLevel).toBe(75);
+    const found = tradeRows(bow, data);
+    const picks = presetPicks(found, "similar", OPTIONS);
+    const filters = (q: object) => (q as Query).query.filters;
+    expect(filters(tradeQuery(found, picks, OPTIONS, bow)).req_filters).toBeUndefined();
+    expect(filters(tradeQuery(found, picks, { ...OPTIONS, maxRequiredLevel: true }, bow)).req_filters).toEqual({ filters: { lvl: { max: 75 } } });
+    expect(parseItem(rareGloves.replace("Requires: Level 61, 42 Dex, 42 Int", "Requirements:\nLevel: 61\nDex: 42"))!.requiredLevel).toBe(61);
+  });
+
+  it("searches defences on a weapon as global stats", () => {
+    const text = rareCrossbow.replace("Leeches 5.49(5-5.9)% of Physical Damage as Mana", "Leeches 5.49(5-5.9)% of Physical Damage as Mana\n+40 to Armour\n+20 to maximum Energy Shield");
+    const rows = tradeRows(parseItem(text)!, data).rows;
+    const id = (label: string) => rows.find((r) => r.label.startsWith(label))?.target;
+    expect(id("+40 to Armour")).toEqual({ kind: "stat", id: "explicit.stat_809229260" });
+    expect(id("+20 to maximum Energy Shield")).toEqual({ kind: "stat", id: "explicit.stat_3489782002" });
+  });
+
   it("knows every modifier line of the gloves", () => {
     expect(found.unknown).toEqual([]);
     expect(found.category).toBe("armour.gloves");

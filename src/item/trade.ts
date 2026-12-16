@@ -14,6 +14,8 @@ export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 export interface TradeOptions {
   /** Only the item's base, or any item of its kind ("Body Armour"…). */
   sameBase: boolean;
+  /** Only items needing at most the item's character level (levelling gear); ticked in the panel. */
+  maxRequiredLevel?: boolean;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
@@ -225,7 +227,11 @@ function statId(english: string, kind: "explicit" | "implicit" | "rune", local: 
   }
   // "Grants Skill: Level # X": the skill's own filter. Runes: the explicit stat, as an augment.
   if (ids?.s) return { id: ids.s, sign };
-  if (kind === "rune") return { id: ids?.e && !ids.e.includes(".") ? `rune.stat_${ids.e}` : undefined, sign };
+  if (kind === "rune") {
+    // A rune's local stat has the same number as the explicit one ("rune.stat_210067635").
+    const rune = (local && ids?.el) || ids?.e;
+    return { id: rune && !rune.includes(".") ? `rune.stat_${rune}` : undefined, sign };
+  }
   const short = kind === "explicit" ? (local && ids?.el) || ids?.e : (local && ids?.il) || ids?.i;
   return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign };
 }
@@ -281,7 +287,13 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   const tags = data.bases[base]?.tags ?? [];
   const isArmour = tags.includes("armour");
   const isWeapon = tags.includes("weapon");
-  const local = isArmour || isWeapon;
+  // Local stats are the item's own (the trade site's "(Local)" ones, checked against its list,
+  // December 2026): a weapon's accuracy and attack speed, an armour's defences, a shield's
+  // block. Elsewhere they're global: attack speed or accuracy on gloves, armour on a weapon.
+  const localStat = (english: string) =>
+    (isWeapon && /\b(accuracy rating|attack speed|culling strike)\b/.test(english)) ||
+    (isArmour && /\b(armour|evasion rating|energy shield)\b/.test(english)) ||
+    (tags.includes("shield") && /\bblock chance\b/.test(english));
   const unique = item.rarity === "Unique";
   const unknown: string[] = [];
 
@@ -297,7 +309,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
         .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
         .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
       const english = data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
-      const { id, sign } = statId(english, group === "implicit" ? "implicit" : "explicit", local, data);
+      const { id, sign } = statId(english, group === "implicit" ? "implicit" : "explicit", localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) unknown.push(line);
       const same = id ? lines.find((x) => x.id === id && x.group === group) : undefined;
@@ -316,7 +328,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   const extra = (group: "skill" | "rune", list: string[] | undefined, kind: "explicit" | "rune") =>
     (list ?? []).forEach((line, l) => {
       const english = data.fr?.toEnglish[statKey(line)] ?? statKey(line);
-      const { id, sign } = statId(english, kind, local, data);
+      const { id, sign } = statId(english, kind, localStat(english), data);
       const { value } = lineValue(line);
       if (!id) return unknown.push(line);
       lines.push({ key: `${group}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined });
@@ -517,6 +529,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
       type_filters: { filters: typeFilters },
       // Corruption changes what an item can still become: search the same state.
       misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" } } },
+      ...(options.maxRequiredLevel && item.requiredLevel ? { req_filters: { filters: { lvl: { max: item.requiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },
   };
