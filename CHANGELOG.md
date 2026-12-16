@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.14
+
+- Currencies: Reforging (Conquerors of Wraeclast), one bar entry with the item's own materials: Forgemark, Greater (level 35+), Perfect (level 50+), Upgrading (items of level 35 or less), Bloodmark (a suffix, Bloodforged modifiers of the item's kind, item level 65+). Items with a Fractured modifier can't be marked. Bloodforged modifiers and material icons from the game data.
+- Overlay: a refit that leaves the cursor outside (fewer lists, one column) no longer closes it; the columns are kept while working in it.
+
 ## 0.3.13
 
 - Map check: waystones and tablets open on a map check; modifiers marked brick, dangerous or wanted, by build profile, from the overlay or Options → Map check. Copy suffixes such as " — Unscalable Value" are ignored.

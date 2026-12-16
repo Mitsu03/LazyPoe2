@@ -1,18 +1,14 @@
-## LazyPoe2 0.3.13
+## LazyPoe2 0.3.14
 
 ### New
-- 🗺️ **Map check:** a waystone or tablet copied with the mod check shortcut opens on its map check. Click a modifier to mark it ⛔ **brick** (can't run it with your build), ⚠ **dangerous** or ★ **wanted**: the banner tells you at a glance if the map is safe. Tabs switch to crafting or price.
-- 🎯 **Item check:** mark the tiers you want on each modifier, ★ green, ⚠ orange or ⛔ red, with a tier range ("T8–T9", "T1 only") or every tier. The overlay colours your item's modifiers and sums them up. Click a modifier in the overlay to set its rule.
-- 🧩 **Your choice of rules:** global, global with exceptions by item type, or by item type only (Options → Item check, with the full list of modifiers and a search). Modifiers with the same text share one rule.
-- 👤 **Build profiles:** one per character, each with its own map marks and item rules.
-- 💾 **Backup** (Options → Backup): export and import your settings, or share only your build profiles with a friend. Your POESESSID, account name and supporter code are left out unless you choose otherwise.
+- ⚒️ **Reforging (Conquerors of Wraeclast):** one new icon in the currency bar groups the Forgemarks and Bloodvials. Only the materials your item can use show: Forgemark, Greater (modifiers level 35+), Perfect (level 50+), Upgrading (items of level 35 or less) and Bloodmark, with the right material (Iron, Hide, Gold, Bloodstone, the right Bloodvial) and its poe.ninja price.
+- 🔍 See which modifiers you can mark and what reforging can turn them into: the item's usual pool for Forgemarks (a prefix stays a prefix), or the exclusive Bloodforged modifiers of your item type for a Bloodmark (a suffix, one per item). Items with a Fractured modifier can't be marked.
 
 ### Fixed
-- 💬 Tooltips no longer cover the text you are pointing at, and the tier list no longer shows in an unstyled bubble.
-- Options: the map check, item check and profile sections use the window's full width; moving a section with its arrows no longer glitches.
+- The overlay no longer closes when picking a currency version makes it smaller under the cursor.
 
 > **Windows Defender blocks the installer or the update** (`Trojan:Win32/Bearfoos!ml`)? It's a false positive of Defender's machine-learning on an installer that isn't code-signed yet: the app only reads the clipboard after your copy in game. The source is public on this page. **"Windows protected your PC"?** Click **More info → Run anyway**.
 
 ---
 
-🇫🇷 **LazyPoe2 0.3.13 :** vérif. de carte (marquez les modificateurs de pierres de passage et tablettes ⛔ bloquant, ⚠ dangereux ou ★ voulu), vérif. des objets (marquez les tiers voulus de chaque modificateur en vert, orange ou rouge, en global, avec des exceptions ou par type d'objet), profils de build par personnage, et sauvegarde des réglages (export/import, données personnelles retirées par défaut). Les info-bulles ne recouvrent plus le texte pointé.
+🇫🇷 **LazyPoe2 0.3.14 :** reforgeage de Conquerors of Wraeclast. Une icône dans la barre des monnaies regroupe les Forgemarks et Bloodvials : seuls ceux utilisables sur votre objet s'affichent (Forgemark, Greater 35+, Perfect 50+, Amélioration pour les objets de niveau 35 ou moins, Bloodmark), avec les modificateurs que vous pouvez marquer et ce que le reforgeage peut en faire. L'overlay ne se ferme plus quand le choix d'une version de monnaie le rétrécit sous le curseur.
