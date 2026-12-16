@@ -18,6 +18,39 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.15",
+    kind: "features",
+    title: { en: "A clearer help, better screen reads", fr: "Une aide plus claire, de meilleures lectures d'écran" },
+    sections: [
+      {
+        heading: { en: "Main window", fr: "Fenêtre principale" },
+        items: [
+          {
+            en: "The help lists every feature with its shortcut, as set in your options; a feature without a key links to the options.",
+            fr: "L'aide liste chaque fonction avec son raccourci, tel que réglé dans vos options ; une fonction sans touche renvoie aux options.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Screen read (experimental)", fr: "Lecture d'écran (expérimentale)" },
+        items: [
+          {
+            en: "The screen is read twice, enlarged and as it is: lines the OCR missed once are found (a Thane rune on the Runeshape tome).",
+            fr: "L'écran est lu deux fois, agrandi et tel quel : les lignes ratées une fois par l'OCR sont retrouvées (une rune Thane du Runeshape tome).",
+          },
+          {
+            en: "Greater Exalted Orbs are priced as such, no longer as Exalted Orbs; names the OCR splits or joins are found.",
+            fr: "Les Greater Exalted Orbs ont leur propre prix, plus celui de l'Exalted Orb ; les noms coupés ou collés par l'OCR sont retrouvés.",
+          },
+          {
+            en: "Rewards without a price (named skill and support gems) get a greyed \"no price\" label, and a note says the OCR is experimental.",
+            fr: "Les récompenses sans prix (gemmes de compétence et de soutien nommées) ont une étiquette grise « pas de prix », et une note rappelle que l'OCR est expérimental.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.14",
     kind: "features",
     title: { en: "Reforging: Forgemarks and Bloodvials", fr: "Reforgeage : Forgemarks et Bloodvials" },

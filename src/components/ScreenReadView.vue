@@ -34,6 +34,7 @@ onMounted(() => nextTick(() => emit("layout")));
 <template>
   <section class="screen-read">
     <h2>{{ t("Read on screen") }}</h2>
+    <p class="experimental">{{ t("Experimental OCR: a line may be missed or misread") }}</p>
     <p v-if="item" class="meta">
       {{ t("Tiers for your last item checked:") }} <strong>{{ item.name || item.baseType }}</strong
       ><template v-if="item.name"> · {{ item.baseType }}</template><template v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</template>
@@ -76,6 +77,7 @@ onMounted(() => nextTick(() => emit("layout")));
 </template>
 
 <style scoped>
+.experimental { color: #9a9283; font-size: 0.85em; margin: -0.2rem 0 0.4rem; }
 .screen-read { display: flex; flex-direction: column; gap: 0.35rem; }
 h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
 .meta { margin: 0; color: #8a8170; font-size: 0.85em; }
