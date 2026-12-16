@@ -112,6 +112,8 @@ export interface Settings {
   textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string; priceBars: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */
   defaultCurrencies: CurrencyId[];
+  /** Several currencies ticked at once in the bar; off (default): clicking one unticks the others. */
+  currencyMulti: boolean;
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */

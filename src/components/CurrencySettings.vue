@@ -14,6 +14,13 @@ async function save(defaultCurrencies: CurrencyId[]) {
   settings.value = next;
 }
 
+async function setMulti(currencyMulti: boolean) {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, currencyMulti };
+  await saveSettings(next);
+  settings.value = next;
+}
+
 function toggle(id: CurrencyId) {
   const list = settings.value?.defaultCurrencies ?? [];
   save(list.includes(id) ? list.filter((c) => c !== id) : [...list, id]);
@@ -29,7 +36,12 @@ onUnmounted(() => unlisten?.());
 
 <template>
   <section v-if="settings" class="currencies">
-    <h2>{{ t("Default currencies") }}</h2>
+    <h2>{{ t("Currency bar") }}</h2>
+    <div class="mode">
+      <label><input type="radio" :checked="!settings.currencyMulti" @change="setMulti(false)" /> {{ t("One currency at a time: clicking one unticks the other") }}</label>
+      <label><input type="radio" :checked="settings.currencyMulti" @change="setMulti(true)" /> {{ t("Several at once: their lists are combined") }}</label>
+    </div>
+    <h2 class="next">{{ t("Default currencies") }}</h2>
     <p class="help">{{ t("Ticked in the overlay's currency bar when an item is shown, if they can be used on it.") }}</p>
     <div class="list">
       <button
@@ -52,6 +64,9 @@ onUnmounted(() => unlisten?.());
 .currencies { margin-top: 1.2rem; }
 h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.2rem; }
 .help { color: #8a8170; font-size: 0.85em; margin: 0 0 0.5rem; }
+.mode { display: flex; flex-direction: column; gap: 0.2rem; margin: 0 0 0.9rem; color: #e8e2d0; }
+.mode label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+h2.next { margin-top: 0.4rem; }
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.3rem; }
 .currency {
   display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.5rem; cursor: pointer; text-align: left;

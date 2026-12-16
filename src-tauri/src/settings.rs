@@ -371,6 +371,8 @@ pub struct Settings {
     pub text_colors: TextColors,
     /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
     pub default_currencies: Vec<String>,
+    /// Several currencies ticked at once in the bar; off: clicking one unticks the others.
+    pub currency_multi: bool,
     pub prices: PriceSettings,
     pub trade: TradeSettings,
     /// Also holds the build profiles (used by the map check and the item check).
@@ -412,6 +414,7 @@ impl Default for Settings {
             screen_read: true,
             text_colors: TextColors::default(),
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
+            currency_multi: false,
             prices: PriceSettings::default(),
             trade: TradeSettings::default(),
             map_check: MapCheck::default(),

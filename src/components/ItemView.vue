@@ -47,6 +47,8 @@ const props = withDefaults(
     columns?: number;
     currencyBar?: boolean;
     defaultCurrencies?: CurrencyId[];
+    /** Several currencies ticked at once; off: clicking one unticks the others. */
+    multiCurrency?: boolean;
     /** Parts left out (overlay settings). */
     hidden?: ItemSection[];
     /** Experimental: chance of each possible mod. */
@@ -226,7 +228,8 @@ const showPossibleMods = computed(() => !props.hidden.includes("possible") || (t
 const isFractured = (mod: ParsedItem["mods"][number]) => !!mod.qualifier?.includes("Fractured");
 function toggle(id: CurrencyId) {
   touched.value = true;
-  selected.value = selected.value.includes(id) ? selected.value.filter((c) => c !== id) : [...selected.value, id];
+  if (selected.value.includes(id)) selected.value = selected.value.filter((c) => c !== id);
+  else selected.value = props.multiCurrency ? [...selected.value, id] : [id];
 }
 function toggleOmen(name: string) {
   omens.value = omens.value.includes(name) ? omens.value.filter((o) => o !== name) : [...omens.value, name];

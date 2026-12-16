@@ -603,6 +603,7 @@ async function searchTrade() {
     />
     <ItemView v-else-if="item" :item="item" :columns="columns" :currency-bar="currencyBar"
       :default-currencies="settings?.defaultCurrencies"
+      :multi-currency="settings?.currencyMulti"
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :hidden="settings?.overlay.hiddenSections"
       :show-chances="settings?.showChances"

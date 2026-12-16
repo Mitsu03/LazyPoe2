@@ -33,7 +33,7 @@ const SECTIONS: Section[] = [
   { id: "chat", title: "Chat commands", component: ChatCommandSettings },
   { id: "window", title: "Language and window", component: WindowSettings },
   { id: "overlay", title: "Overlay", component: OverlaySettings },
-  { id: "currencies", title: "Default currencies", component: CurrencySettings },
+  { id: "currencies", title: "Currency bar", component: CurrencySettings },
   { id: "prices", title: "Prices", component: PriceSettings },
   { id: "trade", title: "Price check", component: TradeSettings },
   { id: "profiles", title: "Build profiles", component: ProfileSettings },

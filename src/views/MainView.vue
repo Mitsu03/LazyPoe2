@@ -134,7 +134,7 @@ onUnmounted(() => {
       :sellers="false"
       :options="settings?.trade"
     />
-    <ItemView v-else-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :show-chances="settings?.showChances"
+    <ItemView v-else-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :multi-currency="settings?.currencyMulti" :show-chances="settings?.showChances"
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :rules="profileRules(settings)"
       @rules="async (r) => (settings = await saveProfileRules(r))" />
