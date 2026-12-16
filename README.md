@@ -5,7 +5,7 @@
 <h1 align="center">LazyPoe2</h1>
 
 <p align="center">
-  <b>A crafting overlay for Path of Exile 2: hover an item, press a key, and see its tiers, its free affixes and what every currency can still add.</b>
+  <b>A crafting and price check overlay for Path of Exile 2: hover an item, press a key, and see its tiers, what every currency can still add, and what it's worth.</b>
 </p>
 
 <p align="center">
@@ -42,9 +42,13 @@ LazyPoe2 follows Grinding Gear Games' rules for third-party tools:
 
 - it **never reads or writes the game's memory**, injects nothing and doesn't touch network traffic;
 - **one key press = at most one action in the game** (the item copy), no macro, no automation;
-- it only uses the **clipboard** (the game's own item copy), the **Client.txt** log file (read only) and **public APIs**.
+- it only uses the **clipboard** (the game's own item copy, read once per key press), the **Client.txt** log file (read only) and **public APIs** (the official trade site, poe.ninja).
+
+One optional feature goes beyond these rules and is **off by default**: chat commands (F5 types `/hideout` in the chat). Turn it on only if you accept that risk.
 
 ## Features
+
+**Crafting**
 
 - 🔍 **Mod check** — hover an item and press **Alt + V**: prefixes and suffixes with their tier, free affix slots, and every mod that can still roll, with its tier range at the item's level. Hover a line to see every tier.
 - ⚔️ **Weapon DPS** — total, physical, elemental and chaos DPS of a weapon, and its physical DPS at 20% quality.
@@ -55,9 +59,21 @@ LazyPoe2 follows Grinding Gear Games' rules for third-party tools:
 - 🦴 **Abyssal bones** — the desecrated modifiers (regular and Abyssal, ◆) the Well of Souls can offer for the item, without chances: their weights are not published.
 - 🔮 **Omens** — tick an omen (Sinistral, Dextral, Greater, the Abyssal lords'…) and the lists follow it.
 - 💰 **Currency prices** — a ticked currency shows its price from poe.ninja, in Exalted, Chaos and/or Divine Orbs, for the league you play (the current one by default).
+
+**Price check**
+
+- 🏷️ **Price check** — hover an item and press **Alt + F**: the overlay lists its defences (at 20% quality), weapon DPS, totals (life, resistances, attributes) and modifiers, each with its tier, ticks the best ones, and shows the 10 or 20 cheapest offers from the official trade site. Untick, move a slider or type a min / max, and search again. **Similar**, **Exact**, **Base only**, **Tick all** and **Untick all** in one click; **Trade site ↗** (or **Alt + T**) opens the same search on pathofexile.com.
+- ⚙️ **Search your way** — the listings (Instant Buyout by default), the tiers ticked (T1 to T2, or the item's best ones), totals searched by total, by modifier or both, totals always ticked (defences, resistances, life, attributes, DPS), or everything / nothing ticked at first.
+- 💎 **Uniques** — the lines whose value was rolled are ticked (or all, or none), with runes and granted skills listed.
+- 🪙 **Currency and stackables** — currency, essences, runes, soul cores, fragments, omens…: **Alt + V** shows the poe.ninja price for one and for the stack, its last 7 days and the volume traded; **Alt + F** also lists the currency exchange's sellers.
+- 🏠 **Travel to the seller's hideout** *(optional)* — add your trade-site login in the options, and the house button next to an offer takes you there. Your own listings are hidden from the prices; the login stays on your PC and is never written to the log.
+
+**Everything else**
+
 - 📌 **An overlay that stays out of the way** — it never takes the focus (the game's "mute in background" keeps the sound on), closes when you click elsewhere, move away or leave the game, and can be pinned, moved and resized. Its ⚙ button opens the options.
 - 🎨 **Make it yours** — text size, background opacity, text colours, and which parts of the overlay are shown.
-- ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers.
+- ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers, and each one can have an alternate key.
+- 📍 **A pin** keeps the main window above the game, and a **What's new** page shows once after each update.
 - 🧭 Equipment, jewels, flasks, charms, waystones and tablets.
 - ⬆️ **Updates in one click**, a log and a "Copy diagnostic info" button for bug reports.
 - 🎙️ **Record a problem** — something goes wrong? Start a recording in Options → About, do it again, stop, and copy the report: it shows what LazyPoe2 did (shortcuts, the game window, the item read, what the overlay showed). Questions and reports are welcome on [Discord](https://discord.gg/97XVhFRtr5).
@@ -76,12 +92,15 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 ## Getting started
 
 1. Start LazyPoe2: an icon appears in the system tray, near the clock. Click it to open the window, and the ⚙ button for the options (tick *Start with Windows* there).
-2. In Path of Exile 2, hover an item and press **Alt + V** (change it in the settings).
+2. In Path of Exile 2, hover an item and press **Alt + V** for the mod check, or **Alt + F** for the price check (change them in the settings).
 3. Click the coin button in the overlay to show the currency bar, and tick the currencies you want to use.
+4. For the price check, pick your league at the top of the options, and the way it searches under *Price check*.
 
 ## FAQ
 
-**Does it send any data?** No personal data. LazyPoe2 only talks to GitHub, once a day: to check for a new version (turn it off in the options, under *About*) and to download the latest mod data. GitHub sees your IP address, like any visit to the site. Settings are stored in `%APPDATA%\com.lazypoe2.app`.
+**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check. They see your IP address, like any visit to these sites. If you add your trade-site login for hideout travel, it is only sent to pathofexile.com. Settings are stored in `%APPDATA%\com.lazypoe2.app`.
+
+**Will the price check get me rate-limited?** Each price check is one search, plus one request per 10 prices. LazyPoe2 follows the trade site's limits and tells you when to wait.
 
 **Are the mod chances exact?** They are the game's spawn weights as published by [poe2db](https://poe2db.tw/), so they are as good as that data. A few mods have no known weight (shown as **?**), and desecrated mods have none at all, so no chance is shown for abyssal bones. For a few item classes (swords, axes, daggers, claws, flails, traps, some shields) poe2db has no weights yet: the chances use the same mods' weights on other items, and the tooltip says so. Flasks, charms and jewels have none. It's marked experimental: turn it off in ⚙ Options → Experimental if you prefer.
 
