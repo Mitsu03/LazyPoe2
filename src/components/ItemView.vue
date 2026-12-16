@@ -12,6 +12,7 @@ import {
   corruptionFamilies,
   currentModTiers,
   desecratedMods,
+  bloodforgedMods,
   possibleMods,
   weightsEstimated,
   type BaseProps,
@@ -24,7 +25,9 @@ import {
   AVAILABLE_CURRENCIES,
   currencyById,
   defaultGrade,
+  gradesFor,
   omensFor,
+  reforgeIcon,
   type CombinedFamily,
   type CurrencyContext,
   type GradeDef,
@@ -116,6 +119,7 @@ const data = modData;
 /** poe.ninja name of a picked currency at its grade ("Greater Chaos Orb", a bone's own name). */
 function priceName(p: { currency: { name: string }; grade: Grade; outcome: CurrencyOutcome }): string {
   if (p.outcome.bone) return p.outcome.bone.name;
+  if (p.outcome.materials) return p.outcome.materials[0].name;
   if (p.grade === "greater") return `Greater ${p.currency.name}`;
   if (p.grade === "perfect") return `Perfect ${p.currency.name}`;
   return p.currency.name;
@@ -129,6 +133,7 @@ const possible = computed(() => possibleMods(props.item, data));
 
 const corruptions = computed(() => (possible.value ? corruptionFamilies(possible.value.baseName, data) : []));
 const desecrated = computed(() => desecratedMods(props.item, data));
+const bloodforged = computed(() => bloodforgedMods(props.item, data));
 const itemClass = computed(() => (possible.value ? data.bases[possible.value.baseName]?.itemClass : undefined));
 /** Active omens (they change what the next currency of their kind does). */
 const omens = ref<string[]>([]);
@@ -138,6 +143,7 @@ const modTiers = computed(() => currentModTiers(props.item, data));
 const baseContext = computed<CurrencyContext>(() => ({
   corruptions: corruptions.value,
   desecrated: desecrated.value,
+  bloodforged: bloodforged.value,
   essences: data.essences,
   itemClass: itemClass.value,
   fresh: props.item.rarity === "Magic" ? (possibleMods({ ...props.item, mods: [] }, data) ?? undefined) : undefined,
@@ -159,7 +165,12 @@ const essences = computed(() => picked.value.find((p) => p.outcome.essences && !
 const selected = ref<CurrencyId[]>([]);
 
 const grades = ref<Partial<Record<CurrencyId, Grade>>>({});
-const gradeOf = (id: CurrencyId): Grade => grades.value[id] ?? defaultGrade(currencyById(id));
+/** The grade picked for a currency, if it exists for this item (Reforging materials depend on it). */
+const gradeOf = (id: CurrencyId): Grade => {
+  const currency = currencyById(id);
+  const grade = grades.value[id];
+  return grade && (gradesFor(currency, itemClass.value) ?? []).some((g) => g.id === grade) ? grade : defaultGrade(currency);
+};
 /** Ticked currencies, in the bar's order, with what each can add (the bar may be closed). */
 const picked = computed(() =>
   possible.value
@@ -221,7 +232,9 @@ function toggleOmen(name: string) {
   omens.value = omens.value.includes(name) ? omens.value.filter((o) => o !== name) : [...omens.value, name];
 }
 const gradeTitle = (g: GradeDef) =>
-  g.minLevel
+  g.tip
+    ? t(g.tip) + (g.maxItemLevel ? `\n${t("Only on items of level {level} or less", { level: g.maxItemLevel })}` : "")
+    : g.minLevel
     ? t("Only modifiers of level {level} or more", { level: g.minLevel })
     : g.maxItemLevel
       ? t("Only on items of level {level} or less", { level: g.maxItemLevel })
@@ -233,7 +246,7 @@ function gradeSuffix(id: CurrencyId): string {
   if (grade === defaultGrade(currency)) return "";
   return ` (${t(currency.grades?.find((g) => g.id === grade)?.label ?? grade)})`;
 }
-const iconOf = (id: CurrencyId) => currencyById(id).icon;
+const iconOf = (id: CurrencyId) => (id === "reforge" && reforgeIcon(itemClass.value)) || currencyById(id).icon;
 /** Side bar: basic crafting orbs in the first column, the other currencies in the second. */
 const barColumns = [
   AVAILABLE_CURRENCIES.filter((c) => BASIC_CURRENCIES.includes(c.id)),
@@ -589,20 +602,21 @@ const dpsTitle = computed(() =>
     <!-- Bar closed: just the ticked currencies the lists follow (open the bar to change them). -->
     <p v-if="!currencyBar && picked.length" class="picked-line">
       {{ t("Ticked currencies:") }}
-      <img v-for="p in picked" :key="p.currency.id" :src="p.currency.icon" :alt="t(gameName(p.currency.name))" :title="t(gameName(p.currency.name))" />
+      <img v-for="p in picked" :key="p.currency.id" :src="iconOf(p.currency.id)" :alt="t(gameName(p.currency.name))" :title="t(gameName(p.currency.name))" />
     </p>
     <div v-for="p in currencyBar ? picked : []" :key="p.currency.id" class="currency-info">
       <div class="currency-head">
-        <img :src="p.currency.icon" alt="" />
+        <img v-for="m in p.outcome.materials ?? []" :key="m.name" :src="m.icon" alt="" :title="gameName(m.name)" />
+        <img v-if="!p.outcome.materials" :src="iconOf(p.currency.id)" alt="" />
         <span class="currency-name"
-          ><strong>{{ t(gameName(p.currency.name)) }}</strong
+          ><strong>{{ p.outcome.materials ? p.outcome.materials.map((m) => gameName(m.name)).join(" / ") : t(gameName(p.currency.name)) }}</strong
           ><span v-if="priceOf(priceName(p))" class="price" :title="t('Price on poe.ninja ({league})', { league: prices.snapshot?.league ?? '' })">
             {{ priceOf(priceName(p)) }}</span
           ><br /><span class="effect">{{ t(p.currency.effect) }}</span></span
         >
-        <span v-if="p.currency.grades" class="grades">
+        <span v-if="gradesFor(p.currency, itemClass)?.length" class="grades">
           <button
-            v-for="g in p.currency.grades"
+            v-for="g in gradesFor(p.currency, itemClass)"
             :key="g.id"
             :class="{ active: p.grade === g.id }"
             :title="gradeTitle(g)"
@@ -770,7 +784,7 @@ const dpsTitle = computed(() =>
       :title="`${t(gameName(c.name))}\n${t(c.effect)}${currencyErrors[c.id] ? `\n\n${t(currencyErrors[c.id]!)}` : ''}`"
       @click="toggle(c.id)"
     >
-      <img :src="c.icon" :alt="gameName(c.name)" />
+      <img :src="iconOf(c.id)" :alt="gameName(c.name)" />
     </button>
     </div>
   </aside>

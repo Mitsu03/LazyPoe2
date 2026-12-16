@@ -22,8 +22,9 @@ export type CurrencyId =
   | "vaal"
   | "chance"
   | "essence"
-  | "desecrate";
-export type Grade = "normal" | "greater" | "perfect" | "gnawed" | "preserved" | "ancient";
+  | "desecrate"
+  | "reforge";
+export type Grade = "normal" | "greater" | "perfect" | "gnawed" | "preserved" | "ancient" | "upgrading" | "bloodmark";
 
 /** Currencies ticked by default until the user picks their own in the options: the basic orbs that only add, no Chaos Orb (same list as settings.rs). */
 export const BASIC_CURRENCIES: CurrencyId[] = ["transmute", "aug", "regal", "alch", "exalted"];
@@ -35,6 +36,8 @@ export interface GradeDef {
   minLevel?: number;
   /** Only on items of this level or less. */
   maxItemLevel?: number;
+  /** Tooltip, when the levels above don't say it all. */
+  tip?: string;
 }
 
 export interface CurrencyDef {
@@ -145,7 +148,69 @@ export const CURRENCIES: CurrencyDef[] = [
     ],
     defaultGrade: "preserved",
   },
+  {
+    id: "reforge",
+    name: "Reforging (Forgemarks, Bloodvials)",
+    effect: "Marks modifiers of your choice: the Reforging Bench turns the marks into new Fractured modifiers",
+    icon: iconByName("Crimson Iron"),
+    grades: [
+      { id: "normal", label: "Forgemark" },
+      { id: "greater", label: "Greater", minLevel: 35 },
+      { id: "perfect", label: "Perfect", minLevel: 50 },
+      { id: "upgrading", label: "Upgrading", maxItemLevel: 35, tip: "Upgrades the marked modifier by one tier instead of replacing it" },
+      { id: "bloodmark", label: "Bloodmark", tip: "Replaces a suffix with an exclusive Bloodforged modifier (one per item)" },
+    ],
+  },
 ];
+
+// --- Reforging (Conquerors of Wraeclast) ------------------------------------------------------
+// From the items' own texts: each material marks a modifier of your choice on one kind of item.
+// Forgemarks become random Fractured modifiers of the item's usual pool (Greater: level 35+,
+// Perfect: level 50+), Upgrading Forgemarks raise the marked modifier's tier by one (items of
+// level 35 or less), Bloodmarks replace a suffix with an exclusive Bloodforged modifier (one per
+// item). An item with a Fractured modifier can't be marked.
+
+type ReforgeSlot = "weapon" | "armour" | "belt" | "amulet" | "ring" | "jewel";
+const ARMOUR_CLASSES = ["Body Armour", "Helmet", "Gloves", "Boots", "TowerShield", "Targe", "CrestShield", "Buckler", "Focus"];
+const NOT_WEAPONS = ["Amulet", "Ring", "Belt", "Jewel", "Map", "LifeFlask", "ManaFlask", "UtilityFlask", "TowerAugmentation", ...ARMOUR_CLASSES];
+
+function reforgeSlot(itemClass: string | undefined): ReforgeSlot | undefined {
+  if (!itemClass) return undefined;
+  if (ARMOUR_CLASSES.includes(itemClass)) return "armour";
+  if (itemClass === "Belt") return "belt";
+  if (itemClass === "Amulet") return "amulet";
+  if (itemClass === "Ring") return "ring";
+  if (itemClass === "Jewel") return "jewel";
+  if (NOT_WEAPONS.includes(itemClass)) return undefined;
+  return "weapon"; // weapons and quivers
+}
+
+const IRON = { normal: ["Crimson Iron"], greater: ["Sanguine Iron"], perfect: ["Sovereign Iron"], upgrading: ["Crimson Copper"] };
+const HIDE = { normal: ["Scarlet Hide"], greater: ["Incurable Hide"], perfect: ["Undying Hide"], upgrading: ["Crimson Leather"] };
+const GOLD = { normal: ["Vermilion Gold"], greater: ["Auric Gold"], perfect: ["Eternal Gold"], upgrading: ["Crimson Silver"] };
+/** Materials for each kind of item, by grade. */
+const REFORGE_MATERIALS: Record<ReforgeSlot, Partial<Record<Grade, string[]>>> = {
+  weapon: { ...IRON, bloodmark: ["Bloodvial of Komaki"] },
+  armour: { ...HIDE, bloodmark: ["Bloodvial of Eldra"] },
+  belt: { ...HIDE, bloodmark: ["Bloodvial of Sevira"] },
+  amulet: { ...GOLD, bloodmark: ["Bloodvial of Rithva", "Bloodvial of Sevira"] },
+  ring: { ...GOLD, bloodmark: ["Bloodvial of Rithva"] },
+  jewel: { normal: ["Raw Bloodstone"] },
+};
+
+/** Icon of the item's first reforging material (the bar shows it for the Reforging entry). */
+export function reforgeIcon(itemClass: string | undefined): string | undefined {
+  const slot = reforgeSlot(itemClass);
+  const name = slot ? REFORGE_MATERIALS[slot].normal?.[0] : undefined;
+  return name ? iconByName(name, "Crimson Iron") : undefined;
+}
+
+/** The grades of a currency that exist for this item (Reforging: only this item's materials). */
+export function gradesFor(currency: CurrencyDef, itemClass: string | undefined): GradeDef[] | undefined {
+  if (currency.id !== "reforge") return currency.grades;
+  const slot = reforgeSlot(itemClass);
+  return currency.grades?.filter((g) => slot && REFORGE_MATERIALS[slot][g.id]);
+}
 
 // --- Omens: change what the next currency of a kind does --------------------------------------
 
@@ -217,6 +282,8 @@ export interface CurrencyOutcome {
   essences?: EssenceOption[];
   /** Abyssal bone to use on this item (desecration). */
   bone?: { name: string; icon: string };
+  /** Reforging: the material(s) to use on this item. */
+  materials?: { name: string; icon: string }[];
   /** It removes or replaces existing modifiers to add its own (Chaos Orb…): shown in red. */
   destructive?: boolean;
   /** Indexes (in item.mods) of the modifiers it may remove, struck through in red. */
@@ -248,6 +315,8 @@ export interface CurrencyContext {
   fresh?: PossibleMods;
   /** Desecration: desecrated mods that can roll on the item. */
   desecrated?: PossibleMods;
+  /** Reforging: Bloodforged mods a Bloodmark can become on the item. */
+  bloodforged?: PossibleMods;
   /** Essences: every essence, and the item's class. */
   essences?: EssenceDef[];
   itemClass?: string;
@@ -472,6 +541,65 @@ export function applyCurrency(
         bone: { name, icon: iconByName(name) },
         destructive: full || omen("Putrefaction"),
         ...removal,
+      };
+    }
+    case "reforge": {
+      const slot = reforgeSlot(ctx.itemClass);
+      const names = slot ? REFORGE_MATERIALS[slot][grade] : undefined;
+      if (!slot) return fail("Reforging materials can't be used on this item.");
+      if (!names) return fail("No such material for this item.");
+      const materials = names.map((name) => ({ name, icon: iconByName(name, "Crimson Iron") }));
+      const failWith = (error: string): CurrencyOutcome => ({ ...fail(error), materials });
+      if (item.rarity !== "Magic" && item.rarity !== "Rare") return failWith("Needs a Magic or Rare item.");
+      if (fractured.length > 0) return failWith("Items with a Fractured modifier can't be marked.");
+      const maxLevel = gradeDef(currency, grade)?.maxItemLevel;
+      if (maxLevel && (item.itemLevel ?? 0) > maxLevel) return failWith(`Only on items of level ${maxLevel} or less.`);
+      const reforgeNote = "Reforge the item at the Reforging Bench to reveal the marks.";
+
+      if (grade === "upgrading") {
+        if (removableAffixes().length === 0) return failWith("No modifier to mark.");
+        return only("Mark a modifier of your choice: reforging upgrades it by one tier instead of replacing it.", {
+          materials,
+          note: reforgeNote,
+        });
+      }
+      if (grade === "bloodmark") {
+        const marked = removableAffixes((m) => m.kind === "suffix");
+        if (marked.length === 0) return failWith("No suffix to mark.");
+        const suffixes = ctx.bloodforged?.suffixes ?? [];
+        if (suffixes.length === 0)
+          return failWith(
+            (item.itemLevel ?? 0) < 65 ? "Bloodforged modifiers need an item of level 65 or more." : "No Bloodforged modifier can roll on this item.",
+          );
+        const notes = ["Only one Bloodmark per item. Reforging turns it into one of these Bloodforged modifiers, Fractured.", reforgeNote];
+        if (slot === "amulet")
+          notes.push("Both Bloodvials work on amulets: whether each has its own list isn't confirmed, so this is every Bloodforged modifier for amulets.");
+        return {
+          prefixes: null,
+          suffixes,
+          minLevel,
+          materials,
+          destructive: true,
+          removable: marked,
+          removal: "Replaces a suffix of your choice with a Bloodmark.",
+          note: notes.join(" "),
+        };
+      }
+      const marked = removableAffixes();
+      if (marked.length === 0) return failWith("No modifier to mark.");
+      const markedKind = (kind: "prefix" | "suffix") => marked.some((i) => item.mods[i].kind === kind);
+      const prefixes = markedKind("prefix") ? filterByLevel(possible.prefixes, minLevel) : null;
+      const suffixes = markedKind("suffix") ? filterByLevel(possible.suffixes, minLevel) : null;
+      if (minLevel > 0 && !prefixes?.length && !suffixes?.length) return failWith(`No modifier of level ${minLevel}+ can roll on this item.`);
+      return {
+        prefixes,
+        suffixes,
+        minLevel,
+        materials,
+        destructive: true,
+        removable: marked,
+        removal: "Replaces the modifiers you choose with Forgemarks: as many as you like.",
+        note: `Reforging turns each Forgemark into a random Fractured modifier of the same kind (a prefix stays a prefix), from these. The marked modifier's family can come back too. ${reforgeNote}`,
       };
     }
     case "alch":

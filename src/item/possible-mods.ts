@@ -71,6 +71,8 @@ export interface ModData {
   corruptions: ModDef[];
   /** Mods an abyssal bone (desecration) can add. */
   desecrated: ModDef[];
+  /** Bloodforged mods: what a Bloodmark (Bloodvial) becomes when the item is reforged. */
+  bloodforged?: ModDef[];
   essences: EssenceDef[];
   /** Omen name -> effect. */
   omens: Record<string, string>;
@@ -148,7 +150,8 @@ export interface PossibleMods {
 
 export function canSpawn(mod: ModDef, base: BaseDef): boolean {
   // Desecrated mods roll on equipment, jewels and waystones alike: only tags decide.
-  if (mod.domain !== base.domain && mod.domain !== "desecrated") return false;
+  // Bloodforged mods ("conquerors" domain) too.
+  if (mod.domain !== base.domain && mod.domain !== "desecrated" && mod.domain !== "conquerors") return false;
   for (const [tag, weight] of mod.spawn) if (base.tags.includes(tag)) return weight > 0;
   return false;
 }
@@ -158,6 +161,7 @@ const poolCache = new Map<string, ModDef[]>();
 export function clearModCaches() {
   poolCache.clear();
   desecratedCache.clear();
+  bloodforgedCache.clear();
 }
 /** Mods that can roll on a base (cached: filtering ~2000 mods on every render adds up). */
 function modPool(baseName: string, data: ModData): ModDef[] {
@@ -245,6 +249,20 @@ export function desecratedMods(item: ParsedItem, data: ModData): PossibleMods | 
   if (!pool) {
     pool = [...modPool(baseName, data), ...data.desecrated.filter((m) => canSpawn(m, base))];
     desecratedCache.set(baseName, pool);
+  }
+  return familiesFrom(item, baseName, pool, takenGroups(item, modPool(baseName, data)), data);
+}
+
+const bloodforgedCache = new Map<string, ModDef[]>();
+/** Bloodforged mods a Bloodmark can turn into on this item (reforging). */
+export function bloodforgedMods(item: ParsedItem, data: ModData): PossibleMods | undefined {
+  const baseName = findBaseName(item, data);
+  const base = baseName ? data.bases[baseName] : undefined;
+  if (!baseName || !base) return undefined;
+  let pool = bloodforgedCache.get(baseName);
+  if (!pool) {
+    pool = (data.bloodforged ?? []).filter((m) => canSpawn(m, base));
+    bloodforgedCache.set(baseName, pool);
   }
   return familiesFrom(item, baseName, pool, takenGroups(item, modPool(baseName, data)), data);
 }

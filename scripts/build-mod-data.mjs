@@ -83,11 +83,17 @@ const desecratedMods = Object.entries(mods)
     return lord ? { ...def, lord } : def;
   });
 
+// Bloodforged mods: what a Bloodmark (Bloodvial, Conquerors of Wraeclast) turns into when the
+// item is reforged. Suffixes of the "conquerors" domain; only their tags decide the items.
+const bloodforgedMods = Object.entries(mods)
+  .filter(([, m]) => m.domain === "conquerors" && m.generation_type === "suffix")
+  .map(toModDef);
+
 // A mod can roll on a base of the same domain when the first of its spawn tags
 // that the base has has a weight > 0.
 const spawnable = (mod, base) => {
   // Desecrated mods roll on any domain's bases (equipment, jewels, waystones): only tags decide.
-  if (mod.domain !== base.domain && mod.domain !== "desecrated") return false;
+  if (mod.domain !== base.domain && mod.domain !== "desecrated" && mod.domain !== "conquerors") return false;
   for (const [tag, weight] of mod.spawn) if (base.tags.includes(tag)) return weight > 0;
   return false;
 };
@@ -220,6 +226,8 @@ function warn(message) {
 
 const TRADE_STATIC = "https://www.pathofexile.com/api/trade2/data/static";
 const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
+/** Reforging materials (Forgemarks and Bloodvials). */
+const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
 
 async function loadIcons(wanted) {
   const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
@@ -270,6 +278,7 @@ const tradeBases = await loadTradeBases();
 // --- Output ---------------------------------------------------------------------------------
 
 const usedDesecrated = desecratedMods.filter((m) => baseList.some((b) => spawnable(m, b)));
+const usedBloodforged = bloodforgedMods.filter((m) => baseList.some((b) => spawnable(m, b)));
 
 const essences = await loadEssences();
 const omens = Object.fromEntries(
@@ -277,7 +286,7 @@ const omens = Object.fromEntries(
     .filter((b) => b.item_class === "Omen" && b.release_state === "released" && b.name?.startsWith("Omen of"))
     .map((b) => [b.name, cleanMarkup(b.properties?.description ?? "").replace(/\s+/g, " ").trim()]),
 );
-const icons = await loadIcons((name) => name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name));
+const icons = await loadIcons((name) => name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name));
 
 // ---- French: base names, currency names and stat texts, from Exiled Exchange 2's data
 // (MIT licence, https://github.com/Kvan7/Exiled-Exchange-2), itself built from the game and the trade API.
@@ -510,6 +519,7 @@ const data = {
   mods: usedMods,
   corruptions: usedCorruptions,
   desecrated: usedDesecrated,
+  bloodforged: usedBloodforged,
   essences,
   omens,
   icons,
@@ -525,6 +535,6 @@ await writeFile(`${OUTPUT}.tmp`, JSON.stringify(data));
 await rename(`${OUTPUT}.tmp`, OUTPUT);
 console.log(
   `PoE2 ${version}: ${Object.keys(bases).length} bases, ${usedMods.length} mods, ${usedCorruptions.length} corruptions, ` +
-    `${usedDesecrated.length} desecrated mods, ${essences.length} essences, ${Object.keys(omens).length} omens, ` +
+    `${usedDesecrated.length} desecrated mods, ${usedBloodforged.length} bloodforged mods, ${essences.length} essences, ${Object.keys(omens).length} omens, ` +
     `${Object.keys(icons).length} icons, ${Object.keys(trade).length} trade stats -> ${OUTPUT}`,
 );
