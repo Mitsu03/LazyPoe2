@@ -84,6 +84,8 @@ export interface Settings {
   language: "auto" | "en" | "fr";
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
+  /** Experimental: the screen read shortcut (OCR); off, its key is left to the game. */
+  screenRead: boolean;
   /** Text colours of the item view ("#rrggbb"). */
   textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string; priceBars: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */

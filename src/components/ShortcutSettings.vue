@@ -39,8 +39,8 @@ const ROWS: ShortcutRow[] = [
   },
   {
     id: "screenRead",
-    name: "Read the screen (Well of Souls…)",
-    help: "Reads the modifiers shown on screen, for what can't be copied (the Well of Souls' options…), and shows their tiers for the last item you checked. Nothing is sent to the game.",
+    name: "Read the screen (experimental)",
+    help: "For what can't be copied: the tiers of the Well of Souls' options, the prices of the Runeshape tome's runes. Nothing is sent to the game. Turn it on or off in Options → Experimental.",
     hold: false,
     optional: true,
   },

@@ -71,7 +71,9 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
             active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
             active.push((shortcuts.trade_search, Action::TradeSearch));
             active.push((shortcuts.trade_site, Action::TradeSite));
-            active.push((shortcuts.screen_read, Action::ScreenRead));
+            if current.screen_read {
+                active.push((shortcuts.screen_read, Action::ScreenRead));
+            }
         }
         // Chat commands: only when turned on, and only to the game itself (the chat is there).
         if current.chat_commands && is_game_focused() {

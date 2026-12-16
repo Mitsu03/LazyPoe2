@@ -284,6 +284,8 @@ pub struct Settings {
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
+    /// Experimental: the screen read shortcut (OCR). Off: its key isn't taken from the game.
+    pub screen_read: bool,
     pub text_colors: TextColors,
     /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
     pub default_currencies: Vec<String>,
@@ -322,6 +324,7 @@ impl Default for Settings {
             hot_corner: HotCorner::default(),
             language: "auto".into(),
             show_chances: true,
+            screen_read: true,
             text_colors: TextColors::default(),
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
             prices: PriceSettings::default(),

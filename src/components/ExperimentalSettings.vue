@@ -14,6 +14,13 @@ async function toggleChances() {
   settings.value = next;
 }
 
+async function toggleScreenRead() {
+  if (!settings.value) return;
+  const next: Settings = { ...settings.value, screenRead: !settings.value.screenRead };
+  await saveSettings(next);
+  settings.value = next;
+}
+
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   settings.value = await getSettings();
@@ -36,6 +43,17 @@ onUnmounted(() => unlisten?.());
         }}</span>
       </span>
     </label>
+    <label class="check">
+      <input type="checkbox" :checked="settings.screenRead" @change="toggleScreenRead" />
+      <span>
+        <span class="name">{{ t("Read the screen ({key})", { key: settings.shortcuts.screenRead?.label || t("Not set") }) }}</span>
+        <span class="help">{{
+          t(
+            "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you close it. LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.",
+          )
+        }}</span>
+      </span>
+    </label>
   </section>
 </template>
 
@@ -46,6 +64,7 @@ h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
   font-size: 0.65em; vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
   color: #14110e; background: #e0a84a; text-transform: uppercase; letter-spacing: 0.05em;
 }
+.check + .check { margin-top: 0.6rem; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
 .check input { margin-top: 0.25rem; }
 .name { display: block; color: #e8e2d0; }
