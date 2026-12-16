@@ -110,5 +110,6 @@ describe("gear score", () => {
     const rules = { mode: "global" as const, rules: [{ type: ruleKey("+(80-89) to maximum Life"), itemClass: "", score: 10 }] };
     const sections = [{ kind: "explicit", lines: [{ text: "+80 to maximum Life", tier: "P3" }, { text: "+20% to Fire Resistance", tier: "S2" }] }];
     expect(listingScore(sections, "Gloves", rules)).toBe(8);
+    expect(listingScore([{ kind: "explicit", lines: [{ text: "+20% to Fire Resistance", tier: "S2" }] }], "Gloves", rules)).toBe(0);
   });
 });

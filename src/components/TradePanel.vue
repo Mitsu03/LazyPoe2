@@ -3,7 +3,7 @@
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
 import { listingItem, type ListingItem } from "../item/listing-item";
-import { hasScores, listingScore, type ItemRules } from "../item/item-rules";
+import { hasScores, listingLinePoints, listingScore, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
 import { computed, nextTick, ref, watch } from "vue";
@@ -39,6 +39,8 @@ const props = defineProps<{
 }>();
 /** A listing's gear score (undefined: no points apply, or the score is off). */
 const scoreOf = (l: { item?: ListingItem }) => (props.rules && l.item ? listingScore(l.item.sections, props.item.itemClass, props.rules) : undefined);
+/** Each line's points of a listing (for the opened item). */
+const linePoints = (l: { item?: ListingItem }) => (props.rules && l.item ? listingLinePoints(l.item.sections, props.item.itemClass, props.rules) : []);
 const showScores = computed(() => !!props.rules && hasScores(props.rules));
 function scoreClass(l: { item?: ListingItem }) {
   const s = scoreOf(l);
@@ -474,9 +476,11 @@ function openListing(l: Listing) {
                   <span v-if="l.item.ilvl" class="ilvl">{{ t("ilvl {n}", { n: l.item.ilvl }) }}</span>
                 </p>
                 <p v-for="(p, i) in l.item.properties" :key="'p' + i" class="prop">{{ p }}</p>
-                <div v-for="s in l.item.sections" :key="s.kind" class="mods" :class="s.kind">
+                <p v-if="scoreOf(l) !== undefined" class="listed-score" :class="scoreClass(l)">{{ t("Gear score") }} {{ scoreOf(l) }}</p>
+                <div v-for="(s, si) in l.item.sections" :key="s.kind" class="mods" :class="s.kind">
                   <p v-for="(m, i) in s.lines" :key="i">
                     <span v-if="m.tier" class="tier">{{ m.tier }}</span>{{ m.text }}
+                    <span v-if="linePoints(l)[si]?.[i] != null" class="pts">+{{ linePoints(l)[si][i] }}</span>
                   </p>
                 </div>
                 <p v-if="l.item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
@@ -586,8 +590,14 @@ function openListing(l: Listing) {
 .prices .travelled { color: #2fd6a6; font-size: 0.85em; }
 .prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 .prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
-td.score { color: #8fc8e8; font-size: 0.85em; text-align: right; padding-right: 0.4em; }
+td.score { color: #8fc8e8; font-size: 0.85em; font-weight: 600; text-align: center; padding: 0 0.3em; }
+td.score { border: 1px solid #2f6a8a; border-radius: 3px; background: rgba(47, 106, 138, 0.15); }
+tr.high td.score { border-color: #2fd6a6; background: rgba(47, 214, 166, 0.2); }
 tr.high td.score { color: #2fd6a6; font-weight: 700; }
 tr.high { background: rgba(47, 214, 166, 0.08); }
 tr.dim { opacity: 0.45; }
+.listed-score { margin: 0.1rem 0 0.2rem; color: #8fc8e8; font-weight: 600; }
+.listed-score.high { color: #2fd6a6; }
+.listed-score.dim { color: #a59d8a; }
+.listed .pts { color: #8fc8e8; font-size: 0.85em; margin-left: 0.4em; }
 </style>

@@ -152,36 +152,37 @@ export function itemScore(item: ParsedItem, data: ModData, rules: ItemRules | un
   return { total: Math.round(parts.reduce<number>((a, b) => a + (b ?? 0), 0) * 10) / 10, parts };
 }
 
+type ListingSections = { kind: string; lines: { text: string; tier?: string }[] }[];
+
 /**
- * A trade listing's score: each line's rule by its text (numbers as "#"), its tier from the
- * trade site ("P6", "S3"). A hybrid modifier's two lines are tried together too.
+ * Each line's points on a trade listing (same shape as its sections; undefined: none). The rule
+ * comes from the line's text (numbers as "#"), the tier from the trade site ("P6", "S3"). A hybrid
+ * modifier's two lines are tried together too.
  */
-export function listingScore(
-  sections: { kind: string; lines: { text: string; tier?: string }[] }[],
-  itemClass: string,
-  rules: ItemRules | undefined,
-): number | undefined {
-  if (!hasScores(rules)) return undefined;
-  let total = 0;
-  let any = false;
-  for (const s of sections) {
-    if (s.kind !== "explicit" && s.kind !== "fractured" && s.kind !== "desecrated") continue;
-    s.lines.forEach((line, i) => {
+export function listingLinePoints(sections: ListingSections, itemClass: string, rules: ItemRules | undefined): (number | undefined)[][] {
+  return sections.map((s) => {
+    if (s.kind !== "explicit" && s.kind !== "fractured" && s.kind !== "desecrated") return s.lines.map(() => undefined);
+    return s.lines.map((line, i) => {
       const tier = Number(/\d+/.exec(line.tier ?? "")?.[0]);
-      if (!tier) return;
+      if (!tier) return undefined;
       const next = s.lines[i + 1];
       const keys = [ruleKey(line.text), ...(next && !next.tier ? [ruleKey(`${line.text}\n${next.text}`)] : [])];
       for (const key of keys) {
         const points = tierScore(ruleFor(rules, key, itemClass), tier);
-        if (points !== undefined) {
-          total += points;
-          any = true;
-          break;
-        }
+        if (points !== undefined) return points;
       }
+      return undefined;
     });
-  }
-  return any ? Math.round(total * 10) / 10 : undefined;
+  });
+}
+
+/** A trade listing's score: its lines' points added up (0 when none has points; undefined: no rule has points). */
+export function listingScore(sections: ListingSections, itemClass: string, rules: ItemRules | undefined): number | undefined {
+  if (!hasScores(rules)) return undefined;
+  const total = listingLinePoints(sections, itemClass, rules)
+    .flat()
+    .reduce<number>((a, b) => a + (b ?? 0), 0);
+  return Math.round(total * 10) / 10;
 }
 
 /** Each modifier's grade on this item, by the profile's rules (undefined: no rule, or no tier). */
