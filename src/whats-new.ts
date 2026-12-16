@@ -18,6 +18,25 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.10",
+    kind: "features",
+    title: { en: "Clearer crafting overlay", fr: "Un overlay de craft plus clair" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Fractured modifiers show in gold with a \"Fractured\" badge: no currency can remove them, which is why they're left out of the removal chances.",
+            fr: "Les modificateurs fracturés s'affichent en doré avec un badge « Fracturé » : aucune monnaie ne peut les retirer, c'est pourquoi ils ne comptent pas dans les chances de retrait.",
+          },
+          {
+            en: "Clicking a currency in the bar always shows what it can add, even with the possible mods hidden in the options (Abyssal bones included).",
+            fr: "Cliquer sur une monnaie dans la barre affiche toujours ce qu'elle peut ajouter, même avec les mods possibles masqués dans les options (os abyssaux compris).",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.9",
     kind: "features",
     title: { en: "See the listed items", fr: "Voir les objets en vente" },
