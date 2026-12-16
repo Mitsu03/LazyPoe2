@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.20
+
+- My saved gear (options): each item's gear score in its verdict's colour, the total and the average; uniques counted as not scored.
+- Item types left out (Options → Item check): per type, of the gear score and of the price check's scores and colours; uniques, charms, life and mana flasks left out of both by default.
+- Gear score options: an endgame warning (while levelling nearly everything shows as bad gear).
+- My gear: two slots for one-handed weapons (dual wielding); the saved item itself shows "Saved as my gear" without Compare or Replace.
+- Tooltips: when one fits neither under nor above the hovered line, columns and smaller text on the roomier side instead of covering the line.
+
 ## 0.3.19
 
 - Gear score: every tier worth points (100 for T1, 10 less per tier; per modifier or per tier in Options → Item check, 0 to ignore), summed with a verdict (Bad / Good / Awesome gear: name, colour, score range, listing look each); on by default.
