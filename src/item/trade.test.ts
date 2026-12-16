@@ -6,6 +6,7 @@ import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows,
 
 /** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
+import magicCoin from "./fixtures/magic-coin.txt?raw";
 import uniqueBelt from "./fixtures/unique-belt.txt?raw";
 import uniqueBody from "./fixtures/unique-body.txt?raw";
 import uniqueHelmet from "./fixtures/unique-helmet.txt?raw";
@@ -169,6 +170,13 @@ describe("always ticked rows", () => {
     expect(start("all")).toBe(found.rows.length);
     expect(start("none")).toBe(0);
     expect(start("all", "base")).toBe(0);
+  });
+});
+
+describe("a base RePoE doesn't know yet", () => {
+  it("is found in the name with the trade site's bases (Prospero's Coin)", () => {
+    const found = tradeRows(parseItem(magicCoin)!, data);
+    expect(found.base).toBe("Prospero's Coin");
   });
 });
 

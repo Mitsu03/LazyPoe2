@@ -249,6 +249,24 @@ async function loadExchange() {
 }
 const exchange = await loadExchange();
 
+// --- Trade site bases -------------------------------------------------------------------------
+// The equipment bases the trade site knows, RePoE's included: a new base (Prospero's Coin) can be
+// there before RePoE has it, and the price check needs its exact name.
+const TRADE_ITEMS = "https://www.pathofexile.com/api/trade2/data/items";
+
+async function loadTradeBases() {
+  const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  if (!res.ok) throw new Error(`trade items: HTTP ${res.status}`);
+  const bases = new Set();
+  for (const group of (await res.json()).result) {
+    if (!["accessory", "armour", "weapon", "jewel", "flask"].includes(group.id)) continue;
+    for (const e of group.entries) if (!e.name && e.type) bases.add(e.type); // A unique has a name.
+  }
+  if (bases.size < 500) throw new Error(`trade bases look incomplete (${bases.size})`);
+  return [...bases].sort();
+}
+const tradeBases = await loadTradeBases();
+
 // --- Output ---------------------------------------------------------------------------------
 
 const usedDesecrated = desecratedMods.filter((m) => baseList.some((b) => spawnable(m, b)));
@@ -499,6 +517,7 @@ const data = {
   weights,
   trade,
   exchange,
+  tradeBases,
 };
 await mkdir(dirname(OUTPUT), { recursive: true });
 // Write then rename, so a running dev server never reads a half-written file.

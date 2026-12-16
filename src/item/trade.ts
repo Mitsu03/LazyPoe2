@@ -237,6 +237,13 @@ const DEFENCES: { key: keyof Defences; filter: string; label: string; word: RegE
 const ELEMENTS = ["fire", "cold", "lightning"] as const;
 const ATTRIBUTES = ["strength", "dexterity", "intelligence"] as const;
 
+/** A base the trade site knows in a magic item's name line ("Prospero's Coin - Kelari's Malediction"). */
+function tradeBaseName(nameLine: string, data: ModData): string | undefined {
+  let best: string | undefined;
+  for (const b of data.tradeBases ?? []) if (nameLine.includes(b) && (!best || b.length > best.length)) best = b;
+  return best;
+}
+
 /** The pseudo totals (trade site) an English stat key counts in, with how much of its value. */
 function pseudoTargets(english: string, local: boolean): { id: string; label: string; times?: number }[] {
   const out: { id: string; label: string }[] = [];
@@ -264,7 +271,7 @@ function pseudoTargets(english: string, local: boolean): { id: string; label: st
 
 /** The item as rows to tick, nothing ticked yet (see `preTick`). */
 export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
-  const base = findBaseName(item, data) ?? item.baseType;
+  const base = findBaseName(item, data) ?? tradeBaseName(item.baseType, data) ?? item.baseType;
   const tags = data.bases[base]?.tags ?? [];
   const isArmour = tags.includes("armour");
   const isWeapon = tags.includes("weapon");

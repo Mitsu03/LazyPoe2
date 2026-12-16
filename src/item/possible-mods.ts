@@ -84,6 +84,8 @@ export interface ModData {
   trade?: Record<string, TradeStatIds>;
   /** The trade site's exchange: item name -> exchange id (currency, essences, fragments…). */
   exchange?: Record<string, string>;
+  /** The equipment bases the trade site knows (some before RePoE does). */
+  tradeBases?: string[];
 }
 
 /** Trade stat ids of one stat text, without their "explicit.stat_" / "implicit.stat_" prefix. */
