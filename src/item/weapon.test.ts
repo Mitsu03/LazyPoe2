@@ -23,11 +23,13 @@ describe("weapon DPS", () => {
   });
 
   it("scales physical DPS to 20% quality with the weapon's increased physical damage", () => {
+    // Line ends first: a checkout may store the fixture with Windows line ends (CRLF).
     const text = sword
+      .replace(/\r/g, "")
       .replace("Item Class: Two Hand Swords\nRarity: Magic", "Item Class: Two Hand Swords\nRarity: Magic")
       .replace("--------\nPhysical Damage: 49-73", "--------\nQuality: +10% (augmented)\nPhysical Damage: 49-73\nChaos Damage: 10-20 (augmented)")
       .replace("+3 to Level of all Melee Skills", "+3 to Level of all Melee Skills\n{ Prefix Modifier \"Cruel\" (Tier: 5) — Damage, Physical, Attack }\n90(85-109)% increased Physical Damage");
-    const dps = weaponDps(parseItem(text.replace(/\r/g, ""))!)!;
+    const dps = weaponDps(parseItem(text)!)!;
     expect(dps.chaos).toBeCloseTo(15 * 1.15);
     expect(dps.physicalAtQ20).toBeCloseTo((dps.physical * 210) / 200);
   });
