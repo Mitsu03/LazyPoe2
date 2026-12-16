@@ -34,6 +34,7 @@ import {
   type Grade,
 } from "../item/currency";
 import { priceLabel, prices } from "../prices";
+import { defaultScope, itemGrades, modTypes, ruleFor, withRule, type ItemRules } from "../item/item-rules";
 import { debugLog, debugState } from "../debug";
 
 const props = withDefaults(
@@ -48,11 +49,59 @@ const props = withDefaults(
     showChances?: boolean;
     /** Currency prices (poe.ninja) shown in these units; none = no prices. */
     priceUnits?: string[];
+    /** Item check: the build profile's tier rules (undefined: the item check is off). */
+    rules?: ItemRules;
   }>(),
   { columns: 1, currencyBar: false, defaultCurrencies: () => BASIC_CURRENCIES, hidden: () => [], showChances: false },
 );
 /** Emitted when the content height may change (another currency picked). */
-const emit = defineEmits<{ layout: [] }>();
+const emit = defineEmits<{ layout: []; rules: [rules: ItemRules] }>();
+
+// Item check: each modifier coloured by the profile's rule on its family; its tier, a button
+// that opens the rule's editor under it.
+const types = computed(() => (props.rules ? modTypes(props.item, data) : []));
+const modGrades = computed(() => (props.rules ? itemGrades(props.item, data, props.rules) : []));
+const gradeCount = (g: string) => modGrades.value.filter((x) => x === g).length;
+const hasGrades = computed(() => modGrades.value.some(Boolean));
+/** The modifier whose rule is being edited (its index), and where the rule goes ("" = every item). */
+const editing = ref<number | null>(null);
+const editScope = ref("");
+function toggleEdit(index: number) {
+  if (editing.value === index) {
+    editing.value = null;
+  } else {
+    editing.value = index;
+    const rules = props.rules!;
+    const type = types.value[index]!;
+    // Exceptions: the item type's own rule if it has one, else the global one.
+    editScope.value =
+      rules.mode === "exceptions"
+        ? rules.rules.some((r) => r.type === type && r.itemClass === props.item.itemClass)
+          ? props.item.itemClass
+          : ""
+        : defaultScope(rules.mode, props.item.itemClass);
+  }
+  emit("layout");
+}
+const editedRule = computed(() => {
+  if (editing.value === null || !props.rules) return undefined;
+  const type = types.value[editing.value]!;
+  return props.rules.rules.find((r) => r.type === type && r.itemClass === editScope.value);
+});
+function setRule(green: number, orange: number) {
+  if (editing.value === null || !props.rules) return;
+  emit("rules", withRule(props.rules, types.value[editing.value]!, editScope.value, { green, orange }));
+}
+function removeRule() {
+  if (editing.value === null || !props.rules) return;
+  emit("rules", withRule(props.rules, types.value[editing.value]!, editScope.value, null));
+}
+const ruleTitle = (index: number) => {
+  const rule = props.rules && types.value[index] ? ruleFor(props.rules, types.value[index]!, props.item.itemClass) : undefined;
+  return rule
+    ? t("Your rule: T1–T{green} good, up to T{orange} fair, beyond low. Click to change it.", { green: rule.green, orange: rule.orange })
+    : t("Click to set which tiers of this modifier are good for your build.");
+};
 const data = modData;
 
 /** poe.ninja name of a picked currency at its grade ("Greater Chaos Orb", a bone's own name). */
@@ -236,7 +285,7 @@ function removeChanceLabel(list: { chance?: number }[] | undefined): string {
 }
 const withTiers = (kind: "prefix" | "suffix") =>
   props.item.mods
-    .map((mod, i) => ({ mod, tiers: modTiers.value[i], removedBy: removable.value.get(i), fracture: fracturable.value.get(i) }))
+    .map((mod, i) => ({ mod, index: i, tiers: modTiers.value[i], removedBy: removable.value.get(i), fracture: fracturable.value.get(i) }))
     .filter(({ mod }) => mod.kind === kind);
 
 const groups = computed(() => [
@@ -505,6 +554,11 @@ const dpsTitle = computed(() =>
         · {{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</span
       >
     </p>
+    <p v-if="hasGrades" class="grades">
+      <span v-if="gradeCount('good')" class="g-good">✓ {{ t(gradeCount("good") === 1 ? "1 good modifier" : "{n} good modifiers", { n: gradeCount("good") }) }}</span>
+      <span v-if="gradeCount('fair')" class="g-fair">◐ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
+      <span v-if="gradeCount('low')" class="g-low">✗ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
+    </p>
     <p v-if="dps && !hidden.includes('dps')" class="dps" :title="dpsTitle">
       <span class="dps-total">{{ t("DPS") }} {{ formatDps(dps.total) }}</span>
       <span v-if="dps.physical"> · {{ t("Physical") }} <b class="phys">{{ formatDps(dps.physical) }}</b></span>
@@ -583,10 +637,9 @@ const dpsTitle = computed(() =>
         <span v-else class="muted">{{ t("full") }}</span>
       </h3>
       <ul class="current">
+        <template v-for="({ mod, index, tiers, removedBy, fracture }, i) in group.mods" :key="i">
         <li
-          v-for="({ mod, tiers, removedBy, fracture }, i) in group.mods"
-          :key="i"
-          :class="{ hint: tiers, removable: removedBy, fractured: isFractured(mod) }"
+          :class="[{ hint: tiers, removable: removedBy, fractured: isFractured(mod) }, modGrades[index] ? `g-${modGrades[index]}` : '']"
           :title="
             tiersTooltip(tiers, mod.tier) +
             (isFractured(mod) ? `\n\n${t('Fractured: no currency can remove or change this modifier.')}` : '') +
@@ -598,7 +651,15 @@ const dpsTitle = computed(() =>
             (fracture !== undefined ? `\n\n${t('Chance to be fractured: {chance}', { chance: formatChance(fracture) })}` : '')
           "
         >
-          <span class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
+          <button
+            v-if="rules && types[index] && mod.tier"
+            type="button"
+            class="tier rule"
+            :class="{ open: editing === index }"
+            :title="ruleTitle(index)"
+            @click.stop="toggleEdit(index)"
+          >T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></button>
+          <span v-else class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
           <span v-if="removeChances" class="chance"
             ><span class="remove-chance">{{ removeChanceLabel(removedBy) }}</span
             ><span v-if="fracture !== undefined" class="fracture-chance"
@@ -611,6 +672,27 @@ const dpsTitle = computed(() =>
             ></span
           >
         </li>
+        <li v-if="rules && editing === index" class="rule-edit">
+          <label v-if="rules.mode === 'exceptions'" class="scope">
+            <select v-model="editScope">
+              <option value="">{{ t("Every item") }}</option>
+              <option :value="item.itemClass">{{ t("Only {type}", { type: item.itemClassLabel ?? item.itemClass }) }}</option>
+            </select>
+          </label>
+          <span v-else class="scope-fixed">{{ rules.mode === "perType" ? (item.itemClassLabel ?? item.itemClass) : t("Every item") }}</span>
+          <label class="g-good">
+            {{ t("Good up to") }} T<input type="number" min="1" :max="tiers?.length ?? 20" :value="editedRule?.green ?? ''" :placeholder="String(Math.min(2, tiers?.length ?? 2))"
+              @change="setRule(Number(($event.target as HTMLInputElement).value) || 1, editedRule?.orange ?? Math.max(Number(($event.target as HTMLInputElement).value) || 1, Math.ceil((tiers?.length ?? 6) / 2)))" />
+          </label>
+          <label class="g-fair">
+            {{ t("Fair up to") }} T<input type="number" min="1" :max="tiers?.length ?? 20" :value="editedRule?.orange ?? ''" :placeholder="String(Math.ceil((tiers?.length ?? 6) / 2))"
+              @change="setRule(editedRule?.green ?? Math.min(2, tiers?.length ?? 2), Number(($event.target as HTMLInputElement).value) || 1)" />
+          </label>
+          <span class="g-low">{{ t("beyond: low") }}</span>
+          <button v-if="!editedRule" type="button" @click="setRule(Math.min(2, tiers?.length ?? 2), Math.ceil((tiers?.length ?? 6) / 2))">{{ t("Set") }}</button>
+          <button v-else type="button" @click="removeRule">{{ t("Remove") }}</button>
+        </li>
+        </template>
       </ul>
       <template v-if="showPossibleMods && showPossible(group)">
         <p class="possible-title" :class="{ destructive: destructiveTitle(group) }">
@@ -762,6 +844,30 @@ ul { list-style: none; padding: 0; margin: 0; }
 li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bottom: 0.15em; }
 .mod-lines { display: flex; flex-direction: column; }
 .current .mod-lines { color: var(--current-mods, #8888ff); }
+/* Item check: the profile's rule on the modifier (before removable/fractured, which win). */
+.current li.g-good .mod-lines { color: #8fd6a8; }
+.current li.g-fair .mod-lines { color: #f0a65a; }
+.current li.g-low .mod-lines { color: #ff7a6b; }
+.grades { margin: 0.2rem 0; display: flex; gap: 0.8rem; font-weight: 600; font-size: 0.9em; }
+.g-good { color: #8fd6a8; }
+.g-fair { color: #f0a65a; }
+.g-low { color: #ff7a6b; }
+button.tier.rule {
+  background: none; border: 1px dashed transparent; border-radius: 3px; padding: 0 0.15em; margin: 0;
+  font: inherit; font-size: 0.85em; color: #a59d8a; cursor: pointer; text-align: left;
+}
+button.tier.rule:hover, button.tier.rule.open { border-color: #6b604c; color: #e8e2d0; }
+li.g-good button.tier.rule { color: #8fd6a8; }
+li.g-fair button.tier.rule { color: #f0a65a; }
+li.g-low button.tier.rule { color: #ff7a6b; }
+.current li.rule-edit {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.1rem 0 0.4rem 3.6em;
+  padding: 0.25rem 0.4rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; font-size: 0.85em;
+}
+.rule-edit input { width: 2.8em; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
+.rule-edit select { background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
+.rule-edit .scope-fixed { color: #a59d8a; }
+.rule-edit button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.5rem; cursor: pointer; }
 .possible .mod-lines { color: var(--possible-mods, #c9c2ad); }
 .possible .mod-lines.abyssal { color: #b48ae0; }
 .tier { color: #a59d8a; font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }

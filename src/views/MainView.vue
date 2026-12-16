@@ -16,6 +16,7 @@ import { refreshPrices } from "../prices";
 import type { ParsedItem } from "../item/parser";
 import type { ItemCopyEvent } from "../events";
 import { modDataVersion, readItem, refreshModData } from "../mod-data";
+import { profileRules, saveProfileRules } from "../profiles";
 
 const item = ref<ParsedItem | null>(null);
 // Each item shown: prices refreshed if they're over an hour old (one request at most).
@@ -109,7 +110,9 @@ onUnmounted(() => {
 
     <p v-if="error" class="error">{{ error }}</p>
     <ItemView v-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :show-chances="settings?.showChances"
-      :price-units="settings?.prices?.enabled ? settings.prices.units : []" />
+      :price-units="settings?.prices?.enabled ? settings.prices.units : []"
+      :rules="profileRules(settings)"
+      @rules="async (r) => (settings = await saveProfileRules(r))" />
 
     <details class="debug">
       <summary>{{ t("Test without the game: paste item text") }}</summary>

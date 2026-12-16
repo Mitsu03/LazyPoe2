@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Map check: on/off, the profiles (one per build) and every waystone and tablet modifier, to
-// mark dangerous or wanted (the same marks as clicking them in the overlay).
+// Map check: on/off and every waystone and tablet modifier, to mark brick, dangerous or wanted
+// for the active build profile (the same marks as clicking them in the overlay).
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type MapCheck, type Settings } from "../settings";
@@ -12,10 +12,10 @@ import { language, t } from "../i18n";
 const settings = ref<Settings | null>(null);
 const search = ref("");
 const onlyMarked = ref(false);
-/** A delete or clear asks for a second click (no browser dialog in this window). */
-const armed = ref<"delete" | "clear" | null>(null);
+/** Clearing asks for a second click (no browser dialog in this window). */
+const armed = ref<"clear" | null>(null);
 let disarm: number | undefined;
-function confirmed(action: "delete" | "clear"): boolean {
+function confirmed(action: "clear"): boolean {
   window.clearTimeout(disarm);
   if (armed.value === action) {
     armed.value = null;
@@ -52,24 +52,6 @@ async function save(next: MapCheck) {
 const setMark = (key: string, mark: Mark | undefined) => save(withProfile(check.value, withMark(profile.value, key, mark)));
 const pick = (index: number) => save({ ...check.value, active: index });
 
-function addProfile(copy: boolean) {
-  const name = t("Profile {n}", { n: check.value.profiles.length + 1 });
-  const p = profile.value;
-  const fresh = copy
-    ? { ...p, name, brick: [...(p.brick ?? [])], danger: [...p.danger], wanted: [...p.wanted] }
-    : { name, brick: [], danger: [], wanted: [] };
-  save({ ...check.value, profiles: [...check.value.profiles, fresh], active: check.value.profiles.length });
-}
-function rename(name: string) {
-  const trimmed = name.trim();
-  if (trimmed) save(withProfile(check.value, { ...profile.value, name: trimmed }));
-}
-function removeProfile() {
-  if (check.value.profiles.length < 2) return;
-  const index = Math.min(check.value.active, check.value.profiles.length - 1);
-  if (!confirmed("delete")) return;
-  save({ ...check.value, profiles: check.value.profiles.filter((_, i) => i !== index), active: 0 });
-}
 function clearMarks() {
   if (!confirmed("clear")) return;
   save(withProfile(check.value, { ...profile.value, brick: [], danger: [], wanted: [] }));
@@ -102,14 +84,8 @@ onUnmounted(() => unlisten?.());
         <select :value="Math.min(check.active, check.profiles.length - 1)" @change="pick(Number(($event.target as HTMLSelectElement).value))">
           <option v-for="(p, i) in check.profiles" :key="i" :value="i">{{ p.name }}</option>
         </select>
-        <input class="rename" :value="profile.name" :title="t('Name of this profile')" @change="rename(($event.target as HTMLInputElement).value)" />
-        <button @click="addProfile(false)">{{ t("New") }}</button>
-        <button @click="addProfile(true)">{{ t("Copy") }}</button>
-        <button :disabled="check.profiles.length < 2" :class="{ armed: armed === 'delete' }" @click="removeProfile">
-          {{ armed === "delete" ? t("Click again to delete") : t("Delete") }}
-        </button>
+        <span class="help inline">{{ t("Create, copy or rename profiles in Build profiles.") }}</span>
       </div>
-      <p class="help">{{ t("One profile per build: what's dangerous for one character may be fine for another. The overlay uses the one picked here, and can switch.") }}</p>
 
       <div class="row">
         <input v-model="search" class="search" type="search" :placeholder="t('Search a modifier…')" />
@@ -145,6 +121,7 @@ h3 { font-size: 0.95rem; color: #c9b27a; margin: 0.6rem 0 0.2rem; }
 .check.small { align-items: center; }
 .check.small input { margin-top: 0; }
 .name { display: block; color: #e8e2d0; }
+.help.inline { display: inline; margin: 0; }
 .help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; margin: 0.2rem 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
 .label { color: #e8e2d0; }

@@ -12,6 +12,8 @@ import CurrencySettings from "./CurrencySettings.vue";
 import PriceSettings from "./PriceSettings.vue";
 import TradeSettings from "./TradeSettings.vue";
 import MapCheckSettings from "./MapCheckSettings.vue";
+import ProfileSettings from "./ProfileSettings.vue";
+import ItemCheckSettings from "./ItemCheckSettings.vue";
 import ExperimentalSettings from "./ExperimentalSettings.vue";
 import AboutSettings from "./AboutSettings.vue";
 import LeagueSetting from "./LeagueSetting.vue";
@@ -33,6 +35,8 @@ const SECTIONS: Section[] = [
   { id: "currencies", title: "Default currencies", component: CurrencySettings },
   { id: "prices", title: "Prices", component: PriceSettings },
   { id: "trade", title: "Price check", component: TradeSettings },
+  { id: "profiles", title: "Build profiles", component: ProfileSettings },
+  { id: "items", title: "Item check", component: ItemCheckSettings },
   { id: "maps", title: "Map check", component: MapCheckSettings },
   { id: "experimental", title: "Experimental", component: ExperimentalSettings },
   { id: "about", title: "About", component: AboutSettings },

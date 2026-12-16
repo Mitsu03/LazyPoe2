@@ -36,7 +36,29 @@ const settings = {
   language: params.get("lang") ?? "en",
   showChances: true,
   // &marks=1: a few waystone mods marked, and a second profile.
-  mapCheck: params.get("marks")
+  itemCheck: { enabled: true },
+  // &rules=1: item rules on the gloves' fire resistance (low) and life hybrid (good).
+  mapCheck: params.get("rules")
+    ? {
+        enabled: true,
+        active: 0,
+        profiles: [
+          {
+            name: "Ranger",
+            brick: [],
+            danger: [],
+            wanted: [],
+            items: {
+              mode: "exceptions",
+              rules: [
+                { type: "#% to fire resistance", itemClass: "", green: 2, orange: 4 },
+                { type: "#% increased evasion and energy shield / # to maximum life", itemClass: "", green: 2, orange: 4 },
+              ],
+            },
+          },
+        ],
+      }
+    : params.get("marks")
     ? { enabled: true, active: 0, profiles: [{ name: "Ranger", brick: ["monsters deal #% of damage as extra fire"], danger: ["players are periodically cursed with elemental weakness"], wanted: ["#% increased monster damage"] }, { name: "Witch", danger: [], wanted: [] }] }
     : { enabled: true, active: 0, profiles: [{ name: "Default", danger: [], wanted: [] }] },
   screenRead: true,

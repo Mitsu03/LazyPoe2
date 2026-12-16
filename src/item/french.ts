@@ -43,8 +43,10 @@ const CLASS_LABELS: Record<string, string> = {
   Buckler: "Bucklers",
   Focus: "Foci",
   "Body Armour": "Body Armours",
+  Gloves: "Gloves",
+  Boots: "Boots",
 };
-const classLabel = (repoeClass: string) => CLASS_LABELS[repoeClass] ?? `${repoeClass}s`;
+export const classLabel = (repoeClass: string) => CLASS_LABELS[repoeClass] ?? `${repoeClass}s`;
 
 /** English base of a French name line (magic items wrap it with affix names). */
 function englishBase(label: string, fr: FrenchData): string | undefined {

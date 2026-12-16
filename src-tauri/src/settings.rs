@@ -252,11 +252,52 @@ pub struct MapProfile {
     pub brick: Vec<String>,
     pub danger: Vec<String>,
     pub wanted: Vec<String>,
+    /// Item check: the tiers wanted on each modifier family.
+    pub items: ItemRules,
+}
+
+/// Item check rules: "global" (one rule per modifier), "exceptions" (global, and some by item
+/// type) or "perType" (by item type only).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ItemRules {
+    pub mode: String,
+    pub rules: Vec<ItemRule>,
+}
+
+impl Default for ItemRules {
+    fn default() -> Self {
+        Self { mode: "global".into(), rules: Vec::new() }
+    }
+}
+
+/// Tiers 1 to `green` good, up to `orange` fair, beyond low, for one modifier family (the data's
+/// mod type) on one item type ("" = every item).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ItemRule {
+    pub r#type: String,
+    pub item_class: String,
+    pub green: u32,
+    pub orange: u32,
+}
+
+/// Item check: modifiers coloured by the active build profile's tier rules.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ItemCheck {
+    pub enabled: bool,
+}
+
+impl Default for ItemCheck {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
 }
 
 impl Default for MapProfile {
     fn default() -> Self {
-        Self { name: "Default".into(), brick: Vec::new(), danger: Vec::new(), wanted: Vec::new() }
+        Self { name: "Default".into(), brick: Vec::new(), danger: Vec::new(), wanted: Vec::new(), items: ItemRules::default() }
     }
 }
 
@@ -326,7 +367,9 @@ pub struct Settings {
     pub default_currencies: Vec<String>,
     pub prices: PriceSettings,
     pub trade: TradeSettings,
+    /// Also holds the build profiles (used by the map check and the item check).
     pub map_check: MapCheck,
+    pub item_check: ItemCheck,
     /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
     /// the user turns them on, at their own risk.
     pub chat_commands: bool,
@@ -366,6 +409,7 @@ impl Default for Settings {
             prices: PriceSettings::default(),
             trade: TradeSettings::default(),
             map_check: MapCheck::default(),
+            item_check: ItemCheck::default(),
             chat_commands: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),

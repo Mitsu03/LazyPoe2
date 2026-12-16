@@ -8,6 +8,7 @@ import TradePanel from "../components/TradePanel.vue";
 import ScreenReadView from "../components/ScreenReadView.vue";
 import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
+import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
 import { matchNames, type ScreenLine } from "../item/screen-read";
 import MarketView from "../components/MarketView.vue";
@@ -537,6 +538,8 @@ async function searchTrade() {
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :hidden="settings?.overlay.hiddenSections"
       :show-chances="settings?.showChances"
+      :rules="profileRules(settings)"
+      @rules="async (r) => (settings = await saveProfileRules(r))"
       @layout="onLayout"
     />
     <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->

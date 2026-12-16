@@ -2,6 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type { CurrencyId } from "./item/currency";
+import type { ItemRules } from "./item/item-rules";
 import type { AlwaysTick, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
 
 export interface Binding {
@@ -44,6 +45,8 @@ export interface MapProfile {
   brick?: string[];
   danger: string[];
   wanted: string[];
+  /** Item check: tiers wanted by modifier family. Missing in settings saved before it existed. */
+  items?: ItemRules;
 }
 export interface MapCheck {
   enabled: boolean;
@@ -101,6 +104,8 @@ export interface Settings {
   showChances: boolean;
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
   mapCheck: MapCheck;
+  /** Item check: modifiers coloured by the build profile's tier rules. */
+  itemCheck: { enabled: boolean };
   /** Experimental: the screen read shortcut (OCR); off, its key is left to the game. */
   screenRead: boolean;
   /** Text colours of the item view ("#rrggbb"). */
