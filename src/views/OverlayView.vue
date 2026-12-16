@@ -760,9 +760,17 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   background: var(--panel-bg);
 }
 /* The title bar in the item's colour (Options → Item check): a tint behind the name. */
+/* The tint reaches both edges of the panel (a wide shadow, clipped to the bar's own height). */
 .panel[style*="--head-tint"] :deep(.item-head) {
-  background: linear-gradient(color-mix(in srgb, var(--head-tint) 32%, transparent), color-mix(in srgb, var(--head-tint) 32%, transparent)), var(--panel-bg);
-  margin-left: -0.8rem; margin-right: -0.8rem; padding-left: 0.8rem; padding-right: 0.8rem;
+  --tint: color-mix(in srgb, var(--head-tint) 32%, rgb(20, 17, 14));
+  background: var(--tint);
+  box-shadow: 0 0 0 100vmax var(--tint);
+  clip-path: inset(0 -100vmax);
+}
+/* The currency bar starts under the coloured title bar. */
+.panel[style*="--head-tint"] :deep(.currency-bar) {
+  margin-top: calc(var(--head-h) + 0.3em);
+  top: calc(var(--head-h) - 0.3rem);
 }
 .icon {
   display: flex; align-items: center; justify-content: center;

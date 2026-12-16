@@ -643,13 +643,23 @@ watch(
   { immediate: true, deep: true },
 );
 onUnmounted(() => emit("frame", {}));
+
+// The name's height: a coloured title bar keeps the currency bar under it (OverlayView's CSS).
+const head = ref<HTMLElement>();
+const headHeight = ref(0);
+const headObserver = new ResizeObserver(([e]) => (headHeight.value = Math.round(e.target.getBoundingClientRect().height)));
+watch(head, (el, old) => {
+  if (old) headObserver.unobserve(old);
+  if (el) headObserver.observe(el);
+});
+onUnmounted(() => headObserver.disconnect());
 </script>
 
 <template>
-  <div class="layout">
+  <div class="layout" :style="{ '--head-h': `${headHeight}px` }">
   <section class="item">
     <!-- Name and base: kept at the top while the overlay scrolls. -->
-    <header class="item-head">
+    <header ref="head" class="item-head">
       <h2 v-if="item.name">{{ item.name }}</h2>
       <h2 class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">
         {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
