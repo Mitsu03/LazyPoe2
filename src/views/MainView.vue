@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -14,10 +14,12 @@ import HelpPage from "../components/HelpPage.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyTextColors, getSettings, type Settings } from "../settings";
-import { refreshPrices } from "../prices";
+import { prices, refreshPrices } from "../prices";
+import { marketName } from "../item/market";
+import MarketView from "../components/MarketView.vue";
 import type { ParsedItem } from "../item/parser";
 import type { ItemCopyEvent } from "../events";
-import { modDataVersion, readItem, refreshModData } from "../mod-data";
+import { modData, modDataVersion, readItem, refreshModData } from "../mod-data";
 import { profileRules, saveProfileRules } from "../profiles";
 
 const item = ref<ParsedItem | null>(null);
@@ -25,6 +27,8 @@ const item = ref<ParsedItem | null>(null);
 watch(item, () => {
   if (settings.value?.prices) refreshPrices(settings.value.prices);
 });
+/** Currency, runes, essences…: their price (as in the overlay), not the crafting view. */
+const market = computed(() => (item.value ? marketName(item.value, modData, prices.snapshot?.values) : undefined));
 const error = ref<string | null>(null);
 const pasted = ref("");
 const settings = ref<Settings | null>(null);
@@ -121,7 +125,16 @@ onUnmounted(() => {
     </details>
 
     <p v-if="error" class="error">{{ error }}</p>
-    <ItemView v-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :show-chances="settings?.showChances"
+    <MarketView
+      v-if="item && market"
+      :item="item"
+      :name="market"
+      :units="settings?.prices?.units"
+      :league="prices.snapshot?.league ?? 'Standard'"
+      :sellers="false"
+      :options="settings?.trade"
+    />
+    <ItemView v-else-if="item" :item="item" currency-bar :default-currencies="settings?.defaultCurrencies" :show-chances="settings?.showChances"
       :price-units="settings?.prices?.enabled ? settings.prices.units : []"
       :rules="profileRules(settings)"
       @rules="async (r) => (settings = await saveProfileRules(r))" />
