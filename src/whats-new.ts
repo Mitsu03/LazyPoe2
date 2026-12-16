@@ -18,6 +18,51 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.13",
+    kind: "features",
+    title: { en: "Map check, item check and build profiles", fr: "Vérif. de carte, vérif. des objets et profils de build" },
+    sections: [
+      {
+        heading: { en: "Map check", fr: "Vérif. de carte" },
+        items: [
+          {
+            en: "A waystone or tablet copied with the mod check shortcut opens on its map check: click a modifier to mark it ⛔ brick (can't run it), ⚠ dangerous or ★ wanted, and the banner says if the map is safe for your build.",
+            fr: "Une pierre de passage ou une tablette copiée avec le raccourci de vérif. des mods s'ouvre sur sa vérif. de carte : cliquez sur un modificateur pour le marquer ⛔ bloquant (impossible à faire), ⚠ dangereux ou ★ voulu, et le bandeau dit si la carte est sûre pour votre build.",
+          },
+        ],
+      },
+      {
+        heading: { en: "Item check", fr: "Vérif. des objets" },
+        items: [
+          {
+            en: "Mark the tiers you want on each modifier, ★ green, ⚠ orange or ⛔ red, with tier ranges or every tier: the overlay colours your item's modifiers and sums them up. Click a modifier in the overlay to set its rule, for every item or only that item type.",
+            fr: "Marquez les tiers voulus pour chaque modificateur, ★ vert, ⚠ orange ou ⛔ rouge, avec des plages de tiers ou tous les tiers : l'overlay colore les modificateurs de votre objet et en fait le résumé. Cliquez sur un modificateur dans l'overlay pour régler sa règle, pour tous les objets ou seulement ce type d'objet.",
+          },
+          {
+            en: "Rules can be global, global with exceptions by item type, or by item type only: your choice, in Options → Item check.",
+            fr: "Les règles peuvent être globales, globales avec des exceptions par type d'objet, ou par type d'objet seulement : à vous de choisir, dans Options → Vérif. des objets.",
+          },
+        ],
+      },
+      {
+        items: [
+          {
+            en: "Build profiles: one per character, each with its own map marks and item rules.",
+            fr: "Profils de build : un par personnage, chacun avec ses marques de cartes et ses règles d'objets.",
+          },
+          {
+            en: "Options → Backup: export and import your settings, or share only your build profiles. Personal data (POESESSID, account name) is left out unless you choose otherwise.",
+            fr: "Options → Sauvegarde : exportez et importez vos réglages, ou partagez seulement vos profils de build. Les données personnelles (POESESSID, nom de compte) restent hors du fichier sauf si vous choisissez le contraire.",
+          },
+          {
+            en: "Tooltips no longer cover the text you are pointing at.",
+            fr: "Les info-bulles ne recouvrent plus le texte que vous pointez.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.12",
     kind: "features",
     title: { en: "Better price checks", fr: "Des recherches de prix plus justes" },
