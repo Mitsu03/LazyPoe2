@@ -309,37 +309,40 @@ pub struct ItemCheck {
     pub show_score: bool,
     /// "Set as my gear" and "Compare" buttons on equipment.
     pub compare: bool,
-    /// Verdicts, lowest first: from this score up, this label ("Bad gear"…).
+    /// Verdicts, worst first: a score from `min` to `max` (either empty: no limit) gets this label.
     pub levels: Vec<ScoreLevel>,
-    /// Price check listings: score at or above this shown in green (None: no highlight).
-    pub trade_highlight: Option<f64>,
-    /// Price check listings: score under this dimmed (None: none dimmed).
-    pub trade_dim: Option<f64>,
+    /// Price check listings coloured by their verdict (the worst one dimmed).
+    pub trade_verdicts: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ScoreLevel {
-    pub min: f64,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
     pub label: String,
-}
-
-impl Default for ScoreLevel {
-    fn default() -> Self {
-        Self { min: 0.0, label: String::new() }
-    }
+    /// "#rrggbb"; empty: red, orange or green by its place.
+    pub color: String,
 }
 
 impl Default for ItemCheck {
     fn default() -> Self {
-        let level = |min: f64, label: &str| ScoreLevel { min, label: label.into() };
+        let level = |min: Option<f64>, max: Option<f64>, label: &str, color: &str| ScoreLevel {
+            min,
+            max,
+            label: label.into(),
+            color: color.into(),
+        };
         Self {
             enabled: true,
             show_score: true,
             compare: true,
-            levels: vec![level(0.0, "Bad gear"), level(20.0, "Good gear"), level(40.0, "Awesome gear")],
-            trade_highlight: None,
-            trade_dim: None,
+            levels: vec![
+                level(None, Some(20.0), "Bad gear", "#ff8a8a"),
+                level(Some(20.0), Some(40.0), "Good gear", "#f0a65a"),
+                level(Some(40.0), None, "Awesome gear", "#8fd6a8"),
+            ],
+            trade_verdicts: true,
         }
     }
 }

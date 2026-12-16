@@ -60,7 +60,7 @@ const props = withDefaults(
     /** Item check: the build profile's tier rules (undefined: the item check is off). */
     rules?: ItemRules;
     /** Gear score verdicts (undefined: the score isn't shown). */
-    scoreLevels?: { min: number; label: string }[];
+    scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string }[];
     /** The user's own gear, saved by hand (slot → item text), to compare with. */
     myGear?: Record<string, string>;
     /** This item's copied text, to save it as the user's gear. */
@@ -80,8 +80,6 @@ const score = computed(() =>
   props.scoreLevels && props.rules && hasScores(props.rules) ? itemScore(props.item, modData, props.rules) : undefined,
 );
 const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(score.value.total, props.scoreLevels) : undefined));
-/** 0 red, 1 orange, 2 green: the verdict's place among the levels. */
-const verdictColour = (v: { rank: number; of: number } | undefined) => (v ? Math.round((v.rank / Math.max(1, v.of - 1)) * 2) : 0);
 
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
 // slot (three rings: the Ritualist's third ring), and compared with the item shown.
@@ -653,7 +651,7 @@ const dpsTitle = computed(() =>
     <p v-if="scoreLevels && rules && !score && item.rarity !== 'Unique' && types.some(Boolean)" class="gear-score none">
       {{ t("Gear score: no points yet. Click a modifier's tier (T1…) and type its points in the \"pts\" box.") }}
     </p>
-    <p v-if="score" class="gear-score" :class="`rank${verdictColour(scoreVerdict)}`">
+    <p v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? '#a59d8a' }">
       <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
     </p>
     <div v-if="gearSlots.length && itemText" class="my-gear">
@@ -955,9 +953,6 @@ const dpsTitle = computed(() =>
 .unique-mods .mod-lines { display: flex; flex-direction: column; }
 .gear-score { margin: 0.2rem 0; font-size: 0.95em; }
 .gear-score.none { color: #7d725d; font-size: 0.8em; }
-.gear-score.rank0 { color: #ff8a8a; }
-.gear-score.rank1 { color: #f0a65a; }
-.gear-score.rank2 { color: #8fd6a8; }
 .pts { color: #8fc8e8; font-size: 0.8em; margin-right: 0.3em; }
 .my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.25rem 0; }
 .my-gear button {

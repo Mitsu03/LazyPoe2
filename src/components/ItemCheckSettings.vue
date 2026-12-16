@@ -4,11 +4,11 @@
 // (the same rules as clicking a tier in the overlay).
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Settings } from "../settings";
+import { getSettings, saveSettings, type ScoreLevel, type Settings } from "../settings";
 import { modData, readItem } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
-import { NO_RULES, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
+import { NO_RULES, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { language, t } from "../i18n";
 
@@ -76,13 +76,20 @@ async function saveScore(change: Partial<Settings["itemCheck"]>) {
   settings.value = fresh;
   await saveSettings(fresh);
 }
-const DEFAULT_LEVELS = [
-  { min: 0, label: "Bad gear" },
-  { min: 20, label: "Good gear" },
-  { min: 40, label: "Awesome gear" },
+const DEFAULT_LEVELS: ScoreLevel[] = [
+  { min: null, max: 20, label: "Bad gear" },
+  { min: 20, max: 40, label: "Good gear" },
+  { min: 40, max: null, label: "Awesome gear" },
 ];
-const levels = computed(() => (settings.value?.itemCheck?.levels?.length ? settings.value.itemCheck.levels : DEFAULT_LEVELS));
-function setLevel(i: number, change: Partial<{ min: number; label: string }>) {
+const levels = computed(() => {
+  const saved = settings.value?.itemCheck?.levels;
+  if (!saved?.length) return DEFAULT_LEVELS;
+  // Saved before the "to" boxes (lower bounds only): each level ends where the next one starts.
+  if (saved.every((l) => l.max === undefined)) return saved.map((l, i) => ({ ...l, max: saved[i + 1]?.min ?? null }));
+  return saved;
+});
+const levelColor = (l: ScoreLevel, i: number) => verdictColor({ rank: i, of: levels.value.length, color: l.color });
+function setLevel(i: number, change: Partial<ScoreLevel>) {
   const next = levels.value.map((l, j) => (j === i ? { ...l, ...change } : l));
   saveScore({ levels: next });
 }
@@ -180,25 +187,19 @@ onUnmounted(() => unlisten?.());
           </span>
         </label>
         <div v-if="settings.itemCheck?.showScore !== false" class="levels">
-          <span class="label">{{ t("Verdicts, from this score up:") }}</span>
-          <span v-for="(l, i) in levels" :key="i" class="level" :class="`rank${Math.round((i / Math.max(1, levels.length - 1)) * 2)}`">
-            <input type="text" class="name-box" :value="t(l.label)" @change="setLevel(i, { label: ($event.target as HTMLInputElement).value })" />
-            <input type="text" inputmode="decimal" class="min" :value="l.min" @change="setLevel(i, { min: numberOrNull(($event.target as HTMLInputElement).value) ?? 0 })" />
+          <span class="label">{{ t("Verdicts (score from … to …; an empty box has no limit):") }}</span>
+          <span v-for="(l, i) in levels" :key="i" class="level">
+            <input type="color" class="colour" :value="levelColor(l, i)" :title="t('Colour of this verdict')" @change="setLevel(i, { color: ($event.target as HTMLInputElement).value })" />
+            <input type="text" class="name-box" :style="{ color: levelColor(l, i) }" :value="t(l.label)" @change="setLevel(i, { label: ($event.target as HTMLInputElement).value })" />
+            <input type="text" inputmode="decimal" class="min" :value="l.min ?? ''" :placeholder="t('no min')" @change="setLevel(i, { min: numberOrNull(($event.target as HTMLInputElement).value) })" />
+            <span class="to">{{ t("to") }}</span>
+            <input type="text" inputmode="decimal" class="min" :value="l.max ?? ''" :placeholder="t('no max')" @change="setLevel(i, { max: numberOrNull(($event.target as HTMLInputElement).value) })" />
           </span>
         </div>
-        <div v-if="settings.itemCheck?.showScore !== false" class="levels">
-          <span class="label">{{ t("Price check listings:") }}</span>
-          <label class="threshold">
-            <input type="checkbox" :checked="settings.itemCheck?.tradeHighlight != null" @change="saveScore({ tradeHighlight: settings.itemCheck?.tradeHighlight != null ? null : (levels[levels.length - 1]?.min ?? 40) })" />
-            {{ t("In green from a score of") }}
-            <input type="text" inputmode="decimal" class="min" :disabled="settings.itemCheck?.tradeHighlight == null" :value="settings.itemCheck?.tradeHighlight ?? ''" @change="saveScore({ tradeHighlight: numberOrNull(($event.target as HTMLInputElement).value) })" />
-          </label>
-          <label class="threshold">
-            <input type="checkbox" :checked="settings.itemCheck?.tradeDim != null" @change="saveScore({ tradeDim: settings.itemCheck?.tradeDim != null ? null : (levels[1]?.min ?? 20) })" />
-            {{ t("Dimmed under a score of") }}
-            <input type="text" inputmode="decimal" class="min" :disabled="settings.itemCheck?.tradeDim == null" :value="settings.itemCheck?.tradeDim ?? ''" @change="saveScore({ tradeDim: numberOrNull(($event.target as HTMLInputElement).value) })" />
-          </label>
-        </div>
+        <label v-if="settings.itemCheck?.showScore !== false" class="check sub">
+          <input type="checkbox" :checked="settings.itemCheck?.tradeVerdicts !== false" @change="saveScore({ tradeVerdicts: settings.itemCheck?.tradeVerdicts === false })" />
+          <span>{{ t("Colour the price check's listings by these verdicts (the worst one dimmed, the best one highlighted)") }}</span>
+        </label>
       </div>
 
       <div class="row">
@@ -290,16 +291,17 @@ input.search { width: 14rem; }
 .my-gear button:hover { color: #ff8a8a; border-color: #7a2a30; }
 .score-options { margin: 0.5rem 0; padding: 0.4rem 0.6rem; border: 1px solid #2a3a44; border-radius: 4px; }
 .levels { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin: 0.4rem 0 0 1.6rem; color: #c9c2ad; }
-.level { display: inline-flex; gap: 0.3rem; }
+.level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; max-width: 100%; }
 .threshold { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
 .levels input:disabled { opacity: 0.4; }
 .levels input {
   background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.3rem;
 }
-.levels input.min { width: 3em; text-align: center; }
+.levels input.min { width: 4.5em; text-align: center; }
+.levels .to { color: #8a8170; align-self: center; }
+.levels input.min::placeholder { color: #5a5246; font-size: 0.85em; }
 .levels input.name-box { width: 11em; }
-.level.rank0 input.name-box { color: #ff8a8a; }
-.level.rank1 input.name-box { color: #f0a65a; }
-.level.rank2 input.name-box { color: #8fd6a8; }
+.levels input.colour { width: 1.8em; height: 1.4em; padding: 0; border: 1px solid #3a342a; background: none; cursor: pointer; }
+.check.sub { margin: 0.4rem 0 0 1.6rem; font-size: 0.9em; }
 .mod button { padding: 0 0.5rem; }
 </style>

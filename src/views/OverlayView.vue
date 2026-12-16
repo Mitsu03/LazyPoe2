@@ -646,7 +646,7 @@ async function searchTrade() {
       :options="settings?.trade"
       :league="league"
       :rules="settings?.itemCheck?.showScore !== false ? profileRules(settings) : undefined"
-      :score-marks="{ highlight: settings?.itemCheck?.tradeHighlight ?? null, dim: settings?.itemCheck?.tradeDim ?? null }"
+      :score-levels="settings?.itemCheck?.tradeVerdicts !== false ? settings?.itemCheck?.levels : undefined"
       @back="toggleTrade"
       @layout="onLayout"
     />

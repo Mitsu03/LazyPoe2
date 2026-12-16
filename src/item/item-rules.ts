@@ -85,13 +85,25 @@ export function tierScore(rule: ItemRule | undefined, tier: number | undefined):
 export const hasScores = (rules: ItemRules | undefined) => !!rules?.rules.some((r) => r.score != null || r.scores?.some((s) => s != null));
 
 /** The verdict of a score: the highest level it reaches ("Good gear"), and its rank (0 = lowest). */
-export function verdict(score: number, levels: { min: number; label: string }[]): { label: string; rank: number; of: number } | undefined {
-  const sorted = [...levels].filter((l) => l.label.trim()).sort((a, b) => a.min - b.min);
-  let found: { label: string; rank: number; of: number } | undefined;
-  sorted.forEach((l, i) => {
-    if (score >= l.min) found = { label: l.label, rank: i, of: sorted.length };
+/** A verdict's colour: its own, else red, orange or green by its place among the levels. */
+export function verdictColor(v: { rank: number; of: number; color?: string }): string {
+  if (v.color) return v.color;
+  return ["#ff8a8a", "#f0a65a", "#8fd6a8"][Math.round((v.rank / Math.max(1, v.of - 1)) * 2)];
+}
+
+export function verdict(
+  score: number,
+  levels: { min: number | null; max?: number | null; label: string; color?: string }[],
+): { label: string; rank: number; of: number; color: string } | undefined {
+  const named = levels.filter((l) => l.label.trim());
+  // The levels whose range holds the score; on a shared bound (20 to 40, 40 and up), the higher one.
+  let found: { label: string; rank: number; of: number; min: number; color?: string } | undefined;
+  named.forEach((l, i) => {
+    const min = l.min ?? -Infinity;
+    if (score < min || (l.max != null && score > l.max)) return;
+    if (!found || min >= found.min) found = { label: l.label, rank: i, of: named.length, min, color: l.color };
   });
-  return found;
+  return found && { label: found.label, rank: found.rank, of: found.of, color: verdictColor(found) };
 }
 
 /** "all tiers", "T1", "T8–T9". */

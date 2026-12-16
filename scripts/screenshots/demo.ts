@@ -41,12 +41,13 @@ const settings = {
     enabled: true,
     showScore: true,
     compare: true,
-    levels: ((params.get("levels") ?? "0,20,40").split(",").map(Number) as number[]).map((min, i) => ({
-      min,
+    levels: ((params.get("levels") ?? "0,20,40").split(",").map(Number) as number[]).map((min, i, all) => ({
+      min: i ? min : null,
+      max: all[i + 1] ?? null,
       label: ["Bad gear", "Good gear", "Awesome gear"][i] ?? "",
+      color: ["#ff8a8a", "#f0a65a", "#8fd6a8"][i] ?? "",
     })),
-    tradeHighlight: params.get("hi") ? Number(params.get("hi")) : null,
-    tradeDim: params.get("dim") ? Number(params.get("dim")) : null,
+    tradeVerdicts: true,
   },
   myGear: params.get("gear")
     ? {

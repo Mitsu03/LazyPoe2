@@ -103,8 +103,19 @@ describe("gear score", () => {
       { min: 20, label: "Good" },
       { min: 40, label: "Awesome" },
     ];
-    expect(verdict(25, levels)).toEqual({ label: "Good", rank: 1, of: 3 });
+    expect(verdict(25, levels)).toEqual({ label: "Good", rank: 1, of: 3, color: "#f0a65a" });
     expect(verdict(-5, levels)).toBeUndefined();
+    // Ranges, either bound empty: no limit.
+    const ranges = [
+      { min: null, max: 50, label: "Bad" },
+      { min: 50, max: 100, label: "Good" },
+      { min: 100, max: null, label: "Awesome" },
+    ];
+    expect(verdict(-10, ranges)?.label).toBe("Bad");
+    expect(verdict(50, ranges)?.label).toBe("Good");
+    expect(verdict(100, ranges)?.label).toBe("Awesome");
+    expect(verdict(500, ranges)?.label).toBe("Awesome");
+    expect(verdict(70, [{ min: 0, max: 10, label: "Bad" }])).toBeUndefined();
   });
   it("scores a trade listing by its lines' tiers", () => {
     const rules = { mode: "global" as const, rules: [{ type: ruleKey("+(80-89) to maximum Life"), itemClass: "", score: 10 }] };

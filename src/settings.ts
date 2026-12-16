@@ -60,6 +60,15 @@ export interface MapCheck {
   profiles: MapProfile[];
 }
 
+/** A gear score verdict: scores from `min` to `max` (null: no limit). */
+export interface ScoreLevel {
+  min: number | null;
+  max?: number | null;
+  label: string;
+  /** "#rrggbb"; empty: red, orange or green by its place. */
+  color?: string;
+}
+
 export interface Settings {
   shortcuts: {
     modCheck: Binding;
@@ -120,11 +129,10 @@ export interface Settings {
     showScore: boolean;
     /** "This is my gear" and "Compare" buttons on equipment. */
     compare: boolean;
-    /** Verdicts, lowest first: from this score up, this label. */
-    levels: { min: number; label: string }[];
-    /** Price check listings: score at or above this in green, under `tradeDim` dimmed (null: off). */
-    tradeHighlight: number | null;
-    tradeDim: number | null;
+    /** Verdicts, worst first: a score from `min` to `max` (null: no limit) gets this label. */
+    levels: ScoreLevel[];
+    /** Price check listings coloured by their verdict (the worst one dimmed). */
+    tradeVerdicts: boolean;
   };
   /** The user's own gear, saved by hand from a copy in game (slot → item text), to compare with. */
   myGear: Record<string, string>;
