@@ -99,6 +99,7 @@ const essences = computed(() => picked.value.find((p) => p.outcome.essences && !
 // Currencies ticked in the side bar: the "Can roll" lists then show what they can add,
 // whether the bar is open or not.
 const selected = ref<CurrencyId[]>([]);
+
 const grades = ref<Partial<Record<CurrencyId, Grade>>>({});
 const gradeOf = (id: CurrencyId): Grade => grades.value[id] ?? defaultGrade(currencyById(id));
 /** Ticked currencies, in the bar's order, with what each can add (the bar may be closed). */
@@ -147,6 +148,12 @@ const noneApplies = computed(
     !picked.value.some((p) => !p.outcome.error) &&
     (selected.value.length > 0 || (!touched.value && props.defaultCurrencies.length > 0)),
 );
+/**
+ * The possible mods: shown unless hidden in the options, and always once the user clicked a
+ * currency in the bar (they're then what that currency can add). The default currencies, ticked
+ * on their own, don't count.
+ */
+const showPossibleMods = computed(() => !props.hidden.includes("possible") || (touched.value && selected.value.length > 0));
 function toggle(id: CurrencyId) {
   touched.value = true;
   selected.value = selected.value.includes(id) ? selected.value.filter((c) => c !== id) : [...selected.value, id];
@@ -511,7 +518,7 @@ const dpsTitle = computed(() =>
     </p>
     <p v-else-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
     <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
-    <p v-else-if="noneApplies && !hidden.includes('possible')" class="info none-applies">
+    <p v-else-if="noneApplies && showPossibleMods" class="info none-applies">
       {{ t("None of your ticked currencies can be used on this item.") }}
     </p>
 
@@ -599,7 +606,7 @@ const dpsTitle = computed(() =>
           <span class="mod-lines"><span v-for="line in mod.lines" :key="line">{{ line }}</span></span>
         </li>
       </ul>
-      <template v-if="!hidden.includes('possible') && showPossible(group)">
+      <template v-if="showPossibleMods && showPossible(group)">
         <p class="possible-title" :class="{ destructive: destructiveTitle(group) }">
           <template v-if="combined">{{ t("Picked currencies can add") }}</template>
           <template v-else>{{ possibleTitle(group) }}</template>
@@ -664,7 +671,7 @@ const dpsTitle = computed(() =>
         </li>
       </ul>
     </template>
-    <p v-if="possible && hidden.includes('possible')" class="source">
+    <p v-if="possible && !showPossibleMods" class="source">
       {{ t("The possible mods are hidden in the overlay (⚙ Options → Overlay).") }}
     </p>
     <p v-if="possible && !hidden.includes('source')" class="source">
