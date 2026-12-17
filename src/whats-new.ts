@@ -18,6 +18,21 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.22",
+    kind: "fixes",
+    title: { en: "Coins left out in the price check", fr: "Pièces exclues dans le price check" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Prospero's Coins left out of the price check are no longer scored or dimmed there (the game names their type in the singular).",
+            fr: "Les pièces de Prospero exclues du price check n'y sont plus notées ni grisées (le jeu nomme leur type au singulier).",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.21",
     kind: "features",
     title: { en: "Weapon sets, and fixes", fr: "Sets d'armes, et corrections" },
