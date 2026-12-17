@@ -237,7 +237,9 @@ export const DEFAULT_SKIP = [UNIQUE_TYPE, "Charms", "Life Flasks", "Mana Flasks"
 
 /** Whether this item's type is left out (undefined list: the default one). */
 export function scoreSkipped(item: { itemClass: string; rarity: string }, skip: string[] | undefined): boolean {
-  return (skip ?? DEFAULT_SKIP).some((s) => (s === UNIQUE_TYPE ? item.rarity === "Unique" : s === item.itemClass));
+  // The game may name a type in the singular ("Coin"; the list says "Coins").
+  const cls = item.itemClass;
+  return (skip ?? DEFAULT_SKIP).some((s) => (s === UNIQUE_TYPE ? item.rarity === "Unique" : s === cls || s === `${cls}s`));
 }
 
 /** Every item type that can have a gear score, for the options (equipment, jewels, flasks, charms). */

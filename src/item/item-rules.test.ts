@@ -133,6 +133,7 @@ describe("item types left out of the gear score", () => {
     expect(scoreSkipped({ itemClass: "Life Flasks", rarity: "Magic" }, undefined)).toBe(true);
     expect(scoreSkipped({ itemClass: "Charms", rarity: "Magic" }, undefined)).toBe(true);
     expect(scoreSkipped({ itemClass: "Coins", rarity: "Magic" }, undefined)).toBe(true);
+    expect(scoreSkipped({ itemClass: "Coin", rarity: "Magic" }, ["Coins"])).toBe(true);
     expect(scoreSkipped({ itemClass: "Gloves", rarity: "Unique" }, undefined)).toBe(true);
     expect(scoreSkipped({ itemClass: "Gloves", rarity: "Rare" }, undefined)).toBe(false);
     expect(scoreSkipped({ itemClass: "Charms", rarity: "Magic" }, ["Charms"])).toBe(true);
