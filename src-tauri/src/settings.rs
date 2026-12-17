@@ -330,9 +330,9 @@ pub struct ItemCheck {
 }
 
 /// Item types left out of the gear score and of the price check's colours by default: uniques
-/// (hard to scale), charms and flasks (they would always look bad).
+/// (hard to scale), charms, flasks and coins (they would always look bad).
 fn default_skip() -> Vec<String> {
-    ["Unique", "Charms", "Life Flasks", "Mana Flasks"].map(String::from).to_vec()
+    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins"].map(String::from).to_vec()
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -711,6 +711,14 @@ fn write_settings(app: &AppHandle, settings: Settings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The DPS and the possible mods are what the overlay is for: shown unless the user hides them.
+    #[test]
+    fn overlay_shows_every_section_by_default() {
+        assert!(Settings::default().overlay.hidden_sections.is_empty());
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert!(old.overlay.hidden_sections.is_empty());
+    }
 
     #[test]
     fn weapons_move_to_weapon_sets() {

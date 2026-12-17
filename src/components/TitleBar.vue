@@ -19,8 +19,16 @@ async function togglePin() {
 }
 const minimize = () => win().minimize();
 const toggleMaximize = () => win().toggleMaximize();
-// Closing hides the window to the tray (handled in tray.rs).
-const close = () => win().close();
+// Closing hides the window to the tray (handled in tray.rs): it comes back unpinned.
+async function unpin() {
+  if (!pinned.value) return;
+  pinned.value = false;
+  await win().setAlwaysOnTop(false);
+}
+async function close() {
+  await unpin();
+  await win().close();
+}
 </script>
 
 <template>
