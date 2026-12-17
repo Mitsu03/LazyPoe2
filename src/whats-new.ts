@@ -18,6 +18,21 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.23",
+    kind: "fixes",
+    title: { en: "Patch 1.0.0c: renamed reforging materials", fr: "Patch 1.0.0c : matériaux de reforge renommés" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Reforging shows the upgrading materials under their new names: Sanguar Resin (weapons), Sanguar Thread (armour and belts) and Sanguar Oil (jewellery), with their icons and prices.",
+            fr: "Le reforgeage affiche les matériaux d'amélioration sous leurs nouveaux noms : Sanguar Resin (armes), Sanguar Thread (armures et ceintures) et Sanguar Oil (bijoux), avec leurs icônes et leurs prix.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.22",
     kind: "fixes",
     title: { en: "Coins left out in the price check", fr: "Pièces exclues dans le price check" },
