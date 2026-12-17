@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.21
+
+- My gear: two weapon sets (main hand and off hand each); one "This is my gear…" button choosing the slot (weapons, rings); weapons saved under their type moved at load.
+- My saved gear (options): only the weapon set in use counts (swap button) or both sets; compare only with the set in use.
+- Mod data: Prospero's Coins (bases and modifiers).
+- Item types left out: Coins (Prospero's Coin), left out of both by default.
+- Overlay: the "possible mods are hidden" line opens the options searched for that setting.
+- Main window: an item copied in game no longer closes the options; unpinned when closed.
+
 ## 0.3.20
 
 - My saved gear (options): each item's gear score in its verdict's colour, the total and the average; uniques counted as not scored.
