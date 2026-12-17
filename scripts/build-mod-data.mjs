@@ -229,7 +229,7 @@ function warn(message) {
 const TRADE_STATIC = "https://www.pathofexile.com/api/trade2/data/static";
 const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
 /** Reforging materials (Forgemarks and Bloodvials). */
-const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
+const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|Sanguar (Resin|Thread|Oil)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
 
 async function loadIcons(wanted) {
   const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });

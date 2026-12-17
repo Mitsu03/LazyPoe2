@@ -185,9 +185,10 @@ function reforgeSlot(itemClass: string | undefined): ReforgeSlot | undefined {
   return "weapon"; // weapons and quivers
 }
 
-const IRON = { normal: ["Crimson Iron"], greater: ["Sanguine Iron"], perfect: ["Sovereign Iron"], upgrading: ["Crimson Copper"] };
-const HIDE = { normal: ["Scarlet Hide"], greater: ["Incurable Hide"], perfect: ["Undying Hide"], upgrading: ["Crimson Leather"] };
-const GOLD = { normal: ["Vermilion Gold"], greater: ["Auric Gold"], perfect: ["Eternal Gold"], upgrading: ["Crimson Silver"] };
+// The upgrading materials were renamed by patch 1.0.0c (Crimson Copper, Leather and Silver before).
+const IRON = { normal: ["Crimson Iron"], greater: ["Sanguine Iron"], perfect: ["Sovereign Iron"], upgrading: ["Sanguar Resin"] };
+const HIDE = { normal: ["Scarlet Hide"], greater: ["Incurable Hide"], perfect: ["Undying Hide"], upgrading: ["Sanguar Thread"] };
+const GOLD = { normal: ["Vermilion Gold"], greater: ["Auric Gold"], perfect: ["Eternal Gold"], upgrading: ["Sanguar Oil"] };
 /** Materials for each kind of item, by grade. */
 const REFORGE_MATERIALS: Record<ReforgeSlot, Partial<Record<Grade, string[]>>> = {
   weapon: { ...IRON, bloodmark: ["Bloodvial of Komaki"] },
