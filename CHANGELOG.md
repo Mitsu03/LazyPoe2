@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.22
+
+- Item types left out: the game's singular type name matches too (Coin for Coins), so coins left out of the price check are no longer scored or dimmed.
+
 ## 0.3.21
 
 - My gear: two weapon sets (main hand and off hand each); one "This is my gear…" button choosing the slot (weapons, rings); weapons saved under their type moved at load.
