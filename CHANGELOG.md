@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.23
+
+- Reforging: the upgrading materials renamed by patch 1.0.0c (Sanguar Resin, Thread and Oil, formerly Crimson Copper, Leather and Silver), with their icons and exchange ids.
+
 ## 0.3.22
 
 - Item types left out: the game's singular type name matches too (Coin for Coins), so coins left out of the price check are no longer scored or dimmed.
