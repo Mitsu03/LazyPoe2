@@ -18,6 +18,37 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.21",
+    kind: "features",
+    title: { en: "Weapon sets, and fixes", fr: "Sets d'armes, et corrections" },
+    sections: [
+      {
+        items: [
+          {
+            en: "My gear has the game's two weapon sets, a main hand and an off hand each. \"This is my gear…\" asks where you wear the item (weapons and rings).",
+            fr: "Mon équipement a les deux sets d'armes du jeu, avec une main droite et une main gauche chacun. « C'est mon équipement… » demande où vous portez l'objet (armes et anneaux).",
+          },
+          {
+            en: "Options → Item check → My saved gear: only the weapon set in use counts (swap it there, as in game), or both sets.",
+            fr: "Options → Contrôle d'objet → Mon équipement enregistré : seul le set d'armes utilisé compte (changez-en là, comme en jeu), ou les deux sets.",
+          },
+          {
+            en: "Coins (Prospero's Coin) can be left out of the gear score and the price check's colours, and are by default.",
+            fr: "Les pièces (Pièce de Prospero) peuvent être exclues du score d'équipement et des couleurs du price check, et le sont par défaut.",
+          },
+          {
+            en: "The overlay's \"possible mods are hidden\" line opens the options on that setting.",
+            fr: "La ligne « mods possibles masqués » de l'overlay ouvre les options sur ce réglage.",
+          },
+          {
+            en: "An item copied in game no longer closes the options in the main window, and the main window comes back unpinned after you close it.",
+            fr: "Un objet copié en jeu ne ferme plus les options de la fenêtre principale, et celle-ci revient désépinglée après sa fermeture.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.20",
     kind: "features",
     title: { en: "Your total gear score, item types left out, two weapon slots", fr: "Score total, types d'objets exclus, deux emplacements d'arme" },
