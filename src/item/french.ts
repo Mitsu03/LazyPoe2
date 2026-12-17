@@ -34,6 +34,7 @@ const CLASS_LABELS: Record<string, string> = {
   ManaFlask: "Mana Flasks",
   UtilityFlask: "Charms",
   TowerAugmentation: "Tablet",
+  AssassinCoin: "Coins",
   Staff: "Staves",
   Warstaff: "Quarterstaves",
   TrapTool: "Traps",

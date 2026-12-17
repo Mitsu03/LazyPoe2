@@ -25,9 +25,10 @@ const mods = JSON.parse(await load("mods.min.json"));
 const baseItems = JSON.parse(await load("base_items.min.json"));
 
 // Mod domains of PoE2 items with prefixes/suffixes: equipment ("item"), jewels ("misc"),
-// waystones ("area"), flasks and charms ("flask"), precursor tablets ("tablet").
+// waystones ("area"), flasks and charms ("flask"), precursor tablets ("tablet"), Prospero's Coins
+// ("assassin_coin").
 // Other domains in the export are Path of Exile 1 leftovers.
-const DOMAINS = ["item", "misc", "area", "flask", "tablet"];
+const DOMAINS = ["item", "misc", "area", "flask", "tablet", "assassin_coin"];
 // Item classes kept per domain (null = all except the excluded ones).
 const CLASSES = {
   item: null,
@@ -35,6 +36,7 @@ const CLASSES = {
   area: ["Map"],
   flask: ["LifeFlask", "ManaFlask", "UtilityFlask"],
   tablet: ["TowerAugmentation"],
+  assassin_coin: ["AssassinCoin"],
 };
 const EXCLUDED_CLASSES = ["HiddenItem", "FishingRod"];
 
