@@ -14,6 +14,8 @@ export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 export interface TradeOptions {
   /** Only the item's base, or any item of its kind ("Body Armour"…). */
   sameBase: boolean;
+  /** Only items of this rarity (not uniques: "any"); set in the panel, the item's own at first. */
+  rarity?: SearchRarity;
   /** Only items needing at most this character level (levelling gear); set in the panel. */
   maxRequiredLevel?: number;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
@@ -40,6 +42,10 @@ export interface TradeOptions {
 }
 
 export type TotalsMode = "total" | "mods" | "both";
+export type SearchRarity = "any" | "normal" | "magic" | "rare";
+/** The rarity searched at first: the item's own. */
+export const itemRarity = (item: ParsedItem): SearchRarity =>
+  item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
 export type UniqueTicks = "rolled" | "all" | "none";
 export type StartTicks = "settings" | "all" | "none";
 /** Defences (Armour, Evasion, Energy Shield), resistance, life and attribute totals, Total / Physical / Elemental DPS. */
@@ -539,7 +545,8 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     else filters.push({ id: r.target.id, value, disabled: false });
   }
   const byCategory = !found.unique && !options.sameBase && !!found.category;
-  const typeFilters: Record<string, unknown> = { rarity: { option: found.unique ? "unique" : "nonunique" } };
+  const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
+  const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
   if (byCategory) typeFilters.category = { option: found.category };
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const query: Record<string, unknown> = {

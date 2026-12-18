@@ -321,3 +321,17 @@ describe("negative values", () => {
     expect(pick.max).toBeUndefined();
   });
 });
+
+describe("rarity filter", () => {
+  const item = parseItem(uniqueBelt)!;
+  const rare = { ...item, rarity: "Rare" as const, name: "" };
+  const found = tradeRows(rare, modData as unknown as ModData);
+  const rarityOf = (rarity?: TradeOptions["rarity"]) =>
+    (tradeQuery(found, {}, { ...DEFAULT_TRADE_OPTIONS, rarity }, rare) as { query: { filters: { type_filters: { filters: { rarity: { option: string } } } } } }).query.filters
+      .type_filters.filters.rarity.option;
+  it("searches the rarity picked, or every rarity but unique", () => {
+    expect(rarityOf("magic")).toBe("magic");
+    expect(rarityOf("any")).toBe("nonunique");
+    expect(rarityOf(undefined)).toBe("nonunique");
+  });
+});
