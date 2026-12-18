@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.25
+
+- Profile imports only add profiles, never a trade-site login (thanks @mschoenbein).
+- Trade-site login: written through a temporary file; a failed removal is reported.
+- Log file rotated during long sessions; release script stops on the first failed step; Windows checks on pull requests.
+
 ## 0.3.24
 
 - Well of Souls: the tier of each option shown beside it on screen (screen read), without checking the item first.
