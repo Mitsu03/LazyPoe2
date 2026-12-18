@@ -438,7 +438,7 @@ onUnmounted(() => {
  * Price labels beside the priced items a screen read found, over the game (labels window).
  * False when there's none: the screen read panel shows the modifiers instead.
  */
-type PriceTag = { x: number; y: number; height: number; text: string; muted: boolean; key: string };
+type PriceTag = { x: number; y: number; height: number; text: string; muted: boolean; key: string; value?: number };
 /** The labels last put (without the note), to keep a line one read misses (read again: same page). */
 let lastTags: PriceTag[] = [];
 async function showPriceLabels(lines: ScreenLine[], again = false): Promise<boolean> {
@@ -454,7 +454,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   const unpriced = rewards.filter((l) => kept.has(l));
   if (!found.length) return false;
   const tags: PriceTag[] = [
-    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name })),
+    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name, value: values[m.name] === undefined ? undefined : values[m.name] * m.count })),
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
     ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true, key: l.text })),
   ];
@@ -467,7 +467,12 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
     }
   }
   lastTags = tags;
-  const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean }[] = tags.map(({ x, y, height, text, muted }) => ({ x, y, height, text, muted }));
+  // The most expensive line stands out (Options → Experimental), when there are several.
+  const priced = tags.filter((tag) => tag.value !== undefined);
+  const highest = settings.value?.screenReadBest && priced.length > 1 ? Math.max(...priced.map((tag) => tag.value!)) : undefined;
+  const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = tags.map(({ x, y, height, text, muted, value }) => ({
+    x, y, height, text, muted, best: highest !== undefined && value === highest,
+  }));
   // Above the first line: the prices come from an experimental screen read.
   // Of all the labels, kept ones included.
   const first = noteAnchor(tags.map((tag) => ({ ...tag, width: 0 })))!;

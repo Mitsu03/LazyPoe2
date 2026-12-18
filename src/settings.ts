@@ -161,6 +161,9 @@ export interface Settings {
   screenReadFollow: boolean;
   /** Seconds between two reads of that list while its labels are shown. */
   screenReadInterval: number;
+  /** The most expensive line's price label stands out, in this colour ("#rrggbb"). */
+  screenReadBest: boolean;
+  screenReadBestColor: string;
   /** Text colours of the item view ("#rrggbb"). */
   textColors: { currentMods: string; possibleMods: string; canRoll: string; destructive: string; priceBars: string };
   /** Currencies ticked in the overlay's currency bar when an item is shown (if usable on it). */

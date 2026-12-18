@@ -460,6 +460,9 @@ pub struct Settings {
     pub screen_read_follow: bool,
     /// Seconds between two reads of that list while its labels are shown.
     pub screen_read_interval: f64,
+    /// The most expensive line's price label stands out, in this colour ("#rrggbb").
+    pub screen_read_best: bool,
+    pub screen_read_best_color: String,
     pub text_colors: TextColors,
     /// Currency ids ticked in the overlay's currency bar when an item is shown (if usable on it).
     pub default_currencies: Vec<String>,
@@ -508,6 +511,8 @@ impl Default for Settings {
             screen_read: true,
             screen_read_follow: true,
             screen_read_interval: 2.0,
+            screen_read_best: true,
+            screen_read_best_color: "#2fd6a6".into(),
             text_colors: TextColors::default(),
             default_currencies: BASIC_CURRENCIES.iter().map(|c| c.to_string()).collect(),
             currency_multi: false,
