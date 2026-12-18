@@ -32,7 +32,8 @@ function Invoke-Cargo {
 
 Invoke-Npm @('run', 'data')
 Invoke-Npm @('test')
-Invoke-Cargo @('test', '--manifest-path', 'src-tauri/Cargo.toml', '--locked')
+# Not --locked: the version bump of a release updates Cargo.lock.
+Invoke-Cargo @('test', '--manifest-path', 'src-tauri/Cargo.toml')
 Invoke-Npm @('run', 'tauri', 'build')
 
 $version = (Get-Content 'src-tauri\tauri.conf.json' -Raw | ConvertFrom-Json).version
