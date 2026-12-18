@@ -132,7 +132,8 @@ export interface TradeRow {
   /** What is shown: the modifier line as copied, or a total ("Evasion Rating", "total maximum Life"). */
   label: string;
   /** Trade filter: a stat id ("explicit.stat_…", "pseudo.…") or an equipment filter ("ev", "pdps"…). */
-  target: { kind: "stat"; id: string } | { kind: "equipment"; id: string };
+  /** alts: the same text's other stat ids, searched with id as one ("at least one of them"). */
+  target: { kind: "stat"; id: string; alts?: string[] } | { kind: "equipment"; id: string };
   /** The item's value (negative for a "reduced" line searched as "increased"). */
   value: number;
   /** Negative as written on the item ("-13% to Cold Resistance"): searched as a minimum. */
@@ -217,6 +218,7 @@ interface StatLine {
   english: string;
   group: RowGroup;
   id?: string;
+  alts?: string[];
   value: number;
   flag: boolean;
   range?: [number, number];
@@ -225,7 +227,7 @@ interface StatLine {
   reduced?: boolean;
 }
 
-function statId(english: string, kind: "explicit" | "implicit" | "rune", local: boolean, data: ModData): { id?: string; sign: number } {
+function statId(english: string, kind: "explicit" | "implicit" | "rune", local: boolean, data: ModData): { id?: string; sign: number; alts?: string[] } {
   const trade = data.trade ?? {};
   let ids: TradeStatIds | undefined = trade[english];
   let sign = 1;
@@ -245,7 +247,9 @@ function statId(english: string, kind: "explicit" | "implicit" | "rune", local: 
     return { id: rune && !rune.includes(".") ? `rune.stat_${rune}` : undefined, sign };
   }
   const short = kind === "explicit" ? (local && ids?.el) || ids?.e : (local && ids?.il) || ids?.i;
-  return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign };
+  // The same text with other ids: any of them may be the item's, so all are searched.
+  const alts = kind === "explicit" && short === ids?.e && ids?.ex?.length ? ids.ex.map((x) => `explicit.stat_${x}`) : undefined;
+  return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign, ...(alts ? { alts } : {}) };
 }
 
 const DEFENCES: { key: keyof Defences; filter: string; label: string; word: RegExp }[] = [
@@ -321,7 +325,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
         .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
         .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
       const english = data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
-      const { id, sign } = statId(english, group === "implicit" ? "implicit" : "explicit", localStat(english), data);
+      const { id, sign, alts } = statId(english, group === "implicit" ? "implicit" : "explicit", localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) unknown.push(line);
       const same = id ? lines.find((x) => x.id === id && x.group === group) : undefined;
@@ -332,7 +336,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
         same.tier = Math.min(same.tier ?? 99, mod.tier ?? 99);
         return;
       }
-      lines.push({ key: `m${m}l${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier, reduced: sign < 0 });
+      lines.push({ key: `m${m}l${l}`, line, english, group, id, alts, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier, reduced: sign < 0 });
     });
   });
 
@@ -355,7 +359,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       key: x.key,
       group: x.group,
       label: x.line,
-      target: { kind: "stat", id: x.id! },
+      target: { kind: "stat", id: x.id!, ...(x.alts ? { alts: x.alts } : {}) },
       value: x.value,
       range: x.range,
       tier: x.tier,
@@ -521,6 +525,7 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
 /** The trade site search for the ticked rows. */
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
   const filters: object[] = [];
+  const either: object[] = [];
   const equipment: Record<string, { min?: number; max?: number }> = {};
   for (const r of found.rows) {
     const p = picks[r.key];
@@ -529,6 +534,8 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     if (p.min !== undefined && Number.isFinite(p.min)) value.min = p.min;
     if (p.max !== undefined && Number.isFinite(p.max)) value.max = p.max;
     if (r.target.kind === "equipment") equipment[r.target.id] = value;
+    else if (r.target.alts)
+      either.push({ type: "count", value: { min: 1 }, filters: [r.target.id, ...r.target.alts].map((id) => ({ id, value, disabled: false })) });
     else filters.push({ id: r.target.id, value, disabled: false });
   }
   const byCategory = !found.unique && !options.sameBase && !!found.category;
@@ -537,7 +544,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const query: Record<string, unknown> = {
     status: { option: status },
-    stats: [{ type: "and", filters }],
+    stats: [{ type: "and", filters }, ...either],
     filters: {
       type_filters: { filters: typeFilters },
       // Corruption changes what an item can still become: search the same state.

@@ -289,7 +289,7 @@ watch(
 
 <style scoped>
 .tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.8rem; }
-.search-bar { position: sticky; top: -1rem; z-index: 5; margin: -1rem 0 0.4rem; padding: 1rem 0 0.2rem; background: #14110e; }
+.search-bar { position: sticky; top: -1rem; z-index: 5; margin: 0 0 0.4rem; padding: 0.4rem 0 0.2rem; background: #14110e; }
 .search-bar .found-sections { margin-bottom: 0.2rem; }
 .search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
 .search input {

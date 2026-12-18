@@ -375,7 +375,10 @@ async function loadTradeStats() {
       const short = e.id.startsWith(`${group.id}.stat_`) ? e.id.slice(group.id.length + 6) : e.id;
       const field = (group.id === "explicit" ? "e" : "i") + (local ? "l" : "");
       trade[key] ??= {};
-      trade[key][field] ??= short; // A few texts have several ids: the first is the common one.
+      // A few texts have several ids ("#% more Spell Damage": three): the first is the common
+      // one, the others are kept too (a unique's line may be one of them), searched as one.
+      if (trade[key][field] === undefined) trade[key][field] = short;
+      else if (field === "e" && trade[key].e !== short) (trade[key].ex ??= []).push(short);
     }
   }
   if (Object.keys(trade).length < 500) throw new Error(`trade stats look incomplete (${Object.keys(trade).length})`);
