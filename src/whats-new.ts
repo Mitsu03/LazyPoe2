@@ -18,6 +18,21 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.26",
+    kind: "fixes",
+    title: { en: "Price check fix", fr: "Correction de la recherche de prix" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Price check: checking a new item while the previous one's prices were still loading showed an error (\"reading 'listings'\") and searched nothing. The new item's search now replaces the running one, and late replies for the previous item are ignored.",
+            fr: "Recherche de prix : vérifier un nouvel objet pendant que les prix du précédent chargeaient encore affichait une erreur (« reading 'listings' ») sans rien chercher. La recherche du nouvel objet remplace maintenant celle en cours, et les réponses en retard pour l'objet précédent sont ignorées.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.25",
     kind: "fixes",
     title: { en: "Safer profile imports and trade login", fr: "Import de profils et connexion au trade plus sûrs" },
