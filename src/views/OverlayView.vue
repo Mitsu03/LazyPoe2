@@ -11,7 +11,8 @@ import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
-import { inList, matchNames, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { screenFamilies } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -384,12 +385,14 @@ onMounted(async () => {
       if (!forMe(payload.window)) return;
       // Read again by itself (the page changed): new labels, or none; never the panel.
       if (payload.auto) {
-        if (!(await showPriceLabels(payload.lines, true))) invoke("hide_labels").catch(() => {});
+        if (!(await showPriceLabels(payload.lines, true)) && !(await showTierLabels(payload.lines))) invoke("hide_labels").catch(() => {});
         return;
       }
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
       // over the game, instead of this panel.
       if (await showPriceLabels(payload.lines)) return;
+      // The Well of Souls' options: the tier of each, beside its line on screen.
+      if (await showTierLabels(payload.lines)) return;
       screenRead.value = { lines: payload.lines, error: payload.error };
       tradeMode.value = false;
       error.value = null;
@@ -493,6 +496,38 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   const bottom = Math.max(...all.map((m) => m.y + m.height)) + 10;
   try {
     await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.name) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Modifiers read on screen (the Well of Souls' options): "T2/5" beside each, over the game, for
+ * the last item checked or the base named on screen. False when none was recognised.
+ */
+async function showTierLabels(lines: ScreenLine[]): Promise<boolean> {
+  // The item's tooltip may be on screen too: only the lines under its "Well of Souls" note.
+  const note = lines.find((l) => /well of souls to reveal|puits des [âa]mes pour r[ée]v[ée]ler/i.test(l.text));
+  const found = matchScreen(lines, screenFamilies(item.value ?? lastItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
+  if (!found.length) return false;
+  const tierCount = (m: (typeof found)[number]) => m.family.allTiers.length || m.family.tiers.length;
+  const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = found.map((m) => ({
+    x: m.x + m.width,
+    y: m.y,
+    height: m.height,
+    text: `T${m.rank}/${tierCount(m)}${m.roll !== undefined ? ` · ${Math.round(m.roll * 100)}%` : ""}${m.family.abyssal ? " ◆" : ""}`,
+    muted: false,
+    best: found.length > 1 && m.rank === Math.min(...found.map((x) => x.rank!)),
+  }));
+  const first = noteAnchor(found)!;
+  labels.push({ x: first.x, y: Math.round(first.y - first.height * 1.4), height: first.height, text: t("Experimental OCR: a line may be missed or misread"), muted: true });
+  const left = Math.min(...found.map((m) => m.x)) - 10;
+  const top = Math.min(...found.map((m) => m.y)) - 10;
+  const right = Math.max(...found.map((m) => m.x + m.width)) + 10;
+  const bottom = Math.max(...found.map((m) => m.y + m.height)) + 10;
+  try {
+    await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.text) });
     return true;
   } catch {
     return false;
