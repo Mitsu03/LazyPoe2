@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.26
+
+- Price check: a new item's search replaces the running one (no `reading 'listings'` error, no previous item's prices).
+
 ## 0.3.25
 
 - Profile imports only add profiles, never a trade-site login (thanks @mschoenbein).
