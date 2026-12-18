@@ -169,6 +169,7 @@ const FR: Record<string, string> = {
   "Both sets count": "Les deux sets comptent",
   "Open the setting": "Ouvrir le réglage",
   "Coins (Prospero's Coin)": "Pièces (Pièce de Prospero)",
+  "Total: {price}": "Total : {price}",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",

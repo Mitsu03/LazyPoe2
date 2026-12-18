@@ -39,6 +39,8 @@ const RESIZE_EDGES: ResizeDirection[] = [
 ];
 
 const item = ref<ParsedItem | null>(null);
+/** The last item copied (kept when a later copy fails): the screen read gives its tiers. */
+const lastItem = ref<ParsedItem | null>(null);
 /** The copied text of the item shown (saved as "my gear" on request). */
 const itemText = ref("");
 /** The shown item's colours (most frequent tier mark, gear score verdict), for the title bar or border. */
@@ -400,6 +402,7 @@ onMounted(async () => {
       screenRead.value = null;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
+        if (item.value) lastItem.value = item.value;
         itemText.value = payload.text;
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
@@ -630,7 +633,7 @@ async function searchTrade() {
       v-if="screenRead"
       :lines="screenRead.lines"
       :error="screenRead.error"
-      :item="item"
+      :item="item ?? lastItem"
       @back="closeScreenRead"
       @layout="onLayout"
     />

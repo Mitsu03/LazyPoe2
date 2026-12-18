@@ -219,7 +219,8 @@ watch(
 </script>
 
 <template>
-  <LeagueSetting />
+  <!-- Stays at the top of the window while the options scroll, like the title bar. -->
+  <div class="search-bar">
   <div class="search">
     <input
       v-model="query"
@@ -238,6 +239,8 @@ watch(
   <div v-if="foundSections.length > 1" class="found-sections">
     <button v-for="s in foundSections" :key="s.id" @click="goToSection(s.id)">{{ t(s.title) }}</button>
   </div>
+  </div>
+  <LeagueSetting />
   <p v-if="!found" class="tip">{{ t("Click a title to collapse it; drag it, use its arrows or right-click it to move it.") }}</p>
   <div
     v-for="(s, i) in ordered"
@@ -286,6 +289,8 @@ watch(
 
 <style scoped>
 .tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.8rem; }
+.search-bar { position: sticky; top: -1rem; z-index: 5; margin: -1rem 0 0.4rem; padding: 1rem 0 0.2rem; background: #14110e; }
+.search-bar .found-sections { margin-bottom: 0.2rem; }
 .search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
 .search input {
   flex: 1; max-width: 28rem; padding: 0.35rem 0.6rem; font-size: inherit;
