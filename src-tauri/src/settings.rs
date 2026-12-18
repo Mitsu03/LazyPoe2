@@ -327,12 +327,16 @@ pub struct ItemCheck {
     pub weapon_sets: String,
     /// The weapon set in use (1 or 2), in "swap" mode.
     pub active_set: u8,
+    /// Tablets added once to both lists of types left out (settings saved before they were listed).
+    /// Missing from a saved file: false (not the struct's default), so they're added at the next load.
+    #[serde(default)]
+    pub tablets_left_out: bool,
 }
 
 /// Item types left out of the gear score and of the price check's colours by default: uniques
 /// (hard to scale), charms, flasks and coins (they would always look bad).
 fn default_skip() -> Vec<String> {
-    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins"].map(String::from).to_vec()
+    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"].map(String::from).to_vec()
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -355,6 +359,15 @@ impl ItemCheck {
         let bounds = self.levels.iter().flat_map(|l| [l.min, l.max]).flatten();
         if !self.levels.is_empty() && bounds.clone().count() > 0 && bounds.fold(f64::MIN, f64::max) <= 60.0 {
             self.levels = ItemCheck::default().levels;
+        }
+        // Tablets, listed since 0.3.24: left out by default, as charms and flasks.
+        if !self.tablets_left_out {
+            for list in [&mut self.score_skip, &mut self.trade_skip] {
+                if !list.iter().any(|s| s == "Tablets") {
+                    list.push("Tablets".into());
+                }
+            }
+            self.tablets_left_out = true;
         }
     }
 }
@@ -384,6 +397,7 @@ impl Default for ItemCheck {
             trade_skip: default_skip(),
             weapon_sets: "swap".into(),
             active_set: 1,
+            tablets_left_out: true,
         }
     }
 }
@@ -725,6 +739,18 @@ mod tests {
         assert!(Settings::default().overlay.hidden_sections.is_empty());
         let old: Settings = serde_json::from_str("{}").unwrap();
         assert!(old.overlay.hidden_sections.is_empty());
+    }
+
+    #[test]
+    fn tablets_left_out_once() {
+        let mut check: ItemCheck = serde_json::from_str(r#"{"scoreSkip":["Charms"],"tradeSkip":[]}"#).unwrap();
+        check.migrate();
+        assert_eq!(check.score_skip, ["Charms", "Tablets"]);
+        assert_eq!(check.trade_skip, ["Tablets"]);
+        // Ticked back by the user afterwards: not added again.
+        check.trade_skip.clear();
+        check.migrate();
+        assert!(check.trade_skip.is_empty());
     }
 
     #[test]

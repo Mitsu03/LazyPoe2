@@ -233,7 +233,7 @@ export function gradeColourOf(grades: (Grade | undefined)[]): string | undefined
 export const UNIQUE_TYPE = "Unique";
 
 /** Item types left out by default: uniques (hard to scale), charms and flasks (always looking bad). */
-export const DEFAULT_SKIP = [UNIQUE_TYPE, "Charms", "Life Flasks", "Mana Flasks", "Coins"];
+export const DEFAULT_SKIP = [UNIQUE_TYPE, "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"];
 
 /** Whether this item's type is left out (undefined list: the default one). */
 export function scoreSkipped(item: { itemClass: string; rarity: string }, skip: string[] | undefined): boolean {

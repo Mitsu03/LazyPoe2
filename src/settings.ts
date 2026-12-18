@@ -149,6 +149,8 @@ export interface Settings {
     /** Item types whose price check listings are neither scored nor coloured. */
     tradeSkip?: string[];
     /** Weapon sets in my gear: only the set in use counts ("swap", the default), or both. */
+    /** Tablets added once to the lists of types left out (kept as read; set by the app). */
+    tabletsLeftOut?: boolean;
     weaponSets?: "swap" | "both";
     /** The weapon set in use, in "swap" mode. */
     activeSet?: 1 | 2;
