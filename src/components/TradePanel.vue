@@ -220,7 +220,8 @@ interface Listing {
   /** The listed item, from the same fetch answer. */
   item?: ListingItem;
 }
-const results = ref<{ id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string } | null>(null);
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string };
+const results = ref<SearchResults | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
 const loggedIn = ref(false);
 invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
@@ -253,6 +254,8 @@ async function fetchMore() {
   loading.value = true;
   try {
     const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
+    // Another item's search started meanwhile: this reply is no longer wanted.
+    if (results.value !== r) return;
     r.listings.push(
       ...raw.filter((x) => x && !isOwn(x.listing?.account?.name ?? "")).map((x) => ({
         id: x.id,
@@ -271,33 +274,37 @@ async function fetchMore() {
       })),
     );
   } catch (e) {
-    priceError.value = errorText(e);
+    if (results.value === r) priceError.value = errorText(e);
   } finally {
-    loading.value = false;
+    if (results.value === r) loading.value = false;
     nextTick(() => emit("layout"));
   }
 }
 
+/** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
+let searchCount = 0;
 async function searchPrices() {
-  if (loading.value) return;
+  const mine = ++searchCount;
   const query = currentQuery();
   loading.value = true;
   priceError.value = "";
   try {
     const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
+    if (mine !== searchCount) return;
     results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
-    loading.value = false;
+    // The reactive copy, the one results.value gives back: compared below.
+    const res = results.value;
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
     // Your own listings are left out: one more request when they took room (3 at most).
-    for (let i = 0; i < 3 && results.value.listings.length < wanted && results.value.fetched < results.value.ids.length && !priceError.value; i++) {
+    for (let i = 0; i < 3 && results.value === res && res.listings.length < wanted && res.fetched < res.ids.length && !priceError.value; i++) {
       await fetchMore();
     }
-    results.value.listings.splice(wanted);
+    res.listings.splice(wanted);
   } catch (e) {
-    priceError.value = errorText(e);
+    if (mine === searchCount) priceError.value = errorText(e);
   } finally {
-    loading.value = false;
+    if (mine === searchCount) loading.value = false;
     nextTick(() => emit("layout"));
   }
 }
