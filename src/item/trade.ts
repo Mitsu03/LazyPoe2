@@ -14,8 +14,10 @@ export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 export interface TradeOptions {
   /** Only the item's base, or any item of its kind ("Body Armour"…). */
   sameBase: boolean;
-  /** Only items of this rarity (not uniques: "any"); set in the panel, the item's own at first. */
+  /** Only items of this rarity (not uniques: "any"); set in the panel. */
   rarity?: SearchRarity;
+  /** The rarity searched at first: none (every rarity but unique) or the item's own. */
+  rarityFilter: RarityFilter;
   /** Only items needing at most this character level (levelling gear); set in the panel. */
   maxRequiredLevel?: number;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
@@ -43,6 +45,9 @@ export interface TradeOptions {
 
 export type TotalsMode = "total" | "mods" | "both";
 export type SearchRarity = "any" | "normal" | "magic" | "rare";
+export type RarityFilter = "none" | "item";
+/** The rarity searched at first, as the options say. */
+export const startRarity = (item: ParsedItem, filter: RarityFilter | undefined): SearchRarity => (filter === "item" ? itemRarity(item) : "any");
 /** The rarity searched at first: the item's own. */
 export const itemRarity = (item: ParsedItem): SearchRarity =>
   item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
@@ -77,6 +82,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   startTicks: "settings",
   account: "",
   bestTiers: 2,
+  rarityFilter: "none",
 };
 
 /** The listing types, in the trade site's order, with its names. */
@@ -568,6 +574,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
 /** The search with the "similar" preset (Alt + F before the panel, tests). */
 export function tradeSearch(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): { query: object; found: TradeRows } {
   const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
+  opts.rarity ??= startRarity(item, opts.rarityFilter);
   const found = tradeRows(item, data);
   return { query: tradeQuery(found, presetPicks(found, "similar", opts), opts, item), found };
 }

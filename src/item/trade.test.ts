@@ -334,4 +334,10 @@ describe("rarity filter", () => {
     expect(rarityOf("any")).toBe("nonunique");
     expect(rarityOf(undefined)).toBe("nonunique");
   });
+  it("starts with no rarity filter, or the item's own when the options say so", () => {
+    const magic = { ...rare, rarity: "Magic" as const };
+    const option = (q: object) => (q as { query: { filters: { type_filters: { filters: { rarity: { option: string } } } } } }).query.filters.type_filters.filters.rarity.option;
+    expect(option(tradeSearch(magic, modData as unknown as ModData).query)).toBe("nonunique");
+    expect(option(tradeSearch(magic, modData as unknown as ModData, { rarityFilter: "item" }).query)).toBe("magic");
+  });
 });

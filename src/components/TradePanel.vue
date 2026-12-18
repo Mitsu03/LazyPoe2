@@ -24,7 +24,7 @@ import {
   type RowGroup,
   type TradeOptions,
   type TradeRow,
-  itemRarity,
+  startRarity,
   type SearchRarity,
 } from "../item/trade";
 import { debugLog } from "../debug";
@@ -87,8 +87,8 @@ function setLevelLimit(text: string) {
   if (Number.isFinite(n) && n >= 1) levelLimit.value = Math.min(n, 100);
   maxRequiredLevel.value = true;
 }
-/** The rarity searched: the item's own at first ("any": every rarity but unique). */
-const rarity = ref<SearchRarity>(itemRarity(props.item));
+/** The rarity searched: as the options say at first ("any": every rarity but unique). */
+const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -102,7 +102,7 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
-    rarity.value = itemRarity(props.item);
+    rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
   },

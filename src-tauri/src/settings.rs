@@ -429,11 +429,13 @@ pub struct TradeSettings {
     pub start_ticks: String,
     /// The user's account ("Name#1234"): their own listings are left out of the prices.
     pub account: String,
+    /// The rarity searched at first: "none" (every rarity but unique) or "item" (the item's own).
+    pub rarity_filter: String,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new() }
+        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "none".into() }
     }
 }
 
