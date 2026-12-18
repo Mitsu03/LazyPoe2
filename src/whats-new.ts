@@ -18,6 +18,33 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.3.25",
+    kind: "fixes",
+    title: { en: "Safer profile imports and trade login", fr: "Import de profils et connexion au trade plus sûrs" },
+    sections: [
+      {
+        items: [
+          {
+            en: "Importing a profiles file now only adds profiles: it can no longer change your trade-site login.",
+            fr: "Importer un fichier de profils ajoute seulement des profils : il ne peut plus modifier votre connexion au site de trade.",
+          },
+          {
+            en: "Trade-site login: a failed save keeps the login saved before, and removing it reports an error instead of failing silently.",
+            fr: "Connexion au site de trade : un enregistrement qui échoue garde la connexion précédente, et sa suppression affiche une erreur au lieu d'échouer sans rien dire.",
+          },
+          {
+            en: "The log file stays small during long sessions.",
+            fr: "Le fichier journal reste petit pendant les longues sessions.",
+          },
+          {
+            en: "Thanks to mschoenbein for these fixes.",
+            fr: "Merci à mschoenbein pour ces corrections.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.3.24",
     kind: "features",
     title: { en: "Well of Souls tiers on screen, omen costs, rarity filter", fr: "Tiers du Puits des âmes à l'écran, coût des omens, filtre de rareté" },
