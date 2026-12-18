@@ -312,6 +312,8 @@ watch(
 :deep(.search-current) { outline-width: 2px !important; background: rgba(216, 179, 106, 0.18) !important; }
 .option-body :deep(.search-hit) { outline: 1px solid #d8b36a; outline-offset: 2px; border-radius: 3px; background: rgba(216, 179, 106, 0.08); }
 .option { border: 1px solid #2a251e; border-radius: 6px; margin-bottom: 0.6rem; background: #17140f; }
+/* Sections off screen are neither laid out nor painted while scrolling (the page is long). */
+.option { content-visibility: auto; contain-intrinsic-size: auto 400px; }
 .option.over { border-color: #d8b36a; }
 .option.dragging { opacity: 0.5; }
 .option-head {
