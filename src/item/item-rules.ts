@@ -245,9 +245,9 @@ export function scoreSkipped(item: { itemClass: string; rarity: string }, skip: 
 /** Every item type that can have a gear score, for the options (equipment, jewels, flasks, charms). */
 export function scoreTypes(data: ModData): string[] {
   const domains = new Set(["item", "flask", "misc"]);
-  // Coins (Prospero's Coin) aren't in the mod data's bases: added by hand.
+  // Coins (Prospero's Coin) and Tablets aren't in the mod data's bases: added by hand.
   const types = Object.values(data.bases).filter((b) => domains.has(b.domain)).map((b) => classLabel(b.itemClass));
-  return [...new Set([...types, "Coins"])].sort();
+  return [...new Set([...types, "Coins", "Tablets"])].sort();
 }
 
 export function itemVerdict(
