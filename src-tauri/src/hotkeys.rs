@@ -15,7 +15,7 @@ use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT};
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW,
-    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYUP, WM_SYSKEYUP, WM_LBUTTONDOWN,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_LBUTTONDOWN,
     WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
@@ -307,6 +307,9 @@ pub fn log_registered(app: &AppHandle) {
 /// them. Only kept while the keyboard hook runs (it sees that release).
 static RELEASED_BY_COPY: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 static KEYBOARD_HOOK: AtomicBool = AtomicBool::new(false);
+/// Shortcut keys still held after their action: their key repeats are kept from the game until
+/// they're released (Ctrl let go first, the repeats of D would move the character).
+static SWALLOW_REPEATS: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 
 /// Ctrl, Alt, Shift: the keyboard says which side (0xA0–0xA5), the bindings say neither.
 fn either_side(vk: u32) -> u32 {
@@ -319,11 +322,20 @@ fn either_side(vk: u32) -> u32 {
 }
 
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
+        // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
+        let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        if info.flags.0 & LLKHF_INJECTED.0 == 0 && SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize].load(Ordering::SeqCst) {
+            // A repeat of a shortcut key still held: kept from the game (nothing is sent).
+            return LRESULT(1);
+        }
+    }
     if code >= 0 && matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP) {
         // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
         let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
             RELEASED_BY_COPY[(either_side(info.vkCode) & 0xFF) as usize].store(false, Ordering::SeqCst);
+            SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize].store(false, Ordering::SeqCst);
         }
     }
     // SAFETY: passes the event on unchanged (only watched, never kept from other apps).
@@ -333,6 +345,13 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
 /// A new copy: forget the keys released by the last one.
 pub fn forget_released_keys() {
     RELEASED_BY_COPY.iter().for_each(|k| k.store(false, Ordering::SeqCst));
+}
+
+/// The user still holds this shortcut key: its repeats go nowhere until they release it.
+pub fn swallow_repeats(vk: u16) {
+    if KEYBOARD_HOOK.load(Ordering::SeqCst) {
+        SWALLOW_REPEATS[(vk & 0xFF) as usize].store(true, Ordering::SeqCst);
+    }
 }
 
 /// The item copy released this key while the user held it.
