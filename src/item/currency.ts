@@ -513,7 +513,9 @@ export function applyCurrency(
           prefixes: prefix ? pool.prefixes : null,
           suffixes: prefix ? null : pool.suffixes,
           minLevel: 0,
-          note: `Your Unrevealed Desecrated ${prefix ? "prefix" : "suffix"} becomes one of these at the Well of Souls: you pick one of the options offered.`,
+          note: prefix
+            ? "Your Unrevealed Desecrated prefix becomes one of these at the Well of Souls: you pick one of the options offered."
+            : "Your Unrevealed Desecrated suffix becomes one of these at the Well of Souls: you pick one of the options offered.",
         };
       }
       if (item.mods.some(isDesecrated)) return fail("Items with a Desecrated modifier can't be desecrated again.");

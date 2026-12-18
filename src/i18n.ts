@@ -173,6 +173,8 @@ const FR: Record<string, string> = {
   "Highlight the most expensive line": "Mettre en valeur la ligne la plus chère",
   "Colour of the highlight": "Couleur de la mise en valeur",
   "Its price label is drawn in this colour, so the best reward of a list (tome, stash tab…) shows at a glance.": "Son étiquette de prix est dessinée dans cette couleur : la meilleure récompense d'une liste (tome, onglet de coffre…) se voit d'un coup d'œil.",
+  "Your Unrevealed Desecrated prefix becomes one of these at the Well of Souls: you pick one of the options offered.": "Votre préfixe profané non révélé deviendra l'un de ceux-ci au Puits des âmes : vous choisissez parmi les options proposées.",
+  "Your Unrevealed Desecrated suffix becomes one of these at the Well of Souls: you pick one of the options offered.": "Votre suffixe profané non révélé deviendra l'un de ceux-ci au Puits des âmes : vous choisissez parmi les options proposées.",
   "no price": "pas de prix",
   "no key": "aucune touche",
   "Shortcuts, build profiles, item and map rules, prices, backup of your settings.": "Raccourcis, profils de build, règles des objets et des cartes, prix, sauvegarde de vos réglages.",
