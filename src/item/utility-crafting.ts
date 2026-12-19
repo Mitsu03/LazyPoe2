@@ -2,11 +2,13 @@ import data from "../data/utility-crafting.json";
 import type { ParsedItem } from "./parser";
 import { specialisedPreview } from "./specialised-crafting";
 import runeforging from "../data/runeforging.json";
+import kalguuran from "../data/kalguuran-skills.json";
 
 export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; consumedEmptySocket?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean; materials?:{name:string;count:number}[]; outputBase?:string; nextGrantedSkills?:{name:string;level:number}[] }
 /** Explicit local simulation assumptions; never presented as observations from the game. */
 export interface UtilityAssumptions { socketLimit?: number; emptySockets?: number; augmentRestrictionsChecked?: boolean; benchUnlocked?:boolean }
 export const utilityData = data;
+export const thaumaturgicFluxes=kalguuran.levels.map(level=>`Thaumaturgic Flux (Level ${level})`);
 const armour = ["Body Armour", "Helmet", "Gloves", "Boots", "TowerShield", "Targe", "CrestShield", "Buckler", "Focus"];
 const martial = ["One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "One Hand Mace", "Two Hand Mace", "Claw", "Dagger", "Spear", "Flail", "Warstaff", "Talisman", "Bow", "Crossbow", "TrapTool"];
 const texts = (item: ParsedItem) => item.mods.flatMap(m=>m.lines);
@@ -27,6 +29,13 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
   const no = (limit: string): UtilityPreview => ({eligible:false,effect:"",limit});
   // Augment insertion is an explicit exception to equipment immutability.
   if((item.mirrored || item.sanctified) && !data.augments.some(a=>a.name===name)) return no("Mirrored or Sanctified items cannot be modified.");
+  if(thaumaturgicFluxes.includes(name)){
+    if(item.corrupted||item.gem?.kind!=="skill"||!item.gem.kalguuran)return no("Requires an uncorrupted identified Kalguuran Skill Gem.");
+    const target=Number(/Level (\d+)/.exec(name)![1]);
+    if(item.gem.level===undefined || item.gem.augmentedLevel)return {eligible:null,effect:`Upgrades a Kalguuran Skill Gem to Level ${target}.`,limit:"An unaugmented current gem level is not established. One selected Flux per use; no numeric skill effects are inferred."};
+    if(item.gem.level>=target)return no("The gem is already at or above the Flux target level.");
+    return {eligible:true,nextGrantedSkills:[{name:item.baseType,level:target}],effect:`Kalguuran gem level: ${item.gem.level} → ${target}.`,limit:"One selected Flux. Support sockets and quality are preserved; skill-specific stat changes are not recalculated."};
+  }
   if(name==="Perfect Flux"){
     if(item.corrupted||item.gem)return no("Requires modifiable equipment with granted skills, not a loose gem.");
     const skills=item.grantedSkillLevels;
@@ -36,12 +45,12 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
     return {eligible:true,nextGrantedSkills:skills.map(s=>({...s,level:20})),effect:skills.map(s=>`${s.name}: Level ${s.level} → 20`).join("\n"),limit:"One Perfect Flux. Skill-specific numeric effects are not recalculated."};
   }
   if(name==="Verisium Runeforging"){
-    if(item.corrupted||item.rarity==="Unique")return no("This verified-base preview does not support Corrupted or Unique transformations.");
-    const recipes=runeforging.recipes.filter(r=>r.input===baseName);
+    if(item.corrupted)return no("Corrupted items cannot be Runeforged.");
+    const recipes=runeforging.recipes.filter(r=>r.input===baseName && (r.oreInput || (item.rarity==="Unique" ? r.inputUnique===item.name : !r.inputUnique)));
     if(recipes.length!==1)return {eligible:null,effect:"Transforms the equipment base at the Verisium Anvil.",limit:"No single verified recipe matches this base. Unique upgrades, special materials and bench state are not inferred."};
     const recipe=recipes[0];
-    if(itemClass && itemClass!==recipe.itemClass)return no("Copied item class does not match this base transformation.");
-    return {eligible:assumptions.benchUnlocked && !!itemClass ? true : null,outputBase:recipe.output,materials:recipe.materials,effect:`Base transformation: ${recipe.input} → ${recipe.output}.`,limit:"The listed materials are the verified recipe cost. Bench unlock is only an entered assumption. Final values with local modifiers/quality and unique rules are not recalculated or asserted."};
+    if(!recipe.oreInput && itemClass && itemClass!==recipe.itemClass)return no("Copied item class does not match this base transformation.");
+    return {eligible:assumptions.benchUnlocked && (!!itemClass || recipe.oreInput) ? true : null,outputBase:recipe.output,materials:recipe.materials,effect:`Verified transformation: ${recipe.inputUnique?recipe.inputUnique+' ':''}${recipe.input} → ${recipe.output}.`,limit:"The listed materials are the verified recipe cost. Bench unlock is only an entered assumption. Final values with local modifiers/quality and random unique variants are not recalculated or asserted."};
   }
   if(name==="Gemcutter's Prism" || /^(Lesser|Greater|Perfect) Jeweller's Orb$/.test(name)){
     if(item.gem?.kind!=="skill") return no("Requires a copied Skill Gem, not a support, uncut gem or granted skill.");

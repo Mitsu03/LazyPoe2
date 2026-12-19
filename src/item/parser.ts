@@ -4,6 +4,7 @@
 // for display; french.ts then finds its English base and mod names.
 
 import { parseWeaponStats, type WeaponStats } from "./weapon";
+import kalguuran from "../data/kalguuran-skills.json";
 
 export type ModKind = "prefix" | "suffix" | "implicit" | "unique" | "other";
 
@@ -55,7 +56,7 @@ export interface ParsedItem {
   qualityType?: string;
   /** Socket count only; clipboard S markers do not identify the installed augments. */
   augmentSockets?: number;
-  gem?: { kind: "skill" | "support"; level?: number; supportSockets?: number };
+  gem?: { kind: "skill" | "support"; level?: number; supportSockets?: number; kalguuran?:boolean; augmentedLevel?:boolean };
   corrupted: boolean;
   /** Sanctified (Omen of Sanctification) or Mirrored: can't be modified any more. */
   sanctified?: boolean;
@@ -196,6 +197,7 @@ export function parseItem(text: string): ParsedItem | null {
     mods: [],
   };
   if(["Skill Gems","Support Gems"].includes(itemClass)) item.gem={kind:itemClass==="Support Gems"?"support":"skill"};
+  if(item.gem?.kind==="skill" && kalguuran.skills.includes(item.baseType)) item.gem.kalguuran=true;
 
   for (const section of sections.slice(1)) {
     parseSection(section, item, labels);
@@ -218,7 +220,7 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   for (const line of section) {
     if(item.gem){
       const level=/^(?:Level|Niveau)\s*:\s*(\d+)/.exec(line);
-      if(level) item.gem.level=Number(level[1]);
+      if(level) { item.gem.level=Number(level[1]); if(/\(augmented\)/.test(line))item.gem.augmentedLevel=true; }
       const support=/^(?:Sockets|Ch[âa]sses)\s*:\s*((?:G\s*)+)$/.exec(line);
       if(support) item.gem.supportSockets=(support[1].match(/G/g)??[]).length;
     }

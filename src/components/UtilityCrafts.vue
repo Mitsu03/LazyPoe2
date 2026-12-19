@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { ParsedItem } from "../item/parser";
-import { utilityData, utilityPreview } from "../item/utility-crafting";
-import { priceLabel } from "../prices";
+import { utilityData, utilityPreview, thaumaturgicFluxes } from "../item/utility-crafting";
+import { priceLabel, prices, valueLabel } from "../prices";
+import { materialsValue } from "../item/crafting-cost";
 import { SPECIALISED_CURRENCIES } from "../item/specialised-crafting";
 const props=defineProps<{item:ParsedItem;itemClass?:string;units?:string[];baseName?:string}>();
 const chosen=ref("Artificer's Orb");
@@ -19,8 +20,11 @@ const preview=computed(()=>utilityPreview(props.item,props.itemClass,chosen.valu
 },props.baseName));
 const cost=computed(()=>{
   const materials=preview.value.materials;
-  if(materials?.length===1)return priceLabel(materials[0].name,props.units??[],materials[0].count);
-  return materials?.length ? "" : priceLabel(chosen.value,props.units??[]);
+  if(materials?.length){
+    const total=materialsValue(materials,prices.snapshot?.values);
+    return total===undefined ? "" : valueLabel(total,props.units??[]);
+  }
+  return priceLabel(chosen.value,props.units??[]);
 });
 </script>
 <template>
@@ -29,6 +33,7 @@ const cost=computed(()=>{
     <p>Definitions include legacy items; availability depends on your league. A missing price does not establish removal.</p>
     <select v-model="chosen" aria-label="Crafting material">
       <optgroup label="Item skill levels and bases"><option>Perfect Flux</option><option>Verisium Runeforging</option></optgroup>
+      <optgroup label="Kalguuran gem levels"><option v-for="name in thaumaturgicFluxes" :key="name">{{ name }}</option></optgroup>
       <optgroup label="Specialised and destructive previews"><option v-for="name in SPECIALISED_CURRENCIES" :key="name">{{ name }}</option></optgroup>
       <optgroup label="Gem sockets and quality"><option>Lesser Jeweller's Orb</option><option>Greater Jeweller's Orb</option><option>Perfect Jeweller's Orb</option><option>Gemcutter's Prism</option></optgroup>
       <optgroup label="Vaal quality infusers"><option>Vaal Armourer's Infuser</option><option>Vaal Blacksmith's Infuser</option><option>Vaal Arcanist's Infuser</option><option>Vaal Catalysing Infuser</option></optgroup>
