@@ -65,8 +65,8 @@ export function targetProblems(target: CraftTarget, base: SimBase | undefined): 
   if (target.wanted.length === 0) problems.push({ text: "Pick at least one wanted modifier." });
   for (const side of ["prefix", "suffix"] as const) {
     const n = target.wanted.filter((w) => w.kind === side).length;
-    if (n > base.rareMax)
-      problems.push({ text: side === "prefix" ? "Too many prefixes: {max} at most." : "Too many suffixes: {max} at most.", vars: { max: base.rareMax } });
+    const max = base.rareMax + target.wanted.filter((w) => w.source === "emotion" && base.pool.some((m) => m.def.type === w.type && m.allows === side)).length;
+    if (n > max) problems.push({ text: side === "prefix" ? "Too many prefixes: {max} at most." : "Too many suffixes: {max} at most.", vars: { max } });
   }
   for (const w of target.wanted) {
     const can = base.pool.some(
@@ -76,6 +76,7 @@ export function targetProblems(target: CraftTarget, base: SimBase | undefined): 
   }
   if (target.wanted.filter((w) => w.source === "desecrated").length > 1) problems.push({ text: "Only one Desecrated modifier per item." });
   if (target.wanted.filter((w) => w.source === "bloodforged").length > 1) problems.push({ text: "Only one Bloodforged modifier per item (one Bloodmark)." });
+  if (target.wanted.filter((w) => w.source === "emotion").length > 1) problems.push({ text: "Only one Liquid Emotion-only modifier per jewel (one crafted modifier)." });
   return problems;
 }
 

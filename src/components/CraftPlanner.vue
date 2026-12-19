@@ -81,26 +81,31 @@ const GROUPS: { source?: ModSource; title: string }[] = [
   { title: "" },
   { source: "desecrated", title: "Desecrated (Abyssal bones)" },
   { source: "bloodforged", title: "Bloodforged (Bloodmark)" },
+  { source: "emotion", title: "Liquid Emotions only (Potent)" },
 ];
 
 const label = (m: PoolMod) => modText(m.def.text).replace(/\n/g, " / ") + (m.def.lord ? ` (${m.def.lord})` : "");
 
 /** Families picked so far, and the most each side can take (3, or 2 on jewels). */
 const picked = computed(() => families.value.filter((f) => wanted.value.has(f.key)));
-const sideMax = computed(() => sim.value?.rareMax ?? 3);
+const rareMax = computed(() => sim.value?.rareMax ?? 3);
+/** Most a side can take: 3 (2 on jewels), one more with a picked Potent Liquid Contempt for that side. */
+const sideMax = (kind: "prefix" | "suffix") =>
+  rareMax.value + picked.value.filter((f) => f.source === "emotion" && f.tiers.some((m) => m.allows === kind)).length;
 const pickedOn = (kind: "prefix" | "suffix") => picked.value.filter((f) => f.kind === kind).length;
 
 /** Why a family can't be picked now (crafting rules), or undefined. */
-const blockOf = (f: FamilyRow): PickBlock | undefined => (wanted.value.has(f.key) ? undefined : pickBlock(f, picked.value, sideMax.value));
+const blockOf = (f: FamilyRow): PickBlock | undefined => (wanted.value.has(f.key) ? undefined : pickBlock(f, picked.value, sideMax));
 const BLOCK_TEXT: Record<PickBlock, string> = {
   "side-full": "This side is full: {max} at most. Untick one to pick another.",
   "same-group": "Can't be on the same item as a modifier you picked (same modifier group).",
   "one-desecrated": "Only one Desecrated modifier per item.",
   "one-bloodforged": "Only one Bloodforged modifier per item (one Bloodmark).",
+  "one-emotion": "Only one Liquid Emotion-only modifier per jewel (one crafted modifier).",
 };
 const blockText = (f: FamilyRow) => {
   const why = blockOf(f);
-  return why ? t(BLOCK_TEXT[why], { max: sideMax.value }) : undefined;
+  return why ? t(BLOCK_TEXT[why], { max: sideMax(f.kind) }) : undefined;
 };
 
 // A new base or item level: picks that no longer exist there are dropped.
@@ -206,7 +211,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
         <div v-for="kind in (['prefix', 'suffix'] as const)" :key="kind" class="column">
           <h2>
             {{ t(kind === "prefix" ? "Prefixes" : "Suffixes") }}
-            <span class="count" :class="{ full: pickedOn(kind) >= sideMax }">{{ pickedOn(kind) }}/{{ sideMax }}</span>
+            <span class="count" :class="{ full: pickedOn(kind) >= sideMax(kind) }">{{ pickedOn(kind) }}/{{ sideMax(kind) }}</span>
           </h2>
           <template v-for="group in GROUPS" :key="group.source ?? 'regular'">
             <h3 v-if="group.title && shown(kind, group.source).length" class="special">{{ t(group.title) }}</h3>

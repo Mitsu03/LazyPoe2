@@ -22,8 +22,10 @@ export interface PoolMod {
   tier: number;
   /** Spawn weight; undefined when poe2db doesn't know it (never rolled by regular currencies then). */
   weight?: number;
-  /** Desecration-only (Abyss) or Bloodforged (reforging) modifier; undefined for the regular pool. */
+  /** Desecration-only (Abyss), Bloodforged (reforging) or Liquid Emotion-only modifier; undefined for the regular pool. */
   source?: ModSource;
+  /** Potent Liquid Contempt: one more modifier allowed on this side. */
+  allows?: Side;
 }
 
 export interface SimMod {
@@ -112,16 +114,30 @@ export function simBase(target: Pick<CraftTarget, "baseName" | "itemLevel">, dat
         )
       : [];
   const rareMax = base.itemClass.endsWith("Jewel") ? 2 : 3;
-  return { baseName: target.baseName, itemClass: base.itemClass, itemLevel: ilvl, rareMax, pool: [...regular, ...desecrated, ...bloodforged], unknownWeights, equalWeights: equalWeights || undefined };
+  const emotionOnly = emotionOnlyMods(target.baseName, data);
+  return {
+    baseName: target.baseName,
+    itemClass: base.itemClass,
+    itemLevel: ilvl,
+    rareMax,
+    pool: [...regular, ...desecrated, ...bloodforged, ...emotionOnly],
+    unknownWeights,
+    equalWeights: equalWeights || undefined,
+  };
 }
 
 export const newItem = (): SimItem => ({ rarity: "Normal", mods: [] });
 
 export const used = (item: SimItem, side: Side) => item.mods.filter((m) => m.mod.kind === side).length;
 
-export function maxPerSide(base: SimBase, item: SimItem): number {
-  return item.rarity === "Magic" ? 1 : item.rarity === "Rare" ? base.rareMax : 0;
+/** Modifiers a side can hold: 1 on Magic items, 3 on Rare ones (2 on jewels, +1 with Potent Liquid Contempt). */
+export function cap(base: SimBase, item: SimItem, side: Side): number {
+  if (item.rarity === "Magic") return 1;
+  if (item.rarity !== "Rare") return 0;
+  return base.rareMax + item.mods.filter((m) => m.mod.allows === side).length;
 }
+
+export const isFull = (base: SimBase, item: SimItem) => used(item, "prefix") >= cap(base, item, "prefix") && used(item, "suffix") >= cap(base, item, "suffix");
 
 function takenGroups(item: SimItem, except?: SimMod): Set<string> {
   return new Set(item.mods.filter((m) => m !== except).flatMap((m) => m.mod.def.groups));
@@ -176,7 +192,10 @@ export function allowed(base: SimBase, item: SimItem, id: CurrencyId, omens: str
   const stubbed: PossibleMods = lord
     ? { baseName: base.baseName, prefixes: STUB.prefixes.map((f) => ({ ...f, lord })), suffixes: STUB.suffixes.map((f) => ({ ...f, lord })) }
     : { baseName: base.baseName, prefixes: STUB.prefixes, suffixes: STUB.suffixes };
-  const out = applyCurrency(toParsedItem(base, item), stubbed, id, grade, {
+  const extra = item.mods.find((m) => m.mod.allows);
+  const spare = extra ? item.mods.find((m) => m !== extra && m.mod.kind === extra.mod.allows) : undefined;
+  const view = spare ? { ...item, mods: item.mods.filter((m) => m !== spare) } : item;
+  const out = applyCurrency(toParsedItem(base, view), stubbed, id, grade, {
     omens,
     itemClass: base.itemClass,
     desecrated: stubbed,
@@ -196,8 +215,7 @@ export function materialName(id: CurrencyId, grade: Grade = "normal"): string {
 
 /** Adds one random modifier on the allowed sides that have room; false when nothing can roll. */
 function addRandom(base: SimBase, item: SimItem, rng: Rng, sides: Side[], minLevel = 0, fractured = false): boolean {
-  const max = maxPerSide(base, item);
-  const open = sides.filter((s) => used(item, s) < max);
+  const open = sides.filter((s) => used(item, s) < cap(base, item, s));
   if (!open.length) return false;
   const taken = takenGroups(item);
   const candidates = base.pool.filter(
@@ -263,7 +281,7 @@ export function apply(base: SimBase, item: SimItem, id: CurrencyId, rng: Rng, om
       item.mods = item.mods.filter((m) => m.fractured);
       const forced: Side | undefined = has(omens, "Sinistral Alchemy") ? "prefix" : has(omens, "Dextral Alchemy") ? "suffix" : undefined;
       for (let n = 0; n < 4; n++) {
-        if (forced && used(item, forced) < base.rareMax) addRandom(base, item, rng, [forced]);
+        if (forced && used(item, forced) < cap(base, item, forced)) addRandom(base, item, rng, [forced]);
         else addRandom(base, item, rng, ["prefix", "suffix"]);
       }
       return;
@@ -341,7 +359,7 @@ const crystallisation = (omens: string[]): Side | undefined =>
 export function applyPerfectEssence(base: SimBase, item: SimItem, mod: PoolMod, rng: Rng, omens: string[] = []): SimMod {
   if (item.rarity !== "Rare" || craftedFull(item) || !free(item, mod.def.groups)) throw new CannotApply("essence");
   const side = crystallisation(omens);
-  const from = used(item, mod.kind) >= base.rareMax ? mod.kind : side;
+  const from = used(item, mod.kind) >= cap(base, item, mod.kind) ? mod.kind : side;
   if (side && from !== side) throw new CannotApply("essence");
   const [gone] = removeRandom(item, rng, from);
   if (!gone) throw new CannotApply("essence");
@@ -376,37 +394,133 @@ export const EMOTIONS: [string, [string, string, string]][] = [
   ["Liquid Paranoia", ["AttackDamage", "IncreasedCastSpeed", "IncreasedAttackSpeed"]],
   ["Liquid Envy", ["LifeCost", "WeaponSpellDamage", "GlobalCooldownRecovery"]],
   ["Liquid Disgust", ["LifeRegenerationRate", "ManaGainedOnKillPercentage", "MaximumLifeOnKillPercent"]],
-  ["Liquid Despair", ["RageOnHit", "", ""]],
+  ["Liquid Despair", ["RageOnHit", "SkillEffectDuration", "AilmentEffect"]],
   ["Concentrated Liquid Fear", ["CriticalStrikeMultiplier", "CriticalStrikeMultiplier", "CriticalStrikeMultiplier"]],
   ["Concentrated Liquid Suffering", ["MaximumRage", "AreaOfEffect", "MovementVelocity"]],
   ["Concentrated Liquid Isolation", ["MaximumFireResist", "MaximumColdResist", "MaximumLightningResistance"]],
 ];
 
+/** Ancient Liquid Emotions, on Time-Lost jewels: same layout (the radius modifiers share the jewel types). */
+export const ANCIENT_EMOTIONS: [string, [string, string, string]][] = [
+  ["Ancient Diluted Liquid Ire", ["GlobalPhysicalDamageReductionRatingPercent", "GlobalEnergyShieldPercent", "GlobalEvasionRatingPercent"]],
+  ["Ancient Diluted Liquid Guilt", ["FireDamagePercentage", "ColdDamagePercentage", "LightningDamagePercentage"]],
+  ["Ancient Diluted Liquid Greed", ["PhysicalDamagePercent", "IncreasedChaosDamage", "ElementalDamagePercent"]],
+  ["Ancient Liquid Paranoia", ["AttackDamage", "IncreasedCastSpeed", "IncreasedAttackSpeed"]],
+  ["Ancient Liquid Envy", ["LifeCost", "WeaponSpellDamage", "GlobalCooldownRecovery"]],
+  ["Ancient Liquid Disgust", ["LifeRegenerationRate", "ManaGainedOnKillPercentage", "MaximumLifeOnKillPercent"]],
+  ["Ancient Liquid Despair", ["RageOnHit", "SkillEffectDuration", "AilmentEffect"]],
+  ["Ancient Concentrated Liquid Fear", ["CriticalStrikeMultiplier", "CriticalStrikeMultiplier", "CriticalStrikeMultiplier"]],
+  ["Ancient Concentrated Liquid Suffering", ["MaximumRage", "AreaOfEffect", "MovementVelocity"]],
+  ["Ancient Potent Liquid Melancholy", ["JewelRadiusLargerRadiusTwo", "JewelRadiusLargerRadiusTwo", "JewelRadiusLargerRadiusTwo"]],
+];
+
+type Gem = "ruby" | "sapphire" | "emerald" | "diamond";
+
+/** The jewel's colour, and whether it is a Time-Lost one; undefined for other items. */
+function jewelOf(baseName: string, data: ModData): { gem: Gem; timeLost: boolean } | undefined {
+  const base = data.bases[baseName];
+  if (base?.itemClass !== "Jewel") return undefined;
+  const timeLost = base.tags.includes("radius_jewel");
+  const has = (c: string) => base.tags.includes(timeLost ? `${c}_radius_jewel` : `${c}jewel`);
+  const [str, int, dex] = [has("str"), has("int"), has("dex")];
+  const gem: Gem = str && int && dex ? "diamond" : str ? "ruby" : int ? "sapphire" : "emerald";
+  return { gem, timeLost };
+}
+
+interface EmotionOnly {
+  emotion: string;
+  gems: Gem[];
+  kind: Side;
+  type: string;
+  text: string;
+  allows?: Side;
+}
+const ALL_GEMS: Gem[] = ["ruby", "sapphire", "emerald", "diamond"];
+const contempt = (emotion: string): EmotionOnly[] => [
+  { emotion, gems: ALL_GEMS, kind: "prefix", type: "EmotionExtraSuffix", text: "+1 Suffix Modifier allowed", allows: "suffix" },
+  { emotion, gems: ALL_GEMS, kind: "suffix", type: "EmotionExtraPrefix", text: "+1 Prefix Modifier allowed", allows: "prefix" },
+];
+
+/** Modifiers only Potent (and Ancient Potent) Emotions add (poe2db), missing from the mod data. */
+const EMOTION_ONLY: Record<"regular" | "timeLost", EmotionOnly[]> = {
+  regular: [
+    { emotion: "Potent Liquid Melancholy", gems: ["ruby"], kind: "suffix", type: "EmotionDebilitateOnHit", text: "Debilitate Enemies on Hit while you have an Emerald and a Sapphire socketed in your tree" },
+    { emotion: "Potent Liquid Melancholy", gems: ["sapphire"], kind: "suffix", type: "EmotionExposureOnHit", text: "Inflict Elemental Exposure on Hit while you have a Ruby and an Emerald socketed in your tree" },
+    { emotion: "Potent Liquid Melancholy", gems: ["emerald"], kind: "suffix", type: "EmotionBlindOnHit", text: "Blind Enemies on Hit while you have a Ruby and a Sapphire socketed in your tree" },
+    { emotion: "Potent Liquid Ferocity", gems: ALL_GEMS, kind: "prefix", type: "EmotionSuffixEffect", text: "(40-60)% increased Effect of Suffixes" },
+    { emotion: "Potent Liquid Ferocity", gems: ALL_GEMS, kind: "suffix", type: "EmotionPrefixEffect", text: "(40-60)% increased Effect of Prefixes" },
+    ...contempt("Potent Liquid Contempt"),
+  ],
+  timeLost: [
+    { emotion: "Ancient Potent Liquid Ferocity", gems: ["ruby"], kind: "suffix", type: "EmotionNotableFireResistance", text: "Notable Passive Skills in Radius also grant +(5-7)% to Fire Resistance" },
+    { emotion: "Ancient Potent Liquid Ferocity", gems: ["sapphire"], kind: "suffix", type: "EmotionNotableColdResistance", text: "Notable Passive Skills in Radius also grant +(5-7)% to Cold Resistance" },
+    { emotion: "Ancient Potent Liquid Ferocity", gems: ["emerald"], kind: "suffix", type: "EmotionNotableLightningResistance", text: "Notable Passive Skills in Radius also grant +(5-7)% to Lightning Resistance" },
+    { emotion: "Ancient Potent Liquid Ferocity", gems: ["diamond"], kind: "suffix", type: "EmotionNotableChaosResistance", text: "Notable Passive Skills in Radius also grant +(4-5)% to Chaos Resistance" },
+    ...contempt("Ancient Potent Liquid Contempt"),
+  ],
+};
+
+/** The emotion-only modifiers a jewel can get (source "emotion"; the def's name is the Emotion's). */
+function emotionOnlyMods(baseName: string, data: ModData): PoolMod[] {
+  const jewel = jewelOf(baseName, data);
+  if (!jewel) return [];
+  return EMOTION_ONLY[jewel.timeLost ? "timeLost" : "regular"]
+    .filter((e) => e.gems.includes(jewel.gem))
+    .map((e) => ({
+      def: { id: e.type, name: e.emotion, kind: e.kind, domain: "misc", type: e.type, groups: [e.type], level: 1, text: e.text, spawn: [] },
+      kind: e.kind,
+      tier: 1,
+      source: "emotion" as const,
+      allows: e.allows,
+    }));
+}
+
+/** Every Liquid Emotion name, for recipes. */
+export const EMOTION_NAMES = [
+  ...EMOTIONS.map(([n]) => n),
+  ...ANCIENT_EMOTIONS.map(([n]) => n),
+  ...new Set([...EMOTION_ONLY.regular, ...EMOTION_ONLY.timeLost].map((e) => e.emotion)),
+];
+
 /**
  * What a Liquid Emotion can add on this jewel: its modifier for the jewel's colour (all three on a
- * Diamond, one at random), at the best tier the jewel can roll. Empty when it adds nothing here.
+ * Diamond, one at random) at the best tier the jewel can roll, or its emotion-only modifiers. Regular
+ * Emotions work on regular jewels, Ancient ones on Time-Lost jewels. Empty when it adds nothing here.
  */
 export function emotionMods(base: SimBase, data: ModData, emotion: string): PoolMod[] {
-  const types = EMOTIONS.find(([name]) => name === emotion)?.[1];
-  const tags = data.bases[base.baseName]?.tags ?? [];
-  if (!types || tags.some((t) => t.includes("radius_jewel"))) return []; // Time-Lost jewels take Ancient Emotions
-  const colours = ["strjewel", "intjewel", "dexjewel"].map((t) => tags.includes(t));
-  const picked = types.filter((type, i) => type && colours[i]);
+  const jewel = jewelOf(base.baseName, data);
+  if (!jewel) return [];
+  const only = base.pool.filter((m) => m.source === "emotion" && m.def.name === emotion);
+  if (only.length) return only;
+  const types = (jewel.timeLost ? ANCIENT_EMOTIONS : EMOTIONS).find(([name]) => name === emotion)?.[1];
+  if (!types) return [];
+  const picked = jewel.gem === "diamond" ? types : [types[["ruby", "sapphire", "emerald"].indexOf(jewel.gem)]];
   const best = (type: string) => base.pool.filter((m) => !m.source && m.weight && m.def.type === type).sort((a, b) => a.tier - b.tier)[0];
   return [...new Set(picked)].map(best).filter((m): m is PoolMod => !!m);
 }
 
 /**
- * A Liquid Emotion on a Rare jewel: removes a random modifier (from the new one's side when that side is
- * full), then adds one of `mods` at random. Returns the added modifier.
+ * A Liquid Emotion on a Rare jewel: removes a random modifier (not a Fractured one), then adds a crafted
+ * modifier. An Emotion with a prefix and a suffix version (Ferocity, Contempt) is assumed to add the one
+ * of the removed modifier's side; otherwise one of `mods` at random (Diamonds), the removal coming from
+ * its side when that side is full. Contempt's modifier is also Fractured. Returns the added modifier.
  */
 export function applyEmotion(base: SimBase, item: SimItem, mods: PoolMod[], rng: Rng): PoolMod {
-  if (item.rarity !== "Rare" || !mods.length) throw new CannotApply("emotion");
-  const mod = mods[Math.floor(rng() * mods.length)];
+  if (item.rarity !== "Rare" || !mods.length || craftedFull(item)) throw new CannotApply("emotion");
+  const sided = mods.some((m) => m.kind === "prefix") && mods.some((m) => m.kind === "suffix") && mods.every((m) => m.source === "emotion");
+  let mod: PoolMod;
+  if (sided) {
+    const [gone] = removeRandom(item, rng);
+    if (!gone) throw new CannotApply("emotion");
+    mod = mods.find((m) => m.kind === gone.mod.kind)!;
+  } else {
+    mod = mods[Math.floor(rng() * mods.length)];
+    if (!free(item, mod.def.groups)) throw new CannotApply("emotion");
+    const [gone] = removeRandom(item, rng, used(item, mod.kind) >= cap(base, item, mod.kind) ? mod.kind : undefined);
+    if (!gone) throw new CannotApply("emotion");
+  }
   if (!free(item, mod.def.groups)) throw new CannotApply("emotion");
-  const [gone] = removeRandom(item, rng, used(item, mod.kind) >= base.rareMax ? mod.kind : undefined);
-  if (!gone) throw new CannotApply("emotion");
-  item.mods.push({ mod });
+  item.mods.push({ mod, crafted: true, fractured: mod.allows ? true : undefined });
   return mod;
 }
 
@@ -529,13 +643,13 @@ export function desecrate(
   if (mark) {
     landing = mark.mod.kind;
     item.mods.splice(item.mods.indexOf(mark), 1);
-  } else if (used(item, "prefix") + used(item, "suffix") >= base.rareMax * 2) {
+  } else if (isFull(base, item)) {
     const aimed: Side | undefined = has(omens, "Sinistral Necromancy") ? "prefix" : has(omens, "Dextral Necromancy") ? "suffix" : undefined;
     const [gone] = removeRandom(item, rng, aimed);
     if (!gone) throw new CannotApply("desecrate");
     landing = gone.mod.kind;
   } else {
-    if (!(side === "prefix" ? a.prefix : a.suffix) || used(item, side) >= base.rareMax) throw new CannotApply("desecrate");
+    if (!(side === "prefix" ? a.prefix : a.suffix) || used(item, side) >= cap(base, item, side)) throw new CannotApply("desecrate");
     landing = side;
   }
   const lord = mark ? undefined : omens.map((o) => LORD_OMENS[o]).find(Boolean);
@@ -609,7 +723,7 @@ export function blocked(base: SimBase, item: SimItem, w: WantedMod): boolean {
 /** Missing wanted mods on a side, and whether that side can still take them all as the item is. */
 export function sideNeeds(base: SimBase, item: SimItem, target: CraftTarget, side: Side) {
   const need = missing(item, target).filter((w) => w.kind === side);
-  const room = base.rareMax - used(item, side);
+  const room = cap(base, item, side) - used(item, side);
   const stuck = need.some((w) => blocked(base, item, w));
   return { need: need.length, free: room, ok: !stuck && need.length <= room };
 }

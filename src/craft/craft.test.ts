@@ -16,6 +16,7 @@ import {
   bloodmark,
   CannotApply,
   desecrate,
+  cap,
   emotionMods,
   essenceMod,
   forgemark,
@@ -378,6 +379,52 @@ describe("Astrid's Creativity and jewels", { timeout: 60000 }, () => {
     expect(ids).toContain("emotion:Diluted Liquid Guilt");
     expect(ids.some((id) => id.endsWith(":greater"))).toBe(false); // jewel mods are too low for Greater orbs
     for (const r of plan.results) expect(r.assumption).toBeDefined();
+  });
+});
+
+describe("Potent and Ancient Liquid Emotions", { timeout: 60000 }, () => {
+  const ruby = simBase({ baseName: "Ruby", itemLevel: 82 }, data)!;
+  const timeLost = simBase({ baseName: "Time-Lost Ruby", itemLevel: 82 }, data)!;
+
+  it("each jewel gets its Emotions: regular ones on regular jewels, Ancient ones on Time-Lost jewels", () => {
+    expect(emotionMods(ruby, data, "Ancient Diluted Liquid Guilt")).toEqual([]);
+    expect(emotionMods(timeLost, data, "Diluted Liquid Guilt")).toEqual([]);
+    expect(emotionMods(timeLost, data, "Ancient Diluted Liquid Guilt").map((m) => m.def.type)).toEqual(["FireDamagePercentage"]);
+    expect(emotionMods(ruby, data, "Potent Liquid Melancholy").map((m) => m.source)).toEqual(["emotion"]);
+    expect(emotionMods(ruby, data, "Liquid Despair").map((m) => m.def.type)).toEqual(["RageOnHit"]);
+  });
+
+  it("Potent Liquid Contempt: a Fractured crafted line of the removed side, one more modifier on the other side", () => {
+    const contempt = emotionMods(ruby, data, "Potent Liquid Contempt");
+    const rng = seededRng(3);
+    for (let i = 0; i < 100; i++) {
+      const item = newItem();
+      apply(ruby, item, "alch", rng);
+      const added = applyEmotion(ruby, item, contempt, rng);
+      const line = item.mods.find((m) => m.mod === added)!;
+      expect(line.fractured && line.crafted).toBe(true);
+      const other = added.allows!;
+      expect(other).not.toBe(added.kind);
+      expect(cap(ruby, item, other)).toBe(3);
+      expect(cap(ruby, item, added.kind)).toBe(2);
+      while (used(item, other) < 3) apply(ruby, item, "exalted", rng, [other === "prefix" ? "Omen of Sinistral Exaltation" : "Omen of Dextral Exaltation"]);
+      expect(used(item, other)).toBe(3);
+      expect(() => applyEmotion(ruby, item, emotionMods(ruby, data, "Diluted Liquid Guilt"), rng)).toThrow(CannotApply); // one crafted modifier
+    }
+  });
+
+  it("the picker and the planner allow a third modifier on the side Contempt opens", async () => {
+    const extra = ruby.pool.find((m) => m.def.type === "EmotionExtraPrefix")!;
+    const prefixes = ruby.pool.filter((m) => !m.source && m.weight && m.kind === "prefix").filter((m, i, all) => all.findIndex((x) => x.def.groups.some((g) => m.def.groups.includes(g))) === i).slice(0, 3);
+    const fam = (m: typeof extra) => ({ kind: m.kind, source: m.source, groups: m.def.groups });
+    const max = (kind: "prefix" | "suffix") => 2 + (kind === extra.allows ? 1 : 0);
+    expect(pickBlock(fam(prefixes[2]), [fam(extra), fam(prefixes[0]), fam(prefixes[1])], max)).toBeUndefined();
+    expect(pickBlock(fam(prefixes[2]), [fam(prefixes[0]), fam(prefixes[1])], 2)).toBe("side-full");
+    expect(pickBlock(fam(ruby.pool.find((m) => m.def.type === "EmotionDebilitateOnHit")!), [fam(extra)], max)).toBe("one-emotion");
+    const t: CraftTarget = { baseName: "Ruby", itemLevel: 82, wanted: [...prefixes, extra].map((m) => ({ kind: m.kind, type: m.def.type, minTier: 99, ...(m.source ? { source: m.source } : {}) })) };
+    const plan = await planCraft(t, data, { trials: 200 });
+    expect(plan.problems).toEqual([]);
+    expect(plan.results.map((r) => r.id)).toEqual(["emotion:Potent Liquid Contempt"]);
   });
 });
 
