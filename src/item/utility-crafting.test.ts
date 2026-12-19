@@ -55,3 +55,17 @@ it("projects socket addition and insertion from explicit simulation state withou
   expect(utilityPreview(item,"Bow","Iron Rune",{emptySockets:2,augmentRestrictionsChecked:true}).eligible).toBe(false);
   expect(JSON.stringify(item)).toBe(original);
 });
+it("All Equipment never accepts unknown or non-equipment classes",()=>{
+  const augment=utilityData.augments.find(a=>a.effects.some(e=>!e.bonded && e.text.startsWith("All Equipment: ")))!;
+  expect(augment).toBeDefined();
+  for(const cls of [undefined,"Unknown","Map","TowerAugmentation","Jewel","Skill Gem"]){
+    expect(utilityPreview(item,cls,augment.name,{emptySockets:1,augmentRestrictionsChecked:true}).eligible).toBe(false);
+  }
+});
+it("validates empty sockets even when the copied socket count is unknown",()=>{
+  const unknown={...item,augmentSockets:undefined};
+  for(const emptySockets of [NaN,Infinity,-Infinity,0,-1,0.5]){
+    expect(utilityPreview(unknown,"Bow","Iron Rune",{emptySockets,augmentRestrictionsChecked:true}).eligible).toBe(false);
+  }
+  expect(utilityPreview(unknown,"Bow","Iron Rune",{emptySockets:1,augmentRestrictionsChecked:true}).eligible).toBe(true);
+});

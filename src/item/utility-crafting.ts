@@ -1,7 +1,7 @@
 import data from "../data/utility-crafting.json";
 import type { ParsedItem } from "./parser";
 
-export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; consumedEmptySocket?: boolean }
+export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; consumedEmptySocket?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean }
 /** Explicit local simulation assumptions; never presented as observations from the game. */
 export interface UtilityAssumptions { socketLimit?: number; emptySockets?: number; augmentRestrictionsChecked?: boolean }
 export const utilityData = data;
@@ -22,6 +22,31 @@ export function maximumQuality(item: ParsedItem): number | undefined {
 export function utilityPreview(item: ParsedItem, itemClass: string | undefined, name: string, assumptions: UtilityAssumptions = {}): UtilityPreview {
   const no = (limit: string): UtilityPreview => ({eligible:false,effect:"",limit});
   if(item.mirrored || item.sanctified) return no("Mirrored or Sanctified items cannot be modified.");
+  if(name==="Gemcutter's Prism" || /^(Lesser|Greater|Perfect) Jeweller's Orb$/.test(name)){
+    if(item.gem?.kind!=="skill") return no("Requires a copied Skill Gem, not a support, uncut gem or granted skill.");
+    if(item.corrupted) return no("Corrupted gems cannot use this currency.");
+    if(name==="Gemcutter's Prism"){
+      const quality=item.quality??0;
+      if(quality>=20) return no("Gem quality is already at or above 20%.");
+      return {eligible:true,nextQuality:Math.min(20,quality+5),effect:`Gem quality: ${quality}% → ${Math.min(20,quality+5)}%.`,limit:"One Gemcutter's Prism. This does not recalculate the skill-specific quality bonus."};
+    }
+    const target=name.startsWith("Lesser")?3:name.startsWith("Greater")?4:5;
+    const sockets=item.gem.supportSockets;
+    if(sockets===undefined) return {eligible:null,effect:`Sets the Skill Gem to ${target} Support Gem Sockets.`,limit:"Current support socket count is not present in this copy. One orb per use."};
+    if(sockets>=target) return no("This gem already has at least the target number of support sockets.");
+    return {eligible:true,nextSockets:target,effect:`Support Gem Sockets: ${sockets} → ${target}.`,limit:"One selected Jeweller's Orb; support sockets are distinct from equipment Augment Sockets."};
+  }
+  if(/^Vaal (Armourer's|Blacksmith's|Arcanist's|Catalysing) Infuser$/.test(name)){
+    if(item.corrupted) return no("This item is already Corrupted.");
+    const targets=name.includes("Armourer")?armour:name.includes("Blacksmith")?martial:name.includes("Arcanist")?["Wand","Staff","Sceptre"]:["Ring","Amulet"];
+    if(!itemClass || !targets.includes(itemClass)) return no("This Infuser targets a different item class.");
+    const cap=maximumQuality(item);
+    if(cap===undefined || item.quality===undefined) return {eligible:null,effect:"Raises quality beyond maximum, with a chance of Corrupting the item.",limit:"Copied quality and maximum quality must be established; one Infuser per use."};
+    const q=item.quality;
+    if(q<cap) return no("Infusers require quality at or above maximum quality.");
+    if(q>=cap+10) return no("The additional 10% quality ceiling is reached.");
+    return {eligible:true,qualityRange:[q+1,cap+10],mayCorrupt:true,effect:`Quality improves above ${q}%, up to ${cap+10}%; the item may become Corrupted.`,limit:"One Infuser. This is a conservative possible range, not a per-use roll table. Quality increment and corruption probabilities are not asserted."};
+  }
   const catalyst = data.catalysts.find(c=>c.name===name);
   if(catalyst){
     if(item.corrupted) return no("Corrupted items cannot receive catalyst quality.");
@@ -52,6 +77,8 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
   }
   const augment=data.augments.find(a=>a.name===name);
   if(!augment) return no("No verified crafting definition is available.");
+  if(!itemClass || ![...armour,...martial,"Wand","Staff","Sceptre","Ring","Amulet","Belt","Quiver"].includes(itemClass)) return no("Augment insertion requires a known equipment class.");
+  if(assumptions.emptySockets!==undefined && (!Number.isFinite(assumptions.emptySockets) || !Number.isInteger(assumptions.emptySockets) || assumptions.emptySockets<=0)) return no("The assumed empty-socket count must be a finite positive integer.");
   const aliases: Record<string,string>={"Helmets":"Helmet","Body Armours":"Body Armour","Sceptres":"Sceptre","Wands":"Wand","Staves":"Staff","Quarterstaves":"Warstaff","Quarterstaff":"Warstaff","Bows":"Bow","Crossbows":"Crossbow","Spears":"Spear","Talismans":"Talisman","Daggers":"Dagger","Bucklers":"Buckler","One Hand Maces":"One Hand Mace","Two Hand Maces":"Two Hand Mace","One Hand Swords":"One Hand Sword","Two Hand Swords":"Two Hand Sword","One Hand Axes":"One Hand Axe","Two Hand Axes":"Two Hand Axe"};
   const matches = (label: string): boolean => label.split(/, | or /).some(part=>{
     const key=aliases[part]??part;

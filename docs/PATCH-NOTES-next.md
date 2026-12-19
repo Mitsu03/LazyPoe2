@@ -1,5 +1,7 @@
 # Pending beta fixes
 
+- Preview gem support sockets, Prism quality and Vaal Infuser limits with explicit random-result uncertainty. Reject invalid empty-socket assumptions and prevent “All Equipment” from accepting unknown or non-equipment classes.
+
 - Crafting: a utility preview for ordinary/refined catalysts, sockets, tablet corruption and target-specific augment effects. Socket/character assumptions are explicit and reset for each copied item. No game action is performed, and exact numerical/random results are not invented.
 
 - Crafting: separate Alloy and Liquid Emotion previews, with guaranteed modifiers for the selected item class/jewel base, Ancient/Time-Lost separation and Crystallisation restrictions. Their per-material totals include selected applicable omens; a missing price is explicit.

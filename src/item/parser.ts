@@ -55,6 +55,7 @@ export interface ParsedItem {
   qualityType?: string;
   /** Socket count only; clipboard S markers do not identify the installed augments. */
   augmentSockets?: number;
+  gem?: { kind: "skill" | "support"; level?: number; supportSockets?: number };
   corrupted: boolean;
   /** Sanctified (Omen of Sanctification) or Mirrored: can't be modified any more. */
   sanctified?: boolean;
@@ -168,11 +169,12 @@ export function parseItem(text: string): ParsedItem | null {
   sections.push(current);
 
   const header = sections[0] ?? [];
-  const language = (Object.keys(LABELS) as GameLanguage[]).find((lang) => header.some((l) => LABELS[lang].itemClass.test(l)));
+  const language = (Object.keys(LABELS) as GameLanguage[]).find((lang) => header.some((l) => LABELS[lang].itemClass.test(l))) ??
+    (header.includes("Rarity: Gem") && sections.some(s=>s.some(l=>l.startsWith("Place one or more Skill Gems into this Meta Gem"))) ? "en" : undefined);
   if (!language) return null;
   const labels = LABELS[language];
   const find = (re: RegExp) => header.map((l) => re.exec(l)?.[1]).find(Boolean)?.trim();
-  const itemClass = find(labels.itemClass);
+  const itemClass = find(labels.itemClass) ?? (header.includes("Rarity: Gem") ? "Skill Gems" : undefined);
   const rarityText = find(labels.rarity);
   if (!itemClass || !rarityText) return null;
   const rarity = labels.rarities[rarityText] ?? rarityText;
@@ -192,6 +194,7 @@ export function parseItem(text: string): ParsedItem | null {
     enchants: [],
     mods: [],
   };
+  if(["Skill Gems","Support Gems"].includes(itemClass)) item.gem={kind:itemClass==="Support Gems"?"support":"skill"};
 
   for (const section of sections.slice(1)) {
     parseSection(section, item, labels);
@@ -212,6 +215,12 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   if (section.length === 0) return;
 
   for (const line of section) {
+    if(item.gem){
+      const level=/^(?:Level|Niveau)\s*:\s*(\d+)/.exec(line);
+      if(level) item.gem.level=Number(level[1]);
+      const support=/^(?:Sockets|Ch[âa]sses)\s*:\s*((?:G\s*)+)$/.exec(line);
+      if(support) item.gem.supportSockets=(support[1].match(/G/g)??[]).length;
+    }
     const itemLevel = labels.itemLevel.exec(line);
     if (itemLevel) item.itemLevel = Number(itemLevel[1]);
     // "Requires: Level 61, 42 Dex" (French: "Nécessite : Niveau 61"), or a "Requirements:"
