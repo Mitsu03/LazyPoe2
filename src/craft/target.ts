@@ -1,0 +1,39 @@
+// What the user wants to craft: a base, its item level and the modifiers wanted (with a minimum tier).
+
+import type { ParsedItem } from "../item/parser";
+import { currentModTiers, findBaseName, modPool, type ModData } from "../item/possible-mods";
+
+export interface WantedMod {
+  kind: "prefix" | "suffix";
+  /** Mod family (ModDef.type). */
+  type: string;
+  /** Worst tier accepted: 1 is the best tier on the base. */
+  minTier: number;
+}
+
+export interface CraftTarget {
+  baseName: string;
+  itemLevel: number;
+  wanted: WantedMod[];
+}
+
+/** The target an item copied in game stands for: its base, level and prefixes/suffixes at their tiers. */
+export function targetFromItem(item: ParsedItem, data: ModData): CraftTarget | undefined {
+  const baseName = findBaseName(item, data);
+  if (!baseName) return undefined;
+  const pool = modPool(baseName, data);
+  const tiers = currentModTiers(item, data);
+  const wanted: WantedMod[] = [];
+  item.mods.forEach((mod, i) => {
+    if (mod.kind !== "prefix" && mod.kind !== "suffix") return;
+    const family = tiers[i];
+    if (!family) return;
+    const tier = family.find((t) => t.name === mod.name)?.tier ?? mod.tier;
+    const picked = tier === undefined ? undefined : family[tier - 1];
+    if (!picked) return;
+    const def = pool.find((d) => d.kind === mod.kind && d.name === picked.name && d.level === picked.level);
+    if (!def || wanted.some((w) => w.kind === mod.kind && w.type === def.type)) return;
+    wanted.push({ kind: mod.kind, type: def.type, minTier: picked.tier });
+  });
+  return { baseName, itemLevel: item.itemLevel ?? 82, wanted };
+}
