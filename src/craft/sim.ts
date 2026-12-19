@@ -38,6 +38,8 @@ export interface SimMod {
 export interface SimItem {
   rarity: Rarity;
   mods: SimMod[];
+  /** Astrid's Creativity socketed: one more crafted modifier allowed. */
+  astrid?: boolean;
 }
 
 /** What stays the same for every attempt on one base. */
@@ -51,6 +53,8 @@ export interface SimBase {
   pool: PoolMod[];
   /** Some regular mods that can roll here have no known weight: they never roll in the simulation. */
   unknownWeights: boolean;
+  /** Jewels: poe2db has no weights for them, so every modifier counts as equally likely. */
+  equalWeights?: boolean;
 }
 
 /** Options the Well of Souls offers when it reveals a Desecrated modifier (assumed; you pick one). */
@@ -77,7 +81,10 @@ function tiered(defs: ModDef[], keep: (d: ModDef) => boolean, make: (d: ModDef, 
 export function simBase(target: Pick<CraftTarget, "baseName" | "itemLevel">, data: ModData): SimBase | undefined {
   const base = data.bases[target.baseName];
   if (!base) return undefined;
-  const weight = weightOf(target.baseName, data);
+  const known = weightOf(target.baseName, data);
+  // Jewels have no published weights: every modifier that can roll counts as equally likely.
+  const equalWeights = base.itemClass === "Jewel";
+  const weight = (def: ModDef) => known(def) ?? (equalWeights ? 1 : undefined);
   const ilvl = target.itemLevel;
   let unknownWeights = false;
   const regular = tiered(
@@ -105,7 +112,7 @@ export function simBase(target: Pick<CraftTarget, "baseName" | "itemLevel">, dat
         )
       : [];
   const rareMax = base.itemClass.endsWith("Jewel") ? 2 : 3;
-  return { baseName: target.baseName, itemClass: base.itemClass, itemLevel: ilvl, rareMax, pool: [...regular, ...desecrated, ...bloodforged], unknownWeights };
+  return { baseName: target.baseName, itemClass: base.itemClass, itemLevel: ilvl, rareMax, pool: [...regular, ...desecrated, ...bloodforged], unknownWeights, equalWeights: equalWeights || undefined };
 }
 
 export const newItem = (): SimItem => ({ rarity: "Normal", mods: [] });
@@ -312,11 +319,12 @@ export function essenceMod(base: SimBase, data: ModData, essenceName: string): P
   return { def, kind, tier: below?.tier ?? Math.max(...family.map((m) => m.tier)) + 1 };
 }
 
-export const hasCrafted = (item: SimItem) => item.mods.some((m) => m.crafted);
+/** No room for another crafted (essence) modifier: one per item, two with Astrid's Creativity. */
+export const craftedFull = (item: SimItem) => item.mods.filter((m) => m.crafted).length >= (item.astrid ? 2 : 1);
 
 /** Lesser to Greater essence on a Magic item: Rare, plus the guaranteed (crafted) modifier. Throws when it can't. */
 export function applyEssence(item: SimItem, mod: PoolMod): void {
-  if (item.rarity !== "Magic" || hasCrafted(item)) throw new CannotApply("essence");
+  if (item.rarity !== "Magic" || craftedFull(item)) throw new CannotApply("essence");
   if (!free(item, mod.def.groups)) throw new CannotApply("essence");
   item.rarity = "Rare";
   item.mods.push({ mod, crafted: true });
@@ -331,7 +339,7 @@ const crystallisation = (omens: string[]): Side | undefined =>
  * then adds the guaranteed crafted modifier. Returns the removed modifier.
  */
 export function applyPerfectEssence(base: SimBase, item: SimItem, mod: PoolMod, rng: Rng, omens: string[] = []): SimMod {
-  if (item.rarity !== "Rare" || hasCrafted(item) || !free(item, mod.def.groups)) throw new CannotApply("essence");
+  if (item.rarity !== "Rare" || craftedFull(item) || !free(item, mod.def.groups)) throw new CannotApply("essence");
   const side = crystallisation(omens);
   const from = used(item, mod.kind) >= base.rareMax ? mod.kind : side;
   if (side && from !== side) throw new CannotApply("essence");
@@ -339,6 +347,67 @@ export function applyPerfectEssence(base: SimBase, item: SimItem, mod: PoolMod, 
   if (!gone) throw new CannotApply("essence");
   item.mods.push({ mod, crafted: true });
   return gone;
+}
+
+// ---- Astrid's Creativity (rune): one more crafted modifier
+
+export const ASTRID = "Astrid's Creativity";
+export const ARTIFICER = "Artificer's Orb";
+
+/** Weapons and armour take augments (runes); jewellery, belts, quivers and jewels don't. */
+export function takesAugment(base: SimBase, data: ModData): boolean {
+  if (["Amulet", "Ring", "Belt", "Quiver"].includes(base.itemClass)) return false;
+  return abyssEssenceFits(base, data); // its classes: every piece of equipment
+}
+
+/** Astrid's Creativity in an augment socket (added with an Artificer's Orb). */
+export function socketAstrid(base: SimBase, data: ModData, item: SimItem): void {
+  if (!takesAugment(base, data) || item.astrid) throw new CannotApply("astrid");
+  item.astrid = true;
+}
+
+// ---- Liquid Emotions on jewels
+
+/** The modifier each Liquid Emotion adds on a Ruby, a Sapphire and an Emerald (a Diamond: one of them). */
+export const EMOTIONS: [string, [string, string, string]][] = [
+  ["Diluted Liquid Ire", ["GlobalPhysicalDamageReductionRatingPercent", "GlobalEnergyShieldPercent", "GlobalEvasionRatingPercent"]],
+  ["Diluted Liquid Guilt", ["FireDamagePercentage", "ColdDamagePercentage", "LightningDamagePercentage"]],
+  ["Diluted Liquid Greed", ["PhysicalDamagePercent", "IncreasedChaosDamage", "ElementalDamagePercent"]],
+  ["Liquid Paranoia", ["AttackDamage", "IncreasedCastSpeed", "IncreasedAttackSpeed"]],
+  ["Liquid Envy", ["LifeCost", "WeaponSpellDamage", "GlobalCooldownRecovery"]],
+  ["Liquid Disgust", ["LifeRegenerationRate", "ManaGainedOnKillPercentage", "MaximumLifeOnKillPercent"]],
+  ["Liquid Despair", ["RageOnHit", "", ""]],
+  ["Concentrated Liquid Fear", ["CriticalStrikeMultiplier", "CriticalStrikeMultiplier", "CriticalStrikeMultiplier"]],
+  ["Concentrated Liquid Suffering", ["MaximumRage", "AreaOfEffect", "MovementVelocity"]],
+  ["Concentrated Liquid Isolation", ["MaximumFireResist", "MaximumColdResist", "MaximumLightningResistance"]],
+];
+
+/**
+ * What a Liquid Emotion can add on this jewel: its modifier for the jewel's colour (all three on a
+ * Diamond, one at random), at the best tier the jewel can roll. Empty when it adds nothing here.
+ */
+export function emotionMods(base: SimBase, data: ModData, emotion: string): PoolMod[] {
+  const types = EMOTIONS.find(([name]) => name === emotion)?.[1];
+  const tags = data.bases[base.baseName]?.tags ?? [];
+  if (!types || tags.some((t) => t.includes("radius_jewel"))) return []; // Time-Lost jewels take Ancient Emotions
+  const colours = ["strjewel", "intjewel", "dexjewel"].map((t) => tags.includes(t));
+  const picked = types.filter((type, i) => type && colours[i]);
+  const best = (type: string) => base.pool.filter((m) => !m.source && m.weight && m.def.type === type).sort((a, b) => a.tier - b.tier)[0];
+  return [...new Set(picked)].map(best).filter((m): m is PoolMod => !!m);
+}
+
+/**
+ * A Liquid Emotion on a Rare jewel: removes a random modifier (from the new one's side when that side is
+ * full), then adds one of `mods` at random. Returns the added modifier.
+ */
+export function applyEmotion(base: SimBase, item: SimItem, mods: PoolMod[], rng: Rng): PoolMod {
+  if (item.rarity !== "Rare" || !mods.length) throw new CannotApply("emotion");
+  const mod = mods[Math.floor(rng() * mods.length)];
+  if (!free(item, mod.def.groups)) throw new CannotApply("emotion");
+  const [gone] = removeRandom(item, rng, used(item, mod.kind) >= base.rareMax ? mod.kind : undefined);
+  if (!gone) throw new CannotApply("emotion");
+  item.mods.push({ mod });
+  return mod;
 }
 
 // ---- Essence of the Abyss: Mark of the Abyssal Lord
@@ -365,7 +434,7 @@ export function abyssEssenceFits(base: SimBase, data: ModData): boolean {
  * removed modifier.
  */
 export function applyAbyssEssence(item: SimItem, rng: Rng, omens: string[] = []): SimMod {
-  if (item.rarity !== "Rare" || hasCrafted(item) || item.mods.some((m) => m.desecrated)) throw new CannotApply("essence");
+  if (item.rarity !== "Rare" || craftedFull(item) || item.mods.some((m) => m.desecrated)) throw new CannotApply("essence");
   const [gone] = removeRandom(item, rng, crystallisation(omens));
   if (!gone) throw new CannotApply("essence");
   item.mods.push({ mod: markMod(gone.mod.kind), crafted: true });
