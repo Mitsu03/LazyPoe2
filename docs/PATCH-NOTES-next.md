@@ -26,3 +26,5 @@ Sources: https://www.pathofexile.com/forum/view-thread/3826682 ; https://www.pat
 - Overlay lifecycle: dismiss current and pinned overlays when the game disappears, invalidate pending layout/tooltip/resize work after hiding, and reject stale capture restoration. Defensive correction for the reported display flashing sequence; the link to monitor flashing is not yet confirmed by an interactive test, and no PR origin is established.
 
 - Window behaviour: returning to the game closes Options through the same path as the close button, clearing its temporary navigation state without reopening an overlay. All LazyPoe2 windows stay out of the Windows taskbar; notification-area access remains available.
+
+- Closing: clicking outside the main window uses the close-button path, while owned dialogs remain usable. OCR labels now dismiss after a sustained visual change in the manually read region or loss of game focus; stale sessions cannot reopen labels or the OCR panel. This replaces cleanup removed in local commit 94a06f3, without automatic OCR recognition. Similar-looking pages may evade the visual threshold; tooltips can dismiss labels early.

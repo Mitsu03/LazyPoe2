@@ -129,14 +129,14 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
 pub fn sync_keyboard_shortcuts(app: AppHandle) {
     let mut last_front = String::new();
     let mut attempts = Attempts::default();
-    let mut game_was_focused = false;
+    let mut outside_was_focused = false;
     loop {
         overlay::dismiss_without_game(&app);
-        let game_focused = is_game_focused();
-        if game_focused && !game_was_focused {
-            let _ = app.emit_to("main", "game-focused", ());
+        let outside_focused = !crate::win::foreground_is_ours();
+        if outside_focused && !outside_was_focused {
+            let _ = app.emit_to("main", "outside-focused", ());
         }
-        game_was_focused = game_focused;
+        outside_was_focused = outside_focused;
         if debug::on() {
             let front = front_window(&app);
             if front != last_front {

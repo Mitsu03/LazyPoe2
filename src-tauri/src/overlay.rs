@@ -248,7 +248,8 @@ pub fn overlay_max_height(app: AppHandle) -> Result<f64, String> {
 
 /// Positions and shows the overlay, sized to its content (logical pixels).
 #[tauri::command]
-pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, content_height: f64) -> Result<(), String> {
+pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, content_height: f64, ocr_session: Option<u64>) -> Result<(), String> {
+    if ocr_session.is_some_and(|session| !crate::labels::session_current(session)) { return Ok(()); }
     if !is_current(&app, &window) {
         return Ok(()); // A pinned overlay left on screen: it stays where the user put it.
     }
@@ -404,6 +405,7 @@ pub fn hide_overlay(app: AppHandle, window: WebviewWindow) {
 }
 
 pub fn hide(app: &AppHandle) {
+    crate::labels::hide_labels(app.clone());
     if is_visible(app) {
         crate::debug::line("[overlay] hidden");
     }

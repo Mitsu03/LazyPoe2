@@ -9,7 +9,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
 
-const props = defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
+defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
 const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; closing: [] }>();
 
 const edition = __EDITION__;
@@ -44,8 +44,8 @@ async function close() {
 }
 let unlistenGame: UnlistenFn | undefined;
 onMounted(async () => {
-  unlistenGame = await listen("game-focused", () => {
-    if (props.optionsOpen) close().catch(() => {});
+  unlistenGame = await listen("outside-focused", () => {
+    close().catch(() => {});
   });
 });
 onUnmounted(() => unlistenGame?.());

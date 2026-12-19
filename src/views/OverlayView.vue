@@ -92,6 +92,7 @@ const tradeMode = ref(false);
 const mapView = ref(false);
 const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.value?.mapCheck?.enabled !== false);
 /** A screen read shown (the screen read shortcut), over the item. */
+let ocrRevision = 0;
 const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
 /** The league searched (the one chosen at the top of the options; "" = the current one). */
 const league = ref("Standard");
@@ -134,21 +135,21 @@ let autoResizeUntil = 0;
 const markAutoResize = () => (autoResizeUntil = performance.now() + 600);
 /** Where the app last put the overlay, to tell whether the user's resize moved it. */
 let placedAt: { x: number; y: number } | null = null;
-async function fitWindow(contentWidth: number, contentHeight: number, ticket = lifetime.ticket()) {
+async function fitWindow(contentWidth: number, contentHeight: number, ticket = lifetime.ticket(), ocrSession?: number) {
   if (!lifetime.current(ticket)) return;
   markAutoResize();
-  await invoke("show_overlay", { contentWidth, contentHeight });
+  await invoke("show_overlay", { contentWidth, contentHeight, ocrSession });
   const pos = await getCurrentWindow().outerPosition();
   placedAt = { x: pos.x, y: pos.y };
 }
 
 /** keepColumns: a refit while the user works in the overlay keeps its width, so what they click stays under the cursor. */
-async function show(keepColumns = false) {
+async function show(keepColumns = false, ocrSession?: number) {
   const ticket = lifetime.open();
   shown.value = true;
   if (pinned.value) {
     // Pinned: keep the user's position, size and layout (the backend ignores the size).
-    await invoke("show_overlay", { contentWidth: window.innerWidth, contentHeight: window.innerHeight });
+    await invoke("show_overlay", { contentWidth: window.innerWidth, contentHeight: window.innerHeight, ocrSession });
     return;
   }
   detached.value = false;
@@ -164,7 +165,7 @@ async function show(keepColumns = false) {
     await nextTick();
     height = measure();
   }
-  await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight), ticket);
+  await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight), ticket, ocrSession);
 }
 
 let saveTimer: number | undefined;
@@ -384,23 +385,26 @@ onMounted(async () => {
       dragging.value = false;
     }),
   );
+  unlisteners.push(await listen("ocr-cancelled", () => { ocrRevision++; screenRead.value = null; }));
   unlisteners.push(
-    await listen<{ lines: ScreenLine[]; error: string | null; window: string; auto: boolean }>("screen-read", async ({ payload }) => {
+    await listen<{ lines: ScreenLine[]; error: string | null; window: string; auto: boolean; session: number }>("screen-read", async ({ payload }) => {
       if (!forMe(payload.window)) return;
+      const revision = ocrRevision;
       // Read again by itself (the page changed): new labels, or none; never the panel.
       if (payload.auto) {
-        if (!(await showPriceLabels(payload.lines, true)) && !(await showTierLabels(payload.lines))) invoke("hide_labels").catch(() => {});
+        if (!(await showPriceLabels(payload.lines, true, payload.session)) && !(await showTierLabels(payload.lines, payload.session))) invoke("hide_labels").catch(() => {});
         return;
       }
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
       // over the game, instead of this panel.
-      if (await showPriceLabels(payload.lines)) return;
+      if (await showPriceLabels(payload.lines, false, payload.session)) return;
       // The Well of Souls' options: the tier of each, beside its line on screen.
-      if (await showTierLabels(payload.lines)) return;
+      if (await showTierLabels(payload.lines, payload.session)) return;
+      if (revision !== ocrRevision) return;
       screenRead.value = { lines: payload.lines, error: payload.error };
       tradeMode.value = false;
       error.value = null;
-      show();
+      show(false, payload.session);
     }),
   );
   unlisteners.push(
@@ -449,7 +453,7 @@ onUnmounted(() => {
 type PriceTag = { x: number; y: number; height: number; text: string; muted: boolean; key: string; value?: number };
 /** The labels last put (without the note), to keep a line one read misses (read again: same page). */
 let lastTags: PriceTag[] = [];
-async function showPriceLabels(lines: ScreenLine[], again = false): Promise<boolean> {
+async function showPriceLabels(lines: ScreenLine[], again = false, session?: number): Promise<boolean> {
   const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
   const values = prices.snapshot?.values;
   if (!values || !units.length) return false;
@@ -500,10 +504,11 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   const right = Math.max(...all.map((m) => m.x + m.width)) + 10;
   const bottom = Math.max(...all.map((m) => m.y + m.height)) + 10;
   try {
-    await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: [...found.map((m) => m.name), ...unpriced.map(l=>l.text)] });
+    await invoke("show_labels", { session, labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: [...found.map((m) => m.name), ...unpriced.map(l=>l.text)] });
     return true;
   } catch {
-    return false;
+    // A rejected label session must never fall back to reopening the OCR panel.
+    return true;
   }
 }
 
@@ -511,7 +516,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
  * Modifiers read on screen (the Well of Souls' options): "T2/5" beside each, over the game, for
  * the last item checked or the base named on screen. False when none was recognised.
  */
-async function showTierLabels(lines: ScreenLine[]): Promise<boolean> {
+async function showTierLabels(lines: ScreenLine[], session?: number): Promise<boolean> {
   // The item's tooltip may be on screen too: only the lines under its "Well of Souls" note.
   const note = lines.find((l) => /well of souls to reveal|puits des [âa]mes pour r[ée]v[ée]ler/i.test(l.text));
   const found = matchScreen(lines, screenFamilies(item.value ?? lastItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
@@ -532,10 +537,11 @@ async function showTierLabels(lines: ScreenLine[]): Promise<boolean> {
   const right = Math.max(...found.map((m) => m.x + m.width)) + 10;
   const bottom = Math.max(...found.map((m) => m.y + m.height)) + 10;
   try {
-    await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.text) });
+    await invoke("show_labels", { session, labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.text) });
     return true;
   } catch {
-    return false;
+    // A rejected label session must never fall back to reopening the OCR panel.
+    return true;
   }
 }
 

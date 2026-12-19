@@ -81,3 +81,14 @@ pub fn is_key_down(vk: VIRTUAL_KEY) -> bool {
     // SAFETY: plain Win32 call.
     (unsafe { GetAsyncKeyState(vk.0 as i32) } as u16 & 0x8000) != 0
 }
+
+// Owned dialogs and child windows count as interaction inside this application.
+pub fn foreground_is_ours() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GetWindowThreadProcessId, GA_ROOTOWNER};
+    let mut pid = 0;
+    unsafe {
+        let root = GetAncestor(GetForegroundWindow(), GA_ROOTOWNER);
+        GetWindowThreadProcessId(root, Some(&mut pid));
+    }
+    pid == std::process::id()
+}

@@ -163,6 +163,7 @@ static READING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::n
 #[derive(Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ScreenReadEvent {
+    session: u64,
     lines: Vec<ocr::Line>,
     error: Option<String>,
     window: String,
@@ -197,6 +198,7 @@ fn screen_read(app: &AppHandle) {
         debug::line("[ocr] ignored: a screen read is already in progress");
         return;
     };
+    let session = labels::begin_session();
     let Some(game) = win::game_client_rect() else {
         debug::line("[ocr] ignored: no game window");
         return;
@@ -225,15 +227,15 @@ fn screen_read(app: &AppHandle) {
             Ok(lines) => {
                 // The count only: the text read stays out of the log.
                 log::line(format!("Screen read: {} lines read in {} ms.", lines.len(), start.elapsed().as_millis()));
-                ScreenReadEvent { lines, error: None, window, auto }
+                ScreenReadEvent { session, lines, error: None, window, auto }
             }
             Err(error) => {
                 debug::line(format!("[ocr] failed: {error}"));
                 log::line(format!("Screen read: {error}"));
-                ScreenReadEvent { lines: Vec::new(), error: Some(error), window, auto }
+                ScreenReadEvent { session, lines: Vec::new(), error: Some(error), window, auto }
             }
         };
-        if settings::current(&app).screen_read {
+        if labels::session_current(session) && win::is_game_focused() && settings::current(&app).screen_read {
             let _ = app.emit("screen-read", event);
         }
     });
