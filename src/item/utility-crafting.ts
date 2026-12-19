@@ -21,7 +21,8 @@ export function maximumQuality(item: ParsedItem): number | undefined {
 }
 export function utilityPreview(item: ParsedItem, itemClass: string | undefined, name: string, assumptions: UtilityAssumptions = {}): UtilityPreview {
   const no = (limit: string): UtilityPreview => ({eligible:false,effect:"",limit});
-  if(item.mirrored || item.sanctified) return no("Mirrored or Sanctified items cannot be modified.");
+  // Augment insertion is an explicit exception to equipment immutability.
+  if((item.mirrored || item.sanctified) && !data.augments.some(a=>a.name===name)) return no("Mirrored or Sanctified items cannot be modified.");
   if(name==="Gemcutter's Prism" || /^(Lesser|Greater|Perfect) Jeweller's Orb$/.test(name)){
     if(item.gem?.kind!=="skill") return no("Requires a copied Skill Gem, not a support, uncut gem or granted skill.");
     if(item.corrupted) return no("Corrupted gems cannot use this currency.");

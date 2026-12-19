@@ -69,3 +69,10 @@ it("validates empty sockets even when the copied socket count is unknown",()=>{
   }
   expect(utilityPreview(unknown,"Bow","Iron Rune",{emptySockets:1,augmentRestrictionsChecked:true}).eligible).toBe(true);
 });
+it("permits augment insertion on otherwise immutable equipment, without permitting ordinary currency",()=>{
+  for(const state of [{corrupted:true},{mirrored:true},{sanctified:true}]){
+    const target={...item,...state};
+    expect(utilityPreview(target,"Bow","Iron Rune",{emptySockets:1,augmentRestrictionsChecked:true}).eligible).toBe(true);
+    expect(utilityPreview(target,"Bow","Artificer's Orb",{socketLimit:2}).eligible).toBe(false);
+  }
+});
