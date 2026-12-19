@@ -56,6 +56,8 @@ export interface PlanOptions {
   seed?: number;
   /** Value of an item (English name) in the league's primary currency. */
   priceOf?: (name: string) => number | undefined;
+  /** Called after each recipe: how many are done, out of how many, and the plan so far. */
+  onProgress?: (done: number, total: number, plan: Plan) => void;
 }
 
 /** Problems that make the target impossible on this base, whatever the recipe. */
@@ -109,7 +111,7 @@ const yieldToUi = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** Every recipe on the target. Yields to the interface between recipes (and inside long ones). */
 export async function planCraft(target: CraftTarget, data: ModData, options: PlanOptions = {}): Promise<Plan> {
-  const { trials = 4000, budgetMs = 600, seed = 1, priceOf } = options;
+  const { trials = 4000, budgetMs = 600, seed = 1, priceOf, onProgress } = options;
   const base = simBase(target, data);
   const plan: Plan = {
     results: [],
@@ -119,6 +121,7 @@ export async function planCraft(target: CraftTarget, data: ModData, options: Pla
   };
   if (!base || plan.problems.length) return plan;
   const recipes = recipesFor(target, base, data);
+  onProgress?.(0, recipes.length, plan);
   if (!recipes.length) plan.problems.push({ text: "No known recipe can add these modifiers on this item (it can't be desecrated or marked)." });
   for (const [index, recipe] of recipes.entries()) {
     const rng = seededRng(seed + index * 7919);
@@ -136,6 +139,7 @@ export async function planCraft(target: CraftTarget, data: ModData, options: Pla
       if (done % 500 === 0) await yieldToUi();
     }
     plan.results.push(summarise(recipe, done, successes, ledger, priceOf));
+    onProgress?.(index + 1, recipes.length, plan);
     await yieldToUi();
   }
   return plan;

@@ -30,6 +30,10 @@ const filter = ref("");
 const sortBy = ref<SortBy>("cost");
 const plan = ref<Plan | null>(null);
 const running = ref(false);
+/** Recipes simulated so far while running, out of how many. */
+const progress = ref({ done: 0, total: 0 });
+/** The target the shown results were worked out for. */
+const plannedFor = ref("");
 const error = ref("");
 
 /** Equipment bases (no flasks, waystones…), by name. */
@@ -122,6 +126,19 @@ function toggle(f: FamilyRow) {
   wanted.value = next;
 }
 
+/** Untick every modifier (base and item level stay). */
+function clearPicks() {
+  wanted.value = new Map();
+}
+
+/** The picked modifiers, for the summary above the lists. */
+const pickedRows = computed(() =>
+  picked.value.map((f) => ({ f, tier: wanted.value.get(f.key)!, best: f.tiers[0].tier, text: label(f.tiers[0]) })),
+);
+
+/** The base has no modifier the simulation can roll (no known weights): nothing to pick. */
+const noRegular = computed(() => !!sim.value && !families.value.some((f) => !f.source));
+
 function setTier(f: FamilyRow, e: Event) {
   const next = new Map(wanted.value);
   next.set(f.key, Number((e.target as HTMLSelectElement).value));
@@ -151,21 +168,41 @@ function fromItem() {
 }
 
 watch(() => props.start, (s) => s && load(s), { immediate: true });
+/** The run whose results are shown: a new base or level drops the ones still coming in. */
+let runId = 0;
 // A new base or level: the old results no longer apply.
-watch([baseName, itemLevel], () => (plan.value = null));
+watch([baseName, itemLevel], () => {
+  runId++;
+  plan.value = null;
+});
 
 async function run() {
   running.value = true;
+  progress.value = { done: 0, total: 0 };
   error.value = "";
   try {
     const values = prices.snapshot?.values;
-    plan.value = await planCraft(target.value, modData, { priceOf: values ? (name) => values[name] : undefined });
+    const id = ++runId;
+    plannedFor.value = JSON.stringify(target.value);
+    plan.value = null;
+    const done = await planCraft(target.value, modData, {
+      priceOf: values ? (name) => values[name] : undefined,
+      // The methods worked out so far are shown at once (best first), the rest come in.
+      onProgress: (count, total, sofar) => {
+        progress.value = { done: count, total };
+        if (id === runId) plan.value = { ...sofar, results: [...sofar.results], problems: [...sofar.problems] };
+      },
+    });
+    if (id === runId) plan.value = done;
   } catch (e) {
     error.value = String(e);
   } finally {
     running.value = false;
   }
 }
+
+/** The modifiers changed since the results were worked out. */
+const stale = computed(() => !!plan.value && plannedFor.value !== JSON.stringify(target.value));
 
 const units = computed(() => props.units ?? []);
 const hasCosts = computed(() => !!plan.value?.results.some((r) => r.cost !== undefined));
@@ -178,19 +215,31 @@ const stepText = (s: { text: string; vars?: Record<string, string | number> }) =
 
 function chanceText(r: PlanResult): string {
   if (!r.successes) return t("Too rare to estimate: 0 in {n} attempts.", { n: r.trials });
-  return t("{chance} per attempt (1 in {n})", { chance: formatChance(r.chance), n: Math.max(1, Math.round(1 / r.chance)) });
+  const n = Math.round(1 / r.chance);
+  return n >= 2 ? t("{chance} per attempt (1 in {n})", { chance: formatChance(r.chance), n }) : t("{chance} per attempt", { chance: formatChance(r.chance) });
 }
+
+/** Width of the chance bar: the chance itself, at least a sliver when it ever worked. */
+const chanceWidth = (r: PlanResult) => (r.successes ? `${Math.max(2, Math.round(r.chance * 100))}%` : "0%");
+/** The materials shown on a closed method: the base item left out, in the order they are used. */
+const preview = (r: PlanResult) => r.materials.filter((m) => m.name !== BASE_ITEM && materialIcon(m.name)).slice(0, 5);
 
 const amountText = (n: number) => (n >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, ""));
 const materialName = (name: string) => (name === BASE_ITEM ? t("Base item ({base})", { base: baseName.value }) : gameName(name));
-const materialIcon = (name: string) => CURRENCIES.find((c) => c.name === name)?.icon ?? (modData.icons[name] ? iconByName(name) : undefined);
+const iconOf = (name: string) => CURRENCIES.find((c) => c.name === name)?.icon ?? (modData.icons[name] ? iconByName(name) : undefined);
+/** Greater and Perfect orbs have no icon of their own in the data: the regular orb's is shown. */
+const materialIcon = (name: string) => iconOf(name) ?? iconOf(name.replace(/^(Greater|Perfect) /, ""));
+/** "G" or "P" on the borrowed icon of a Greater or Perfect orb. */
+const gradeMark = (name: string) => (!iconOf(name) && /^(Greater|Perfect) /.test(name) ? name[0] : undefined);
 const problemText = (p: { text: string; vars?: Record<string, string | number> }) => t(p.text, p.vars);
 </script>
 
 <template>
   <section class="planner">
-    <h1>{{ t("Craft planner") }}</h1>
-    <p class="hint">{{ t("Pick the item you want: the planner tries every known way to craft it and sums up chance, steps and materials.") }}</p>
+    <header>
+      <h1>{{ t("Craft planner") }}</h1>
+      <p class="hint">{{ t("Pick the item you want: the planner tries every known way to craft it and sums up chance, steps and materials.") }}</p>
+    </header>
 
     <div class="target">
       <label class="base">
@@ -202,11 +251,29 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
         {{ t("Item level") }}
         <input v-model.number="itemLevel" type="number" min="1" max="100" />
       </label>
-      <button :disabled="!item" @click="fromItem">{{ t("From copied item") }}</button>
+      <button :disabled="!item" :title="item ? undefined : t('Copy an item in game first (or paste one in the main window).')" @click="fromItem">
+        {{ t("From copied item") }}
+      </button>
     </div>
 
     <template v-if="sim">
-      <input v-model="filter" class="filter" :placeholder="t('Filter modifiers')" />
+      <div v-if="pickedRows.length" class="picked">
+        <span class="picked-title">{{ t("Your item") }}</span>
+        <span v-for="p in pickedRows" :key="p.f.key" class="chip" :class="[p.f.kind, { special: !!p.f.source }]" :title="p.text">
+          <span class="chip-text">{{ p.text }}</span>
+          <span class="chip-tier">{{ p.tier === p.best ? `T${p.tier}` : `T${p.tier}+` }}</span>
+          <button class="chip-x" :title="t('Remove')" @click="toggle(p.f)">×</button>
+        </span>
+        <button class="link" @click="clearPicks">{{ t("Clear all") }}</button>
+      </div>
+
+      <div class="filter">
+        <input v-model="filter" :placeholder="t('Filter modifiers')" />
+        <button v-if="filter" class="filter-x" :title="t('Clear the filter')" @click="filter = ''">×</button>
+      </div>
+      <p v-if="noRegular" class="hint warn">
+        {{ t("No modifier of this base has a known spawn weight, so the planner can't simulate it. Try another base of the same kind.") }}
+      </p>
       <div class="families">
         <div v-for="kind in (['prefix', 'suffix'] as const)" :key="kind" class="column">
           <h2>
@@ -233,6 +300,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
               </select>
             </div>
           </template>
+          <p v-if="!shown(kind).length && filter" class="hint">{{ t("Nothing matches the filter.") }}</p>
         </div>
       </div>
 
@@ -240,7 +308,12 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
         <button class="run" :disabled="running || wanted.size === 0" @click="run">
           {{ running ? t("Working it out…") : t("Find ways to craft it") }}
         </button>
-        <label v-if="plan && hasCosts" class="sort">
+        <div v-if="running && progress.total" class="progress" :title="t('{done} of {total} methods', progress)">
+          <div class="bar" :style="{ width: `${Math.round((progress.done / progress.total) * 100)}%` }" />
+          <span>{{ t("{done} of {total} methods", progress) }}</span>
+        </div>
+        <span v-else-if="!wanted.size" class="hint">{{ t("Tick at least one modifier.") }}</span>
+        <label v-if="plan && hasCosts && !running" class="sort">
           {{ t("Sort by") }}
           <select v-model="sortBy">
             <option value="cost">{{ t("Expected cost") }}</option>
@@ -253,81 +326,173 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
     <p v-if="error" class="error">{{ error }}</p>
 
     <template v-if="plan">
+      <p v-if="stale" class="hint warn">{{ t("You changed the modifiers: these results are for the previous pick. Run it again to update them.") }}</p>
       <ul v-if="plan.problems.length" class="problems">
         <li v-for="(p, i) in plan.problems" :key="i">{{ problemText(p) }}</li>
       </ul>
-      <p v-if="plan.results.length && !hasCosts" class="hint">{{ t("No prices loaded: sorted by chance. Turn prices on in the options to compare costs.") }}</p>
-      <p v-if="plan.estimated" class="hint">{{ t("This base's weights are estimated from other item classes: the numbers are approximate.") }}</p>
-      <p v-if="plan.results.length" class="hint">
-        {{ t("Simulated from the known spawn weights (poe2db). Where weights are unknown (Desecrated, Bloodforged), each method says what it assumes.") }}
-      </p>
+      <div class="notes">
+        <p v-if="plan.results.length && !hasCosts" class="hint">{{ t("No prices loaded: sorted by chance. Turn prices on in the options to compare costs.") }}</p>
+        <p v-if="plan.estimated" class="hint">{{ t("This base's weights are estimated from other item classes: the numbers are approximate.") }}</p>
+        <p v-if="plan.results.length" class="hint">
+          {{ t("Simulated from the known spawn weights (poe2db). Where weights are unknown (Desecrated, Bloodforged), each method says what it assumes.") }}
+        </p>
+      </div>
 
-      <details v-for="(r, i) in results" :key="r.id" class="result" :open="i === 0" :class="{ never: !r.successes }">
-        <summary>
-          <span class="rank">{{ i + 1 }}</span>
-          <span class="name">{{ nameOf(r) }}</span>
-          <span class="chance">{{ chanceText(r) }}</span>
-          <span v-if="r.cost !== undefined && units.length" class="cost">{{ t("≈ {cost} per item", { cost: valueLabel(r.cost, units) }) }}</span>
-        </summary>
-        <h3>{{ t("Materials (average per finished item)") }}</h3>
-        <ul class="materials">
-          <li v-for="m in r.materials" :key="m.name">
-            <img v-if="materialIcon(m.name)" :src="materialIcon(m.name)" alt="" />
-            <span class="amount">{{ amountText(m.amount) }} ×</span>
-            <span>{{ materialName(m.name) }}</span>
-            <span v-if="m.price !== undefined && units.length" class="price">{{ priceLabel(m.name, units, m.amount) }}</span>
-          </li>
-        </ul>
-        <p v-if="r.assumption" class="hint assumption">{{ stepText(r.assumption) }}</p>
-        <p v-if="r.unpriced.length && r.cost !== undefined" class="hint">{{ t("Without a price (not in the cost): {names}.", { names: r.unpriced.map(gameName).join(", ") }) }}</p>
-        <h3>{{ t("Steps") }}</h3>
-        <ol class="steps">
-          <li v-for="(s, k) in r.steps" :key="k">{{ stepText(s) }}</li>
-        </ol>
-      </details>
+      <div class="results" :class="{ stale }">
+        <details v-for="(r, i) in results" :key="r.id" class="result" :open="i === 0" :class="{ never: !r.successes, best: i === 0 && !!r.successes }">
+          <summary>
+            <span class="rank">{{ i + 1 }}</span>
+            <div class="head">
+              <div class="title">
+                <span class="name">{{ nameOf(r) }}</span>
+                <span v-if="i === 0 && r.successes && !running" class="badge">{{ t(hasCosts && sortBy === "cost" ? "Cheapest" : "Most likely") }}</span>
+              </div>
+              <div class="meta">
+                <span class="meter" :title="chanceText(r)"><span :style="{ width: chanceWidth(r) }" /></span>
+                <span class="chance">{{ chanceText(r) }}</span>
+                <span v-if="r.cost !== undefined && units.length" class="cost">{{ t("≈ {cost} per item", { cost: valueLabel(r.cost, units) }) }}</span>
+                <span class="mini">
+                  <span v-for="m in preview(r)" :key="m.name" :title="materialName(m.name)">
+                    <span class="icon small"><img :src="materialIcon(m.name)" alt="" /><b v-if="gradeMark(m.name)">{{ gradeMark(m.name) }}</b></span>{{ amountText(m.amount) }}
+                  </span>
+                </span>
+              </div>
+            </div>
+          </summary>
+          <div class="body">
+            <div>
+              <h3>{{ t("Materials (average per finished item)") }}</h3>
+              <ul class="materials">
+                <li v-for="m in r.materials" :key="m.name">
+                  <span class="icon"><img v-if="materialIcon(m.name)" :src="materialIcon(m.name)" alt="" /><b v-if="gradeMark(m.name)">{{ gradeMark(m.name) }}</b></span>
+                  <span class="amount">{{ amountText(m.amount) }} ×</span>
+                  <span>{{ materialName(m.name) }}</span>
+                  <span v-if="m.price !== undefined && units.length" class="price">{{ priceLabel(m.name, units, m.amount) }}</span>
+                </li>
+              </ul>
+              <p v-if="r.unpriced.length && r.cost !== undefined" class="hint">{{ t("Without a price (not in the cost): {names}.", { names: r.unpriced.map(gameName).join(", ") }) }}</p>
+            </div>
+            <div>
+              <h3>{{ t("Steps") }}</h3>
+              <ol class="steps">
+                <li v-for="(s, k) in r.steps" :key="k">{{ stepText(s) }}</li>
+              </ol>
+            </div>
+          </div>
+          <p v-if="r.assumption" class="hint assumption">{{ stepText(r.assumption) }}</p>
+        </details>
+      </div>
     </template>
   </section>
 </template>
 
 <style scoped>
-.planner { display: flex; flex-direction: column; gap: 0.6rem; }
+.planner { display: flex; flex-direction: column; gap: 0.7rem; }
+header { display: flex; flex-direction: column; gap: 0.15rem; }
 h1 { margin: 0; font-size: 1.25rem; color: #d8b36a; }
-h2 { margin: 0 0 0.3rem; font-size: 0.95rem; color: #d8b36a; }
-h3 { margin: 0.6rem 0 0.25rem; font-size: 0.85rem; color: #a59d8a; font-weight: 600; }
+h2 { margin: 0 0 0.3rem; font-size: 0.95rem; color: #d8b36a; position: sticky; top: 0; background: #14110e; padding: 0.2rem 0; z-index: 1; }
+h3 { margin: 0.5rem 0 0.25rem; font-size: 0.8rem; color: #a59d8a; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .hint { margin: 0; color: #8f8775; font-size: 0.82rem; }
-.error { color: #e0675f; }
+.hint.warn { color: #c9a35a; }
+.error { color: #e0675f; margin: 0; }
+
+/* Form controls in the app's colours (the webview's defaults are white). */
+input:not([type="checkbox"]), select {
+  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.25rem 0.45rem; font: inherit; font-size: 0.85rem;
+}
+input:not([type="checkbox"]):focus, select:focus { outline: none; border-color: #8a7c60; }
+input::placeholder { color: #6b604c; }
+input[type="checkbox"] { accent-color: #d8b36a; margin-top: 0.15rem; }
+button {
+  background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 4px; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; font-size: 0.85rem;
+}
+button:hover:not(:disabled) { border-color: #8a7c60; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.link { background: none; border: none; padding: 0; color: #d8b36a; font-size: 0.8rem; }
+button.link:hover { text-decoration: underline; }
+
 .target { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; }
-.target label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem; color: #a59d8a; }
-.target .base input { width: 16rem; }
+.target label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.8rem; color: #a59d8a; }
+.target .base input { width: 17rem; }
 .target .level input { width: 4.5rem; }
-.filter { width: 100%; box-sizing: border-box; }
-.families { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; max-height: 22rem; overflow-y: auto; padding-right: 0.3rem; }
+
+.picked { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding: 0.45rem 0.55rem; border: 1px solid #2a251e; border-radius: 6px; background: #17140f; }
+.picked-title { font-size: 0.8rem; color: #a59d8a; margin-right: 0.2rem; }
+.chip { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; padding: 0.1rem 0.15rem 0.1rem 0.5rem; border-radius: 999px; font-size: 0.78rem; background: #221d16; border: 1px solid #3a342a; }
+.chip::before { content: ""; flex: none; width: 0.45rem; height: 0.45rem; border-radius: 50%; }
+.chip.prefix::before { background: #6f9bd1; }
+.chip.suffix::before { background: #d18f6f; }
+.chip.special .chip-text { color: #c9b3e6; }
+.chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 17rem; }
+.chip-tier { color: #d8b36a; font-weight: 600; }
+.chip-x { background: none; border: none; color: #8f8775; padding: 0 0.35rem; font-size: 0.95rem; line-height: 1; }
+.chip-x:hover { color: #e0675f; }
+
+.filter { position: relative; }
+.filter input { width: 100%; box-sizing: border-box; padding-right: 1.8rem; }
+.filter-x { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #8f8775; padding: 0 0.3rem; font-size: 1rem; }
+.filter-x:hover { color: #e8e2d0; }
+
+.families {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem 1rem;
+  max-height: 22rem; overflow-y: auto; padding: 0 0.3rem 0.3rem 0; border-bottom: 1px solid #2a251e;
+}
+.column { min-width: 0; }
 .family { padding: 0.15rem 0.3rem; border-radius: 4px; }
-.family.on { background: #1d1a14; }
+.family:hover:not(.blocked) { background: #1a1611; }
+.family.on { background: #221d14; box-shadow: inset 2px 0 0 #d8b36a; }
 .family.blocked { opacity: 0.4; }
 .family.blocked label { cursor: not-allowed; }
+.family label { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.84rem; cursor: pointer; }
+.family select { display: block; margin: 0.2rem 0 0.2rem 1.5rem; width: calc(100% - 1.5rem); font-size: 0.78rem; }
 .count { margin-left: 0.4rem; font-weight: 400; color: #8f8775; font-size: 0.85rem; }
 .count.full { color: #2fd6a6; }
-h3.special { margin-top: 0.7rem; color: #b98be0; }
+h3.special { margin-top: 0.7rem; color: #b98be0; text-transform: none; letter-spacing: 0; }
 .family.special label span { color: #c9b3e6; }
-.assumption { color: #c9a35a; }
-.family label { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.84rem; cursor: pointer; }
-.family select { margin: 0.2rem 0 0.2rem 1.5rem; max-width: calc(100% - 1.5rem); font-size: 0.8rem; }
-.actions { display: flex; gap: 1rem; align-items: center; }
-.run { padding: 0.45rem 1rem; font-weight: 600; }
-.sort { display: flex; gap: 0.4rem; align-items: center; font-size: 0.85rem; color: #a59d8a; }
+
+.actions { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
+.run { padding: 0.45rem 1.1rem; font-weight: 600; background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
+.progress { position: relative; flex: 1; max-width: 16rem; height: 1.3rem; border: 1px solid #3a342a; border-radius: 4px; overflow: hidden; background: #17140f; }
+.progress .bar { position: absolute; inset: 0 auto 0 0; background: #1d4a3f; transition: width 0.2s; }
+.progress span { position: relative; display: block; text-align: center; font-size: 0.75rem; line-height: 1.3rem; color: #c9c2ad; }
+.sort { display: flex; gap: 0.4rem; align-items: center; font-size: 0.85rem; color: #a59d8a; margin-left: auto; }
+
+.notes { display: flex; flex-direction: column; gap: 0.2rem; }
 .problems { color: #e0675f; margin: 0; padding-left: 1.2rem; }
-.result { border: 1px solid #2a251e; border-radius: 6px; padding: 0.4rem 0.7rem; background: #15120e; }
+.results { display: flex; flex-direction: column; gap: 0.4rem; }
+.results.stale { opacity: 0.55; }
+.result { border: 1px solid #2a251e; border-radius: 6px; background: #15120e; }
+.result[open] { border-color: #3a342a; }
+.result.best { border-color: #6b5a33; }
 .result.never { opacity: 0.6; }
-.result summary { display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; cursor: pointer; }
-.rank { color: #d8b36a; font-weight: 700; }
-.name { flex: 1; font-weight: 600; color: #e8e2d0; }
-.chance { color: #2fd6a6; font-size: 0.85rem; }
-.cost { color: #d8b36a; font-size: 0.85rem; }
+.result summary { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.45rem 0.7rem; cursor: pointer; list-style: none; }
+.result summary::-webkit-details-marker { display: none; }
+.result summary:hover { background: #1a1611; }
+.rank { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; background: #2a251e; color: #d8b36a; font-weight: 700; font-size: 0.8rem; }
+.result.best .rank { background: #d8b36a; color: #14110e; }
+.head { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.title { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.name { font-weight: 600; color: #e8e2d0; }
+.badge { font-size: 0.7rem; padding: 0 0.4rem; border-radius: 999px; border: 1px solid #6b5a33; color: #d8b36a; }
+.meta { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; font-size: 0.82rem; }
+.meter { width: 4.5rem; height: 0.4rem; border-radius: 999px; background: #2a251e; overflow: hidden; }
+.meter span { display: block; height: 100%; background: #2fd6a6; }
+.chance { color: #2fd6a6; }
+.cost { color: #d8b36a; font-weight: 600; }
+.mini { display: inline-flex; gap: 0.5rem; margin-left: auto; color: #a59d8a; }
+.mini span { display: inline-flex; align-items: center; gap: 0.1rem; }
+
+.result[open] .mini { display: none; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1rem; padding: 0 0.7rem 0.5rem 2.8rem; }
 .materials { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.materials li { display: flex; gap: 0.4rem; align-items: center; font-size: 0.85rem; }
-.materials img { width: 1.3rem; height: 1.3rem; }
-.amount { min-width: 3rem; text-align: right; color: #e8e2d0; }
+.materials li { display: flex; gap: 0.4rem; align-items: center; font-size: 0.84rem; }
+.icon { position: relative; flex: none; width: 1.3rem; height: 1.3rem; }
+.icon.small { width: 1.05rem; height: 1.05rem; }
+.icon img { width: 100%; height: 100%; }
+.icon b { position: absolute; right: -0.2rem; bottom: -0.15rem; font-size: 0.6rem; line-height: 1; padding: 0.05rem 0.15rem; border-radius: 3px; background: #14110e; color: #d8b36a; }
+.amount { min-width: 2.6rem; text-align: right; color: #e8e2d0; }
 .price { color: #8f8775; margin-left: auto; }
-.steps { margin: 0; padding-left: 1.3rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.steps { margin: 0; padding-left: 1.2rem; font-size: 0.84rem; display: flex; flex-direction: column; gap: 0.25rem; color: #c9c2ad; }
+.steps li::marker { color: #d8b36a; }
+.assumption { color: #c9a35a; padding: 0 0.7rem 0.5rem 2.8rem; }
 </style>
