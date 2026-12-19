@@ -1,0 +1,10 @@
+{
+  "productName": "LazyPoe2 Fork",
+  "identifier": "com.mitsu03.lazypoe2",
+  "bundle": { "createUpdaterArtifacts": false, "publisher": "Mitsu03" },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/Mitsu03/LazyPoe2/releases/latest/download/latest.json"]
+    }
+  }
+}
