@@ -139,11 +139,14 @@ const pickedRows = computed(() =>
 /** The base has no modifier the simulation can roll (no known weights): nothing to pick. */
 const noRegular = computed(() => !!sim.value && !families.value.some((f) => !f.source));
 
-function setTier(f: FamilyRow, e: Event) {
+function setTier(f: FamilyRow, tier: number) {
   const next = new Map(wanted.value);
-  next.set(f.key, Number((e.target as HTMLSelectElement).value));
+  next.set(f.key, tier);
   wanted.value = next;
 }
+
+/** The worst tier accepted for a picked family, and its roll. */
+const worstOf = (f: FamilyRow) => f.tiers.find((m) => m.tier === wanted.value.get(f.key)) ?? f.tiers[f.tiers.length - 1];
 
 const target = computed<CraftTarget>(() => ({
   baseName: baseName.value,
@@ -251,7 +254,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
         {{ t("Item level") }}
         <input v-model.number="itemLevel" type="number" min="1" max="100" />
       </label>
-      <button :disabled="!item" :title="item ? undefined : t('Copy an item in game first (or paste one in the main window).')" @click="fromItem">
+      <button class="ghost" :disabled="!item" :title="item ? undefined : t('Copy an item in game first (or paste one in the main window).')" @click="fromItem">
         {{ t("From copied item") }}
       </button>
     </div>
@@ -293,11 +296,27 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
                 <input type="checkbox" :checked="wanted.has(f.key)" :disabled="!!blockOf(f)" @change="toggle(f)" />
                 <span>{{ label(f.tiers[0]) }}</span>
               </label>
-              <select v-if="wanted.has(f.key)" :value="wanted.get(f.key)" :title="t('Worst tier accepted')" @change="setTier(f, $event)">
-                <option v-for="m in f.tiers" :key="m.tier" :value="m.tier">
-                  {{ t("Tier {tier} or better", { tier: m.tier }) }} — {{ label(m) }}
-                </option>
-              </select>
+              <div v-if="wanted.has(f.key)" class="tiers">
+                <div class="tier-row" role="radiogroup" :aria-label="t('Worst tier accepted')">
+                  <span class="tier-label">{{ t("Min. tier") }}</span>
+                  <button
+                    v-for="m in f.tiers"
+                    :key="m.tier"
+                    type="button"
+                    role="radio"
+                    class="tier"
+                    :class="{ ok: m.tier <= worstOf(f).tier, sel: m.tier === worstOf(f).tier }"
+                    :aria-checked="m.tier === worstOf(f).tier"
+                    :title="`${t('Tier {tier} or better', { tier: m.tier })}: ${label(m)}`"
+                    @click="setTier(f, m.tier)"
+                  >
+                    {{ m.tier }}
+                  </button>
+                </div>
+                <div class="tier-text">
+                  {{ worstOf(f).tier === f.tiers[0].tier ? t("Only the best tier:") : t("Worst accepted:") }} <b>{{ label(worstOf(f)) }}</b>
+                </div>
+              </div>
             </div>
           </template>
           <p v-if="!shown(kind).length && filter" class="hint">{{ t("Nothing matches the filter.") }}</p>
@@ -305,7 +324,8 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
       </div>
 
       <div class="actions">
-        <button class="run" :disabled="running || wanted.size === 0" @click="run">
+        <button class="run" :class="{ busy: running }" :disabled="running || wanted.size === 0" @click="run">
+          <span v-if="running" class="spinner" aria-hidden="true" />
           {{ running ? t("Working it out…") : t("Find ways to craft it") }}
         </button>
         <div v-if="running && progress.total" class="progress" :title="t('{done} of {total} methods', progress)">
@@ -313,13 +333,17 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
           <span>{{ t("{done} of {total} methods", progress) }}</span>
         </div>
         <span v-else-if="!wanted.size" class="hint">{{ t("Tick at least one modifier.") }}</span>
-        <label v-if="plan && hasCosts && !running" class="sort">
+        <div v-if="plan && hasCosts && !running" class="sort">
           {{ t("Sort by") }}
-          <select v-model="sortBy">
-            <option value="cost">{{ t("Expected cost") }}</option>
-            <option value="chance">{{ t("Chance per attempt") }}</option>
-          </select>
-        </label>
+          <div class="seg" role="radiogroup" :aria-label="t('Sort by')">
+            <button type="button" role="radio" :class="{ on: sortBy === 'cost' }" :aria-checked="sortBy === 'cost'" @click="sortBy = 'cost'">
+              {{ t("Expected cost") }}
+            </button>
+            <button type="button" role="radio" :class="{ on: sortBy === 'chance' }" :aria-checked="sortBy === 'chance'" @click="sortBy = 'chance'">
+              {{ t("Chance per attempt") }}
+            </button>
+          </div>
+        </div>
       </div>
     </template>
 
@@ -419,12 +443,20 @@ input[type="checkbox"]:focus-visible { outline: none; box-shadow: 0 0 0 2px #141
 input[type="checkbox"]:disabled { cursor: not-allowed; background: #15120e; border-color: #3a342a; }
 .family.special input[type="checkbox"]:checked { background: #b98be0; border-color: #b98be0; }
 .family.special:hover input[type="checkbox"]:not(:disabled):not(:checked) { border-color: #9a7cc0; }
+/* Buttons: raised dark by default, gold for the main action. */
 button {
-  background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 4px; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; font-size: 0.85rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  background: linear-gradient(#3b342a, #2c261e); color: #e8e2d0; border: 1px solid #5a5040; border-radius: 6px;
+  padding: 0.3rem 0.85rem; cursor: pointer; font: inherit; font-size: 0.85rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.05s;
 }
-button:hover:not(:disabled) { border-color: #8a7c60; }
-button:disabled { opacity: 0.5; cursor: default; }
-button.link { background: none; border: none; padding: 0; color: #d8b36a; font-size: 0.8rem; }
+button:hover:not(:disabled) { border-color: #a8925f; color: #f3e6c4; }
+button:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
+button:focus-visible { outline: none; box-shadow: 0 0 0 2px #14110e, 0 0 0 3.5px #d8b36a; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.ghost { background: transparent; box-shadow: none; }
+button.link { background: none; border: none; box-shadow: none; padding: 0; color: #d8b36a; font-size: 0.8rem; }
 button.link:hover { text-decoration: underline; }
 
 .target { display: flex; gap: 0.6rem; align-items: end; flex-wrap: wrap; }
@@ -441,13 +473,14 @@ button.link:hover { text-decoration: underline; }
 .chip.special .chip-text { color: #c9b3e6; }
 .chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 17rem; }
 .chip-tier { color: #d8b36a; font-weight: 600; }
-.chip-x { background: none; border: none; color: #8f8775; padding: 0 0.35rem; font-size: 0.95rem; line-height: 1; }
+.chip-x { background: none; border: none; box-shadow: none; color: #8f8775; padding: 0 0.35rem; font-size: 0.95rem; line-height: 1; }
 .chip-x:hover { color: #e0675f; }
 
 .filter { position: relative; }
 .filter input { width: 100%; box-sizing: border-box; padding-right: 1.8rem; }
-.filter-x { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #8f8775; padding: 0 0.3rem; font-size: 1rem; }
+.filter-x { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); background: none; border: none; box-shadow: none; color: #8f8775; padding: 0 0.3rem; font-size: 1rem; }
 .filter-x:hover { color: #e8e2d0; }
+.filter-x:active:not(:disabled) { transform: translateY(-50%); box-shadow: none; }
 
 .families {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem 1rem;
@@ -460,14 +493,41 @@ button.link:hover { text-decoration: underline; }
 .family.blocked { opacity: 0.4; }
 .family.blocked label { cursor: not-allowed; }
 .family label { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.84rem; cursor: pointer; }
-.family select { display: block; margin: 0.2rem 0 0.2rem 1.5rem; width: calc(100% - 1.5rem); font-size: 0.78rem; }
+/* Minimum tier: one pill per tier, the accepted ones lit up to the worst picked. */
+.tiers { margin: 0.3rem 0 0.25rem 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.tier-row { display: flex; flex-wrap: wrap; gap: 0.2rem; align-items: center; }
+.tier-label { font-size: 0.72rem; color: #8f8775; margin-right: 0.2rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.tier {
+  min-width: 1.55rem; height: 1.35rem; padding: 0 0.3rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600;
+  background: #1a1611; border: 1px solid #3a342a; color: #8f8775; box-shadow: none;
+}
+.tier.ok { background: #3a2f1a; border-color: #6b5a33; color: #e6cf98; }
+.tier.sel { background: #d8b36a; border-color: #d8b36a; color: #14110e; }
+.tier:hover:not(.sel) { border-color: #a8925f; color: #f3e6c4; }
+.family.special .tier.ok { background: #2c2238; border-color: #5d4a78; color: #d9c5f0; }
+.family.special .tier.sel { background: #b98be0; border-color: #b98be0; color: #14110e; }
+.tier-text { font-size: 0.75rem; color: #8f8775; }
+.tier-text b { font-weight: 500; color: #c9c2ad; }
 .count { margin-left: 0.4rem; font-weight: 400; color: #8f8775; font-size: 0.85rem; }
 .count.full { color: #2fd6a6; }
 h3.special { margin-top: 0.7rem; color: #b98be0; text-transform: none; letter-spacing: 0; }
 .family.special label span { color: #c9b3e6; }
 
 .actions { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; }
-.run { padding: 0.45rem 1.1rem; font-weight: 600; background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
+.run {
+  padding: 0.5rem 1.3rem; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.02em; color: #1a140c;
+  background: linear-gradient(#ecd08f, #c79d53); border-color: #ecd08f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 8px rgba(216, 179, 106, 0.18);
+}
+.run:hover:not(:disabled) { background: linear-gradient(#f3dba3, #d2a961); color: #1a140c; border-color: #f3dba3; }
+.run:disabled { opacity: 1; background: #2a251e; border-color: #3a342a; color: #6b604c; box-shadow: none; }
+.run.busy { background: linear-gradient(#3b342a, #2c261e); border-color: #6b5a33; color: #d8b36a; }
+.spinner { width: 0.85rem; height: 0.85rem; border-radius: 50%; border: 2px solid #6b5a33; border-top-color: #d8b36a; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.seg { display: inline-flex; border: 1px solid #3a342a; border-radius: 6px; overflow: hidden; background: #17140f; }
+.seg button { border: none; border-radius: 0; background: transparent; box-shadow: none; padding: 0.25rem 0.7rem; font-size: 0.8rem; color: #a59d8a; }
+.seg button + button { border-left: 1px solid #3a342a; }
+.seg button.on { background: #d8b36a; color: #14110e; font-weight: 600; }
 .progress { position: relative; flex: 1; max-width: 16rem; height: 1.3rem; border: 1px solid #3a342a; border-radius: 4px; overflow: hidden; background: #17140f; }
 .progress .bar { position: absolute; inset: 0 auto 0 0; background: #1d4a3f; transition: width 0.2s; }
 .progress span { position: relative; display: block; text-align: center; font-size: 0.75rem; line-height: 1.3rem; color: #c9c2ad; }
