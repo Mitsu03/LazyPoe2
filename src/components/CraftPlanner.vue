@@ -11,7 +11,7 @@ import type { ParsedItem } from "../item/parser";
 import { planCraft, sortResults, type Plan, type PlanResult, type SortBy } from "../craft/planner";
 import { BASE_ITEM } from "../craft/recipes";
 import { simBase, type PoolMod } from "../craft/sim";
-import { targetFromItem, type CraftTarget } from "../craft/target";
+import { targetFromItem, type CraftTarget, type ModSource } from "../craft/target";
 
 const props = defineProps<{
   /** The item last copied in game (or pasted), to start from. */
@@ -24,7 +24,7 @@ const props = defineProps<{
 
 const baseName = ref("");
 const itemLevel = ref(82);
-/** Wanted families: "kind:type" -> worst tier accepted. */
+/** Wanted families: "source|kind|type" -> worst tier accepted. */
 const wanted = ref(new Map<string, number>());
 const filter = ref("");
 const sortBy = ref<SortBy>("cost");
@@ -43,6 +43,7 @@ const baseNames = computed(() =>
 interface FamilyRow {
   key: string;
   kind: "prefix" | "suffix";
+  source?: ModSource;
   type: string;
   /** Tiers that can roll at this item level, best first. */
   tiers: PoolMod[];
@@ -53,9 +54,10 @@ const sim = computed(() => (modData.bases[baseName.value] ? simBase({ baseName: 
 const families = computed<FamilyRow[]>(() => {
   const rows = new Map<string, FamilyRow>();
   for (const m of sim.value?.pool ?? []) {
-    if (!m.weight) continue;
-    const key = `${m.kind}:${m.def.type}`;
-    const row = rows.get(key) ?? { key, kind: m.kind, type: m.def.type, tiers: [] };
+    // Regular modifiers without a known weight never roll in the simulation: not offered.
+    if (!m.source && !m.weight) continue;
+    const key = keyOf(m.source, m.kind, m.def.type);
+    const row = rows.get(key) ?? { key, kind: m.kind, source: m.source, type: m.def.type, tiers: [] };
     row.tiers.push(m);
     rows.set(key, row);
   }
@@ -64,10 +66,21 @@ const families = computed<FamilyRow[]>(() => {
     .sort((a, b) => a.tiers[0].def.text.localeCompare(b.tiers[0].def.text));
 });
 
-const shown = (kind: "prefix" | "suffix") =>
-  families.value.filter((f) => f.kind === kind && (!filter.value || label(f.tiers[0]).toLowerCase().includes(filter.value.toLowerCase())));
+const keyOf = (source: ModSource | undefined, kind: string, type: string) => `${source ?? ""}|${kind}|${type}`;
 
-const label = (m: PoolMod) => modText(m.def.text).replace(/\n/g, " / ");
+const shown = (kind: "prefix" | "suffix", source?: ModSource) =>
+  families.value.filter(
+    (f) => f.kind === kind && f.source === source && (!filter.value || label(f.tiers[0]).toLowerCase().includes(filter.value.toLowerCase())),
+  );
+
+/** The extra lists under each column: Abyss (desecration) and Conquerors of Wraeclast (Bloodmark). */
+const GROUPS: { source?: ModSource; title: string }[] = [
+  { title: "" },
+  { source: "desecrated", title: "Desecrated (Abyssal bones)" },
+  { source: "bloodforged", title: "Bloodforged (Bloodmark)" },
+];
+
+const label = (m: PoolMod) => modText(m.def.text).replace(/\n/g, " / ") + (m.def.lord ? ` (${m.def.lord})` : "");
 
 function toggle(f: FamilyRow) {
   const next = new Map(wanted.value);
@@ -86,15 +99,15 @@ const target = computed<CraftTarget>(() => ({
   baseName: baseName.value,
   itemLevel: itemLevel.value,
   wanted: [...wanted.value.entries()].map(([key, minTier]) => {
-    const [kind, type] = key.split(/:(.*)/s) as ["prefix" | "suffix", string];
-    return { kind, type, minTier };
+    const [source, kind, ...rest] = key.split("|");
+    return { kind: kind as "prefix" | "suffix", type: rest.join("|"), minTier, ...(source ? { source: source as ModSource } : {}) };
   }),
 }));
 
 function load(t: CraftTarget) {
   baseName.value = t.baseName;
   itemLevel.value = t.itemLevel;
-  wanted.value = new Map(t.wanted.map((w) => [`${w.kind}:${w.type}`, w.minTier]));
+  wanted.value = new Map(t.wanted.map((w) => [keyOf(w.source, w.kind, w.type), w.minTier]));
   plan.value = null;
 }
 
@@ -164,17 +177,20 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
       <div class="families">
         <div v-for="kind in (['prefix', 'suffix'] as const)" :key="kind" class="column">
           <h2>{{ t(kind === "prefix" ? "Prefixes" : "Suffixes") }}</h2>
-          <div v-for="f in shown(kind)" :key="f.key" class="family" :class="{ on: wanted.has(f.key) }">
-            <label>
-              <input type="checkbox" :checked="wanted.has(f.key)" @change="toggle(f)" />
-              <span>{{ label(f.tiers[0]) }}</span>
-            </label>
-            <select v-if="wanted.has(f.key)" :value="wanted.get(f.key)" :title="t('Worst tier accepted')" @change="setTier(f, $event)">
-              <option v-for="m in f.tiers" :key="m.tier" :value="m.tier">
-                {{ t("Tier {tier} or better", { tier: m.tier }) }} — {{ label(m) }}
-              </option>
-            </select>
-          </div>
+          <template v-for="group in GROUPS" :key="group.source ?? 'regular'">
+            <h3 v-if="group.title && shown(kind, group.source).length" class="special">{{ t(group.title) }}</h3>
+            <div v-for="f in shown(kind, group.source)" :key="f.key" class="family" :class="{ on: wanted.has(f.key), special: !!f.source }">
+              <label>
+                <input type="checkbox" :checked="wanted.has(f.key)" @change="toggle(f)" />
+                <span>{{ label(f.tiers[0]) }}</span>
+              </label>
+              <select v-if="wanted.has(f.key)" :value="wanted.get(f.key)" :title="t('Worst tier accepted')" @change="setTier(f, $event)">
+                <option v-for="m in f.tiers" :key="m.tier" :value="m.tier">
+                  {{ t("Tier {tier} or better", { tier: m.tier }) }} — {{ label(m) }}
+                </option>
+              </select>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -201,7 +217,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
       <p v-if="plan.results.length && !hasCosts" class="hint">{{ t("No prices loaded: sorted by chance. Turn prices on in the options to compare costs.") }}</p>
       <p v-if="plan.estimated" class="hint">{{ t("This base's weights are estimated from other item classes: the numbers are approximate.") }}</p>
       <p v-if="plan.results.length" class="hint">
-        {{ t("Simulated from the known spawn weights (poe2db). Desecration and other unknown weights are left out.") }}
+        {{ t("Simulated from the known spawn weights (poe2db). Where weights are unknown (Desecrated, Bloodforged), each method says what it assumes.") }}
       </p>
 
       <details v-for="(r, i) in results" :key="r.id" class="result" :open="i === 0" :class="{ never: !r.successes }">
@@ -220,6 +236,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
             <span v-if="m.price !== undefined && units.length" class="price">{{ priceLabel(m.name, units, m.amount) }}</span>
           </li>
         </ul>
+        <p v-if="r.assumption" class="hint assumption">{{ stepText(r.assumption) }}</p>
         <p v-if="r.unpriced.length && r.cost !== undefined" class="hint">{{ t("Without a price (not in the cost): {names}.", { names: r.unpriced.map(gameName).join(", ") }) }}</p>
         <h3>{{ t("Steps") }}</h3>
         <ol class="steps">
@@ -245,6 +262,9 @@ h3 { margin: 0.6rem 0 0.25rem; font-size: 0.85rem; color: #a59d8a; font-weight: 
 .families { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; max-height: 22rem; overflow-y: auto; padding-right: 0.3rem; }
 .family { padding: 0.15rem 0.3rem; border-radius: 4px; }
 .family.on { background: #1d1a14; }
+h3.special { margin-top: 0.7rem; color: #b98be0; }
+.family.special label span { color: #c9b3e6; }
+.assumption { color: #c9a35a; }
 .family label { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.84rem; cursor: pointer; }
 .family select { margin: 0.2rem 0 0.2rem 1.5rem; max-width: calc(100% - 1.5rem); font-size: 0.8rem; }
 .actions { display: flex; gap: 1rem; align-items: center; }

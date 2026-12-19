@@ -3,8 +3,13 @@
 import type { ParsedItem } from "../item/parser";
 import { currentModTiers, findBaseName, modPool, type ModData } from "../item/possible-mods";
 
+/** Modifiers outside the regular pool: Desecration-only (Abyss) or Bloodforged (reforging). */
+export type ModSource = "desecrated" | "bloodforged";
+
 export interface WantedMod {
   kind: "prefix" | "suffix";
+  /** Undefined for the regular pool. */
+  source?: ModSource;
   /** Mod family (ModDef.type). */
   type: string;
   /** Worst tier accepted: 1 is the best tier on the base. */

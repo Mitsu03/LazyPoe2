@@ -20,6 +20,8 @@ export interface PlanResult {
   name: string;
   nameVars?: Record<string, string>;
   steps: Step[];
+  /** What the numbers assume where the game's weights are unknown. */
+  assumption?: Step;
   trials: number;
   successes: number;
   /** Chance that one attempt (one base) ends with the target, 0 to 1. */
@@ -67,9 +69,13 @@ export function targetProblems(target: CraftTarget, base: SimBase | undefined): 
       problems.push({ text: side === "prefix" ? "Too many prefixes: {max} at most." : "Too many suffixes: {max} at most.", vars: { max: base.rareMax } });
   }
   for (const w of target.wanted) {
-    const can = base.pool.some((m) => m.kind === w.kind && m.def.type === w.type && m.tier <= w.minTier && m.weight);
+    const can = base.pool.some(
+      (m) => m.kind === w.kind && m.def.type === w.type && m.tier <= w.minTier && (m.source ?? undefined) === (w.source ?? undefined) && (m.source || m.weight),
+    );
     if (!can) problems.push({ text: "A wanted modifier can't roll at that tier on this base at item level {level}: {type}.", vars: { level: base.itemLevel, type: w.type } });
   }
+  if (target.wanted.filter((w) => w.source === "desecrated").length > 1) problems.push({ text: "Only one Desecrated modifier per item." });
+  if (target.wanted.filter((w) => w.source === "bloodforged").length > 1) problems.push({ text: "Only one Bloodforged modifier per item (one Bloodmark)." });
   return problems;
 }
 
@@ -87,6 +93,7 @@ function summarise(recipe: Recipe, trials: number, successes: number, ledger: Le
     name: recipe.name,
     nameVars: recipe.nameVars,
     steps: recipe.steps,
+    assumption: recipe.assumption,
     trials,
     successes,
     chance: successes / trials,
@@ -110,7 +117,9 @@ export async function planCraft(target: CraftTarget, data: ModData, options: Pla
     unknownWeights: base?.unknownWeights ?? false,
   };
   if (!base || plan.problems.length) return plan;
-  for (const [index, recipe] of recipesFor(target, base, data).entries()) {
+  const recipes = recipesFor(target, base, data);
+  if (!recipes.length) plan.problems.push({ text: "No known recipe can add these modifiers on this item (it can't be desecrated or marked)." });
+  for (const [index, recipe] of recipes.entries()) {
     const rng = seededRng(seed + index * 7919);
     const ledger: Ledger = new Map();
     const start = now();

@@ -1,24 +1,39 @@
 // Ways of crafting a target, each as a policy the simulation can follow: which currency next, and
 // when to give up on the item and start again with a new base. One run = one attempt (one base).
 
-import { currencyById, type CurrencyId } from "../item/currency";
+import type { CurrencyId, Grade } from "../item/currency";
 import type { ModData } from "../item/possible-mods";
 import type { Rng } from "./rng";
 import {
   apply,
   applyEssence,
+  bloodmark,
+  boneName,
+  desecrate,
   essenceMod,
+  forgemark,
   isGood,
+  LORD_OMENS,
+  allowed,
+  materialName,
+  missing,
   newItem,
   reachableByAdding,
+  reforgeMaterial,
+  satisfies,
   sideNeeds,
   targetMet,
+  upgradeMarks,
   used,
+  WELL_OPTIONS,
+  type ForgeGrade,
   type PoolMod,
+  type Side,
   type SimBase,
   type SimItem,
+  type SimMod,
 } from "./sim";
-import type { CraftTarget } from "./target";
+import type { CraftTarget, WantedMod } from "./target";
 
 /** Materials spent, by English game name. */
 export type Ledger = Map<string, number>;
@@ -26,7 +41,7 @@ export type Ledger = Map<string, number>;
 /** Key of the base item in a ledger (not a game name). */
 export const BASE_ITEM = "Base item";
 
-/** A step shown to the user: an English template for t(), with its values. */
+/** A text shown to the user: an English template for t(), with its values. */
 export interface Step {
   text: string;
   vars?: Record<string, string | number>;
@@ -38,17 +53,23 @@ export interface Recipe {
   /** Name values for t() (an essence's name…). */
   nameVars?: Record<string, string>;
   steps: Step[];
+  /** What the numbers assume where the game's weights are unknown (shown with the result). */
+  assumption?: Step;
   /** One attempt from a new base: true when it ends with the target. */
   run(rng: Rng, ledger: Ledger): boolean;
 }
 
-/** Chaos Orbs spent on one item before starting again, in the Chaos recipe. */
+/** Chaos Orbs spent on one item before starting again, in the Chaos recipes. */
 export const CHAOS_CAP = 100;
-/** Currencies used on one item at most, in the omen recipe. */
+/** Currencies used on one item at most, in the omen recipes. */
 const OMEN_ACTIONS_CAP = 40;
 
+const UNKNOWN_WEIGHTS: Step = {
+  text: "Desecrated and Bloodforged weights are unknown: every family is counted as equally likely, and the Well of Souls is assumed to offer {options} options.",
+  vars: { options: WELL_OPTIONS },
+};
+
 const spend = (ledger: Ledger, name: string, n = 1) => ledger.set(name, (ledger.get(name) ?? 0) + n);
-const nameOf = (id: CurrencyId) => currencyById(id).name;
 
 /** Runs currencies on one item, counting what they cost. */
 function crafter(base: SimBase, rng: Rng, ledger: Ledger) {
@@ -56,132 +77,272 @@ function crafter(base: SimBase, rng: Rng, ledger: Ledger) {
   spend(ledger, BASE_ITEM);
   return {
     item,
-    use(id: CurrencyId, omens: string[] = []) {
-      spend(ledger, nameOf(id));
+    use(id: CurrencyId, omens: string[] = [], grade: Grade = "normal") {
+      spend(ledger, materialName(id, grade));
       for (const o of omens) spend(ledger, o);
-      apply(base, item, id, rng, omens);
+      apply(base, item, id, rng, omens, grade);
     },
     essence(name: string, mod: PoolMod) {
       spend(ledger, name);
       applyEssence(item, mod);
     },
+    forge(marked: SimMod[], grade: ForgeGrade, material: string) {
+      spend(ledger, material, marked.length);
+      forgemark(base, item, marked, grade, rng);
+    },
+    upgrade(marked: SimMod[], material: string) {
+      spend(ledger, material, marked.length);
+      upgradeMarks(base, item, marked);
+    },
+    bloodmark(suffix: SimMod, material: string) {
+      spend(ledger, material);
+      bloodmark(base, item, suffix, rng);
+    },
+    desecrate(side: Side, bone: string, omens: string[], choose: (options: PoolMod[]) => PoolMod | null) {
+      spend(ledger, bone);
+      for (const o of omens) spend(ledger, o);
+      desecrate(base, item, side, rng, choose, omens);
+    },
   };
 }
+type Crafter = ReturnType<typeof crafter>;
 
-/** Exalted Orbs until the target is met; false as soon as it can't be reached by adding. */
-function exaltToTarget(base: SimBase, target: CraftTarget, c: ReturnType<typeof crafter>): boolean {
+const affixCount = (item: SimItem) => used(item, "prefix") + used(item, "suffix");
+
+/**
+ * Exalted Orbs (of a grade) until `done`; false as soon as the target can't be reached by adding.
+ * Missing mods only one side still needs are aimed there with a Sinistral/Dextral Exaltation omen
+ * when `aim` is on.
+ */
+function exaltUntil(base: SimBase, target: CraftTarget, c: Crafter, done: () => boolean, grade: Grade = "normal", aim = false): boolean {
   for (;;) {
-    if (targetMet(c.item, target)) return true;
+    if (done()) return true;
     if (!reachableByAdding(base, c.item, target)) return false;
-    if (used(c.item, "prefix") + used(c.item, "suffix") >= base.rareMax * 2) return false;
-    c.use("exalted");
+    if (affixCount(c.item) >= base.rareMax * 2) return false;
+    const regular = missing(c.item, target).filter((w) => !w.source);
+    const p = regular.some((w) => w.kind === "prefix");
+    const s = regular.some((w) => w.kind === "suffix");
+    if (aim && p && !s) c.use("exalted", ["Omen of Sinistral Exaltation"], grade);
+    else if (aim && s && !p) c.use("exalted", ["Omen of Dextral Exaltation"], grade);
+    else c.use("exalted", [], grade);
   }
+}
+
+const exaltToTarget = (base: SimBase, target: CraftTarget, c: Crafter, grade: Grade = "normal") =>
+  exaltUntil(base, target, c, () => targetMet(c.item, target), grade);
+
+/** Exalted Orbs until every affix is taken (or the target is met first). */
+function fill(base: SimBase, target: CraftTarget, c: Crafter): void {
+  while (!targetMet(c.item, target) && affixCount(c.item) < base.rareMax * 2) c.use("exalted");
 }
 
 const hasGood = (item: SimItem, target: CraftTarget) => target.wanted.length === 0 || item.mods.some((m) => isGood(m, target));
 
-const startSteps = (target: CraftTarget): Step => ({
+const startStep = (target: CraftTarget): Step => ({
   text: "Get a Normal {base} of item level {level} or more.",
   vars: { base: target.baseName, level: target.itemLevel },
 });
+const EXALT_STEP: Step = { text: "Use {exalted} until the item is done. If a wanted modifier can no longer fit, start again." };
 
-export function recipesFor(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+/** Sinistral/Dextral Annulment on the side that can't take its missing mods; Exalts (aimed) otherwise. */
+function omenLoop(base: SimBase, target: CraftTarget, c: Crafter, grade: Grade): boolean {
+  for (let n = 0; n < OMEN_ACTIONS_CAP; n++) {
+    if (targetMet(c.item, target)) return true;
+    const p = sideNeeds(base, c.item, target, "prefix");
+    const s = sideNeeds(base, c.item, target, "suffix");
+    if (!p.ok) c.use("annul", ["Omen of Sinistral Annulment"]);
+    else if (!s.ok) c.use("annul", ["Omen of Dextral Annulment"]);
+    else if (p.need > 0 && s.need === 0) c.use("exalted", ["Omen of Sinistral Exaltation"], grade);
+    else if (s.need > 0 && p.need === 0) c.use("exalted", ["Omen of Dextral Exaltation"], grade);
+    else c.use("exalted", [], grade);
+  }
+  return targetMet(c.item, target);
+}
+
+const GRADES: { grade: Grade; label: string }[] = [
+  { grade: "normal", label: "" },
+  { grade: "greater", label: "Greater" },
+  { grade: "perfect", label: "Perfect" },
+];
+
+/** The orbs of one grade, by name, for steps. */
+const orbVars = (grade: Grade) => ({
+  transmute: materialName("transmute", grade),
+  aug: materialName("aug", grade),
+  regal: materialName("regal", grade),
+  exalted: materialName("exalted", grade),
+});
+
+function regularRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
   const recipes: Recipe[] = [];
 
-  recipes.push({
-    id: "magic-regal-exalt",
-    name: "Transmute, Augment, Regal, then Exalts",
-    steps: [
-      startSteps(target),
-      { text: "Use an Orb of Transmutation, then an Orb of Augmentation." },
-      { text: "Keep the item only if it has a wanted modifier; otherwise start again with a new base." },
-      { text: "Use a Regal Orb." },
-      { text: "Use Exalted Orbs until the item is done. If a wanted modifier can no longer fit, start again." },
-    ],
-    run(rng, ledger) {
-      const c = crafter(base, rng, ledger);
-      c.use("transmute");
-      c.use("aug");
-      if (!hasGood(c.item, target)) return false;
-      c.use("regal");
-      return exaltToTarget(base, target, c);
-    },
-  });
-
-  recipes.push({
-    id: "alch-exalt",
-    name: "Alchemy, then Exalts",
-    steps: [
-      startSteps(target),
-      { text: "Use an Orb of Alchemy (4 random modifiers)." },
-      { text: "Use Exalted Orbs until the item is done. If a wanted modifier can no longer fit, start again." },
-    ],
-    run(rng, ledger) {
-      const c = crafter(base, rng, ledger);
-      c.use("alch");
-      return exaltToTarget(base, target, c);
-    },
-  });
-
-  recipes.push({
-    id: "alch-chaos",
-    name: "Alchemy, Exalts to fill, then Chaos spam",
-    nameVars: {},
-    steps: [
-      startSteps(target),
-      { text: "Use an Orb of Alchemy, then Exalted Orbs until every affix is taken." },
-      { text: "Use Chaos Orbs (each replaces a random modifier) until the item is done, up to {cap}; then start again.", vars: { cap: CHAOS_CAP } },
-    ],
-    run(rng, ledger) {
-      const c = crafter(base, rng, ledger);
-      c.use("alch");
-      let chaos = 0;
-      for (;;) {
-        if (targetMet(c.item, target)) return true;
-        if (used(c.item, "prefix") + used(c.item, "suffix") < base.rareMax * 2) {
-          c.use("exalted");
-          continue;
-        }
-        if (chaos++ >= CHAOS_CAP) return false;
-        c.use("chaos");
-      }
-    },
-  });
-
-  // One recipe per essence that guarantees a wanted modifier at a good enough tier.
-  const essenceNames = data.essences.filter((e) => ["lesser", "normal", "greater"].includes(e.tier)).map((e) => e.name);
-  for (const name of essenceNames) {
-    const mod = essenceMod(base, data, name);
-    if (!mod || !target.wanted.some((w) => w.kind === mod.kind && w.type === mod.def.type && mod.tier <= w.minTier)) continue;
+  for (const { grade, label } of GRADES) {
+    const vars = orbVars(grade);
+    const gradeNote: Step[] = grade === "normal" ? [] : [{ text: "{grade} orbs only add modifiers of level {level} or more: fewer low tiers.", vars: { grade: label, level: grade === "greater" ? "35-44" : "50-70" } }];
     recipes.push({
-      id: `essence:${name}`,
-      name: "{essence}, then Exalts",
-      nameVars: { essence: name },
+      id: `magic-regal-exalt:${grade}`,
+      name: grade === "normal" ? "Transmute, Augment, Regal, then Exalts" : "{grade} orbs: Transmute, Augment, Regal, then Exalts",
+      nameVars: grade === "normal" ? undefined : { grade: label },
       steps: [
-        startSteps(target),
-        { text: "Use an Orb of Transmutation." },
-        { text: "Use a {essence}: the item turns Rare with its guaranteed modifier.", vars: { essence: name } },
-        { text: "Use Exalted Orbs until the item is done. If a wanted modifier can no longer fit, start again." },
+        startStep(target),
+        { text: "Use {transmute}, then {aug}.", vars },
+        { text: "Keep the item only if it has a wanted modifier; otherwise start again with a new base." },
+        { text: "Use {regal}.", vars },
+        { ...EXALT_STEP, vars },
+        ...gradeNote,
       ],
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
-        c.use("transmute");
-        c.essence(name, mod);
-        return exaltToTarget(base, target, c);
+        c.use("transmute", [], grade);
+        c.use("aug", [], grade);
+        if (!hasGood(c.item, target)) return false;
+        c.use("regal", [], grade);
+        return exaltToTarget(base, target, c, grade);
+      },
+    });
+    recipes.push({
+      id: `omens:${grade}`,
+      name: grade === "normal" ? "Exalts aimed with omens, Annulments to clean up" : "{grade} Exalts aimed with omens, Annulments to clean up",
+      nameVars: grade === "normal" ? undefined : { grade: label },
+      steps: [
+        startStep(target),
+        { text: "Use {transmute} and {aug}; keep the item only if it has a wanted modifier.", vars },
+        { text: "Use {regal}.", vars },
+        { text: "When only prefixes are missing, use {exalted} with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation).", vars },
+        { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
+        { text: "Give up after {cap} currencies on the same item.", vars: { cap: OMEN_ACTIONS_CAP } },
+        ...gradeNote,
+      ],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("transmute", [], grade);
+        c.use("aug", [], grade);
+        if (!hasGood(c.item, target)) return false;
+        c.use("regal", [], grade);
+        return omenLoop(base, target, c, grade);
       },
     });
   }
 
   recipes.push({
-    id: "omens",
-    name: "Exalts aimed with omens, Annulments to clean up",
+    id: "alch-exalt",
+    name: "Alchemy, then Exalts",
+    steps: [startStep(target), { text: "Use an Orb of Alchemy (4 random modifiers)." }, { ...EXALT_STEP, vars: orbVars("normal") }],
+    run(rng, ledger) {
+      const c = crafter(base, rng, ledger);
+      c.use("alch");
+      return exaltToTarget(base, target, c);
+    },
+  });
+
+  for (const whittling of [false, true]) {
+    recipes.push({
+      id: whittling ? "alch-chaos-whittling" : "alch-chaos",
+      name: whittling ? "Alchemy, Exalts to fill, then Chaos with Omen of Whittling" : "Alchemy, Exalts to fill, then Chaos spam",
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Alchemy, then Exalted Orbs until every affix is taken." },
+        whittling
+          ? { text: "Use Chaos Orbs with an Omen of Whittling (each removes the lowest level modifier and adds a random one) until the item is done, up to {cap}; then start again.", vars: { cap: CHAOS_CAP } }
+          : { text: "Use Chaos Orbs (each replaces a random modifier) until the item is done, up to {cap}; then start again.", vars: { cap: CHAOS_CAP } },
+      ],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("alch");
+        fill(base, target, c);
+        for (let chaos = 0; !targetMet(c.item, target); chaos++) {
+          if (chaos >= CHAOS_CAP) return false;
+          c.use("chaos", whittling ? ["Omen of Whittling"] : []);
+        }
+        return true;
+      },
+    });
+  }
+
+  // One recipe per essence that guarantees a wanted modifier at a good enough tier.
+  for (const e of data.essences.filter((x) => ["lesser", "normal", "greater"].includes(x.tier))) {
+    const mod = essenceMod(base, data, e.name);
+    if (!mod || !target.wanted.some((w) => satisfies(mod, w))) continue;
+    recipes.push({
+      id: `essence:${e.name}`,
+      name: "{essence}, then Exalts",
+      nameVars: { essence: e.name },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Transmutation." },
+        { text: "Use a {essence}: the item turns Rare with its guaranteed modifier.", vars: { essence: e.name } },
+        { ...EXALT_STEP, vars: orbVars("normal") },
+      ],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("transmute");
+        c.essence(e.name, mod);
+        return exaltToTarget(base, target, c);
+      },
+    });
+  }
+
+  // Conquerors of Wraeclast: Forgemarks on the unwanted modifiers, then the Reforging Bench.
+  for (const { grade, label } of GRADES as { grade: ForgeGrade; label: string }[]) {
+    const material = reforgeMaterial(base, grade);
+    if (!material) continue;
+    recipes.push({
+      id: `forgemark:${grade}`,
+      name: "Alchemy, Exalts to fill, then Forgemarks ({material})",
+      nameVars: { material },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Alchemy, then Exalted Orbs until every affix is taken." },
+        { text: "Mark every unwanted modifier with {material} (one each), then reforge at the Reforging Bench.", vars: { material } },
+        { text: "Each mark becomes a random Fractured modifier of the same kind (a prefix stays a prefix). If the item isn't done, start again: Fractured items can't be marked again." },
+        ...(grade === "normal" ? [] : [{ text: "{grade} Forgemarks only give modifiers of level {level} or more.", vars: { grade: label, level: grade === "greater" ? 35 : 50 } }]),
+      ],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("alch");
+        fill(base, target, c);
+        if (targetMet(c.item, target)) return true;
+        const marked = c.item.mods.filter((m) => !isGood(m, target));
+        c.forge(marked, grade, material);
+        return targetMet(c.item, target);
+      },
+    });
+  }
+
+  // Upgrading Forgemarks: items of level 35 or less, one tier up on the marked modifiers.
+  const upgrading = target.itemLevel <= 35 ? reforgeMaterial(base, "upgrading") : undefined;
+  if (upgrading) {
+    const relaxed: CraftTarget = { ...target, wanted: target.wanted.map((w) => ({ ...w, minTier: w.minTier + 1 })) };
+    recipes.push({
+      id: "upgrading",
+      name: "Alchemy and Exalts one tier short, then Upgrading marks ({material})",
+      nameVars: { material: upgrading },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Alchemy, then Exalted Orbs until every wanted modifier is there, one tier below the wanted one at worst." },
+        { text: "Mark each modifier one tier short with {material} (one each) and reforge: it goes up one tier, Fractured.", vars: { material: upgrading } },
+      ],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("alch");
+        if (!exaltUntil(base, relaxed, c, () => targetMet(c.item, relaxed))) return false;
+        const short = c.item.mods.filter((m) => isGood(m, relaxed) && !isGood(m, target));
+        if (short.length) c.upgrade(short, upgrading);
+        return targetMet(c.item, target);
+      },
+    });
+  }
+
+  // Fracturing Orb: lock a wanted modifier in, then clean up around it.
+  recipes.push({
+    id: "fracture",
+    name: "Fracture a wanted modifier, then omens and Annulments",
     steps: [
-      startSteps(target),
+      startStep(target),
       { text: "Use an Orb of Transmutation and an Orb of Augmentation; keep the item only if it has a wanted modifier." },
-      { text: "Use a Regal Orb." },
-      { text: "When only prefixes are missing, use Exalted Orbs with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation)." },
-      { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
-      { text: "Give up after {cap} currencies on the same item.", vars: { cap: OMEN_ACTIONS_CAP } },
+      { text: "Use a Regal Orb, then Exalted Orbs until the item has 4 modifiers." },
+      { text: "Use a Fracturing Orb. If it fractures an unwanted modifier, start again." },
+      { text: "Finish with Exalted Orbs aimed with Sinistral/Dextral Exaltation omens, and Orbs of Annulment with Sinistral/Dextral Annulment omens to remove what's in the way (the Fractured modifier stays)." },
     ],
     run(rng, ledger) {
       const c = crafter(base, rng, ledger);
@@ -189,19 +350,94 @@ export function recipesFor(target: CraftTarget, base: SimBase, data: ModData): R
       c.use("aug");
       if (!hasGood(c.item, target)) return false;
       c.use("regal");
-      for (let n = 0; n < OMEN_ACTIONS_CAP; n++) {
-        if (targetMet(c.item, target)) return true;
-        const p = sideNeeds(base, c.item, target, "prefix");
-        const s = sideNeeds(base, c.item, target, "suffix");
-        if (!p.ok) c.use("annul", ["Omen of Sinistral Annulment"]);
-        else if (!s.ok) c.use("annul", ["Omen of Dextral Annulment"]);
-        else if (p.need > 0 && s.need === 0) c.use("exalted", ["Omen of Sinistral Exaltation"]);
-        else if (s.need > 0 && p.need === 0) c.use("exalted", ["Omen of Dextral Exaltation"]);
-        else c.use("exalted");
-      }
-      return targetMet(c.item, target);
+      if (!exaltUntil(base, target, c, () => targetMet(c.item, target) || affixCount(c.item) >= 4)) return false;
+      if (targetMet(c.item, target)) return true;
+      c.use("fracture");
+      if (!c.item.mods.some((m) => m.fractured && isGood(m, target))) return false;
+      return omenLoop(base, target, c, "normal");
     },
   });
 
   return recipes;
+}
+
+/**
+ * Alchemy and Exalts for the regular modifiers, then a Bloodmark for a wanted Bloodforged suffix
+ * and an Abyssal bone for the last one (a wanted Desecrated modifier, or the last regular one).
+ */
+function finishRecipe(target: CraftTarget, base: SimBase): Recipe | undefined {
+  const abyssal = target.wanted.find((w) => w.source === "desecrated");
+  const blood = target.wanted.find((w) => w.source === "bloodforged");
+  const bone = boneName(base);
+  if ((abyssal || !blood) && !bone) return undefined; // can't be desecrated
+  const bloodMaterial = blood ? reforgeMaterial(base, "bloodmark") : undefined;
+  if (blood && !bloodMaterial) return undefined;
+  const lordOmen = abyssal ? lordOmenFor(base, abyssal) : undefined;
+  const desecrating = !!bone && (abyssal || !blood);
+
+  const steps: Step[] = [startStep(target), { text: "Use an Orb of Alchemy, then Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) for the regular wanted modifiers, keeping room for the rest." }];
+  if (blood) steps.push({ text: "Mark an unwanted suffix with {material} and reforge: it becomes a random Bloodforged suffix, Fractured. Start again if it isn't the wanted one.", vars: { material: bloodMaterial! } });
+  if (desecrating) {
+    steps.push({
+      text: abyssal ? "Use a {bone} on the side of the wanted Desecrated modifier (Omen of Sinistral/Dextral Necromancy to aim it)." : "Use a {bone} for the last missing modifier (Omen of Sinistral/Dextral Necromancy to aim it).",
+      vars: { bone: bone! },
+    });
+    if (lordOmen) steps.push({ text: "Add an {omen}: the Desecrated modifier is one of that Abyssal lord's.", vars: { omen: lordOmen } });
+    steps.push({ text: "Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again." });
+  }
+
+  return {
+    id: "finish",
+    name: abyssal || !blood ? (blood ? "Exalts, a Bloodmark, then an Abyssal bone" : "Exalts, then an Abyssal bone to finish") : "Exalts, then a Bloodmark to finish",
+    steps,
+    assumption: UNKNOWN_WEIGHTS,
+    run(rng, ledger) {
+      const c = crafter(base, rng, ledger);
+      c.use("alch");
+      // The regular wanted modifiers; without special ones, all but the last (left to the Well of Souls).
+      const regularDone = () => {
+        const left = missing(c.item, target);
+        const regular = left.filter((w) => !w.source);
+        return abyssal || blood ? regular.length === 0 : left.length <= 1;
+      };
+      if (!exaltUntil(base, target, c, regularDone, "normal", true)) return false;
+      if (targetMet(c.item, target)) return true;
+      if (blood && bloodMaterial) {
+        let junk = c.item.mods.find((m) => m.mod.kind === "suffix" && !isGood(m, target));
+        if (!junk) {
+          if (used(c.item, "suffix") >= base.rareMax) return false;
+          c.use("exalted", ["Omen of Dextral Exaltation"]);
+          junk = c.item.mods.find((m) => m.mod.kind === "suffix" && !isGood(m, target));
+          if (!junk) return false;
+        }
+        c.bloodmark(junk, bloodMaterial);
+        if (!c.item.mods.some((m) => m.mod.source === "bloodforged" && isGood(m, target))) return false;
+      }
+      if (!desecrating) return targetMet(c.item, target);
+      const last = missing(c.item, target);
+      if (last.length !== 1) return false;
+      const want = last[0];
+      const other: Side = want.kind === "prefix" ? "suffix" : "prefix";
+      const omens = [
+        ...(used(c.item, other) < base.rareMax ? [want.kind === "prefix" ? "Omen of Sinistral Necromancy" : "Omen of Dextral Necromancy"] : []),
+        ...(lordOmen && want === abyssal ? [lordOmen] : []),
+      ];
+      c.desecrate(want.kind, bone!, omens, (options) => options.find((o) => satisfies(o, want)) ?? null);
+      return targetMet(c.item, target);
+    },
+  };
+}
+
+/** The Abyssal lord's omen that guarantees this modifier, when it is a lord's and the item takes it. */
+function lordOmenFor(base: SimBase, w: WantedMod): string | undefined {
+  const lord = base.pool.find((m) => m.source === "desecrated" && m.kind === w.kind && m.def.type === w.type)?.def.lord;
+  const omen = Object.entries(LORD_OMENS).find(([, l]) => l === lord)?.[0];
+  return omen && allowed(base, { rarity: "Rare", mods: [] }, "desecrate", [omen], "preserved") ? omen : undefined;
+}
+
+export function recipesFor(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+  const special = target.wanted.some((w) => w.source);
+  const finish = finishRecipe(target, base);
+  if (special) return finish ? [finish] : [];
+  return [...regularRecipes(target, base, data), ...(finish ? [finish] : [])];
 }

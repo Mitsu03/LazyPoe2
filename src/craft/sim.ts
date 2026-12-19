@@ -1,12 +1,15 @@
 // A virtual item and the currencies applied to it at random, by the same rules as the crafting tab:
 // applyCurrency (currency.ts) decides whether a currency can be used and on which side it adds,
 // the base's mod pool and the poe2db spawn weights decide what rolls.
+//
+// Desecrated (Abyss) and Bloodforged (Conquerors of Wraeclast) modifiers have no known weights:
+// where they roll, the simulation gives every family the same chance (see WELL_OPTIONS too).
 
-import { applyCurrency, type CurrencyId, type Grade } from "../item/currency";
+import { applyCurrency, currencyById, type CurrencyId, type Grade } from "../item/currency";
 import type { ParsedItem } from "../item/parser";
-import { modPool, weightOf, type ModData, type ModDef, type PossibleMods } from "../item/possible-mods";
+import { canSpawn, modPool, weightOf, type ModData, type ModDef, type PossibleMods } from "../item/possible-mods";
 import { weightedIndex, type Rng } from "./rng";
-import type { CraftTarget, WantedMod } from "./target";
+import type { CraftTarget, ModSource, WantedMod } from "./target";
 
 export type Side = "prefix" | "suffix";
 export type Rarity = "Normal" | "Magic" | "Rare";
@@ -17,13 +20,17 @@ export interface PoolMod {
   kind: Side;
   /** 1 = best tier of its family on the base (same numbering as the crafting tab). */
   tier: number;
-  /** Spawn weight; undefined when poe2db doesn't know it (never rolled then). */
+  /** Spawn weight; undefined when poe2db doesn't know it (never rolled by regular currencies then). */
   weight?: number;
+  /** Desecration-only (Abyss) or Bloodforged (reforging) modifier; undefined for the regular pool. */
+  source?: ModSource;
 }
 
 export interface SimMod {
   mod: PoolMod;
   fractured?: boolean;
+  /** Added by an Abyssal bone: the item can't be desecrated again. */
+  desecrated?: boolean;
 }
 
 export interface SimItem {
@@ -38,38 +45,65 @@ export interface SimBase {
   itemLevel: number;
   /** Rare prefixes (and suffixes) at most: 3, or 2 on jewels. */
   rareMax: number;
+  /** Regular modifiers, then the Desecrated-only and Bloodforged ones (source set). */
   pool: PoolMod[];
-  /** Some mods that can roll here have no known weight: they never roll in the simulation. */
+  /** Some regular mods that can roll here have no known weight: they never roll in the simulation. */
   unknownWeights: boolean;
 }
+
+/** Options the Well of Souls offers when it reveals a Desecrated modifier (assumed; you pick one). */
+export const WELL_OPTIONS = 3;
 
 /** Thrown when a currency can't be used where a recipe uses it (a recipe bug, or an impossible state). */
 export class CannotApply extends Error {}
 
-export function simBase(target: Pick<CraftTarget, "baseName" | "itemLevel">, data: ModData): SimBase | undefined {
-  const base = data.bases[target.baseName];
-  if (!base) return undefined;
-  const weight = weightOf(target.baseName, data);
+/** Families of mods, tiers numbered from the highest level (the crafting tab's numbering). */
+function tiered(defs: ModDef[], keep: (d: ModDef) => boolean, make: (d: ModDef, tier: number) => PoolMod): PoolMod[] {
   const families = new Map<string, ModDef[]>();
-  for (const def of modPool(target.baseName, data)) {
+  for (const def of defs) {
     if (def.kind !== "prefix" && def.kind !== "suffix") continue;
     const key = `${def.kind}:${def.type}`;
     families.set(key, [...(families.get(key) ?? []), def]);
   }
   const pool: PoolMod[] = [];
+  for (const list of families.values()) {
+    [...list].sort((a, b) => b.level - a.level).forEach((def, i) => keep(def) && pool.push(make(def, i + 1)));
+  }
+  return pool;
+}
+
+export function simBase(target: Pick<CraftTarget, "baseName" | "itemLevel">, data: ModData): SimBase | undefined {
+  const base = data.bases[target.baseName];
+  if (!base) return undefined;
+  const weight = weightOf(target.baseName, data);
+  const ilvl = target.itemLevel;
   let unknownWeights = false;
-  for (const defs of families.values()) {
-    // Same order as the crafting tab's tiers: highest level first.
-    const sorted = [...defs].sort((a, b) => b.level - a.level);
-    sorted.forEach((def, i) => {
-      if (def.level > target.itemLevel) return;
+  const regular = tiered(
+    modPool(target.baseName, data),
+    (d) => d.level <= ilvl,
+    (def, tier) => {
       const w = weight(def);
       if (w === undefined) unknownWeights = true;
-      pool.push({ def, kind: def.kind as Side, tier: i + 1, weight: w });
-    });
-  }
+      return { def, kind: def.kind as Side, tier, weight: w };
+    },
+  );
+  // Desecration-only modifiers ignore the item level (see possible-mods.ts).
+  const desecrated = tiered(
+    data.desecrated.filter((m) => canSpawn(m, base)),
+    () => true,
+    (def, tier) => ({ def, kind: def.kind as Side, tier, source: "desecrated" }),
+  );
+  // Bloodforged modifiers need an item of level 65 or more.
+  const bloodforged =
+    ilvl >= 65
+      ? tiered(
+          (data.bloodforged ?? []).filter((m) => canSpawn(m, base)),
+          (d) => d.level <= ilvl,
+          (def, tier) => ({ def, kind: def.kind as Side, tier, source: "bloodforged" }),
+        )
+      : [];
   const rareMax = base.itemClass.endsWith("Jewel") ? 2 : 3;
-  return { baseName: target.baseName, itemClass: base.itemClass, itemLevel: target.itemLevel, rareMax, pool, unknownWeights };
+  return { baseName: target.baseName, itemClass: base.itemClass, itemLevel: ilvl, rareMax, pool: [...regular, ...desecrated, ...bloodforged], unknownWeights };
 }
 
 export const newItem = (): SimItem => ({ rarity: "Normal", mods: [] });
@@ -80,9 +114,14 @@ export function maxPerSide(base: SimBase, item: SimItem): number {
   return item.rarity === "Magic" ? 1 : item.rarity === "Rare" ? base.rareMax : 0;
 }
 
-function takenGroups(item: SimItem): Set<string> {
-  return new Set(item.mods.flatMap((m) => m.mod.def.groups));
+function takenGroups(item: SimItem, except?: SimMod): Set<string> {
+  return new Set(item.mods.filter((m) => m !== except).flatMap((m) => m.mod.def.groups));
 }
+
+const free = (item: SimItem, groups: string[], except?: SimMod) => {
+  const taken = takenGroups(item, except);
+  return !groups.some((g) => taken.has(g));
+};
 
 /** The item as the crafting tab's code sees it. */
 export function toParsedItem(base: SimBase, item: SimItem): ParsedItem {
@@ -102,12 +141,12 @@ export function toParsedItem(base: SimBase, item: SimItem): ParsedItem {
       tier: m.mod.tier,
       tags: [],
       lines: [m.mod.def.text],
-      qualifier: m.fractured ? "Fractured" : undefined,
+      qualifier: [m.fractured ? "Fractured" : "", m.desecrated ? "Desecrated" : ""].filter(Boolean).join(" ") || undefined,
     })),
   };
 }
 
-/** A pool that never runs out, for applyCurrency: only its error and allowed sides are used here. */
+/** A pool that never runs out, for applyCurrency: only its error, allowed sides and materials are used here. */
 const STUB: PossibleMods = (() => {
   const family = { type: "stub", kind: "prefix" as const, tiers: [{ tier: 1, name: "", level: 1000, text: "" }], allTiers: [] };
   return { baseName: "", prefixes: [family], suffixes: [{ ...family, kind: "suffix" }] };
@@ -117,40 +156,70 @@ interface Allowed {
   prefix: boolean;
   suffix: boolean;
   minLevel: number;
+  /** Reforging materials, Abyssal bone: what to buy. */
+  materials: string[];
 }
 
 /** Whether the currency can be used now (and on which sides it adds), by applyCurrency's rules. */
 export function allowed(base: SimBase, item: SimItem, id: CurrencyId, omens: string[] = [], grade: Grade = "normal"): Allowed | null {
-  const out = applyCurrency(toParsedItem(base, item), STUB, id, grade, { omens, itemClass: base.itemClass });
+  // A lord's omen only keeps that lord's modifiers: the stub families belong to that lord.
+  const lord = omens.map((o) => LORD_OMENS[o]).find(Boolean);
+  const stubbed: PossibleMods = lord
+    ? { baseName: base.baseName, prefixes: STUB.prefixes.map((f) => ({ ...f, lord })), suffixes: STUB.suffixes.map((f) => ({ ...f, lord })) }
+    : { baseName: base.baseName, prefixes: STUB.prefixes, suffixes: STUB.suffixes };
+  const out = applyCurrency(toParsedItem(base, item), stubbed, id, grade, {
+    omens,
+    itemClass: base.itemClass,
+    desecrated: stubbed,
+    bloodforged: stubbed,
+  });
   if (out.error) return null;
-  return { prefix: out.prefixes !== null, suffix: out.suffixes !== null, minLevel: out.minLevel };
+  const materials = out.bone ? [out.bone.name] : (out.materials ?? []).map((m) => m.name);
+  return { prefix: out.prefixes !== null, suffix: out.suffixes !== null, minLevel: out.minLevel, materials };
+}
+
+/** Name to buy for a currency of a grade ("Greater Exalted Orb"…). */
+export function materialName(id: CurrencyId, grade: Grade = "normal"): string {
+  const c = currencyById(id);
+  const label = c.grades?.find((g) => g.id === grade)?.label;
+  return grade === "greater" || grade === "perfect" ? `${label} ${c.name}` : c.name;
 }
 
 /** Adds one random modifier on the allowed sides that have room; false when nothing can roll. */
-function addRandom(base: SimBase, item: SimItem, rng: Rng, sides: Side[], minLevel = 0): boolean {
+function addRandom(base: SimBase, item: SimItem, rng: Rng, sides: Side[], minLevel = 0, fractured = false): boolean {
   const max = maxPerSide(base, item);
   const open = sides.filter((s) => used(item, s) < max);
   if (!open.length) return false;
   const taken = takenGroups(item);
   const candidates = base.pool.filter(
-    (m) => open.includes(m.kind) && m.def.level >= minLevel && m.weight && !m.def.groups.some((g) => taken.has(g)),
+    (m) => !m.source && open.includes(m.kind) && m.def.level >= minLevel && m.weight && !m.def.groups.some((g) => taken.has(g)),
   );
   const i = weightedIndex(
     candidates.map((m) => m.weight!),
     rng,
   );
   if (i < 0) return false;
-  item.mods.push({ mod: candidates[i] });
+  item.mods.push({ mod: candidates[i], fractured: fractured || undefined });
   return true;
 }
 
+const removable = (item: SimItem, side?: Side) => item.mods.filter((m) => !m.fractured && (!side || m.mod.kind === side));
+
 function removeRandom(item: SimItem, rng: Rng, side?: Side, count = 1): void {
   for (let n = 0; n < count; n++) {
-    const removable = item.mods.map((m, i) => ({ m, i })).filter(({ m }) => !m.fractured && (!side || m.mod.kind === side));
-    if (!removable.length) return;
-    const { i } = removable[Math.floor(rng() * removable.length)];
-    item.mods.splice(i, 1);
+    const list = removable(item, side);
+    if (!list.length) return;
+    item.mods.splice(item.mods.indexOf(list[Math.floor(rng() * list.length)]), 1);
   }
+}
+
+/** Omen of Whittling: the lowest level modifier goes (a tie is broken at random). */
+function removeLowest(item: SimItem, rng: Rng, side?: Side): void {
+  const list = removable(item, side);
+  if (!list.length) return;
+  const lowest = Math.min(...list.map((m) => m.mod.def.level));
+  const picked = list.filter((m) => m.mod.def.level === lowest);
+  item.mods.splice(item.mods.indexOf(picked[Math.floor(rng() * picked.length)]), 1);
 }
 
 const sidesOf = (a: Allowed): Side[] => [...(a.prefix ? ["prefix" as const] : []), ...(a.suffix ? ["suffix" as const] : [])];
@@ -158,7 +227,8 @@ const has = (omens: string[], short: string) => omens.includes(`Omen of ${short}
 
 /**
  * Applies a currency to the item (in place). Throws CannotApply when the rules forbid it.
- * Supported: transmute, aug, regal, alch, exalted, chaos, annul, fracture. Essences: applyEssence.
+ * Supported: transmute, aug, regal, alch, exalted, chaos, annul, fracture (any grade they have).
+ * Essences, reforging and desecration have their own functions below.
  */
 export function apply(base: SimBase, item: SimItem, id: CurrencyId, rng: Rng, omens: string[] = [], grade: Grade = "normal"): void {
   const a = allowed(base, item, id, omens, grade);
@@ -192,7 +262,8 @@ export function apply(base: SimBase, item: SimItem, id: CurrencyId, rng: Rng, om
       return;
     case "chaos": {
       const side: Side | undefined = has(omens, "Sinistral Erasure") ? "prefix" : has(omens, "Dextral Erasure") ? "suffix" : undefined;
-      removeRandom(item, rng, side);
+      if (has(omens, "Whittling")) removeLowest(item, rng, side);
+      else removeRandom(item, rng, side);
       addRandom(base, item, rng, ["prefix", "suffix"], a.minLevel);
       return;
     }
@@ -202,7 +273,7 @@ export function apply(base: SimBase, item: SimItem, id: CurrencyId, rng: Rng, om
       return;
     }
     case "fracture": {
-      const candidates = item.mods.filter((m) => !m.fractured);
+      const candidates = item.mods.filter((m) => !m.fractured && !m.desecrated);
       candidates[Math.floor(rng() * candidates.length)].fractured = true;
       return;
     }
@@ -211,27 +282,139 @@ export function apply(base: SimBase, item: SimItem, id: CurrencyId, rng: Rng, om
   }
 }
 
+// ---- Essences
+
 /** An essence's guaranteed modifier on this base, when it has one here. */
 export function essenceMod(base: SimBase, data: ModData, essenceName: string): PoolMod | undefined {
   const essence = data.essences.find((e) => e.name === essenceName);
   const target = essence?.targets.find((t) => t.classes.includes(base.itemClass) && t.kind);
   if (!target) return undefined;
-  return base.pool.find((m) => m.kind === target.kind && m.def.type === target.type && m.def.text === target.text);
+  return base.pool.find((m) => !m.source && m.kind === target.kind && m.def.type === target.type && m.def.text === target.text);
 }
 
 /** Lesser to Greater essence on a Magic item: Rare, plus the guaranteed modifier. Throws when it can't. */
 export function applyEssence(item: SimItem, mod: PoolMod): void {
   if (item.rarity !== "Magic") throw new CannotApply("essence");
-  if (mod.def.groups.some((g) => takenGroups(item).has(g))) throw new CannotApply("essence");
+  if (!free(item, mod.def.groups)) throw new CannotApply("essence");
   item.rarity = "Rare";
   item.mods.push({ mod });
 }
 
+// ---- Reforging (Conquerors of Wraeclast)
+
+export type ForgeGrade = "normal" | "greater" | "perfect";
+
+/** Reforging material for this base and grade (Crimson Iron, Scarlet Hide…); undefined when none. */
+export function reforgeMaterial(base: SimBase, grade: Grade): string | undefined {
+  // Any Rare item with a modifier to mark: only the material's name is wanted here.
+  const probe: SimItem = { rarity: "Rare", mods: base.pool.filter((m) => !m.source).slice(0, 1).map((mod) => ({ mod })) };
+  const out = applyCurrency(toParsedItem(base, probe), STUB, "reforge", grade, { itemClass: base.itemClass, bloodforged: STUB });
+  return out.materials?.[0]?.name;
+}
+
+/**
+ * Forgemarks on the chosen modifiers, then the Reforging Bench: each becomes a random Fractured
+ * modifier of the same kind from the item's usual pool (Greater: level 35+, Perfect: level 50+).
+ */
+export function forgemark(base: SimBase, item: SimItem, marked: SimMod[], grade: ForgeGrade, rng: Rng): void {
+  const a = allowed(base, item, "reforge", [], grade);
+  if (!a || !marked.length || marked.some((m) => m.fractured)) throw new CannotApply("reforge");
+  const kinds = marked.map((m) => m.mod.kind);
+  item.mods = item.mods.filter((m) => !marked.includes(m));
+  for (const kind of kinds) addRandom(base, item, rng, [kind], a.minLevel, true);
+}
+
+/** Upgrading Forgemarks (items of level 35 or less): each marked modifier goes up one tier, Fractured. */
+export function upgradeMarks(base: SimBase, item: SimItem, marked: SimMod[]): void {
+  if (!allowed(base, item, "reforge", [], "upgrading") || !marked.length || marked.some((m) => m.fractured)) throw new CannotApply("reforge");
+  for (const mod of marked) {
+    const better = base.pool.find(
+      (m) => m.source === mod.mod.source && m.kind === mod.mod.kind && m.def.type === mod.mod.def.type && m.tier === mod.mod.tier - 1,
+    );
+    if (better) mod.mod = better;
+    mod.fractured = true;
+  }
+}
+
+/** Bloodmark on a suffix: it becomes a random Bloodforged suffix, Fractured (equal chances: weights unknown). */
+export function bloodmark(base: SimBase, item: SimItem, suffix: SimMod, rng: Rng): void {
+  if (!allowed(base, item, "reforge", [], "bloodmark") || suffix.mod.kind !== "suffix" || suffix.fractured) throw new CannotApply("reforge");
+  const families = familiesOf(base.pool.filter((m) => m.source === "bloodforged" && m.kind === "suffix" && free(item, m.def.groups, suffix)));
+  if (!families.length) throw new CannotApply("reforge");
+  const family = families[Math.floor(rng() * families.length)];
+  suffix.mod = family[Math.floor(rng() * family.length)];
+  suffix.fractured = true;
+}
+
+// ---- Desecration (Abyss)
+
+function familiesOf(mods: PoolMod[]): PoolMod[][] {
+  const by = new Map<string, PoolMod[]>();
+  for (const m of mods) {
+    const key = `${m.source ?? ""}:${m.kind}:${m.def.type}`;
+    by.set(key, [...(by.get(key) ?? []), m]);
+  }
+  return [...by.values()];
+}
+
+export type BoneGrade = "gnawed" | "preserved" | "ancient";
+
+/**
+ * Abyssal bone on a Rare item with room on `side` (Sinistral/Dextral Necromancy aims it), then the
+ * Well of Souls: WELL_OPTIONS random options (regular and Abyssal families, equal chances, since the
+ * weights are unknown), and `choose` picks one (or null: the first). A lord's omen keeps only that
+ * lord's modifiers among the options. Returns the options offered.
+ */
+export function desecrate(
+  base: SimBase,
+  item: SimItem,
+  side: Side,
+  rng: Rng,
+  choose: (options: PoolMod[]) => PoolMod | null,
+  omens: string[] = [],
+  grade: BoneGrade = "preserved",
+): PoolMod[] {
+  const a = allowed(base, item, "desecrate", omens, grade);
+  if (!a || !(side === "prefix" ? a.prefix : a.suffix) || used(item, side) >= base.rareMax) throw new CannotApply("desecrate");
+  const lord = omens.map((o) => LORD_OMENS[o]).find(Boolean);
+  const candidates = base.pool.filter(
+    (m) =>
+      m.kind === side &&
+      (m.source === "desecrated" || (!m.source && m.weight)) &&
+      (m.source === "desecrated" || m.def.level >= a.minLevel) &&
+      (!lord || m.def.lord === lord) &&
+      free(item, m.def.groups),
+  );
+  const families = familiesOf(candidates);
+  if (!families.length) throw new CannotApply("desecrate");
+  const offered: PoolMod[] = [];
+  const left = [...families];
+  for (let n = 0; n < WELL_OPTIONS && left.length; n++) {
+    const family = left.splice(Math.floor(rng() * left.length), 1)[0];
+    offered.push(family[Math.floor(rng() * family.length)]);
+  }
+  item.mods.push({ mod: choose(offered) ?? offered[0], desecrated: true });
+  return offered;
+}
+
+export const LORD_OMENS: Record<string, string> = {
+  "Omen of the Sovereign": "Ulaman",
+  "Omen of the Liege": "Amanamu",
+  "Omen of the Blackblooded": "Kurgal",
+};
+
+/** Abyssal bone to buy for this base and grade (Preserved Rib…), when it can be desecrated. */
+export function boneName(base: SimBase, grade: BoneGrade = "preserved"): string | undefined {
+  return allowed(base, { rarity: "Rare", mods: [] }, "desecrate", [], grade)?.materials[0];
+}
+
 // ---- Checks against the target
 
-const matches = (m: SimMod, w: WantedMod) => m.mod.kind === w.kind && m.mod.def.type === w.type && m.mod.tier <= w.minTier;
+const matches = (m: SimMod, w: WantedMod) =>
+  m.mod.kind === w.kind && m.mod.def.type === w.type && m.mod.tier <= w.minTier && (m.mod.source ?? undefined) === (w.source ?? undefined);
 
 export const isGood = (m: SimMod, target: CraftTarget) => target.wanted.some((w) => matches(m, w));
+export const satisfies = (m: PoolMod, w: WantedMod) => matches({ mod: m }, w);
 
 export function missing(item: SimItem, target: CraftTarget): WantedMod[] {
   return target.wanted.filter((w) => !item.mods.some((m) => matches(m, w)));
@@ -241,7 +424,9 @@ export const targetMet = (item: SimItem, target: CraftTarget) => missing(item, t
 
 /** Groups a wanted family uses (all its tiers). */
 function wantedGroups(base: SimBase, w: WantedMod): Set<string> {
-  return new Set(base.pool.filter((m) => m.kind === w.kind && m.def.type === w.type).flatMap((m) => m.def.groups));
+  return new Set(
+    base.pool.filter((m) => m.kind === w.kind && m.def.type === w.type && (m.source ?? undefined) === (w.source ?? undefined)).flatMap((m) => m.def.groups),
+  );
 }
 
 /** A missing wanted mod can't roll any more: another modifier (or a worse tier of it) holds its group. */
@@ -253,9 +438,9 @@ export function blocked(base: SimBase, item: SimItem, w: WantedMod): boolean {
 /** Missing wanted mods on a side, and whether that side can still take them all as the item is. */
 export function sideNeeds(base: SimBase, item: SimItem, target: CraftTarget, side: Side) {
   const need = missing(item, target).filter((w) => w.kind === side);
-  const free = base.rareMax - used(item, side);
+  const room = base.rareMax - used(item, side);
   const stuck = need.some((w) => blocked(base, item, w));
-  return { need: need.length, free, ok: !stuck && need.length <= free };
+  return { need: need.length, free: room, ok: !stuck && need.length <= room };
 }
 
 /** Rare item that can still reach the target by only adding modifiers. */

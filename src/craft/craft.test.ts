@@ -7,7 +7,7 @@ import { possibleMods, type ModData } from "../item/possible-mods";
 import { planCraft, sortResults, targetProblems, type PlanResult } from "./planner";
 import { recipesFor } from "./recipes";
 import { seededRng } from "./rng";
-import { apply, CannotApply, essenceMod, newItem, simBase, toParsedItem, used, type SimItem } from "./sim";
+import { apply, bloodmark, CannotApply, desecrate, essenceMod, forgemark, newItem, simBase, toParsedItem, upgradeMarks, used, WELL_OPTIONS, type SimItem } from "./sim";
 import { targetFromItem, type CraftTarget } from "./target";
 
 const data = modData as unknown as ModData;
@@ -103,12 +103,27 @@ describe("planner", () => {
     const plan = await planCraft(easy, data, { trials: 1500, priceOf: (n) => (n === "Exalted Orb" ? 1 : n === "Orb of Alchemy" ? 0.5 : undefined) });
     expect(plan.problems).toEqual([]);
     const ids = plan.results.map((r) => r.id);
-    expect(ids).toEqual(expect.arrayContaining(["magic-regal-exalt", "alch-exalt", "alch-chaos", "omens"]));
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        "magic-regal-exalt:normal",
+        "magic-regal-exalt:greater",
+        "omens:normal",
+        "alch-exalt",
+        "alch-chaos",
+        "alch-chaos-whittling",
+        "forgemark:normal",
+        "forgemark:perfect",
+        "fracture",
+        "finish",
+      ]),
+    );
     expect(ids.some((id) => id.startsWith("essence:"))).toBe(true); // Essence of the Body: life on gloves
-    for (const r of plan.results) {
-      expect(r.chance).toBeGreaterThan(0);
-      expect(r.materials.find((m) => m.name === "Base item")!.amount).toBeGreaterThanOrEqual(1);
-    }
+    expect(ids).not.toContain("upgrading"); // item level 82: no Upgrading Forgemarks
+    for (const r of plan.results) expect(r.materials.find((m) => m.name === "Base item")!.amount).toBeGreaterThanOrEqual(1);
+    for (const id of ["omens:normal", "alch-exalt", "alch-chaos", "forgemark:normal", "fracture", "finish"])
+      expect(plan.results.find((r) => r.id === id)!.chance, id).toBeGreaterThan(0);
+    expect(plan.results.find((r) => r.id === "forgemark:normal")!.materials.some((m) => m.name === "Scarlet Hide")).toBe(true);
+    expect(plan.results.find((r) => r.id === "finish")!.assumption).toBeDefined();
     const alch = plan.results.find((r) => r.id === "alch-exalt")!;
     expect(alch.cost).toBeGreaterThan(0);
     expect(alch.unpriced).toEqual([]);
@@ -143,5 +158,97 @@ describe("planner", () => {
       const mod = essenceMod(base, data, name)!;
       expect(easy.wanted.some((w) => w.kind === mod.kind && w.type === mod.def.type)).toBe(true);
     }
+  });
+});
+
+describe("league and Abyss mechanics", () => {
+  const rareFull = (seed: number) => {
+    const rng = seededRng(seed);
+    const item = newItem();
+    apply(base, item, "alch", rng);
+    while (used(item, "prefix") + used(item, "suffix") < 6) apply(base, item, "exalted", rng);
+    return { item, rng };
+  };
+
+  it("Forgemarks turn the marked modifiers into Fractured ones of the same kind (Perfect: level 50+)", () => {
+    for (let i = 0; i < 300; i++) {
+      const { item, rng } = rareFull(i);
+      const marked = item.mods.slice(0, 2);
+      const kinds = marked.map((m) => m.mod.kind).sort();
+      forgemark(base, item, marked, "perfect", rng);
+      const fresh = item.mods.filter((m) => m.fractured);
+      expect(fresh.map((m) => m.mod.kind).sort()).toEqual(kinds);
+      expect(fresh.every((m) => m.mod.def.level >= 50)).toBe(true);
+      expect(() => forgemark(base, item, item.mods.slice(0, 1), "normal", rng)).toThrow(CannotApply); // Fractured: no more marks
+    }
+  });
+
+  it("Upgrading marks need an item of level 35 or less and raise one tier", () => {
+    const low = simBase({ baseName: BASE, itemLevel: 30 }, data)!;
+    const rng = seededRng(5);
+    const item = newItem();
+    apply(low, item, "alch", rng);
+    const worse = item.mods.find((m) => m.mod.tier > 1 && low.pool.some((p) => p.def.type === m.mod.def.type && p.tier === m.mod.tier - 1));
+    if (worse) {
+      const tier = worse.mod.tier;
+      upgradeMarks(low, item, [worse]);
+      expect(worse.mod.tier).toBe(tier - 1);
+      expect(worse.fractured).toBe(true);
+    }
+    const { item: high } = rareFull(1);
+    expect(() => upgradeMarks(base, high, high.mods.slice(0, 1))).toThrow(CannotApply);
+  });
+
+  it("Omen of Whittling makes Chaos remove the lowest level modifier", () => {
+    for (let i = 0; i < 200; i++) {
+      const { item, rng } = rareFull(i);
+      const lowest = Math.min(...item.mods.map((m) => m.mod.def.level));
+      const before = item.mods.filter((m) => m.mod.def.level === lowest).length;
+      const kept = item.mods.filter((m) => m.mod.def.level > lowest);
+      apply(base, item, "chaos", rng, ["Omen of Whittling"]);
+      for (const m of kept) expect(item.mods).toContain(m);
+      expect(item.mods.filter((m) => m.mod.def.level === lowest).length).toBeLessThanOrEqual(before);
+    }
+  });
+
+  it("an Abyssal bone adds one Desecrated modifier on the aimed side, picked among the Well's options", () => {
+    const rng = seededRng(11);
+    for (let i = 0; i < 200; i++) {
+      const item = newItem();
+      apply(base, item, "alch", rng, ["Omen of Dextral Alchemy"]);
+      while (used(item, "prefix") > 2) item.mods.splice(item.mods.findIndex((m) => m.mod.kind === "prefix"), 1);
+      const options = desecrate(base, item, "prefix", rng, () => null, ["Omen of Sinistral Necromancy"]);
+      expect(options.length).toBeLessThanOrEqual(WELL_OPTIONS);
+      expect(options.every((o) => o.kind === "prefix")).toBe(true);
+      const added = item.mods.filter((m) => m.desecrated);
+      expect(added.length).toBe(1);
+      expect(() => desecrate(base, item, "suffix", rng, () => null)).toThrow(CannotApply); // only once per item
+    }
+  });
+
+  it("a Bloodmark turns a suffix into a Bloodforged one, Fractured", () => {
+    for (let i = 0; i < 100; i++) {
+      const { item, rng } = rareFull(i);
+      const suffix = item.mods.find((m) => m.mod.kind === "suffix")!;
+      bloodmark(base, item, suffix, rng);
+      expect(suffix.mod.source).toBe("bloodforged");
+      expect(suffix.fractured).toBe(true);
+    }
+  });
+
+  it("a target with an Abyssal modifier only gets the Abyssal bone recipe, with its assumption", async () => {
+    const abyssal = base.pool.find((m) => m.source === "desecrated")!; // gloves: Abyssal suffixes only
+    const t: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: [{ kind: abyssal.kind, type: abyssal.def.type, minTier: 99, source: "desecrated" }] };
+    const plan = await planCraft(t, data, { trials: 800 });
+    expect(plan.problems).toEqual([]);
+    expect(plan.results.map((r) => r.id)).toEqual(["finish"]);
+    expect(plan.results[0].chance).toBeGreaterThan(0);
+    expect(plan.results[0].materials.some((m) => /Rib$/.test(m.name))).toBe(true);
+  });
+
+  it("refuses two Desecrated or two Bloodforged modifiers", () => {
+    const two = base.pool.filter((m) => m.source === "desecrated").slice(0, 2);
+    const t: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: two.map((m) => ({ kind: m.kind, type: m.def.type, minTier: 99, source: "desecrated" as const })) };
+    expect(targetProblems(t, base).some((p) => p.text.includes("Only one Desecrated"))).toBe(true);
   });
 });

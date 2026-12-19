@@ -33,6 +33,7 @@ Title bar button (or **Plan this craft** on a copied item) in the main window. P
 
 - Engine: `src/craft/` (`sim.ts` applies currencies with the crafting tab's own rules through `applyCurrency`, rolling by the poe2db spawn weights; `recipes.ts` holds the recipes; `planner.ts` runs and sums them up). Tests: `src/craft/craft.test.ts`.
 - Page: `src/components/CraftPlanner.vue`. English only.
-- Recipes so far: Transmute/Augment/Regal/Exalts, Alchemy/Exalts, Alchemy/Exalts/Chaos spam, each essence that guarantees a wanted modifier, and Exalts aimed with Sinistral/Dextral omens with Annulments to clean up.
-- Not simulated: desecration (unknown weights), Whittling, Fracturing, Greater/Perfect orbs, Homogenising omens.
+- Recipes: Transmute/Augment/Regal/Exalts and omen-aimed Exalts with Annulments (normal, Greater and Perfect orbs), Alchemy/Exalts, Alchemy/Exalts then Chaos spam (plain or with Omen of Whittling), one recipe per essence that guarantees a wanted modifier, Fracturing Orb on a wanted modifier, Forgemarks (normal, Greater, Perfect) and Upgrading marks (item level 35 or less) from Conquerors of Wraeclast, and a finish with a Bloodmark and/or an Abyssal bone at the Well of Souls (lord omens on weapons and jewellery).
+- Desecrated and Bloodforged modifiers can be picked as wanted. Their weights are unknown: every family counts as equally likely, and the Well of Souls is assumed to offer 3 options. The results say so.
+- Not simulated: Homogenising and Catalysing omens (the mod data has no modifier tags), Omen of Abyssal Echoes and Putrefaction, Perfect/Corrupted essences.
 - Upstream files touched (small diffs): `possible-mods.ts` (exports `modPool`), `MainView.vue`, `TitleBar.vue`.
