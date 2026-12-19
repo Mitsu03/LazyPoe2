@@ -10,16 +10,19 @@ import { seededRng } from "./rng";
 import {
   apply,
   applyAbyssEssence,
+  applyEmotion,
   applyEssence,
   applyPerfectEssence,
   bloodmark,
   CannotApply,
   desecrate,
+  emotionMods,
   essenceMod,
   forgemark,
   isMark,
   newItem,
   simBase,
+  socketAstrid,
   toParsedItem,
   upgradeMarks,
   used,
@@ -259,7 +262,7 @@ describe("league and Abyss mechanics", { timeout: 60000 }, () => {
     const t: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: [{ kind: abyssal.kind, type: abyssal.def.type, minTier: 99, source: "desecrated" }] };
     const plan = await planCraft(t, data, { trials: 800 });
     expect(plan.problems).toEqual([]);
-    expect(plan.results.map((r) => r.id).sort()).toEqual(["abyss-essence", "abyss-full", "abyss-light", "finish"]);
+    expect(plan.results.map((r) => r.id).sort()).toEqual(["abyss-essence", "abyss-full", "abyss-light", "finish", "forgemark-abyss:greater", "forgemark-abyss:normal", "forgemark-abyss:perfect"]);
     for (const r of plan.results) expect(r.assumption).toBeDefined();
     const finish = plan.results.find((r) => r.id === "finish")!;
     expect(finish.chance).toBeGreaterThan(0);
@@ -335,6 +338,46 @@ describe("league and Abyss mechanics", { timeout: 60000 }, () => {
     const two = base.pool.filter((m) => m.source === "desecrated").slice(0, 2);
     const t: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: two.map((m) => ({ kind: m.kind, type: m.def.type, minTier: 99, source: "desecrated" as const })) };
     expect(targetProblems(t, base).some((p) => p.text.includes("Only one Desecrated"))).toBe(true);
+  });
+});
+
+describe("Astrid's Creativity and jewels", { timeout: 60000 }, () => {
+  it("Astrid's Creativity allows a second crafted modifier, on equipment with augment sockets only", () => {
+    const [a, b] = base.pool.filter((m) => !m.source && m.weight && m.kind === "suffix").filter((m, i, all) => all.findIndex((x) => x.def.type === m.def.type) === i);
+    const item: SimItem = { rarity: "Magic", mods: [] };
+    applyEssence(item, a);
+    expect(() => applyPerfectEssence(base, { ...item, mods: [...item.mods, ...[]] }, b, seededRng(1))).toThrow(CannotApply);
+    socketAstrid(base, data, item);
+    item.mods.push({ mod: base.pool.find((m) => !m.source && m.weight && m.kind === "prefix")! });
+    applyPerfectEssence(base, item, b, seededRng(1), ["Omen of Sinistral Crystallisation"]);
+    expect(item.mods.filter((m) => m.crafted).length).toBe(2);
+    const ring = simBase({ baseName: "Iron Ring", itemLevel: 82 }, data)!;
+    expect(() => socketAstrid(ring, data, { rarity: "Rare", mods: [] })).toThrow(CannotApply);
+  });
+
+  it("jewels: equal weights, and a Liquid Emotion adds its colour's modifier in place of a random one", async () => {
+    const ruby = simBase({ baseName: "Ruby", itemLevel: 82 }, data)!;
+    expect(ruby.rareMax).toBe(2);
+    expect(ruby.equalWeights).toBe(true);
+    expect(emotionMods(ruby, data, "Diluted Liquid Guilt").map((m) => m.def.type)).toEqual(["FireDamagePercentage"]);
+    const diamond = simBase({ baseName: "Diamond", itemLevel: 82 }, data)!;
+    expect(emotionMods(diamond, data, "Diluted Liquid Guilt")).toHaveLength(3);
+    const rng = seededRng(5);
+    const fire = emotionMods(ruby, data, "Diluted Liquid Guilt");
+    for (let i = 0; i < 100; i++) {
+      const item = newItem();
+      apply(ruby, item, "alch", rng);
+      if (item.mods.some((m) => m.mod.def.type === "FireDamagePercentage")) continue;
+      applyEmotion(ruby, item, fire, rng);
+      expect(item.mods.length).toBe(4);
+      expect(item.mods.some((m) => m.mod.def.type === "FireDamagePercentage")).toBe(true);
+    }
+    const t: CraftTarget = { baseName: "Ruby", itemLevel: 82, wanted: [{ kind: fire[0].kind, type: fire[0].def.type, minTier: 99 }] };
+    const plan = await planCraft(t, data, { trials: 300 });
+    const ids = plan.results.map((r) => r.id);
+    expect(ids).toContain("emotion:Diluted Liquid Guilt");
+    expect(ids.some((id) => id.endsWith(":greater"))).toBe(false); // jewel mods are too low for Greater orbs
+    for (const r of plan.results) expect(r.assumption).toBeDefined();
   });
 });
 
