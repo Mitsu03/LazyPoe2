@@ -229,6 +229,14 @@ const OMENS_BY_CURRENCY: Partial<Record<CurrencyId, string[]>> = {
   chance: ["Chance", "the Ancients"],
 };
 
+/** GGG 0.3.0 / 0.4.0: no longer obtainable. Keep legacy definitions for old items. */
+const LEGACY_OMENS = new Set([
+  "Omen of Greater Annulment", "Omen of Dextral Alchemy", "Omen of Sinistral Alchemy",
+  "Omen of Dextral Coronation", "Omen of Sinistral Coronation",
+  "Omen of Homogenising Coronation", "Omen of Homogenising Exaltation",
+  "Omen of Corruption",
+]);
+
 export interface OmenDef {
   name: string;
   /** What it does, from the game's item description. */
@@ -237,11 +245,11 @@ export interface OmenDef {
 }
 
 /** Omens that apply to a currency. */
-export function omensFor(id: CurrencyId, itemClass?: string): OmenDef[] {
+export function omensFor(id: CurrencyId, itemClass?: string, legacy = false): OmenDef[] {
   const omens = modData.omens;
   return (OMENS_BY_CURRENCY[id] ?? [])
     .map((short) => `Omen of ${short}`)
-    .filter((name) => omens[name] && omenFits(id, name, itemClass))
+    .filter((name) => (legacy || !LEGACY_OMENS.has(name)) && omens[name] && omenFits(id, name, itemClass))
     .map((name) => ({
       name,
       effect: omens[name].replace(/^While this item is active in your inventory,? ?/, ""),

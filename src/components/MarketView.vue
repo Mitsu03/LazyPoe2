@@ -6,7 +6,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ParsedItem } from "../item/parser";
-import { exchangeOffers, exchangeQuery, exchangeUrl, type Offer } from "../item/market";
+import { exchangeOffers, exchangeQuery, exchangeUrl, sortOffers, type Offer } from "../item/market";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
 import { formatPrice, ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
 import { modData } from "../mod-data";
@@ -80,7 +80,7 @@ async function loadSellers() {
     });
     total.value = answer.total ?? 0;
     const wanted = props.options?.listings === 20 ? 20 : 10;
-    offers.value = exchangeOffers(answer).filter((o) => !isOwn(o.account)).slice(0, wanted);
+    offers.value = sortOffers(exchangeOffers(answer).filter((o) => !isOwn(o.account)), prices.snapshot?.league === props.league ? prices.snapshot.units : {}).slice(0, wanted);
   } catch (e) {
     error.value = errorText(e);
   } finally {

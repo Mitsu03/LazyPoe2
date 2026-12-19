@@ -3,10 +3,17 @@ import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem, type ParsedItem } from "./parser";
 import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods, type ModData } from "./possible-mods";
-import { applyCurrency, combineOutcomes, CURRENCIES, gradesFor } from "./currency";
+import { applyCurrency, combineOutcomes, CURRENCIES, gradesFor, omensFor } from "./currency";
 
 const data = modData as unknown as ModData;
 const gloves = parseItem(rareGloves)!;
+it("does not offer discontinued omens for new crafts, retaining legacy definitions", () => {
+  expect(omensFor("regal")).toEqual([]);
+  expect(omensFor("alch")).toEqual([]);
+  expect(omensFor("annul").some(o => o.name === "Omen of Greater Annulment")).toBe(false);
+  expect(omensFor("exalted").some(o => /Homogenising/.test(o.name))).toBe(false);
+  expect(omensFor("regal", undefined, true).map(o => o.name)).toContain("Omen of Dextral Coronation");
+});
 /** The gloves with their mods removed, at another rarity. */
 const asRarity = (rarity: string, keep: number): ParsedItem => ({
   ...gloves,

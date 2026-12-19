@@ -49,6 +49,22 @@ export interface Offer {
   hideoutToken?: string;
 }
 
+/** Sort the returned offers by unit cost in one common currency. Unknown rates stay last. */
+export function sortOffers(offers: Offer[], rates: Record<string, number | undefined>): Offer[] {
+  const cost = (o: Offer) => {
+    const rate = rates[o.currency];
+    return rate !== undefined && Number.isFinite(rate) && rate > 0 && Number.isFinite(o.price) && o.price > 0 ? o.price * rate : Infinity;
+  };
+  return [...offers].sort((a, b) => {
+    const left = cost(a), right = cost(b);
+    if (left !== right) return left < right ? -1 : 1;
+    if (a.currency === b.currency && Number.isFinite(a.price) && a.price > 0 && Number.isFinite(b.price) && b.price > 0 && a.price !== b.price) return a.price < b.price ? -1 : 1;
+    // Binary string comparison is independent of the machine's locale and API object order.
+    const key = (o: Offer) => `${o.currency}\u0000${o.id}`;
+    return key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
+  });
+}
+
 /** The offers of an exchange answer, in its order (cheapest first). */
 export function exchangeOffers(answer: { result?: Record<string, any> | any[] }): Offer[] {
   const listings = Object.values(answer.result ?? {});

@@ -832,7 +832,7 @@ onUnmounted(() => headObserver.disconnect());
             ></template
           ></span
         >
-        <span v-if="activeOmens(p).length && totalCost(p)" class="total-cost">{{ t("Total: {price}", { price: totalCost(p) }) }}</span>
+        <span v-if="activeOmens(p).length && props.priceUnits?.length" class="total-cost">{{ totalCost(p) ? t("Total: {price}", { price: totalCost(p) }) : t("Total unavailable: one or more prices are missing.") }}</span>
       </div>
       <p v-if="!p.outcome.error && p.outcome.bone" class="info bone">
         <img :src="p.outcome.bone.icon" alt="" /> {{ t("Use: {bone}", { bone: gameName(p.outcome.bone.name) }) }}
