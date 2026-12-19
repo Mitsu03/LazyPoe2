@@ -44,6 +44,7 @@ onUnmounted(() => unlisten?.());
 </script>
 
 <template>
+  <p class="help">Named Skill/Support rewards may have no poe.ninja economy quote. Their level, quality and sockets affect trade prices. Copy the obtained gem and use Price check for a matching trade search; no trade searches are sent automatically for OCR reward rows.</p>
   <section v-if="settings" class="experimental">
     <h2>{{ t("Experimental") }} <span class="badge">{{ t("beta") }}</span></h2>
     <label class="check">

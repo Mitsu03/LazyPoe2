@@ -1,5 +1,9 @@
 # Pending beta fixes
 
+- Named copied gems can use gem-aware trade queries. Runeshape Skill/Support rewards without variant-aware prices show an explicit unavailable quote, including gem-only lists, without using homonymous Rune prices. Thanks Niou7.
+- Instant Buyout-only search results are classified from their search context rather than missing whisper messages. Thanks Far0n.
+- Search-only listing currency filters support server currency selection and explicit local exclusions such as Chance, with excluded counts and bounded partial results. Thanks shoko131 and NigelvanDuijvendijk.
+
 - Flux and Runeforging previews identify resistance-type branches, granted-skill level upgrades and verified non-Unique base recipes with material-count pricing. Bench unlocks and unresolved numerical equivalences are explicit.
 
 - Specialised currency previews distinguish corrupted equipment versus gems, possible destruction, Mirror copy flags, delayed Siphoner completion and unknown enchantment/extraction state. Random weights and hidden outcomes are not invented.

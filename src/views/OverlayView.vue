@@ -16,6 +16,7 @@ import { screenFamilies } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
+import { canPriceCheck } from "../item/gem-trade";
 import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
@@ -76,7 +77,7 @@ const pinned = ref(false);
 const market = computed(() => (item.value ? marketName(item.value, modData, prices.snapshot?.values) : undefined));
 const tradeable = computed(() => {
   const i = item.value;
-  return !!i && ["Normal", "Magic", "Rare", "Unique"].includes(i.rarity) && !i.unidentified && !market.value;
+  return !!i && canPriceCheck(i) && !market.value;
 });
 /** Set once pinned: the user owns the window's position and size until it closes. */
 const detached = ref(false);
@@ -436,17 +437,17 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   const values = prices.snapshot?.values;
   if (!values || !units.length) return false;
   const matched = matchNames(lines, Object.keys(values));
-  if (!matched.length) return false;
   const rewards = unpricedRewards(lines, matched);
+  if (!matched.length && !rewards.length) return false;
   // The list's lines only: not a name read elsewhere on screen (the minimap…).
   const kept = new Set<object>(inList<{ x: number; y: number; width: number; height: number }>([...matched, ...rewards]));
   const found = matched.filter((m) => kept.has(m));
   const unpriced = rewards.filter((l) => kept.has(l));
-  if (!found.length) return false;
+  if (!found.length && !unpriced.length) return false;
   const tags: PriceTag[] = [
     ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name, value: values[m.name] === undefined ? undefined : values[m.name] * m.count })),
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
-    ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: t("no price"), muted: true, key: l.text })),
+    ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: /^(skill|support)\s*[:;]/i.test(l.text.trim()) ? "no economy quote" : t("no price"), muted: true, key: l.text })),
   ];
   // Read again on the same page (most lines found again): a line this read missed keeps its
   // label, so it doesn't blink on and off from one read to the next.
@@ -482,7 +483,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false): Promise<bool
   const right = Math.max(...all.map((m) => m.x + m.width)) + 10;
   const bottom = Math.max(...all.map((m) => m.y + m.height)) + 10;
   try {
-    await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.name) });
+    await invoke("show_labels", { labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: [...found.map((m) => m.name), ...unpriced.map(l=>l.text)] });
     return true;
   } catch {
     return false;
