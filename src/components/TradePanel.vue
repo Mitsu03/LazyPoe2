@@ -306,14 +306,15 @@ async function searchPrices() {
     const wanted = opts.value.listings === 20 ? 20 : 10;
     // Own/excluded listings may take room; reuse the existing three-batch ceiling.
     await fetchBoundedBatches(()=>results.value===res && res.listings.length<wanted && res.fetched<res.ids.length && !priceError.value,fetchMore);
-    res.listings.splice(wanted);
+    if (results.value === res) res.listings.splice(wanted);
     },
     { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
   );
   nextTick(() => emit("layout"));
 }
 // Each new item: its prices searched once, right away (two requests).
-watch(found, () => {
+onUnmounted(() => { runSearch.invalidate(); results.value = null; });
+watch([found, () => props.league], () => {
   results.value = null;
   searchPrices();
 }, { immediate: true });

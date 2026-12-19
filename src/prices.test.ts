@@ -72,4 +72,27 @@ describe("economy snapshot refresh", () => {
       expect(valueLabel(2, ["exalted"])).toBe("");
     }
   });
+  it.each([false, true])("ignores obsolete league completion (failure=%s)", async (failOld) => {
+    let finishOld!: () => void;
+    const gate = new Promise<void>((resolve) => { finishOld = resolve; });
+    invoke.mockImplementation(async (command, args) => {
+      if (command === "price_leagues") return [];
+      if (args.league === "Old") {
+        await gate;
+        if (failOld) throw new Error("obsolete failure");
+      }
+      return { items: [{ id: "exalted", name: args.league }], lines: [{ id: "exalted", primaryValue: 1 }] };
+    });
+    const { prices, refreshPrices } = await import("./prices");
+    const first = refreshPrices({ enabled: true, league: "Old" } as never, true);
+    await Promise.resolve();
+    await refreshPrices({ enabled: true, league: "New" } as never, true);
+    expect(prices.snapshot?.league).toBe("New");
+    finishOld();
+    await first;
+    expect(prices.snapshot?.league).toBe("New");
+    expect(prices.error).toBe("");
+    expect(JSON.parse(localStorage.getItem("lazypoe2-prices")!).league).toBe("New");
+  });
+
 });

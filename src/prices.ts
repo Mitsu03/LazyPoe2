@@ -113,13 +113,20 @@ export async function resolveLeague(league: string): Promise<string> {
 }
 
 let loading: Promise<void> | null = null;
+let loadingKey: string | null = null;
+let generation = 0;
 /** Fetches the prices if they are missing, older than an hour or for another league (or now: force). */
 export function refreshPrices(settings: Settings["prices"] | undefined, force = false): Promise<void> {
   if (!settings?.enabled) return Promise.resolve();
-  loading ??= (async () => {
+  const key = settings.league ?? "";
+  if (loading && loadingKey === key) return loading;
+  const mine = ++generation;
+  loadingKey = key;
+  loading = (async () => {
     try {
       adoptNewer();
       const league = await resolveLeague(settings.league ?? "");
+      if (mine !== generation) return;
       const s = prices.snapshot;
       // Never show quotes from the previous league while this league is loading.
       if (s && s.league !== league) {
@@ -159,15 +166,20 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
       const units: Snapshot["units"] = {};
       for (const u of PRICE_UNITS) if (byId[u.id]) units[u.id] = byId[u.id];
       const leagueUrl = (await loadLeagues().catch(() => [] as PriceLeague[])).find((l) => l.name === league)?.url;
+      if (mine !== generation) return;
       prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length, trends, leagueUrl, pages };
       prices.error = "";
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
       debugLog(`prices: ${Object.keys(values).length} prices of ${league} fetched (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
     } catch (e) {
+      if (mine !== generation) return;
       prices.error = String(e);
       debugLog(`prices: failed: ${e}`);
     } finally {
-      loading = null;
+      if (mine === generation) {
+        loading = null;
+        loadingKey = null;
+      }
     }
   })();
   return loading;

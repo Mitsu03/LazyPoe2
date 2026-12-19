@@ -99,58 +99,15 @@ pub struct RegionRead {
     lines: Vec<ocr::Line>,
 }
 
-/// Cells across and down of an area's signature.
-const GRID: i32 = 24;
-
-/**
- * A cheap look at an area: the average brightness of each cell of a 24 × 24 grid (0-255),
- * to notice in a few milliseconds that it changed (the tome closed) without reading it.
- * Empty while the game isn't in front.
- */
+/// Legacy tracking commands cannot capture the screen without a manual key press.
 #[tauri::command]
 pub async fn region_signature(area: Area) -> Result<Vec<u8>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        if !win::is_game_focused() {
-            return Ok(Vec::new());
-        }
-        let rect = win::Rect { left: area.x, top: area.y, width: area.width, height: area.height };
-        Ok(signature(&ocr::capture(rect)?))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    let _ = area;
+    Ok(Vec::new())
 }
 
-fn signature(image: &ocr::Image) -> Vec<u8> {
-    let (w, h) = (image.width.max(1), image.height.max(1));
-    let mut sums = vec![0u64; (GRID * GRID) as usize];
-    let mut counts = vec![0u64; (GRID * GRID) as usize];
-    // Every second pixel each way: plenty for a cell's average.
-    for y in (0..h).step_by(2) {
-        let cy = (y * GRID / h) as usize;
-        for x in (0..w).step_by(2) {
-            let cx = (x * GRID / w) as usize;
-            let i = ((y * w + x) * 4) as usize;
-            let p = &image.pixels[i..i + 3];
-            let light = (p[0] as u64 * 29 + p[1] as u64 * 150 + p[2] as u64 * 77) >> 8;
-            sums[cy * GRID as usize + cx] += light;
-            counts[cy * GRID as usize + cx] += 1;
-        }
-    }
-    sums.iter().zip(&counts).map(|(s, c)| if *c > 0 { (s / c) as u8 } else { 0 }).collect()
-}
-
-/// Reads one area of the screen again (the labels' lines), only while the game is in front.
 #[tauri::command]
 pub async fn read_region(area: Area) -> Result<RegionRead, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        if !win::is_game_focused() {
-            return Ok(RegionRead { focused: false, lines: Vec::new() });
-        }
-        let rect = win::Rect { left: area.x, top: area.y, width: area.width, height: area.height };
-        let image = ocr::capture(rect)?;
-        let lines = ocr::read_both(&image, "en", 2, (area.x, area.y))?;
-        Ok(RegionRead { focused: true, lines })
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    let _ = area;
+    Ok(RegionRead { focused: false, lines: Vec::new() })
 }

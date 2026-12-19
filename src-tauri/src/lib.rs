@@ -175,32 +175,14 @@ struct ScreenReadEvent {
 /// front; nothing is sent to the game. The labels sit right of it, so they aren't read.
 #[tauri::command]
 fn screen_reread(app: AppHandle, area: labels::Area) {
-    if !settings::current(&app).screen_read_follow || !win::is_game_focused() {
-        return;
-    }
-    let Some(game) = win::game_client_rect() else { return };
-    let Some(busy) = Busy::start(&READING) else { return };
-    std::thread::spawn(move || {
-        let start = std::time::Instant::now();
-        // Inside the game window.
-        let left = area.x.max(game.left);
-        let top = area.y.max(game.top);
-        let right = (area.x + area.width).min(game.left + game.width);
-        let bottom = (area.y + area.height).min(game.top + game.height);
-        let rect = win::Rect { left, top, width: (right - left).max(1), height: (bottom - top).max(1) };
-        let scale = if game.height <= 1600 { 2 } else { 1 };
-        let read = ocr::capture(rect).and_then(|image| ocr::read_both(&image, "en", scale, (left, top)));
-        drop(busy);
-        let window = overlay::current_label(&app);
-        let lines = read.unwrap_or_default();
-        debug::line(format!("[ocr] read again: {} lines in {} ms", lines.len(), start.elapsed().as_millis()));
-        let _ = app.emit("screen-read", ScreenReadEvent { lines, error: None, window, auto: true });
-    });
+    // Automatic screen capture is disabled: GGG requires a manual key press per read.
+    let _ = (app, area);
 }
 
 /// Screen read: one capture of the game window, read with Windows' OCR, for what can't be
 /// copied (the Well of Souls' options…). Nothing is sent to the game.
 pub fn on_screen_read(app: &AppHandle) {
+    if !settings::current(app).screen_read { return; }
     debug::line("[ocr] screen read pressed");
     if !win::is_game_focused() && !overlay::is_focused(app) {
         debug::line("[ocr] ignored: the game isn't in front");
@@ -228,6 +210,10 @@ fn screen_read(app: &AppHandle) {
         if !hidden.is_empty() {
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
+        if !settings::current(&app).screen_read || !win::is_game_focused() {
+            overlay::show_after_capture(&hidden);
+            return;
+        }
         let image = ocr::capture(game);
         overlay::show_after_capture(&hidden);
         // Small game text reads better enlarged: twice up to 1600 px high.
@@ -247,7 +233,9 @@ fn screen_read(app: &AppHandle) {
                 ScreenReadEvent { lines: Vec::new(), error: Some(error), window, auto }
             }
         };
-        let _ = app.emit("screen-read", event);
+        if settings::current(&app).screen_read {
+            let _ = app.emit("screen-read", event);
+        }
     });
 }
 
