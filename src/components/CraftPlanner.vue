@@ -387,7 +387,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
 </template>
 
 <style scoped>
-.planner { display: flex; flex-direction: column; gap: 0.7rem; }
+.planner { display: flex; flex-direction: column; gap: 0.7rem; color-scheme: dark; }
 header { display: flex; flex-direction: column; gap: 0.15rem; }
 h1 { margin: 0; font-size: 1.25rem; color: #d8b36a; }
 h2 { margin: 0 0 0.3rem; font-size: 0.95rem; color: #d8b36a; position: sticky; top: 0; background: #14110e; padding: 0.2rem 0; z-index: 1; }
@@ -402,7 +402,23 @@ input:not([type="checkbox"]), select {
 }
 input:not([type="checkbox"]):focus, select:focus { outline: none; border-color: #8a7c60; }
 input::placeholder { color: #6b604c; }
-input[type="checkbox"] { accent-color: #d8b36a; margin-top: 0.15rem; }
+/* Checkboxes drawn in the app's style: a dark box, gold with a tick when on. */
+input[type="checkbox"] {
+  appearance: none; flex: none; position: relative; width: 1rem; height: 1rem; margin: 0.05rem 0 0;
+  border: 1.5px solid #5a5040; border-radius: 4px; background: #1a1611; cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+input[type="checkbox"]::after {
+  content: ""; position: absolute; left: 0.28rem; top: 0.08rem; width: 0.25rem; height: 0.5rem;
+  border: solid #14110e; border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform 0.12s;
+}
+input[type="checkbox"]:checked { background: #d8b36a; border-color: #d8b36a; }
+input[type="checkbox"]:checked::after { transform: rotate(45deg) scale(1); }
+.family:hover input[type="checkbox"]:not(:disabled):not(:checked) { border-color: #a8925f; }
+input[type="checkbox"]:focus-visible { outline: none; box-shadow: 0 0 0 2px #14110e, 0 0 0 3.5px #d8b36a; }
+input[type="checkbox"]:disabled { cursor: not-allowed; background: #15120e; border-color: #3a342a; }
+.family.special input[type="checkbox"]:checked { background: #b98be0; border-color: #b98be0; }
+.family.special:hover input[type="checkbox"]:not(:disabled):not(:checked) { border-color: #9a7cc0; }
 button {
   background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 4px; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; font-size: 0.85rem;
 }
@@ -443,7 +459,7 @@ button.link:hover { text-decoration: underline; }
 .family.on { background: #221d14; box-shadow: inset 2px 0 0 #d8b36a; }
 .family.blocked { opacity: 0.4; }
 .family.blocked label { cursor: not-allowed; }
-.family label { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.84rem; cursor: pointer; }
+.family label { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.84rem; cursor: pointer; }
 .family select { display: block; margin: 0.2rem 0 0.2rem 1.5rem; width: calc(100% - 1.5rem); font-size: 0.78rem; }
 .count { margin-left: 0.4rem; font-weight: 400; color: #8f8775; font-size: 0.85rem; }
 .count.full { color: #2fd6a6; }
