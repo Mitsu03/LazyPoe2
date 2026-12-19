@@ -24,3 +24,5 @@ Sources: https://www.pathofexile.com/forum/view-thread/3826682 ; https://www.pat
 - Economy: retain complete same-league prices on partial refresh failure, clear quotes when changing leagues, and reject invalid/zero prices and conversion rates instead of showing misleading totals.
 
 - Overlay lifecycle: dismiss current and pinned overlays when the game disappears, invalidate pending layout/tooltip/resize work after hiding, and reject stale capture restoration. Defensive correction for the reported display flashing sequence; the link to monitor flashing is not yet confirmed by an interactive test, and no PR origin is established.
+
+- Window behaviour: returning to the game closes Options through the same path as the close button, clearing its temporary navigation state without reopening an overlay. All LazyPoe2 windows stay out of the Windows taskbar; notification-area access remains available.

@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT};
@@ -129,8 +129,14 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
 pub fn sync_keyboard_shortcuts(app: AppHandle) {
     let mut last_front = String::new();
     let mut attempts = Attempts::default();
+    let mut game_was_focused = false;
     loop {
         overlay::dismiss_without_game(&app);
+        let game_focused = is_game_focused();
+        if game_focused && !game_was_focused {
+            let _ = app.emit_to("main", "game-focused", ());
+        }
+        game_was_focused = game_focused;
         if debug::on() {
             let front = front_window(&app);
             if front != last_front {

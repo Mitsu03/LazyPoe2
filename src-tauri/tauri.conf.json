@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "skipTaskbar": true,
         "title": "LazyPoe2",
         "width": 800,
         "height": 600,
