@@ -4,7 +4,7 @@ import type { ParsedItem } from "../item/parser";
 import { currentModTiers, findBaseName, modPool, type ModData } from "../item/possible-mods";
 
 /** Modifiers outside the regular pool: Desecration-only (Abyss) or Bloodforged (reforging). */
-export type ModSource = "desecrated" | "bloodforged";
+export type ModSource = "desecrated" | "bloodforged" | "emotion";
 
 export interface WantedMod {
   kind: "prefix" | "suffix";
@@ -50,17 +50,19 @@ export interface PickableFamily {
   groups: string[];
 }
 
-export type PickBlock = "side-full" | "same-group" | "one-desecrated" | "one-bloodforged";
+export type PickBlock = "side-full" | "same-group" | "one-desecrated" | "one-bloodforged" | "one-emotion";
 
 /**
  * Why a family can't be added to the ones already picked, by the crafting rules: at most `max`
  * prefixes and `max` suffixes (3, or 2 on jewels), no two modifiers sharing a group, one Desecrated
  * modifier and one Bloodforged modifier per item. Undefined when it can be added.
  */
-export function pickBlock(family: PickableFamily, picked: PickableFamily[], max: number): PickBlock | undefined {
-  if (picked.filter((p) => p.kind === family.kind).length >= max) return "side-full";
+export function pickBlock(family: PickableFamily, picked: PickableFamily[], max: number | ((kind: "prefix" | "suffix") => number)): PickBlock | undefined {
+  const limit = typeof max === "number" ? max : max(family.kind);
+  if (picked.filter((p) => p.kind === family.kind).length >= limit) return "side-full";
   if (picked.some((p) => p.groups.some((g) => family.groups.includes(g)))) return "same-group";
   if (family.source === "desecrated" && picked.some((p) => p.source === "desecrated")) return "one-desecrated";
   if (family.source === "bloodforged" && picked.some((p) => p.source === "bloodforged")) return "one-bloodforged";
+  if (family.source === "emotion" && picked.some((p) => p.source === "emotion")) return "one-emotion";
   return undefined;
 }

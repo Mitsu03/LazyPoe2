@@ -14,8 +14,10 @@ import {
   applyPerfectEssence,
   ARTIFICER,
   ASTRID,
-  EMOTIONS,
+  cap,
+  EMOTION_NAMES,
   emotionMods,
+  isFull,
   socketAstrid,
   takesAugment,
   bloodmark,
@@ -155,7 +157,7 @@ function exaltUntil(base: SimBase, target: CraftTarget, c: Crafter, done: () => 
   for (;;) {
     if (done()) return true;
     if (!reachableByAdding(base, c.item, target)) return false;
-    if (affixCount(c.item) >= base.rareMax * 2) return false;
+    if (isFull(base, c.item)) return false;
     const regular = missing(c.item, target).filter((w) => !w.source);
     const p = regular.some((w) => w.kind === "prefix");
     const s = regular.some((w) => w.kind === "suffix");
@@ -170,7 +172,7 @@ const exaltToTarget = (base: SimBase, target: CraftTarget, c: Crafter, grade: Gr
 
 /** Exalted Orbs until every affix is taken (or the target is met first). */
 function fill(base: SimBase, target: CraftTarget, c: Crafter): void {
-  while (!targetMet(c.item, target) && affixCount(c.item) < base.rareMax * 2) c.use("exalted");
+  while (!targetMet(c.item, target) && !isFull(base, c.item)) c.use("exalted");
 }
 
 const hasGood = (item: SimItem, target: CraftTarget) => target.wanted.length === 0 || item.mods.some((m) => isGood(m, target));
@@ -445,7 +447,7 @@ function finishRecipe(target: CraftTarget, base: SimBase): Recipe | undefined {
       if (blood && bloodMaterial) {
         let junk = c.item.mods.find((m) => m.mod.kind === "suffix" && !isGood(m, target));
         if (!junk) {
-          if (used(c.item, "suffix") >= base.rareMax) return false;
+          if (used(c.item, "suffix") >= cap(base, c.item, "suffix")) return false;
           c.use("exalted", ["Omen of Dextral Exaltation"]);
           junk = c.item.mods.find((m) => m.mod.kind === "suffix" && !isGood(m, target));
           if (!junk) return false;
@@ -459,7 +461,7 @@ function finishRecipe(target: CraftTarget, base: SimBase): Recipe | undefined {
       const want = last[0];
       const other: Side = want.kind === "prefix" ? "suffix" : "prefix";
       const omens = [
-        ...(used(c.item, other) < base.rareMax ? [want.kind === "prefix" ? "Omen of Sinistral Necromancy" : "Omen of Dextral Necromancy"] : []),
+        ...(used(c.item, other) < cap(base, c.item, other) ? [want.kind === "prefix" ? "Omen of Sinistral Necromancy" : "Omen of Dextral Necromancy"] : []),
         ...(lordOmen && want === abyssal ? [lordOmen] : []),
       ];
       c.desecrate(want.kind, bone!, omens, (options) => options.find((o) => satisfies(o, want)) ?? null);
@@ -562,10 +564,10 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
       if (!exaltUntil(base, target, c, () => missing(c.item, target).length <= 1, "normal", true)) return false;
       if (targetMet(c.item, target)) return true;
       const want = missing(c.item, target)[0];
-      if (used(c.item, want.kind) >= base.rareMax) return false;
+      if (used(c.item, want.kind) >= cap(base, c.item, want.kind)) return false;
       const other: Side = want.kind === "prefix" ? "suffix" : "prefix";
       const lordOmen = want.source === "desecrated" ? lordOmenFor(base, want) : undefined;
-      const omens = [...(used(c.item, other) < base.rareMax ? [sideOmen(want.kind, "Necromancy")] : []), ...(lordOmen ? [lordOmen] : [])];
+      const omens = [...(used(c.item, other) < cap(base, c.item, other) ? [sideOmen(want.kind, "Necromancy")] : []), ...(lordOmen ? [lordOmen] : [])];
       for (let n = 0; ; n++) {
         c.desecrate(want.kind, bone, omens, pickWanted(want), true);
         if (targetMet(c.item, target)) return true;
@@ -582,7 +584,7 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
 function junkOn(base: SimBase, target: CraftTarget, c: Crafter, side: Side): boolean {
   const junk = () => c.item.mods.some((m) => m.mod.kind === side && !m.fractured && !m.crafted && !isGood(m, target));
   while (!junk()) {
-    if (used(c.item, side) >= base.rareMax || targetMet(c.item, target)) return false;
+    if (used(c.item, side) >= cap(base, c.item, side) || targetMet(c.item, target)) return false;
     c.use("exalted", [sideOmen(side, "Exaltation")]);
   }
   return true;
@@ -637,14 +639,52 @@ function astridRecipes(target: CraftTarget, base: SimBase, data: ModData): Recip
   return recipes;
 }
 
+const SIDED_EMOTION: Step = {
+  text: "Jewel modifier weights are unknown: every modifier is counted as equally likely. An Emotion with a prefix and a suffix version is assumed to add the one of the side it removed a modifier from.",
+};
+
+/**
+ * Potent Liquid Contempt first (a jewel with three modifiers; it replaces one, and the one more modifier
+ * it allows is on the other side), then Exalts aimed with omens and Annulments.
+ */
+function contemptRecipe(target: CraftTarget, base: SimBase, name: string, mods: PoolMod[], wanted: WantedMod): Recipe {
+  const mod = mods.find((m) => satisfies(m, wanted))!;
+  return {
+    id: `emotion:${name}`,
+    name: "{emotion} first, then omens and Annulments",
+    nameVars: { emotion: name },
+    steps: [
+      startStep(target),
+      { text: "Use an Orb of Transmutation, an Orb of Augmentation and a Regal Orb." },
+      { text: "Use a {emotion}: it replaces a random modifier with a Fractured \"{text}\". If it lands on the other side, start again.", vars: { emotion: name, text: mod.def.text } },
+      { text: "Finish with Exalted Orbs aimed with Sinistral/Dextral Exaltation omens, and Orbs of Annulment with Sinistral/Dextral Annulment omens to remove what's in the way." },
+    ],
+    assumption: SIDED_EMOTION,
+    run(rng, ledger) {
+      const c = crafter(base, rng, ledger);
+      c.use("transmute");
+      c.use("aug");
+      c.use("regal");
+      c.emotion(name, mods);
+      if (!c.item.mods.some((m) => m.mod === mod)) return false;
+      return omenLoop(base, target, c, "normal");
+    },
+  };
+}
+
 /** Jewels: one recipe per Liquid Emotion that adds a wanted modifier (it replaces a random line). */
 function emotionRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
   const recipes: Recipe[] = [];
-  for (const [name] of EMOTIONS) {
+  for (const name of EMOTION_NAMES) {
     const mods = emotionMods(base, data, name);
     const wanted = target.wanted.find((w) => mods.some((m) => satisfies(m, w)));
     if (!wanted) continue;
     const mod = mods.find((m) => satisfies(m, wanted))!;
+    if (mod.allows) {
+      recipes.push(contemptRecipe(target, base, name, mods, wanted));
+      continue;
+    }
+    const sided = mods.some((m) => m.kind !== mod.kind);
     const rest: CraftTarget = { ...target, wanted: target.wanted.filter((w) => w !== wanted) };
     recipes.push({
       id: `emotion:${name}`,
@@ -654,8 +694,9 @@ function emotionRecipes(target: CraftTarget, base: SimBase, data: ModData): Reci
         startStep(target),
         { text: "Use an Orb of Transmutation, an Orb of Augmentation and a Regal Orb, then Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) until every other wanted modifier is there, keeping an unwanted {side}.", vars: { side: mod.kind } },
         { text: "Use a {emotion}: it removes a random modifier and adds its own. If it took a wanted line, start again.", vars: { emotion: name } },
-        ...(mods.length > 1 ? [{ text: "On a Diamond the Emotion adds one of its {n} modifiers (assumed at random).", vars: { n: mods.length } }] : []),
+        ...(mods.length > 1 && !sided ? [{ text: "On a Diamond the Emotion adds one of its {n} modifiers (assumed at random).", vars: { n: mods.length } }] : []),
       ],
+      ...(sided ? { assumption: SIDED_EMOTION } : {}),
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         c.use("transmute");
@@ -701,9 +742,9 @@ function forgemarkAbyssRecipes(target: CraftTarget, base: SimBase): Recipe[] {
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         c.use("alch");
-        if (used(c.item, abyssal.kind) >= base.rareMax) c.use("annul", [sideOmen(abyssal.kind, "Annulment")]);
+        if (used(c.item, abyssal.kind) >= cap(base, c.item, abyssal.kind)) c.use("annul", [sideOmen(abyssal.kind, "Annulment")]);
         const other: Side = abyssal.kind === "prefix" ? "suffix" : "prefix";
-        const omens = [...(used(c.item, other) < base.rareMax ? [sideOmen(abyssal.kind, "Necromancy")] : []), ...(lordOmen ? [lordOmen] : [])];
+        const omens = [...(used(c.item, other) < cap(base, c.item, other) ? [sideOmen(abyssal.kind, "Necromancy")] : []), ...(lordOmen ? [lordOmen] : [])];
         const hit = () => c.item.mods.some((m) => m.desecrated && isGood(m, target));
         for (let n = 0; !hit(); n++) {
           if (n > 0) {
@@ -751,7 +792,7 @@ function perfectEssenceRecipes(target: CraftTarget, base: SimBase, data: ModData
         // Something to replace on the essence's side: an unwanted line, or an Exalt to add one.
         const junk = () => c.item.mods.some((m) => m.mod.kind === mod.kind && !m.fractured && !isGood(m, target));
         while (!junk()) {
-          if (used(c.item, mod.kind) >= base.rareMax) return false;
+          if (used(c.item, mod.kind) >= cap(base, c.item, mod.kind)) return false;
           c.use("exalted", [sideOmen(mod.kind, "Exaltation")]);
           if (targetMet(c.item, target)) return true;
         }
@@ -779,6 +820,9 @@ export function recipesFor(target: CraftTarget, base: SimBase, data: ModData): R
 }
 
 function allRecipesFor(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+  // An Emotion-only modifier: only that Emotion's recipe (its line is the jewel's one crafted modifier).
+  const only = target.wanted.filter((w) => w.source === "emotion");
+  if (only.length) return emotionRecipes(target, base, data).filter((r) => only.some((w) => emotionMods(base, data, r.nameVars!.emotion).some((m) => satisfies(m, w))));
   const special = target.wanted.some((w) => w.source);
   const finish = finishRecipe(target, base);
   // A Bloodforged modifier needs the Bloodmark: only the finish recipe does both.
