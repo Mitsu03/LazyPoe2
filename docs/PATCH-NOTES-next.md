@@ -1,5 +1,7 @@
 # Pending beta fixes
 
+- Crafting: a utility preview for ordinary/refined catalysts, sockets, tablet corruption and target-specific augment effects. Socket/character assumptions are explicit and reset for each copied item. No game action is performed, and exact numerical/random results are not invented.
+
 - Crafting: separate Alloy and Liquid Emotion previews, with guaranteed modifiers for the selected item class/jewel base, Ancient/Time-Lost separation and Crystallisation restrictions. Their per-material totals include selected applicable omens; a missing price is explicit.
 - Quality: Whetstone, Scrap, Etcher and Bauble previews enforce target classes and the ordinary 20% ceiling. They do not invent a per-use increment or add affix rolls.
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import GameTerms from "./GameTerms.vue";
+import UtilityCrafts from "./UtilityCrafts.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
 import { compareEffects, compareTotals, groupEffects } from "../item/compare-effects";
@@ -846,6 +847,8 @@ onUnmounted(() => headObserver.disconnect());
       <p v-if="!p.outcome.error && p.outcome.note" class="effect">{{ t(p.outcome.note) }}</p>
       <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
     </div>
+
+    <UtilityCrafts v-if="props.currencyBar" :item="item" :item-class="itemClass" :units="props.priceUnits" />
 
     <!-- A unique has no prefixes or suffixes to craft: its own modifiers instead. -->
     <div v-if="uniqueMods.length" class="group unique-mods">

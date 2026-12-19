@@ -51,6 +51,10 @@ export interface ParsedItem {
   /** "Requires: Level 61": the character level needed to use it. */
   requiredLevel?: number;
   quality?: number;
+  /** Catalyst category as copied, distinct from ordinary equipment quality. */
+  qualityType?: string;
+  /** Socket count only; clipboard S markers do not identify the installed augments. */
+  augmentSockets?: number;
   corrupted: boolean;
   /** Sanctified (Omen of Sanctification) or Mirrored: can't be modified any more. */
   sanctified?: boolean;
@@ -220,6 +224,10 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
+    const catalyst = /^(?:Quality|Qualit[ée])\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
+    if (catalyst) { item.qualityType = catalyst[1]; item.quality = Number(catalyst[2]); }
+    const sockets = /^(?:Sockets|Ch[âa]sses)\s*:\s*(.*?)\s*$/.exec(line);
+    if (sockets && /^(?:S\s*)*$/.test(sockets[1])) item.augmentSockets = (sockets[1].match(/S/g) ?? []).length;
     if (line === labels.corrupted) item.corrupted = true;
     if (line === labels.sanctified) item.sanctified = true;
     if (line === labels.mirrored) item.mirrored = true;

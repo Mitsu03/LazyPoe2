@@ -2,6 +2,8 @@
 
 2026-12-19. This is the complete remaining mechanism list identified in the 15-category, 684-entry economy inventory, not a claim of complete game coverage.
 
+Updated catalyst/socket batch: see `catalysts-sockets-2026-12-19.md`. The parser and preview now cover 26 catalyst definitions and 318 exported augment definitions, with explicit local assumptions for sockets/character restrictions. Ancient Infuser is tablet corruption, not a socket currency. The table below lists the remaining numerical/state limits, not absence of all previews.
+
 Implemented in this follow-up: 13 Alloys and 26 Liquid Emotions with item-specific guaranteed results; separate regular/Ancient jewel bases; removal candidates excluding Fractured mods; Crystallisation applies to Alloys, not Emotions. Existing Crafted modifiers explicitly stop the replacement preview because interaction rules are not fully established. Exact removal/output probabilities are not supplied. Four ordinary quality currencies enforce target classes, 20% ceiling and immutable-item guards, without inventing a numerical increment per use.
 
 ## Unimplemented or partial mechanisms
@@ -12,8 +14,8 @@ Implemented in this follow-up: 13 Alloys and 26 Liquid Emotions with item-specif
 | Emotion on Diamond / Time-Lost Diamond | Explicit output selection and weighting rules; the imported target descriptions distinguish Ruby/Emerald/Sapphire only. No outcome inferred from another jewel. |
 | Removal/output probabilities for guaranteed crafts | Weighting and side-cap behaviour when a guaranteed side is full. Current output lists candidate mods and says exact probabilities are unavailable. |
 | Quality increment per Whetstone, Scrap, Etcher, Bauble; resulting physical DPS/defence/recovery/skill values | Complete current item-level/rarity gain function and local stat recomputation. Current preview describes improvement and enforces the ordinary ceiling without fabricating a number. |
-| All ordinary/refined Catalysts (24 items in Breach inventory) | Current quality type, target modifier tags, per-use increment and maximum-quality modifiers must be represented. Refined targets jewels; ordinary targets rings/amulets. Replacing quality type must not stack the old type. |
-| Augment sockets: Artificer's Orb, Ancient Infuser | Copied occupied/empty sockets, base-specific limits and exceptional/corruption socket-limit changes are not represented in ParsedItem. |
+| Ordinary/refined Catalysts (26 definitions) | Type/amount and explicit maximum-quality mods are now parsed/modelled; per-use numeric increment and exact modifier recalculation remain unimplemented. Refined targets jewels; ordinary targets rings/amulets. |
+| Augment sockets: Artificer's Orb | Total sockets are parsed. Hidden base/unique limits require explicit local simulation assumptions; no exact capacity inferred from old tables. Ancient Infuser is separately previewed as tablet corruption. |
 | Runes, Soul Cores, Idols | Actual augment slots/content, Socket-Bound restrictions, per-item/character limits, target-specific effects and Bonded modifiers. Current market support does not simulate insertion/replacement. |
 | Orb of Extraction | Occupied augments and Socket-Bound flags are unavailable; source states equipment is destroyed and only non-Socket-Bound augments returned. No return list is guessed. |
 | Lesser/Greater/Perfect Jeweller's Orb, Gemcutter's Prism | Skill-gem identity, support sockets/current limit and gem quality need a dedicated parser/model. Equipment affix previews are not gem previews. |
