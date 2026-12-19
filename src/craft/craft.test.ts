@@ -7,7 +7,25 @@ import { possibleMods, type ModData } from "../item/possible-mods";
 import { planCraft, sortResults, targetProblems, type PlanResult } from "./planner";
 import { recipesFor } from "./recipes";
 import { seededRng } from "./rng";
-import { apply, bloodmark, CannotApply, desecrate, essenceMod, forgemark, newItem, simBase, toParsedItem, upgradeMarks, used, WELL_OPTIONS, type SimItem } from "./sim";
+import {
+  apply,
+  applyAbyssEssence,
+  applyEssence,
+  applyPerfectEssence,
+  bloodmark,
+  CannotApply,
+  desecrate,
+  essenceMod,
+  forgemark,
+  isMark,
+  newItem,
+  simBase,
+  toParsedItem,
+  upgradeMarks,
+  used,
+  WELL_OPTIONS,
+  type SimItem,
+} from "./sim";
 import { pickBlock, targetFromItem, type CraftTarget } from "./target";
 
 const data = modData as unknown as ModData;
@@ -236,14 +254,81 @@ describe("league and Abyss mechanics", { timeout: 60000 }, () => {
     }
   });
 
-  it("a target with an Abyssal modifier only gets the Abyssal bone recipe, with its assumption", async () => {
+  it("a target with an Abyssal modifier only gets the Abyssal recipes, with their assumption", async () => {
     const abyssal = base.pool.find((m) => m.source === "desecrated")!; // gloves: Abyssal suffixes only
     const t: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: [{ kind: abyssal.kind, type: abyssal.def.type, minTier: 99, source: "desecrated" }] };
     const plan = await planCraft(t, data, { trials: 800 });
     expect(plan.problems).toEqual([]);
-    expect(plan.results.map((r) => r.id)).toEqual(["finish"]);
-    expect(plan.results[0].chance).toBeGreaterThan(0);
-    expect(plan.results[0].materials.some((m) => /Rib$/.test(m.name))).toBe(true);
+    expect(plan.results.map((r) => r.id).sort()).toEqual(["abyss-essence", "abyss-full", "abyss-light", "finish"]);
+    for (const r of plan.results) expect(r.assumption).toBeDefined();
+    const finish = plan.results.find((r) => r.id === "finish")!;
+    expect(finish.chance).toBeGreaterThan(0);
+    expect(finish.materials.some((m) => /Rib$/.test(m.name))).toBe(true);
+    const light = plan.results.find((r) => r.id === "abyss-light")!;
+    expect(light.chance).toBeGreaterThan(finish.chance);
+    expect(light.materials.map((m) => m.name)).toEqual(expect.arrayContaining(["Omen of Light", "Omen of Abyssal Echoes"]));
+  });
+
+  it("Essence of the Abyss: Crystallisation picks the side, and the next bone replaces exactly the Mark", () => {
+    for (let i = 0; i < 200; i++) {
+      const { item, rng } = rareFull(100 + i);
+      const suffixes = item.mods.filter((m) => m.mod.kind === "suffix");
+      const gone = applyAbyssEssence(item, rng, ["Omen of Sinistral Crystallisation"]);
+      expect(gone.mod.kind).toBe("prefix");
+      expect(item.mods.filter((m) => m.mod.kind === "suffix")).toEqual(suffixes);
+      const mark = item.mods.find(isMark)!;
+      expect(mark.mod.kind).toBe("prefix");
+      expect(mark.crafted).toBe(true);
+      expect(() => desecrate(base, item, "prefix", rng, () => null, ["Omen of Sinistral Necromancy"])).toThrow(CannotApply); // no omens on that bone
+      const before = item.mods.filter((m) => !isMark(m));
+      desecrate(base, item, "suffix", rng, () => null);
+      expect(item.mods.some(isMark)).toBe(false);
+      expect(item.mods.filter((m) => !m.desecrated)).toEqual(before);
+      expect(item.mods.find((m) => m.desecrated)!.mod.kind).toBe("prefix");
+      expect(used(item, "prefix")).toBe(3);
+    }
+  });
+
+  it("a bone on a full item replaces one line, from the side a Necromancy omen names", () => {
+    for (let i = 0; i < 200; i++) {
+      const { item, rng } = rareFull(400 + i);
+      const prefixes = item.mods.filter((m) => m.mod.kind === "prefix");
+      desecrate(base, item, "suffix", rng, () => null, ["Omen of Dextral Necromancy"]);
+      expect(item.mods.length).toBe(6);
+      expect(item.mods.filter((m) => m.mod.kind === "prefix")).toEqual(prefixes);
+      expect(item.mods.find((m) => m.desecrated)!.mod.kind).toBe("suffix");
+    }
+  });
+
+  it("Omen of Light makes an Annulment remove only the Desecrated modifier", () => {
+    for (let i = 0; i < 100; i++) {
+      const { item, rng } = rareFull(700 + i);
+      desecrate(base, item, "suffix", rng, () => null);
+      const kept = item.mods.filter((m) => !m.desecrated);
+      apply(base, item, "annul", rng, ["Omen of Light"]);
+      expect(item.mods).toEqual(kept);
+      expect(() => apply(base, item, "annul", rng, ["Omen of Light"])).toThrow(CannotApply);
+    }
+  });
+
+  it("a Perfect essence with Crystallisation removes a line of that side only; one crafted modifier per item", () => {
+    // Any suffix stands in for the essence's modifier (gloves' Perfect essences add essence-only families).
+    const perfect = base.pool.find((m) => !m.source && m.kind === "suffix" && m.weight)!;
+    for (let i = 0; i < 100; i++) {
+      const { item, rng } = rareFull(900 + i);
+      item.mods = item.mods.filter((m) => !m.mod.def.groups.some((g) => perfect.def.groups.includes(g)));
+      while (used(item, "suffix") < 3) apply(base, item, "exalted", rng, ["Omen of Dextral Exaltation"]);
+      if (item.mods.some((m) => m.mod.def.groups.some((g) => perfect.def.groups.includes(g)))) continue;
+      const prefixes = item.mods.filter((m) => m.mod.kind === "prefix");
+      const gone = applyPerfectEssence(base, item, perfect, rng, ["Omen of Dextral Crystallisation"]);
+      expect(gone.mod.kind).toBe("suffix");
+      expect(item.mods.filter((m) => m.mod.kind === "prefix")).toEqual(prefixes);
+      expect(item.mods.filter((m) => m.crafted).length).toBe(1);
+      expect(() => applyAbyssEssence(item, rng)).toThrow(CannotApply); // already one crafted modifier
+    }
+    const magic: SimItem = { rarity: "Magic", mods: [] };
+    applyEssence(magic, perfect);
+    expect(() => applyPerfectEssence(base, magic, perfect, seededRng(1))).toThrow(CannotApply);
   });
 
   it("refuses two Desecrated or two Bloodforged modifiers", () => {

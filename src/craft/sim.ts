@@ -31,6 +31,8 @@ export interface SimMod {
   fractured?: boolean;
   /** Added by an Abyssal bone: the item can't be desecrated again. */
   desecrated?: boolean;
+  /** Added by an essence: an item holds one crafted modifier at most. */
+  crafted?: boolean;
 }
 
 export interface SimItem {
@@ -205,12 +207,15 @@ function addRandom(base: SimBase, item: SimItem, rng: Rng, sides: Side[], minLev
 
 const removable = (item: SimItem, side?: Side) => item.mods.filter((m) => !m.fractured && (!side || m.mod.kind === side));
 
-function removeRandom(item: SimItem, rng: Rng, side?: Side, count = 1): void {
+/** Removes random modifiers (not Fractured ones); returns what went. */
+function removeRandom(item: SimItem, rng: Rng, side?: Side, count = 1): SimMod[] {
+  const gone: SimMod[] = [];
   for (let n = 0; n < count; n++) {
     const list = removable(item, side);
-    if (!list.length) return;
-    item.mods.splice(item.mods.indexOf(list[Math.floor(rng() * list.length)]), 1);
+    if (!list.length) break;
+    gone.push(...item.mods.splice(item.mods.indexOf(list[Math.floor(rng() * list.length)]), 1));
   }
+  return gone;
 }
 
 /** Omen of Whittling: the lowest level modifier goes (a tie is broken at random). */
@@ -268,6 +273,13 @@ export function apply(base: SimBase, item: SimItem, id: CurrencyId, rng: Rng, om
       return;
     }
     case "annul": {
+      if (has(omens, "Light")) {
+        // Omen of Light: only the Desecrated modifier goes.
+        const d = item.mods.findIndex((m) => m.desecrated && !m.fractured);
+        if (d < 0) throw new CannotApply(id);
+        item.mods.splice(d, 1);
+        return;
+      }
       const side: Side | undefined = has(omens, "Sinistral Annulment") ? "prefix" : has(omens, "Dextral Annulment") ? "suffix" : undefined;
       removeRandom(item, rng, side, has(omens, "Greater Annulment") ? 2 : 1);
       return;
@@ -288,16 +300,76 @@ export function apply(base: SimBase, item: SimItem, id: CurrencyId, rng: Rng, om
 export function essenceMod(base: SimBase, data: ModData, essenceName: string): PoolMod | undefined {
   const essence = data.essences.find((e) => e.name === essenceName);
   const target = essence?.targets.find((t) => t.classes.includes(base.itemClass) && t.kind);
-  if (!target) return undefined;
-  return base.pool.find((m) => !m.source && m.kind === target.kind && m.def.type === target.type && m.def.text === target.text);
+  if (!target?.kind) return undefined;
+  const kind = target.kind;
+  const pooled = base.pool.find((m) => !m.source && m.kind === kind && m.def.type === target.type && m.def.text === target.text);
+  if (pooled) return pooled;
+  // Perfect essences often add a tier the base can't roll: rank it among the family's tiers here.
+  const def = data.mods.find((d) => d.kind === kind && d.type === target.type && d.text === target.text);
+  const family = base.pool.filter((m) => !m.source && m.kind === kind && m.def.type === target.type);
+  if (!def || !family.length) return undefined; // a family only essences give: it can't be picked as a target
+  const below = family.filter((m) => m.def.level <= def.level).sort((x, y) => y.def.level - x.def.level)[0];
+  return { def, kind, tier: below?.tier ?? Math.max(...family.map((m) => m.tier)) + 1 };
 }
 
-/** Lesser to Greater essence on a Magic item: Rare, plus the guaranteed modifier. Throws when it can't. */
+export const hasCrafted = (item: SimItem) => item.mods.some((m) => m.crafted);
+
+/** Lesser to Greater essence on a Magic item: Rare, plus the guaranteed (crafted) modifier. Throws when it can't. */
 export function applyEssence(item: SimItem, mod: PoolMod): void {
-  if (item.rarity !== "Magic") throw new CannotApply("essence");
+  if (item.rarity !== "Magic" || hasCrafted(item)) throw new CannotApply("essence");
   if (!free(item, mod.def.groups)) throw new CannotApply("essence");
   item.rarity = "Rare";
-  item.mods.push({ mod });
+  item.mods.push({ mod, crafted: true });
+}
+
+const crystallisation = (omens: string[]): Side | undefined =>
+  has(omens, "Sinistral Crystallisation") ? "prefix" : has(omens, "Dextral Crystallisation") ? "suffix" : undefined;
+
+/**
+ * Perfect or Corrupted essence on a Rare item: removes a random modifier (a prefix with Omen of
+ * Sinistral Crystallisation, a suffix with Dextral; from the essence's side when that side is full),
+ * then adds the guaranteed crafted modifier. Returns the removed modifier.
+ */
+export function applyPerfectEssence(base: SimBase, item: SimItem, mod: PoolMod, rng: Rng, omens: string[] = []): SimMod {
+  if (item.rarity !== "Rare" || hasCrafted(item) || !free(item, mod.def.groups)) throw new CannotApply("essence");
+  const side = crystallisation(omens);
+  const from = used(item, mod.kind) >= base.rareMax ? mod.kind : side;
+  if (side && from !== side) throw new CannotApply("essence");
+  const [gone] = removeRandom(item, rng, from);
+  if (!gone) throw new CannotApply("essence");
+  item.mods.push({ mod, crafted: true });
+  return gone;
+}
+
+// ---- Essence of the Abyss: Mark of the Abyssal Lord
+
+export const ABYSS_ESSENCE = "Essence of the Abyss";
+const MARK_TYPE = "MarkOfTheAbyssalLord";
+
+const markMod = (side: Side): PoolMod => ({
+  def: { id: MARK_TYPE, name: "", kind: side, domain: "item", type: MARK_TYPE, groups: [MARK_TYPE], level: 0, text: "Mark of the Abyssal Lord", spawn: [] },
+  kind: side,
+  tier: 1,
+});
+
+export const isMark = (m: SimMod) => m.mod.def.type === MARK_TYPE;
+
+/** Whether Essence of the Abyss applies to this base. */
+export function abyssEssenceFits(base: SimBase, data: ModData): boolean {
+  return !!data.essences.find((e) => e.name === ABYSS_ESSENCE)?.targets.some((t) => t.classes.includes(base.itemClass));
+}
+
+/**
+ * Essence of the Abyss on a Rare item without a Desecrated modifier: a random modifier (Crystallisation
+ * omens pick the side) becomes Mark of the Abyssal Lord, a crafted line on the same side. Returns the
+ * removed modifier.
+ */
+export function applyAbyssEssence(item: SimItem, rng: Rng, omens: string[] = []): SimMod {
+  if (item.rarity !== "Rare" || hasCrafted(item) || item.mods.some((m) => m.desecrated)) throw new CannotApply("essence");
+  const [gone] = removeRandom(item, rng, crystallisation(omens));
+  if (!gone) throw new CannotApply("essence");
+  item.mods.push({ mod: markMod(gone.mod.kind), crafted: true });
+  return gone;
 }
 
 // ---- Reforging (Conquerors of Wraeclast)
@@ -360,10 +432,15 @@ function familiesOf(mods: PoolMod[]): PoolMod[][] {
 export type BoneGrade = "gnawed" | "preserved" | "ancient";
 
 /**
- * Abyssal bone on a Rare item with room on `side` (Sinistral/Dextral Necromancy aims it), then the
- * Well of Souls: WELL_OPTIONS random options (regular and Abyssal families, equal chances, since the
- * weights are unknown), and `choose` picks one (or null: the first). A lord's omen keeps only that
- * lord's modifiers among the options. Returns the options offered.
+ * Abyssal bone on a Rare item, then the Well of Souls. Where the unrevealed modifier goes:
+ * - on an item with Mark of the Abyssal Lord: in place of the Mark (no omens can be used then);
+ * - on a full item (every affix taken): in place of a random modifier, from the side a
+ *   Sinistral/Dextral Necromancy omen names, if any;
+ * - otherwise on `side`, which needs room (the caller aims it with a Necromancy omen when needed).
+ * The Well offers WELL_OPTIONS random options (regular and Abyssal families, equal chances, since the
+ * weights are unknown) and `choose` picks one, or null when none is wanted: Omen of Abyssal Echoes
+ * (`echoes`) then rerolls the options once; with still nothing wanted, the first is kept. A lord's
+ * omen keeps only that lord's modifiers among the options. Returns the options offered last.
  */
 export function desecrate(
   base: SimBase,
@@ -373,13 +450,29 @@ export function desecrate(
   choose: (options: PoolMod[]) => PoolMod | null,
   omens: string[] = [],
   grade: BoneGrade = "preserved",
+  echoes = false,
 ): PoolMod[] {
+  const mark = item.mods.find(isMark);
+  if (mark && omens.length) throw new CannotApply("desecrate");
   const a = allowed(base, item, "desecrate", omens, grade);
-  if (!a || !(side === "prefix" ? a.prefix : a.suffix) || used(item, side) >= base.rareMax) throw new CannotApply("desecrate");
-  const lord = omens.map((o) => LORD_OMENS[o]).find(Boolean);
+  if (!a) throw new CannotApply("desecrate");
+  let landing: Side;
+  if (mark) {
+    landing = mark.mod.kind;
+    item.mods.splice(item.mods.indexOf(mark), 1);
+  } else if (used(item, "prefix") + used(item, "suffix") >= base.rareMax * 2) {
+    const aimed: Side | undefined = has(omens, "Sinistral Necromancy") ? "prefix" : has(omens, "Dextral Necromancy") ? "suffix" : undefined;
+    const [gone] = removeRandom(item, rng, aimed);
+    if (!gone) throw new CannotApply("desecrate");
+    landing = gone.mod.kind;
+  } else {
+    if (!(side === "prefix" ? a.prefix : a.suffix) || used(item, side) >= base.rareMax) throw new CannotApply("desecrate");
+    landing = side;
+  }
+  const lord = mark ? undefined : omens.map((o) => LORD_OMENS[o]).find(Boolean);
   const candidates = base.pool.filter(
     (m) =>
-      m.kind === side &&
+      m.kind === landing &&
       (m.source === "desecrated" || (!m.source && m.weight)) &&
       (m.source === "desecrated" || m.def.level >= a.minLevel) &&
       (!lord || m.def.lord === lord) &&
@@ -387,13 +480,22 @@ export function desecrate(
   );
   const families = familiesOf(candidates);
   if (!families.length) throw new CannotApply("desecrate");
-  const offered: PoolMod[] = [];
-  const left = [...families];
-  for (let n = 0; n < WELL_OPTIONS && left.length; n++) {
-    const family = left.splice(Math.floor(rng() * left.length), 1)[0];
-    offered.push(family[Math.floor(rng() * family.length)]);
+  const reveal = () => {
+    const offered: PoolMod[] = [];
+    const left = [...families];
+    for (let n = 0; n < WELL_OPTIONS && left.length; n++) {
+      const family = left.splice(Math.floor(rng() * left.length), 1)[0];
+      offered.push(family[Math.floor(rng() * family.length)]);
+    }
+    return offered;
+  };
+  let offered = reveal();
+  let picked = choose(offered);
+  if (!picked && echoes) {
+    offered = reveal();
+    picked = choose(offered);
   }
-  item.mods.push({ mod: choose(offered) ?? offered[0], desecrated: true });
+  item.mods.push({ mod: picked ?? offered[0], desecrated: true });
   return offered;
 }
 
