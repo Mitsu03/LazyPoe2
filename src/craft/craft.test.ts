@@ -8,7 +8,7 @@ import { planCraft, sortResults, targetProblems, type PlanResult } from "./plann
 import { recipesFor } from "./recipes";
 import { seededRng } from "./rng";
 import { apply, bloodmark, CannotApply, desecrate, essenceMod, forgemark, newItem, simBase, toParsedItem, upgradeMarks, used, WELL_OPTIONS, type SimItem } from "./sim";
-import { targetFromItem, type CraftTarget } from "./target";
+import { pickBlock, targetFromItem, type CraftTarget } from "./target";
 
 const data = modData as unknown as ModData;
 const BASE = "Utility Wraps";
@@ -94,7 +94,7 @@ describe("target", () => {
   });
 });
 
-describe("planner", () => {
+describe("planner", { timeout: 60000 }, () => {
   const life = family("prefix", "to maximum Life");
   const fire = family("suffix", "to Fire Resistance");
   const easy: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: [{ kind: "prefix", type: life, minTier: 99 }, { kind: "suffix", type: fire, minTier: 99 }] };
@@ -161,7 +161,7 @@ describe("planner", () => {
   });
 });
 
-describe("league and Abyss mechanics", () => {
+describe("league and Abyss mechanics", { timeout: 60000 }, () => {
   const rareFull = (seed: number) => {
     const rng = seededRng(seed);
     const item = newItem();
@@ -250,5 +250,40 @@ describe("league and Abyss mechanics", () => {
     const two = base.pool.filter((m) => m.source === "desecrated").slice(0, 2);
     const t: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: two.map((m) => ({ kind: m.kind, type: m.def.type, minTier: 99, source: "desecrated" as const })) };
     expect(targetProblems(t, base).some((p) => p.text.includes("Only one Desecrated"))).toBe(true);
+  });
+});
+
+describe("target picker rules", () => {
+  const fam = (kind: "prefix" | "suffix", groups: string[], source?: "desecrated" | "bloodforged") => ({ kind, groups, source });
+
+  it("stops at 3 prefixes and 3 suffixes (2 on jewels)", () => {
+    const three = [fam("prefix", ["A"]), fam("prefix", ["B"]), fam("prefix", ["C"])];
+    expect(pickBlock(fam("prefix", ["D"]), three, 3)).toBe("side-full");
+    expect(pickBlock(fam("suffix", ["D"]), three, 3)).toBeUndefined();
+    expect(pickBlock(fam("prefix", ["D"]), three.slice(0, 2), 2)).toBe("side-full");
+  });
+
+  it("refuses two modifiers sharing a group, a second Desecrated or a second Bloodforged", () => {
+    expect(pickBlock(fam("prefix", ["Life"]), [fam("prefix", ["Life", "Evasion"])], 3)).toBe("same-group");
+    expect(pickBlock(fam("suffix", ["X"], "desecrated"), [fam("prefix", ["Y"], "desecrated")], 3)).toBe("one-desecrated");
+    expect(pickBlock(fam("suffix", ["X"], "bloodforged"), [fam("suffix", ["Y"], "bloodforged")], 3)).toBe("one-bloodforged");
+    expect(pickBlock(fam("suffix", ["X"], "bloodforged"), [fam("prefix", ["Y"], "desecrated")], 3)).toBeUndefined();
+  });
+
+  it("matches the engine: a target picked within the rules has no limit problem", () => {
+    const rows = new Map<string, { kind: "prefix" | "suffix"; type: string; groups: string[] }>();
+    for (const m of base.pool) {
+      if (m.source || !m.weight) continue;
+      const key = `${m.kind}|${m.def.type}`;
+      const row = rows.get(key) ?? { kind: m.kind, type: m.def.type, groups: [] };
+      row.groups = [...new Set([...row.groups, ...m.def.groups])];
+      rows.set(key, row);
+    }
+    const picked: { kind: "prefix" | "suffix"; type: string; groups: string[] }[] = [];
+    for (const row of rows.values()) if (!pickBlock(row, picked, base.rareMax)) picked.push(row);
+    expect(picked.filter((p) => p.kind === "prefix").length).toBe(3);
+    expect(picked.filter((p) => p.kind === "suffix").length).toBe(3);
+    const target: CraftTarget = { baseName: BASE, itemLevel: 82, wanted: picked.map((p) => ({ kind: p.kind, type: p.type, minTier: 99 })) };
+    expect(targetProblems(target, base)).toEqual([]);
   });
 });

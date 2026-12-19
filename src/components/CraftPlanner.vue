@@ -11,7 +11,7 @@ import type { ParsedItem } from "../item/parser";
 import { planCraft, sortResults, type Plan, type PlanResult, type SortBy } from "../craft/planner";
 import { BASE_ITEM } from "../craft/recipes";
 import { simBase, type PoolMod } from "../craft/sim";
-import { targetFromItem, type CraftTarget, type ModSource } from "../craft/target";
+import { pickBlock, targetFromItem, type CraftTarget, type ModSource, type PickBlock } from "../craft/target";
 
 const props = defineProps<{
   /** The item last copied in game (or pasted), to start from. */
@@ -47,6 +47,8 @@ interface FamilyRow {
   type: string;
   /** Tiers that can roll at this item level, best first. */
   tiers: PoolMod[];
+  /** Mod groups its tiers use: two modifiers sharing one can't be on the same item. */
+  groups: string[];
 }
 
 const sim = computed(() => (modData.bases[baseName.value] ? simBase({ baseName: baseName.value, itemLevel: itemLevel.value }, modData) : undefined));
@@ -57,8 +59,9 @@ const families = computed<FamilyRow[]>(() => {
     // Regular modifiers without a known weight never roll in the simulation: not offered.
     if (!m.source && !m.weight) continue;
     const key = keyOf(m.source, m.kind, m.def.type);
-    const row = rows.get(key) ?? { key, kind: m.kind, source: m.source, type: m.def.type, tiers: [] };
+    const row = rows.get(key) ?? { key, kind: m.kind, source: m.source, type: m.def.type, tiers: [], groups: [] };
     row.tiers.push(m);
+    for (const g of m.def.groups) if (!row.groups.includes(g)) row.groups.push(g);
     rows.set(key, row);
   }
   return [...rows.values()]
@@ -82,8 +85,33 @@ const GROUPS: { source?: ModSource; title: string }[] = [
 
 const label = (m: PoolMod) => modText(m.def.text).replace(/\n/g, " / ") + (m.def.lord ? ` (${m.def.lord})` : "");
 
+/** Families picked so far, and the most each side can take (3, or 2 on jewels). */
+const picked = computed(() => families.value.filter((f) => wanted.value.has(f.key)));
+const sideMax = computed(() => sim.value?.rareMax ?? 3);
+const pickedOn = (kind: "prefix" | "suffix") => picked.value.filter((f) => f.kind === kind).length;
+
+/** Why a family can't be picked now (crafting rules), or undefined. */
+const blockOf = (f: FamilyRow): PickBlock | undefined => (wanted.value.has(f.key) ? undefined : pickBlock(f, picked.value, sideMax.value));
+const BLOCK_TEXT: Record<PickBlock, string> = {
+  "side-full": "This side is full: {max} at most. Untick one to pick another.",
+  "same-group": "Can't be on the same item as a modifier you picked (same modifier group).",
+  "one-desecrated": "Only one Desecrated modifier per item.",
+  "one-bloodforged": "Only one Bloodforged modifier per item (one Bloodmark).",
+};
+const blockText = (f: FamilyRow) => {
+  const why = blockOf(f);
+  return why ? t(BLOCK_TEXT[why], { max: sideMax.value }) : undefined;
+};
+
+// A new base or item level: picks that no longer exist there are dropped.
+watch(families, (rows) => {
+  const keys = new Set(rows.map((r) => r.key));
+  if ([...wanted.value.keys()].some((k) => !keys.has(k))) wanted.value = new Map([...wanted.value].filter(([k]) => keys.has(k)));
+});
+
 function toggle(f: FamilyRow) {
   const next = new Map(wanted.value);
+  if (!next.has(f.key) && blockOf(f)) return;
   if (next.has(f.key)) next.delete(f.key);
   else next.set(f.key, f.tiers[f.tiers.length - 1].tier);
   wanted.value = next;
@@ -176,12 +204,21 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
       <input v-model="filter" class="filter" :placeholder="t('Filter modifiers')" />
       <div class="families">
         <div v-for="kind in (['prefix', 'suffix'] as const)" :key="kind" class="column">
-          <h2>{{ t(kind === "prefix" ? "Prefixes" : "Suffixes") }}</h2>
+          <h2>
+            {{ t(kind === "prefix" ? "Prefixes" : "Suffixes") }}
+            <span class="count" :class="{ full: pickedOn(kind) >= sideMax }">{{ pickedOn(kind) }}/{{ sideMax }}</span>
+          </h2>
           <template v-for="group in GROUPS" :key="group.source ?? 'regular'">
             <h3 v-if="group.title && shown(kind, group.source).length" class="special">{{ t(group.title) }}</h3>
-            <div v-for="f in shown(kind, group.source)" :key="f.key" class="family" :class="{ on: wanted.has(f.key), special: !!f.source }">
+            <div
+              v-for="f in shown(kind, group.source)"
+              :key="f.key"
+              class="family"
+              :class="{ on: wanted.has(f.key), special: !!f.source, blocked: !!blockOf(f) }"
+              :title="blockText(f)"
+            >
               <label>
-                <input type="checkbox" :checked="wanted.has(f.key)" @change="toggle(f)" />
+                <input type="checkbox" :checked="wanted.has(f.key)" :disabled="!!blockOf(f)" @change="toggle(f)" />
                 <span>{{ label(f.tiers[0]) }}</span>
               </label>
               <select v-if="wanted.has(f.key)" :value="wanted.get(f.key)" :title="t('Worst tier accepted')" @change="setTier(f, $event)">
@@ -262,6 +299,10 @@ h3 { margin: 0.6rem 0 0.25rem; font-size: 0.85rem; color: #a59d8a; font-weight: 
 .families { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; max-height: 22rem; overflow-y: auto; padding-right: 0.3rem; }
 .family { padding: 0.15rem 0.3rem; border-radius: 4px; }
 .family.on { background: #1d1a14; }
+.family.blocked { opacity: 0.4; }
+.family.blocked label { cursor: not-allowed; }
+.count { margin-left: 0.4rem; font-weight: 400; color: #8f8775; font-size: 0.85rem; }
+.count.full { color: #2fd6a6; }
 h3.special { margin-top: 0.7rem; color: #b98be0; }
 .family.special label span { color: #c9b3e6; }
 .assumption { color: #c9a35a; }
