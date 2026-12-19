@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import type { ParsedItem } from "../item/parser";
 import { utilityData, utilityPreview } from "../item/utility-crafting";
 import { priceLabel } from "../prices";
+import { SPECIALISED_CURRENCIES } from "../item/specialised-crafting";
 const props=defineProps<{item:ParsedItem;itemClass?:string;units?:string[]}>();
 const chosen=ref("Artificer's Orb");
 const socketLimit=ref<number | "">("");
@@ -21,6 +22,7 @@ const cost=computed(()=>priceLabel(chosen.value,props.units??[]));
     <summary>Quality, sockets and augments — simulated effects and limits</summary>
     <p>Definitions include legacy items; availability depends on your league. A missing price does not establish removal.</p>
     <select v-model="chosen" aria-label="Crafting material">
+      <optgroup label="Specialised and destructive previews"><option v-for="name in SPECIALISED_CURRENCIES" :key="name">{{ name }}</option></optgroup>
       <optgroup label="Gem sockets and quality"><option>Lesser Jeweller's Orb</option><option>Greater Jeweller's Orb</option><option>Perfect Jeweller's Orb</option><option>Gemcutter's Prism</option></optgroup>
       <optgroup label="Vaal quality infusers"><option>Vaal Armourer's Infuser</option><option>Vaal Blacksmith's Infuser</option><option>Vaal Arcanist's Infuser</option><option>Vaal Catalysing Infuser</option></optgroup>
       <optgroup label="Sockets and tablets"><option>Artificer's Orb</option><option>Ancient Infuser</option></optgroup>

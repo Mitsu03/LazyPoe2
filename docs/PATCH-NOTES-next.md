@@ -1,5 +1,7 @@
 # Pending beta fixes
 
+- Specialised currency previews distinguish corrupted equipment versus gems, possible destruction, Mirror copy flags, delayed Siphoner completion and unknown enchantment/extraction state. Random weights and hidden outcomes are not invented.
+
 - Preview gem support sockets, Prism quality and Vaal Infuser limits with explicit random-result uncertainty. Reject invalid empty-socket assumptions and prevent “All Equipment” from accepting unknown or non-equipment classes.
 
 - Crafting: a utility preview for ordinary/refined catalysts, sockets, tablet corruption and target-specific augment effects. Socket/character assumptions are explicit and reset for each copied item. No game action is performed, and exact numerical/random results are not invented.

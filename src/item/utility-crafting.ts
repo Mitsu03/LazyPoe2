@@ -1,5 +1,6 @@
 import data from "../data/utility-crafting.json";
 import type { ParsedItem } from "./parser";
+import { specialisedPreview } from "./specialised-crafting";
 
 export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; consumedEmptySocket?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean }
 /** Explicit local simulation assumptions; never presented as observations from the game. */
@@ -20,6 +21,8 @@ export function maximumQuality(item: ParsedItem): number | undefined {
   return cap;
 }
 export function utilityPreview(item: ParsedItem, itemClass: string | undefined, name: string, assumptions: UtilityAssumptions = {}): UtilityPreview {
+  const special=specialisedPreview(item,itemClass,name);
+  if(special)return special;
   const no = (limit: string): UtilityPreview => ({eligible:false,effect:"",limit});
   // Augment insertion is an explicit exception to equipment immutability.
   if((item.mirrored || item.sanctified) && !data.augments.some(a=>a.name===name)) return no("Mirrored or Sanctified items cannot be modified.");
