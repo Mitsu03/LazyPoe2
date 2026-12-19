@@ -6,8 +6,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
 
-defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
-defineEmits<{ toggleOptions: []; toggleHelp: [] }>();
+defineProps<{ optionsOpen?: boolean; helpOpen?: boolean; plannerOpen?: boolean }>();
+defineEmits<{ toggleOptions: []; toggleHelp: []; togglePlanner: [] }>();
 
 const edition = __EDITION__;
 const win = () => getCurrentWindow();
@@ -36,6 +36,18 @@ async function close() {
     <img :src="icon" alt="" class="icon" data-tauri-drag-region />
     <span class="title" data-tauri-drag-region>LazyPoe2<span v-if="edition" class="edition"> - {{ edition }}</span></span>
     <div class="buttons">
+      <button
+        class="planner"
+        :class="{ on: plannerOpen }"
+        :title="t(plannerOpen ? 'Back' : 'Craft planner')"
+        :aria-label="t(plannerOpen ? 'Back' : 'Craft planner')"
+        @click="$emit('togglePlanner')"
+      >
+        <svg v-if="!plannerOpen" viewBox="0 0 24 24" class="big">
+          <path d="M5 21 14.5 11.5M13 4l1.5 3.5L18 9l-3.5 1.5L13 14l-1.5-3.5L8 9l3.5-1.5Z M19 15l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7Z" />
+        </svg>
+        <svg v-else viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg>
+      </button>
       <button
         class="help"
         :class="{ on: helpOpen }"
@@ -102,7 +114,8 @@ button {
 }
 button:hover { background: #2a251e; color: #e8e2d0; }
 button.close:hover { background: #b3302a; color: #fff; }
-button.gear.on, .help.on { color: #d8b36a; }
+button.gear.on, .help.on, .planner.on { color: #d8b36a; }
+button.planner svg { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 button.help svg { stroke-width: 1.6; stroke-linecap: round; }
 button.pin svg { stroke-width: 1.8; }
 button.pin.on { color: #2fd6a6; }

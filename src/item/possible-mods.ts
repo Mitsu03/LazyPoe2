@@ -166,7 +166,7 @@ export function clearModCaches() {
   bloodforgedCache.clear();
 }
 /** Mods that can roll on a base (cached: filtering ~2000 mods on every render adds up). */
-function modPool(baseName: string, data: ModData): ModDef[] {
+export function modPool(baseName: string, data: ModData): ModDef[] {
   let pool = poolCache.get(baseName);
   if (!pool) {
     const base = data.bases[baseName];

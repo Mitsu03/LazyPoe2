@@ -12,6 +12,8 @@ import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
+import CraftPlanner from "../components/CraftPlanner.vue";
+import { targetFromItem, type CraftTarget } from "../craft/target";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
@@ -37,8 +39,18 @@ const settings = ref<Settings | null>(null);
 const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
-watch(optionsOpen, (open) => open && (helpOpen.value = false));
-watch(helpOpen, (open) => open && (optionsOpen.value = false));
+/** Craft planner (fork feature), opened from the title bar or "Plan this craft". */
+const plannerOpen = ref(false);
+const plannerStart = ref<CraftTarget | null>(null);
+watch(optionsOpen, (open) => open && ((helpOpen.value = false), (plannerOpen.value = false)));
+watch(helpOpen, (open) => open && ((optionsOpen.value = false), (plannerOpen.value = false)));
+watch(plannerOpen, (open) => open && ((optionsOpen.value = false), (helpOpen.value = false)));
+/** The shown item can be planned: equipment with prefixes or suffixes the planner knows. */
+const plannable = computed(() => (item.value && !market.value ? targetFromItem(item.value, modData) : undefined));
+function planThisCraft() {
+  plannerStart.value = plannable.value ? { ...plannable.value } : null;
+  plannerOpen.value = true;
+}
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
@@ -143,8 +155,10 @@ onUnmounted(() => {
   <TitleBar
     :options-open="optionsOpen"
     :help-open="helpOpen"
+    :planner-open="plannerOpen"
     @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
     @toggle-help="helpOpen = !helpOpen"
+    @toggle-planner="plannerOpen = !plannerOpen"
   />
   <main class="container">
     <div v-if="debugState.recording" class="recording-banner">
@@ -161,6 +175,12 @@ onUnmounted(() => {
       <OptionsPanel :start-unlock="enterCode" :start-search="optionsSearch" />
     </template>
     <HelpPage v-else-if="helpOpen" :settings="settings" @open-options="optionsOpen = true" />
+    <CraftPlanner
+      v-else-if="plannerOpen"
+      :item="item"
+      :start="plannerStart"
+      :units="settings?.prices?.enabled ? settings.prices.units : []"
+    />
     <template v-else>
     <HelpGuide v-if="!item" :settings="settings" @open-options="optionsOpen = true" @open-help="helpOpen = true" />
     <details v-else class="guide-folded">
@@ -169,6 +189,7 @@ onUnmounted(() => {
     </details>
 
     <p v-if="error" class="error">{{ error }}</p>
+    <button v-if="plannable" class="plan-craft" @click="planThisCraft">{{ t("Plan this craft") }}</button>
     <MarketView
       v-if="item && market"
       :item="item"
@@ -208,6 +229,7 @@ onUnmounted(() => {
 /* The title bar stays put; only the content scrolls. */
 .window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
 .container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
+.plan-craft { margin-bottom: 0.6rem; }
 .hint { color: #a59d8a; margin: 0 0 0.4rem; }
 .recording-banner {
   display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; padding: 0.35rem 0.7rem;
