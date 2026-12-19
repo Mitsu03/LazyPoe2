@@ -234,7 +234,7 @@ function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade
   const values = prices.snapshot?.values;
   if (!values || !props.priceUnits?.length) return "";
   const parts = [material ?? priceName(p), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
-  return parts.every((v) => v !== undefined) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
+  return parts.every((v) => v !== undefined && Number.isFinite(v) && v > 0) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
 }
 
 const slots = computed(() => affixSlots(props.item));

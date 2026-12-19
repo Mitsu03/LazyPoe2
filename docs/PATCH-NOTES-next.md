@@ -20,3 +20,5 @@
 - Crafting omens: omit discontinued choices from new crafts, retaining legacy definitions. GGG 0.3.0: Greater Annulment, Sinistral/Dextral Alchemy and Coronation; 0.4.0: Homogenising Coronation/Exaltation; 0.5.0: Corruption. Existing functional legacy items are not claimed deleted.
 
 Sources: https://www.pathofexile.com/forum/view-thread/3826682 ; https://www.pathofexile.com/forum/view-thread/3883495 ; https://www.pathofexile.com/forum/view-thread/3932540 .
+
+- Economy: retain complete same-league prices on partial refresh failure, clear quotes when changing leagues, and reject invalid/zero prices and conversion rates instead of showing misleading totals.

@@ -33,6 +33,8 @@ it("matches Unique identity and quotes all recipe materials, never treating a mi
  expect(out.materials).toEqual([{name:"Verisium",count:4000},{name:"Exceptional Verisium",count:30},{name:"Olroth's Crest of the Sun",count:1}]);
  expect(materialsValue(out.materials!,{Verisium:1,"Exceptional Verisium":10,"Olroth's Crest of the Sun":100})).toBe(4400);
  expect(materialsValue(out.materials!,{Verisium:1})).toBeUndefined();
+ for(const invalid of [0,-1,NaN,Infinity]) expect(materialsValue([{name:"Verisium",count:1}],{Verisium:invalid})).toBeUndefined();
+ for(const count of [0,-1,1.5,Infinity]) expect(materialsValue([{name:"Verisium",count}],{Verisium:1})).toBeUndefined();
  const ore=utilityPreview({...item,baseType:"Revered Starlit Ore"},undefined,"Verisium Runeforging",{benchUnlocked:true});
  expect(ore.outputBase).toBe("The Unleashed");
  expect(ore.materials).toEqual([{name:"Revered Starlit Ore",count:1}]);
