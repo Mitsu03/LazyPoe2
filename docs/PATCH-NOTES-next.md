@@ -1,5 +1,7 @@
 # Pending beta fixes
 
+- Flux and Runeforging previews identify resistance-type branches, granted-skill level upgrades and verified non-Unique base recipes with material-count pricing. Bench unlocks and unresolved numerical equivalences are explicit.
+
 - Specialised currency previews distinguish corrupted equipment versus gems, possible destruction, Mirror copy flags, delayed Siphoner completion and unknown enchantment/extraction state. Random weights and hidden outcomes are not invented.
 
 - Preview gem support sockets, Prism quality and Vaal Infuser limits with explicit random-result uncertainty. Reject invalid empty-socket assumptions and prevent “All Equipment” from accepting unknown or non-equipment classes.

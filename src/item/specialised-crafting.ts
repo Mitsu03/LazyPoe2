@@ -1,5 +1,5 @@
 import type { ParsedItem } from "./parser";
-export const SPECIALISED_CURRENCIES=["Architect's Orb","Crystallised Corruption","Core Destabiliser","Vaal Cultivation Orb","Vaal Siphoner","Yaomac's Orb of Sacrifice","Kopec's Orb of Sacrifice","Kamasa's Orb of Sacrifice","Yugul's Orb of Sacrifice","Mirror of Kalandra","Hinekora's Lock","Orb of Extraction"];
+export const SPECIALISED_CURRENCIES=["Blazing Flux","Chilling Flux","Crackling Flux","Void Flux","Architect's Orb","Crystallised Corruption","Core Destabiliser","Vaal Cultivation Orb","Vaal Siphoner","Yaomac's Orb of Sacrifice","Kopec's Orb of Sacrifice","Kamasa's Orb of Sacrifice","Yugul's Orb of Sacrifice","Mirror of Kalandra","Hinekora's Lock","Orb of Extraction"];
 export interface SpecialResult { eligible:boolean|null;effect:string;limit:string;mayDestroy?:boolean;nextMirrored?:boolean;pendingKills?:boolean;foreseen?:boolean;removesOneModifier?:boolean;destroysInput?:boolean }
 const armour=["Body Armour","Helmet","Gloves","Boots","TowerShield","Targe","CrestShield","Buckler","Focus"];
 const weapons=["One Hand Sword","Two Hand Sword","One Hand Axe","Two Hand Axe","One Hand Mace","Two Hand Mace","Claw","Dagger","Spear","Flail","Warstaff","Talisman","Bow","Crossbow","TrapTool","Wand","Staff","Sceptre"];
@@ -9,6 +9,17 @@ export function specialisedPreview(item:ParsedItem,cls:string|undefined,name:str
  const no=(limit:string):SpecialResult=>({eligible:false,effect:"",limit});
  const limit="One selected currency per use. Random result, tier changes and weights are not predicted. Preview only; the copied item is not changed.";
  if(item.mirrored||item.sanctified)return no("This preview does not permit modifying a Mirrored or Sanctified item.");
+ if(["Blazing Flux","Chilling Flux","Crackling Flux","Void Flux"].includes(name)){
+  if(item.corrupted||!["Magic","Rare"].includes(item.rarity))return no("Resistance Flux requires an uncorrupted Magic or Rare item.");
+  const target=name==="Blazing Flux"?"Fire":name==="Chilling Flux"?"Cold":name==="Crackling Flux"?"Lightning":"Chaos";
+  const branches=item.mods.flatMap((mod,index)=>{
+   if(!["prefix","suffix"].includes(mod.kind)||mod.qualifier?.includes("Fractured")||mod.lines.length!==1)return [];
+   const found=/^\+\d+(?:\([^)]*\))?% to (Fire|Cold|Lightning) Resistance$/.exec(mod.lines[0]);
+   return found && found[1]!==target ? [`Modifier ${index+1}: ${found[1]} Resistance → equivalent ${target} Resistance`] : [];
+  });
+  if(!branches.length)return {eligible:null,effect:`Transforms an eligible resistance modifier to ${target} Resistance.`,limit:"No simple eligible explicit elemental-resistance modifier was recognised. Hybrid, translated and special modifiers are not inferred from matching words."};
+  return {eligible:null,effect:branches.join("\n"),limit:"One Flux per use. One eligible modifier is selected randomly. Exact equivalence, duplicate-group eligibility, output range and weights remain unestablished; numeric rolls are not copied blindly (Chaos can have different ranges)."};
+ }
  if(name==="Architect's Orb"||name==="Crystallised Corruption"){
   if(!item.corrupted)return no("Requires a Corrupted target.");
   if(name==="Crystallised Corruption"?item.gem?.kind!=="skill":!cls||![...equipment,"Jewel"].includes(cls))return no("Wrong target: corrupted Skill Gem versus corrupted equipment/jewel.");

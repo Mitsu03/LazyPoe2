@@ -3,6 +3,15 @@ import {parseItem} from "./parser";
 import gloves from "./fixtures/rare-gloves.txt?raw";
 import {specialisedPreview} from "./specialised-crafting";
 const item=parseItem(gloves)!;
+it("models Flux resistance-type branches without assuming Chaos keeps the same numeric roll",()=>{
+ const preview=specialisedPreview(item,"Gloves","Void Flux")!;
+ expect(preview.effect).toContain("Fire Resistance → equivalent Chaos Resistance");
+ expect(preview.effect).not.toContain("24% to Chaos");
+ expect(preview.eligible).toBeNull();
+ expect(specialisedPreview(item,"Gloves","Blazing Flux")!.effect).not.toContain("Fire Resistance → equivalent Fire");
+ expect(specialisedPreview({...item,corrupted:true},"Gloves","Void Flux")!.eligible).toBe(false);
+ expect(specialisedPreview({...item,rarity:"Unique"},"Gloves","Void Flux")!.eligible).toBe(false);
+});
 it("branches corrupted item and gem corruption with explicit destruction risk",()=>{
  expect(specialisedPreview(item,"Gloves","Architect's Orb")!.eligible).toBe(false);
  const original=JSON.stringify(item);

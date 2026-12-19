@@ -848,7 +848,7 @@ onUnmounted(() => headObserver.disconnect());
       <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
     </div>
 
-    <UtilityCrafts v-if="props.currencyBar" :item="item" :item-class="itemClass" :units="props.priceUnits" />
+    <UtilityCrafts v-if="props.currencyBar" :item="item" :item-class="itemClass" :base-name="possible?.baseName" :units="props.priceUnits" />
 
     <!-- A unique has no prefixes or suffixes to craft: its own modifiers instead. -->
     <div v-if="uniqueMods.length" class="group unique-mods">

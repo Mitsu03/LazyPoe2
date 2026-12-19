@@ -69,6 +69,7 @@ export interface ParsedItem {
   enchants: string[];
   /** "Grants Skill: Level 17 Withering Presence" lines (some uniques), outside the modifiers. */
   grantedSkills?: string[];
+  grantedSkillLevels?: { name: string; level: number }[];
   /** Allocated notables outside the modifiers (Distorted Amulet). Anointed ones are in `enchants`. */
   allocations?: string[];
   mods: ParsedMod[];
@@ -265,6 +266,10 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   // Sections without modifier headers: granted skills, runes, enchants, or plain (simple copy) mods.
   const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence)\s*:/.test(l));
   if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
+  for(const line of skills){
+    const skill=/^(?:Grants Skill|Confère la compétence)\s*:\s*(?:Level|Niveau)\s+(\d+)\s+(.+)$/.exec(line);
+    if(skill) (item.grantedSkillLevels??=[]).push({name:skill[2],level:Number(skill[1])});
+  }
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));
   } else if (section.every((l) => l.endsWith(" (enchant)"))) {
