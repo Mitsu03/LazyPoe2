@@ -211,11 +211,11 @@ fn screen_read(app: &AppHandle) {
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
         if !settings::current(&app).screen_read || !win::is_game_focused() {
-            overlay::show_after_capture(&hidden);
+            overlay::show_after_capture(&app, &hidden);
             return;
         }
         let image = ocr::capture(game);
-        overlay::show_after_capture(&hidden);
+        overlay::show_after_capture(&app, &hidden);
         // Small game text reads better enlarged: twice up to 1600 px high.
         let scale = if game.height <= 1600 { 2 } else { 1 };
         let read = image.and_then(|image| ocr::read_both(&image, "en", scale, (game.left, game.top)));

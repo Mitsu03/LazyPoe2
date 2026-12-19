@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { OverlayLifetime } from "../overlay-lifetime";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
@@ -126,13 +127,15 @@ function measure(): number {
 
 /** The overlay is on screen. */
 const shown = ref(false);
+const lifetime = new OverlayLifetime();
 
 /** Resizes made by the app itself (fitting the content) aren't the user's: ignored until then. */
 let autoResizeUntil = 0;
 const markAutoResize = () => (autoResizeUntil = performance.now() + 600);
 /** Where the app last put the overlay, to tell whether the user's resize moved it. */
 let placedAt: { x: number; y: number } | null = null;
-async function fitWindow(contentWidth: number, contentHeight: number) {
+async function fitWindow(contentWidth: number, contentHeight: number, ticket = lifetime.ticket()) {
+  if (!lifetime.current(ticket)) return;
   markAutoResize();
   await invoke("show_overlay", { contentWidth, contentHeight });
   const pos = await getCurrentWindow().outerPosition();
@@ -141,6 +144,7 @@ async function fitWindow(contentWidth: number, contentHeight: number) {
 
 /** keepColumns: a refit while the user works in the overlay keeps its width, so what they click stays under the cursor. */
 async function show(keepColumns = false) {
+  const ticket = lifetime.open();
   shown.value = true;
   if (pinned.value) {
     // Pinned: keep the user's position, size and layout (the backend ignores the size).
@@ -152,6 +156,7 @@ async function show(keepColumns = false) {
   if (!keepColumns) columns.value = 1;
   await nextTick();
   const maxHeight = await invoke<number>("overlay_max_height");
+  if (!lifetime.current(ticket)) return;
   let height = measure();
   if (height > maxHeight && settings.value?.overlay.twoColumns !== false && !tradeMode.value) {
     // Too tall for the game window: prefixes and suffixes side by side.
@@ -159,7 +164,7 @@ async function show(keepColumns = false) {
     await nextTick();
     height = measure();
   }
-  await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight));
+  await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight), ticket);
 }
 
 let saveTimer: number | undefined;
@@ -172,13 +177,17 @@ function onResize() {
   if (!shown.value || (!detached.value && performance.now() < autoResizeUntil)) return;
   zoom.value = window.innerWidth / contentWidth();
   window.clearTimeout(saveTimer);
+  const ticket = lifetime.ticket();
   saveTimer = window.setTimeout(async () => {
+    if (!lifetime.current(ticket)) return;
     const fresh = await getSettings();
+    if (!lifetime.current(ticket)) return;
     if (Number.isFinite(zoom.value) && Math.abs(fresh.overlay.scale - zoom.value) > 0.01) {
       settings.value = await saveSettings({ overlay: { scale: zoom.value } });
     }
     // Resizing from the top or left edges moves the window too.
     const pos = await getCurrentWindow().outerPosition();
+    if (!lifetime.current(ticket)) return;
     if (detached.value || !placedAt || pos.x !== placedAt.x || pos.y !== placedAt.y) await invoke("remember_overlay_position");
     if (!detached.value && shown.value) await show();
   }, 400);
@@ -219,7 +228,12 @@ function startResize(direction: ResizeDirection) {
   getCurrentWindow().startResizeDragging(direction);
 }
 
-const hide = () => invoke("hide_overlay");
+function invalidateWindowWork() {
+  lifetime.close();
+  shown.value = false;
+  window.clearTimeout(saveTimer);
+}
+const hide = () => { invalidateWindowWork(); return invoke("hide_overlay"); };
 /** "?" button: closes the overlay and opens the help in the main window. */
 async function openHelp() {
   await hide();
@@ -257,7 +271,7 @@ function naturalHeight(): number {
  * its height follows, as far as the game window allows; its place and width stay the user's.
  */
 async function onLayout() {
-  if (!item.value) return;
+  if (!shown.value || !item.value) return;
   if (!detached.value) return show(true);
   markAutoResize();
   await invoke("fit_overlay_height", { contentHeight: naturalHeight() });
@@ -265,12 +279,14 @@ async function onLayout() {
 
 /** A tooltip taller than the window: grow it (down to the game's height), then back. */
 async function onTooltipSpace(event: Event) {
-  if (detached.value || !item.value) return;
+  if (!shown.value || detached.value || !item.value) return;
+  const ticket = lifetime.ticket();
   const wanted = (event as CustomEvent<{ height: number }>).detail.height;
   const maxHeight = await invoke<number>("overlay_max_height");
+  if (!lifetime.current(ticket)) return;
   const height = Math.min(Math.max(measure(), wanted), maxHeight);
   if (Math.abs(height - window.innerHeight) < 2) return;
-  await fitWindow(window.innerWidth, height);
+  await fitWindow(window.innerWidth, height, ticket);
 }
 /**
  * Typing in the overlay (a value in the price check, a tier…): it never takes the keyboard (the
@@ -362,7 +378,7 @@ onMounted(async () => {
   unlisteners.push(
     await listen<string | null>("overlay-hidden", ({ payload }) => {
       if (!forMe(payload)) return;
-      shown.value = false;
+      invalidateWindowWork();
       pinned.value = false;
       detached.value = false;
       dragging.value = false;
@@ -416,6 +432,7 @@ onMounted(async () => {
   invoke("overlay_ready").catch(() => {});
 });
 onUnmounted(() => {
+  invalidateWindowWork();
   unlisteners.forEach((unlisten) => unlisten());
   window.removeEventListener("blur", onBlur);
   window.removeEventListener("focusin", onFocusIn);
