@@ -1,5 +1,9 @@
 # Crafting, exchange and desktop investigation — 2026-12-19
 
+Follow-up: 13 Alloys, 26 Liquid Emotions and four ordinary quality currencies now have effect/restriction previews and functional tests. See `crafting-remaining-mechanics.md` for the updated, complete remaining-mechanism list and specific data limits. The initial gap description below is retained as investigation history, not the final implementation status.
+
+User clarification: the entire display becomes black; the antivirus report is unavailable. No game launch/exit reproduction, display/driver changes or external file submission is authorised or performed. Source review has not established a causal link to the four earlier fixes. A final native window inventory again returned no LazyPoe2 window while the unique beta process remained running; visual title validation is still unavailable.
+
 Base: beta `85dbdfd`. Sequential Codex-only investigation, no publication or cryptography changes.
 
 ## Confirmed corrections

@@ -5,7 +5,7 @@ const dir = process.env.CEZ_ARTIFACTS_DIR;
 if (!dir) throw new Error("CEZ_ARTIFACTS_DIR is required");
 const data = JSON.parse(fs.readFileSync("src/data/mod-data.json", "utf8"));
 const read = file => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
-const rows = ["# Public crafting inventory comparison", "", "Snapshot: 2026-12-19, Conquerors of Wraeclast. Presence here proves catalogue/price coverage, not current drops or complete crafting simulation.", "", "| Category | Item | Exchange name known | Essence rules |", "|---|---|---|---|"];
+const rows = ["# Public crafting inventory comparison", "", "Snapshot: 2026-12-19, Conquerors of Wraeclast. Presence here proves catalogue/price coverage, not current drops or complete crafting simulation.", "", "| Category | Item | Exchange name known | Guaranteed modifier rules |", "|---|---|---|---|"];
 let count = 0;
 for (const file of fs.readdirSync(dir).filter(f => /^catalog-.*\.json$/.test(f)).sort()) {
   const category = file.slice(8, -5);

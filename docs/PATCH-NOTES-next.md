@@ -1,5 +1,8 @@
 # Pending beta fixes
 
+- Crafting: separate Alloy and Liquid Emotion previews, with guaranteed modifiers for the selected item class/jewel base, Ancient/Time-Lost separation and Crystallisation restrictions. Their per-material totals include selected applicable omens; a missing price is explicit.
+- Quality: Whetstone, Scrap, Etcher and Bauble previews enforce target classes and the ordinary 20% ceiling. They do not invent a per-use increment or add affix rolls.
+
 - Currency exchange: compare the unit cost of returned offers using exchange rates from the selected league before limiting the displayed list. Unknown rates follow known prices; ties have a deterministic order. Thanks to **thereallordgru** for reporting the incorrect order. This sorts returned offers, not the entire live exchange; conversion uses indicative poe.ninja rates.
 - Crafting: show an explicit unavailable-total message when any selected component has no price, instead of silently hiding the total. Missing prices never count as zero.
 - Crafting omens: omit discontinued choices from new crafts, retaining legacy definitions. GGG 0.3.0: Greater Annulment, Sinistral/Dextral Alchemy and Coronation; 0.4.0: Homogenising Coronation/Exaltation; 0.5.0: Corruption. Existing functional legacy items are not claimed deleted.
