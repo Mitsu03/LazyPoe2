@@ -2,6 +2,7 @@
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
+import { latestSearch } from "../item/latest-search";
 import { listingItem, type ListingItem } from "../item/listing-item";
 import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
@@ -282,15 +283,12 @@ async function fetchMore() {
 }
 
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
-let searchCount = 0;
+const runSearch = latestSearch();
 async function searchPrices() {
-  const mine = ++searchCount;
   const query = currentQuery();
-  loading.value = true;
-  priceError.value = "";
-  try {
-    const r = await invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query });
-    if (mine !== searchCount) return;
+  await runSearch(
+    () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
+    async (r) => {
     results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query) };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
@@ -301,12 +299,10 @@ async function searchPrices() {
       await fetchMore();
     }
     res.listings.splice(wanted);
-  } catch (e) {
-    if (mine === searchCount) priceError.value = errorText(e);
-  } finally {
-    if (mine === searchCount) loading.value = false;
-    nextTick(() => emit("layout"));
-  }
+    },
+    { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
+  );
+  nextTick(() => emit("layout"));
 }
 // Each new item: its prices searched once, right away (two requests).
 watch(found, () => {

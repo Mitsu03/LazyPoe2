@@ -83,7 +83,6 @@ fn release_held(keys: &[u16]) {
         let vk = VIRTUAL_KEY(vk);
         if is_key_down(vk) {
             crate::hotkeys::released_by_copy(vk.0);
-            crate::hotkeys::swallow_repeats(vk.0);
             // SAFETY: a fully initialised keyboard event.
             unsafe {
                 SendInput(&[key(vk, true)], std::mem::size_of::<INPUT>() as i32);

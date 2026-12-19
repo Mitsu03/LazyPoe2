@@ -2,23 +2,19 @@
 // Features still being tested (marked beta).
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Settings } from "../settings";
+import { getSettings, saveSettings, type Changes, type Settings } from "../settings";
 import { t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
 
 async function toggleChances() {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, showChances: !settings.value.showChances };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ showChances: !settings.value.showChances });
 }
 
 async function toggleScreenRead() {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, screenRead: !settings.value.screenRead };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ screenRead: !settings.value.screenRead });
 }
 
 async function setReadInterval(e: Event) {
@@ -26,23 +22,17 @@ async function setReadInterval(e: Event) {
   const value = Number((e.target as HTMLInputElement).value);
   if (!Number.isFinite(value)) return;
   const screenReadInterval = Math.min(30, Math.max(0.5, value));
-  const next: Settings = { ...settings.value, screenReadInterval };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ screenReadInterval });
 }
 
-async function setBest(patch: Partial<Settings>) {
+async function setBest(patch: Changes<Settings>) {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, ...patch };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings(patch);
 }
 
 async function toggleFollow() {
   if (!settings.value) return;
-  const next: Settings = { ...settings.value, screenReadFollow: !settings.value.screenReadFollow };
-  await saveSettings(next);
-  settings.value = next;
+  settings.value = await saveSettings({ screenReadFollow: !settings.value.screenReadFollow });
 }
 
 let unlisten: UnlistenFn | undefined;
