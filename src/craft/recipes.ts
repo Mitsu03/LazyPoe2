@@ -214,21 +214,71 @@ const EXALT_STEP: Step = { text: "Use {exalted} until the item is done. If a wan
  * Sinistral/Dextral Annulment on the side that can't take its missing mods; Exalts (aimed) otherwise.
  * With `last`, stops when only that one is missing (room is kept for it, it is left to a bone).
  */
-function omenLoop(base: SimBase, target: CraftTarget, c: Crafter, grade: Grade, last?: WantedMod): boolean {
+function omenLoop(base: SimBase, target: CraftTarget, c: Crafter, grade: Grade, last?: WantedMod, combined = false): boolean {
   const done = () => missing(c.item, target).every((w) => w === last);
   const aim = (side: Side) => missing(c.item, target).filter((w) => w !== last && w.kind === side).length;
+  const room = (side: Side) => cap(base, c.item, side) - used(c.item, side);
+  const lines = (side: Side) => c.item.mods.filter((m) => m.mod.kind === side && !m.fractured);
+  // Combined omens: Greater Annulment when the side holds two unwanted lines and no wanted one; Greater
+  // Exaltation when the side still needs two and has room for them.
+  const annul = (side: Side) => {
+    const two = combined && lines(side).filter((m) => !isGood(m, target)).length >= 2 && !lines(side).some((m) => isGood(m, target));
+    c.use("annul", [sideOmen(side, "Annulment"), ...(two ? ["Omen of Greater Annulment"] : [])]);
+  };
+  const exalt = (side: Side) => {
+    const two = combined && aim(side) >= 2 && room(side) >= 2;
+    c.use("exalted", [sideOmen(side, "Exaltation"), ...(two ? ["Omen of Greater Exaltation"] : [])], grade);
+  };
   for (let n = 0; n < OMEN_ACTIONS_CAP; n++) {
     if (done()) return true;
     const p = sideNeeds(base, c.item, target, "prefix");
     const s = sideNeeds(base, c.item, target, "suffix");
-    if (!p.ok) c.use("annul", ["Omen of Sinistral Annulment"]);
-    else if (!s.ok) c.use("annul", ["Omen of Dextral Annulment"]);
-    else if (aim("prefix") > 0 && aim("suffix") === 0) c.use("exalted", ["Omen of Sinistral Exaltation"], grade);
-    else if (aim("suffix") > 0 && aim("prefix") === 0) c.use("exalted", ["Omen of Dextral Exaltation"], grade);
+    if (!p.ok) annul("prefix");
+    else if (!s.ok) annul("suffix");
+    else if (aim("prefix") > 0 && aim("suffix") === 0) exalt("prefix");
+    else if (aim("suffix") > 0 && aim("prefix") === 0) exalt("suffix");
     else c.use("exalted", [], grade);
   }
   return done();
 }
+
+/** Steps for the combined omens of omenLoop. */
+const COMBINED_STEPS: Step[] = [
+  { text: "When one side still needs two or more wanted modifiers and has room for them, add an Omen of Greater Exaltation to that side's Sinistral/Dextral Exaltation omen: the Exalted Orb adds two modifiers there." },
+  { text: "When a side to clean holds two or more unwanted modifiers and no wanted one, add an Omen of Greater Annulment to that side's Sinistral/Dextral Annulment omen: two go at once." },
+];
+
+/** Combined omens can help: a side still needs two wanted modifiers, or holds two unwanted ones (`item`). */
+function combinedHelps(target: CraftTarget, item?: SimItem): boolean {
+  const left = item ? missing(item, target) : target.wanted;
+  return (["prefix", "suffix"] as Side[]).some(
+    (side) =>
+      left.filter((w) => !w.source && w.kind === side).length >= 2 ||
+      (!!item && item.mods.filter((m) => m.mod.kind === side && !m.fractured && !isGood(m, target)).length >= 2),
+  );
+}
+
+/**
+ * Chaos Orb with an Omen of Whittling (the lowest level modifier goes), aimed with Sinistral/Dextral
+ * Erasure when the wanted modifiers still missing are all on one side.
+ */
+function aimedChaos(c: Crafter, target: CraftTarget): void {
+  const sides = new Set(missing(c.item, target).map((w) => w.kind));
+  const side = sides.size === 1 ? [...sides][0] : undefined;
+  const aimed = side && c.item.mods.some((m) => m.mod.kind === side && !m.fractured);
+  c.use("chaos", ["Omen of Whittling", ...(aimed ? [side === "prefix" ? "Omen of Sinistral Erasure" : "Omen of Dextral Erasure"] : [])]);
+}
+
+type ChaosKind = "plain" | "whittling" | "aimed";
+const CHAOS_KINDS: ChaosKind[] = ["plain", "whittling", "aimed"];
+const chaosStep = (kind: ChaosKind, then: string): Step =>
+  kind === "aimed"
+    ? { text: `Use Chaos Orbs with an Omen of Whittling (the lowest level modifier goes) and, when the missing modifiers are all on one side, that side's Omen of Sinistral/Dextral Erasure, until the item is done, up to {cap}${then}.`, vars: { cap: CHAOS_CAP } }
+    : kind === "whittling"
+      ? { text: `Use Chaos Orbs with an Omen of Whittling (each removes the lowest level modifier and adds a random one) until the item is done, up to {cap}${then}.`, vars: { cap: CHAOS_CAP } }
+      : { text: `Use Chaos Orbs (each replaces a random modifier) until the item is done, up to {cap}${then}.`, vars: { cap: CHAOS_CAP } };
+const chaosOnce = (c: Crafter, target: CraftTarget, kind: ChaosKind) =>
+  kind === "aimed" ? aimedChaos(c, target) : c.use("chaos", kind === "whittling" ? ["Omen of Whittling"] : []);
 
 const GRADES: { grade: Grade; label: string }[] = [
   { grade: "normal", label: "" },
@@ -298,6 +348,29 @@ function regularRecipes(target: CraftTarget, base: SimBase): Recipe[] {
     });
   }
 
+  if (combinedHelps(target)) {
+    recipes.push({
+      id: "omens-combined",
+      name: "Exalts and Annulments with combined omens (Greater + Sinistral/Dextral)",
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Transmutation and an Orb of Augmentation; keep the item only if it has a wanted modifier. Then a Regal Orb." },
+        { text: "When only prefixes are missing, use Exalted Orbs with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation)." },
+        { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
+        ...COMBINED_STEPS,
+        { text: "Give up after {cap} currencies on the same item.", vars: { cap: OMEN_ACTIONS_CAP } },
+      ],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("transmute");
+        c.use("aug");
+        if (!hasGood(c.item, target)) return false;
+        c.use("regal");
+        return omenLoop(base, target, c, "normal", undefined, true);
+      },
+    });
+  }
+
   recipes.push({
     id: "alch-exalt",
     name: "Alchemy, then Exalts",
@@ -309,24 +382,22 @@ function regularRecipes(target: CraftTarget, base: SimBase): Recipe[] {
     },
   });
 
-  for (const whittling of [false, true]) {
+  for (const kind of CHAOS_KINDS) {
     recipes.push({
-      id: whittling ? "alch-chaos-whittling" : "alch-chaos",
-      name: whittling ? "Alchemy, Exalts to fill, then Chaos with Omen of Whittling" : "Alchemy, Exalts to fill, then Chaos spam",
-      steps: [
-        startStep(target),
-        { text: "Use an Orb of Alchemy, then Exalted Orbs until every affix is taken." },
-        whittling
-          ? { text: "Use Chaos Orbs with an Omen of Whittling (each removes the lowest level modifier and adds a random one) until the item is done, up to {cap}; then start again.", vars: { cap: CHAOS_CAP } }
-          : { text: "Use Chaos Orbs (each replaces a random modifier) until the item is done, up to {cap}; then start again.", vars: { cap: CHAOS_CAP } },
-      ],
+      id: { plain: "alch-chaos", whittling: "alch-chaos-whittling", aimed: "alch-chaos-aimed" }[kind],
+      name: {
+        plain: "Alchemy, Exalts to fill, then Chaos spam",
+        whittling: "Alchemy, Exalts to fill, then Chaos with Omen of Whittling",
+        aimed: "Alchemy, Exalts to fill, then Chaos with Whittling and Erasure omens",
+      }[kind],
+      steps: [startStep(target), { text: "Use an Orb of Alchemy, then Exalted Orbs until every affix is taken." }, chaosStep(kind, "; then start again")],
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         c.use("alch");
         fill(base, target, c);
         for (let chaos = 0; !targetMet(c.item, target); chaos++) {
           if (chaos >= CHAOS_CAP) return false;
-          c.use("chaos", whittling ? ["Omen of Whittling"] : []);
+          chaosOnce(c, target, kind);
         }
         return true;
       },
@@ -988,30 +1059,33 @@ function omenBoneRecipes(target: CraftTarget, base: SimBase): Recipe[] {
   const last = boneWanted(target);
   const { bone, altered, assumption } = boneOf(base, last);
   if (!last || !bone || target.wanted.length < 2 || target.wanted.some((w) => w.source && w !== last)) return [];
-  return [
-    {
-      id: "combo-omens-bone",
-      name: "Exalts aimed with omens, Annulments to clean up, then a bone with Omen of Light retries",
+  return [false, true]
+    .filter((combined) => !combined || combinedHelps(target))
+    .map((combined) => ({
+      id: combined ? "combo-omens-bone:combined" : "combo-omens-bone",
+      name: combined
+        ? "Exalts and Annulments with combined omens, then a bone with Omen of Light retries"
+        : "Exalts aimed with omens, Annulments to clean up, then a bone with Omen of Light retries",
       steps: [
         startStep(target),
         { text: "Use an Orb of Transmutation and an Orb of Augmentation; keep the item only if it has a wanted modifier. Then a Regal Orb." },
         { text: "Use Exalted Orbs aimed with Sinistral/Dextral Exaltation omens, and Orbs of Annulment with Sinistral/Dextral Annulment omens to remove what's in the way, until only the last wanted modifier is missing; keep room on its side. Give up after {cap} currencies.", vars: { cap: OMEN_ACTIONS_CAP } },
+        ...(combined ? COMBINED_STEPS : []),
         LIGHT_STEP(bone),
         ...(altered ? [ALTERED_STEP] : []),
       ],
       assumption,
       handles: BONE_SOURCES,
-      run(rng, ledger) {
+      run(rng: Rng, ledger: Ledger) {
         const c = crafter(base, rng, ledger);
         c.use("transmute");
         c.use("aug");
         if (!hasGood(c.item, target)) return false;
         c.use("regal");
-        if (!omenLoop(base, target, c, "normal", last)) return false;
+        if (!omenLoop(base, target, c, "normal", last, combined)) return false;
         return lightLoop(base, target, c, bone);
       },
-    },
-  ];
+    }));
 }
 
 /** Jewels: a Liquid Emotion for one wanted modifier, then a bone with the Omen of Light loop for the Desecrated one. */
@@ -1172,36 +1246,38 @@ function startRecipesFor(target: CraftTarget, base: SimBase, data: ModData): Rec
       return exaltUntil(base, target, c, () => targetMet(c.item, target), "normal", true);
     },
   });
-  recipes.push({
-    id: "start-omens",
-    name: "Your item, then Exalts aimed with omens and Annulments to clean up",
-    steps: [
-      ...begin,
-      { text: "When only prefixes are missing, use Exalted Orbs with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation)." },
-      { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
-      { text: "Give up after {cap} currencies.", vars: { cap: OMEN_ACTIONS_CAP } },
-    ],
-    run(rng, ledger) {
-      return omenLoop(base, target, open(rng, ledger), "normal");
-    },
-  });
-  for (const whittling of [false, true]) {
+  const combinedHere = combinedHelps(target, start);
+  for (const combined of combinedHere ? [false, true] : [false]) {
     recipes.push({
-      id: whittling ? "start-chaos-whittling" : "start-chaos",
-      name: whittling ? "Your item, Exalts to fill, then Chaos with Omen of Whittling" : "Your item, Exalts to fill, then Chaos spam",
+      id: combined ? "start-omens:combined" : "start-omens",
+      name: combined ? "Your item, then Exalts and Annulments with combined omens (Greater + Sinistral/Dextral)" : "Your item, then Exalts aimed with omens and Annulments to clean up",
       steps: [
         ...begin,
-        { text: "Use Exalted Orbs until every affix is taken." },
-        whittling
-          ? { text: "Use Chaos Orbs with an Omen of Whittling (each removes the lowest level modifier and adds a random one) until the item is done, up to {cap}.", vars: { cap: CHAOS_CAP } }
-          : { text: "Use Chaos Orbs (each replaces a random modifier) until the item is done, up to {cap}.", vars: { cap: CHAOS_CAP } },
+        { text: "When only prefixes are missing, use Exalted Orbs with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation)." },
+        { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
+        ...(combined ? COMBINED_STEPS : []),
+        { text: "Give up after {cap} currencies.", vars: { cap: OMEN_ACTIONS_CAP } },
       ],
+      run(rng, ledger) {
+        return omenLoop(base, target, open(rng, ledger), "normal", undefined, combined);
+      },
+    });
+  }
+  for (const kind of CHAOS_KINDS) {
+    recipes.push({
+      id: { plain: "start-chaos", whittling: "start-chaos-whittling", aimed: "start-chaos-aimed" }[kind],
+      name: {
+        plain: "Your item, Exalts to fill, then Chaos spam",
+        whittling: "Your item, Exalts to fill, then Chaos with Omen of Whittling",
+        aimed: "Your item, Exalts to fill, then Chaos with Whittling and Erasure omens",
+      }[kind],
+      steps: [...begin, { text: "Use Exalted Orbs until every affix is taken." }, chaosStep(kind, "")],
       run(rng, ledger) {
         const c = open(rng, ledger);
         fill(base, target, c);
         for (let chaos = 0; !targetMet(c.item, target); chaos++) {
           if (chaos >= CHAOS_CAP) return false;
-          c.use("chaos", whittling ? ["Omen of Whittling"] : []);
+          chaosOnce(c, target, kind);
         }
         return true;
       },
@@ -1256,23 +1332,26 @@ function startRecipesFor(target: CraftTarget, base: SimBase, data: ModData): Rec
     });
     // Only worth it when regular modifiers are missing too (otherwise it is the same as the one above).
     if (last && missing(start, target).some((w) => w !== last)) {
-      recipes.push({
-        id: "start-omens-bone",
-        name: "Your item, omens and Annulments, then a bone with Omen of Light retries",
-        steps: [
-          ...begin,
-          ...lightFirst,
-          { text: "Use Exalted Orbs aimed with Sinistral/Dextral Exaltation omens, and Orbs of Annulment with Sinistral/Dextral Annulment omens to remove what's in the way, until only the last wanted modifier is missing; keep room on its side. Give up after {cap} currencies.", vars: { cap: OMEN_ACTIONS_CAP } },
-          ...tail,
-        ],
-        assumption,
-        handles: BONE_SOURCES,
-        run(rng, ledger) {
-          const c = open(rng, ledger);
-          if (!omenLoop(base, target, c, "normal", last)) return false;
-          return lightLoop(base, target, c, bone);
-        },
-      });
+      for (const combined of combinedHere ? [false, true] : [false]) {
+        recipes.push({
+          id: combined ? "start-omens-bone:combined" : "start-omens-bone",
+          name: combined ? "Your item, combined omens and Annulments, then a bone with Omen of Light retries" : "Your item, omens and Annulments, then a bone with Omen of Light retries",
+          steps: [
+            ...begin,
+            ...lightFirst,
+            { text: "Use Exalted Orbs aimed with Sinistral/Dextral Exaltation omens, and Orbs of Annulment with Sinistral/Dextral Annulment omens to remove what's in the way, until only the last wanted modifier is missing; keep room on its side. Give up after {cap} currencies.", vars: { cap: OMEN_ACTIONS_CAP } },
+            ...(combined ? COMBINED_STEPS : []),
+            ...tail,
+          ],
+          assumption,
+          handles: BONE_SOURCES,
+          run(rng, ledger) {
+            const c = open(rng, ledger);
+            if (!omenLoop(base, target, c, "normal", last, combined)) return false;
+            return lightLoop(base, target, c, bone);
+          },
+        });
+      }
     }
     if (!start.mods.some((m) => m.desecrated)) {
       recipes.push({
