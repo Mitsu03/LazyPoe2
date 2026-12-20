@@ -977,7 +977,7 @@ export const ES: Record<string, string> = {
   "Definitions include legacy items; availability depends on your league. A missing price does not establish removal.": "Las definiciones incluyen objetos antiguos; su disponibilidad depende de su liga. Que falte un precio no demuestra que un objeto se haya retirado.",
   "Crafting material": "Material de fabricación",
   "Item skill levels and bases": "Niveles de habilidad y bases de objetos",
-  "Kalguuran gem levels": "Niveles de gemas Kalguuran",
+  "Kalguuran gem levels": "Niveles de gemas kalguranas",
   "Specialised and destructive previews": "Vistas previas especializadas y destructivas",
   "Gem sockets and quality": "Engarces y calidad de gemas",
   "Vaal quality infusers": "Infusores vaal de calidad",
