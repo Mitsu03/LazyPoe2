@@ -1,4 +1,4 @@
-# Pending beta fixes
+# 0.3.28 fixes
 
 - Named copied gems can use gem-aware trade queries. Runeshape Skill/Support rewards without variant-aware prices show an explicit unavailable quote, including gem-only lists, without using homonymous Rune prices. Thanks Niou7.
 - Instant Buyout-only search results are classified from their search context rather than missing whisper messages. Thanks Far0n.
@@ -23,10 +23,10 @@ Sources: https://www.pathofexile.com/forum/view-thread/3826682 ; https://www.pat
 
 - Economy: retain complete same-league prices on partial refresh failure, clear quotes when changing leagues, and reject invalid/zero prices and conversion rates instead of showing misleading totals.
 
-- Overlay lifecycle: dismiss current and pinned overlays when the game disappears, invalidate pending layout/tooltip/resize work after hiding, and reject stale capture restoration. Defensive correction for the reported display flashing sequence; the user confirmed a stable run of the reported scenario on their machine; historical causality and any PR origin remain unproven.
+- Overlay lifecycle: dismiss current and pinned overlays when the game disappears, invalidate pending layout/tooltip/resize work after hiding, and reject stale capture restoration. Defensive correction for the reported display flashing sequence; the user confirmed a stable run of the reported scenario on their machine.
 
 - Window behaviour: returning to the game closes Options through the same path as the close button, clearing its temporary navigation state without reopening an overlay. All LazyPoe2 windows stay out of the Windows taskbar; notification-area access remains available.
 
-- Closing: clicking outside the main window uses the close-button path, while owned dialogs remain usable. OCR labels now dismiss after a sustained visual change in the manually read region or loss of game focus; stale sessions cannot reopen labels or the OCR panel. This replaces cleanup removed in local commit 94a06f3, without automatic OCR recognition. Similar-looking pages may evade the visual threshold; tooltips can dismiss labels early.
+- Closing: clicking outside the main window uses the close-button path, while owned dialogs remain usable. OCR labels now dismiss after a sustained visual change in the manually read region or loss of game focus; stale sessions cannot reopen labels or the OCR panel. There is no automatic OCR recognition. Similar-looking pages may evade the visual threshold; tooltips can dismiss labels early.
 
-- Thanks **mschoenbein** (Markus Schönbein) for the brightness-only label-dismissal idea in PR #7, selectively reimplemented here without automatic OCR. The missing-cleanup regression was introduced by our local commit 94a06f3; it is not attributed to that external PR.
+- Thanks **mschoenbein** (Markus Schönbein) for the brightness-only label-dismissal idea in PR #7, selectively reimplemented here without automatic OCR.

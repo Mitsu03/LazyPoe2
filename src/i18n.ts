@@ -17,6 +17,8 @@ export function applyLanguage(setting: LanguageSetting | undefined) {
 }
 
 const FR: Record<string, string> = {
+  "Total unavailable: one or more prices are missing.": "Total indisponible : un ou plusieurs prix manquent.",
+  "Guaranteed modifiers ({n})": "Modificateurs garantis ({n})",
   "A Crafted modifier is already present.": "Un modificateur d'artisanat est déjà présent.",
   "This replacement is not modelled; check the game's crafting restrictions.": "Ce remplacement n'est pas modélisé ; vérifiez les restrictions d'artisanat du jeu.",
   "Improves the quality of a martial weapon": "Améliore la qualité d'une arme martiale",
