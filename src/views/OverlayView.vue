@@ -3,7 +3,7 @@ import { OverlayLifetime } from "../overlay-lifetime";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import TradePanel from "../components/TradePanel.vue";
@@ -129,6 +129,10 @@ function measure(): number {
 /** The overlay is on screen. */
 const shown = ref(false);
 const lifetime = new OverlayLifetime();
+// Pending registrations belong to this component even when they finish after HMR.
+function listen<T>(...args: Parameters<typeof tauriListen<T>>) {
+  return lifetime.track(tauriListen<T>(...args));
+}
 
 /** Resizes made by the app itself (fitting the content) aren't the user's: ignored until then. */
 let autoResizeUntil = 0;
@@ -146,6 +150,7 @@ async function fitWindow(contentWidth: number, contentHeight: number, ticket = l
 /** keepColumns: a refit while the user works in the overlay keeps its width, so what they click stays under the cursor. */
 async function show(keepColumns = false, ocrSession?: number) {
   const ticket = lifetime.open();
+  if (!lifetime.current(ticket)) return;
   shown.value = true;
   if (pinned.value) {
     // Pinned: keep the user's position, size and layout (the backend ignores the size).
@@ -436,6 +441,7 @@ onMounted(async () => {
   invoke("overlay_ready").catch(() => {});
 });
 onUnmounted(() => {
+  lifetime.dispose();
   invalidateWindowWork();
   unlisteners.forEach((unlisten) => unlisten());
   window.removeEventListener("blur", onBlur);
