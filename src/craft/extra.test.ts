@@ -7,7 +7,7 @@ import { planCraft } from "./planner";
 import { recipesFor } from "./recipes";
 import { seededRng } from "./rng";
 import { ALTERED_COLLARBONE, CannotApply, desecrate, essenceMod, simBase, type SimItem } from "./sim";
-import { pickBlock, targetFromItem, type CraftTarget, type WantedMod } from "./target";
+import { pickBlock, startFromItem, targetFromItem, type CraftTarget, type WantedMod } from "./target";
 
 const data = modData as unknown as ModData;
 const BELT = "Linen Belt";
@@ -166,5 +166,45 @@ describe("recipes that chain tricks", { timeout: 60000 }, () => {
     const combo = plan.results.find((r) => r.id === "combo-chaos-forgemark")!;
     expect(combo.chance).toBeGreaterThan(0);
     expect(combo.materials.map((m) => m.name)).toEqual(expect.arrayContaining(["Chaos Orb"]));
+  });
+});
+
+describe("starting from an item you have", { timeout: 60000 }, () => {
+  const regs = () => [
+    { ...regular(belt, "prefix", "to maximum Life"), minTier: 7 },
+    { ...regular(belt, "prefix", "to maximum Mana"), minTier: 1 },
+    { ...regular(belt, "suffix", "to Cold Resistance"), minTier: 3 },
+    { ...regular(belt, "suffix", "to Lightning Resistance"), minTier: 2 },
+  ];
+  const startOf = (wanted: WantedMod[]) => ({ rarity: "Rare" as const, mods: wanted.map(({ kind, type, minTier, source }) => ({ kind, type, tier: minTier, ...(source ? { source } : {}) })) });
+
+  it("a belt with four good modifiers and a free suffix: the Altered Collarbone loop finishes it most of the time", async () => {
+    const t: CraftTarget = { baseName: BELT, itemLevel: 79, wanted: [...regs(), SPLASH], start: startOf(regs()) };
+    const plan = await planCraft(t, data, { trials: 1500 });
+    expect(plan.problems).toEqual([]);
+    expect(plan.results.map((r) => r.id)).not.toContain("start-omens-bone"); // only the bone's modifier is missing
+    const light = plan.results.find((r) => r.id === "start-light")!;
+    expect(light.chance).toBeGreaterThan(0.9);
+    expect(light.materials.map((m) => m.name)).toEqual(expect.arrayContaining(["Your item", ALTERED_COLLARBONE, "Omen of Light"]));
+    expect(light.materials.some((m) => m.name === "Base item")).toBe(false);
+  });
+
+  it("reads the item you have from a copied item, with its Desecrated line", () => {
+    const text = ["Item Class: Belts", "Rarity: Rare", "Sorrow Lock", "Linen Belt", "--------", "Item Level: 79", "--------", '{ Desecrated Suffix Modifier "of Ravaging" (Tier: 1) }', "Minions' Strikes have Melee Splash"].join("\n");
+    const s = startFromItem(parseItem(text)!, data)!;
+    expect(s.rarity).toBe("Rare");
+    expect(s.mods).toEqual([{ kind: "suffix", type: "MinionMeleeSplash", tier: 1, source: "otherworldly", desecrated: true }]);
+  });
+
+  it("keeps a wanted special modifier the item already has, and says when nothing is missing", async () => {
+    const better = regs().map((w) => ({ ...w, minTier: 1 }));
+    const t: CraftTarget = { baseName: BELT, itemLevel: 79, wanted: [better[0], SPLASH], start: startOf([regs()[0], SPLASH]) };
+    const plan = await planCraft(t, data, { trials: 300 });
+    expect(plan.problems).toEqual([]);
+    const ids = plan.results.map((r) => r.id);
+    expect(ids).toEqual(expect.arrayContaining(["start-omens", "start-chaos"]));
+    expect(ids.some((id) => id.includes("bone") || id.includes("light"))).toBe(false); // the item can't take another bone
+    const done = await planCraft({ ...t, wanted: [regs()[0], SPLASH] }, data, { trials: 50 });
+    expect(done.problems.map((p) => p.text)).toContain("Your item already has every wanted modifier.");
   });
 });

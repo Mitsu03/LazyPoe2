@@ -9,9 +9,9 @@ import { CURRENCIES, iconByName } from "../item/currency";
 import { formatChance } from "../item/chances";
 import type { ParsedItem } from "../item/parser";
 import { planCraft, sortResults, type Plan, type PlanResult, type SortBy } from "../craft/planner";
-import { BASE_ITEM } from "../craft/recipes";
+import { BASE_ITEM, START_ITEM } from "../craft/recipes";
 import { simBase, type PoolMod } from "../craft/sim";
-import { pickBlock, targetFromItem, type CraftTarget, type ModSource, type PickBlock } from "../craft/target";
+import { pickBlock, startFromItem, targetFromItem, type CraftTarget, type ModSource, type PickBlock, type StartMod } from "../craft/target";
 
 const props = defineProps<{
   /** The item last copied in game (or pasted), to start from. */
@@ -27,6 +27,22 @@ const itemLevel = ref(82);
 /** Wanted families: "source|kind|type" -> worst tier accepted. */
 const wanted = ref(new Map<string, number>());
 const filter = ref("");
+/** Start from the item you have (instead of a new Normal base). */
+const startMode = ref(false);
+/** The item you have now: "source|kind|type" -> its exact tier. */
+const have = ref(new Map<string, number>());
+/** Fractured and Desecrated lines of the item you have (known from a copied item). */
+const haveFlags = ref(new Map<string, Pick<StartMod, "fractured" | "desecrated">>());
+const haveRarity = ref<"Magic" | "Rare">("Rare");
+/** Which item the lists tick: the one you want, or (start mode) the one you have now. */
+const editing = ref<"wanted" | "have">("wanted");
+const editingHave = computed(() => startMode.value && editing.value === "have");
+/** The picks the lists show and change. */
+const active = computed(() => (editingHave.value ? have.value : wanted.value));
+function setActive(next: Map<string, number>) {
+  if (editingHave.value) have.value = next;
+  else wanted.value = next;
+}
 const sortBy = ref<SortBy>("cost");
 const plan = ref<Plan | null>(null);
 const running = ref(false);
@@ -93,15 +109,15 @@ const GROUPS: { source?: ModSource; title: string }[] = [
 const label = (m: PoolMod) => modText(m.def.text).replace(/\n/g, " / ") + (m.def.lord ? ` (${m.def.lord})` : "");
 
 /** Families picked so far, and the most each side can take (3, or 2 on jewels). */
-const picked = computed(() => families.value.filter((f) => wanted.value.has(f.key)));
+const picked = computed(() => families.value.filter((f) => active.value.has(f.key)));
 const rareMax = computed(() => sim.value?.rareMax ?? 3);
 /** Most a side can take: 3 (2 on jewels), one more with a picked Potent Liquid Contempt for that side. */
 const sideMax = (kind: "prefix" | "suffix") =>
-  rareMax.value + picked.value.filter((f) => f.source === "emotion" && f.tiers.some((m) => m.allows === kind)).length;
+  editingHave.value && haveRarity.value === "Magic" ? 1 : rareMax.value + picked.value.filter((f) => f.source === "emotion" && f.tiers.some((m) => m.allows === kind)).length;
 const pickedOn = (kind: "prefix" | "suffix") => picked.value.filter((f) => f.kind === kind).length;
 
 /** Why a family can't be picked now (crafting rules), or undefined. */
-const blockOf = (f: FamilyRow): PickBlock | undefined => (wanted.value.has(f.key) ? undefined : pickBlock(f, picked.value, sideMax));
+const blockOf = (f: FamilyRow): PickBlock | undefined => (active.value.has(f.key) ? undefined : pickBlock(f, picked.value, sideMax));
 const BLOCK_TEXT: Record<PickBlock, string> = {
   "side-full": "This side is full: {max} at most. Untick one to pick another.",
   "same-group": "Can't be on the same item as a modifier you picked (same modifier group).",
@@ -119,59 +135,113 @@ const blockText = (f: FamilyRow) => {
 watch(families, (rows) => {
   const keys = new Set(rows.map((r) => r.key));
   if ([...wanted.value.keys()].some((k) => !keys.has(k))) wanted.value = new Map([...wanted.value].filter(([k]) => keys.has(k)));
+  if ([...have.value.keys()].some((k) => !keys.has(k))) have.value = new Map([...have.value].filter(([k]) => keys.has(k)));
 });
 
 function toggle(f: FamilyRow) {
-  const next = new Map(wanted.value);
+  const next = new Map(active.value);
   if (!next.has(f.key) && blockOf(f)) return;
   if (next.has(f.key)) next.delete(f.key);
   else next.set(f.key, f.tiers[f.tiers.length - 1].tier);
-  wanted.value = next;
+  setActive(next);
 }
 
-/** Untick every modifier (base and item level stay). */
-function clearPicks() {
-  wanted.value = new Map();
+/** Removes a chip: from the item you want, or from the item you have. */
+function unpick(which: "wanted" | "have", key: string) {
+  const map = which === "have" ? have : wanted;
+  const next = new Map(map.value);
+  next.delete(key);
+  map.value = next;
 }
 
-/** The picked modifiers, for the summary above the lists. */
-const pickedRows = computed(() =>
-  picked.value.map((f) => ({ f, tier: wanted.value.get(f.key)!, best: f.tiers[0].tier, text: label(f.tiers[0]) })),
-);
+/** Untick every modifier of the item you want (base and item level stay). */
+function clearPicks(which: "wanted" | "have" = "wanted") {
+  if (which === "have") {
+    have.value = new Map();
+    haveFlags.value = new Map();
+  } else wanted.value = new Map();
+}
+
+/** The picked modifiers, for the summaries above the lists. */
+const rowsOf = (map: Map<string, number>) =>
+  families.value.filter((f) => map.has(f.key)).map((f) => ({ f, tier: map.get(f.key)!, best: f.tiers[0].tier, text: label(f.tiers[0]) }));
+const pickedRows = computed(() => rowsOf(wanted.value));
+const haveRows = computed(() => rowsOf(have.value));
 
 /** The base has no modifier the simulation can roll (no known weights): nothing to pick. */
 const noRegular = computed(() => !!sim.value && !families.value.some((f) => !f.source));
 
 function setTier(f: FamilyRow, tier: number) {
-  const next = new Map(wanted.value);
+  const next = new Map(active.value);
   next.set(f.key, tier);
-  wanted.value = next;
+  setActive(next);
 }
 
-/** The worst tier accepted for a picked family, and its roll. */
-const worstOf = (f: FamilyRow) => f.tiers.find((m) => m.tier === wanted.value.get(f.key)) ?? f.tiers[f.tiers.length - 1];
+/** The worst tier accepted for a picked family (the exact tier on the item you have), and its roll. */
+const worstOf = (f: FamilyRow) => f.tiers.find((m) => m.tier === active.value.get(f.key)) ?? f.tiers[f.tiers.length - 1];
+
+const splitKey = (key: string) => {
+  const [source, kind, ...rest] = key.split("|");
+  return { kind: kind as "prefix" | "suffix", type: rest.join("|"), ...(source ? { source: source as ModSource } : {}) };
+};
 
 const target = computed<CraftTarget>(() => ({
   baseName: baseName.value,
   itemLevel: itemLevel.value,
-  wanted: [...wanted.value.entries()].map(([key, minTier]) => {
-    const [source, kind, ...rest] = key.split("|");
-    return { kind: kind as "prefix" | "suffix", type: rest.join("|"), minTier, ...(source ? { source: source as ModSource } : {}) };
-  }),
+  wanted: [...wanted.value.entries()].map(([key, minTier]) => ({ ...splitKey(key), minTier })),
+  ...(startMode.value && have.value.size
+    ? {
+        start: {
+          rarity: haveRarity.value,
+          mods: [...have.value.entries()].map(([key, tier]) => ({ ...splitKey(key), tier, ...haveFlags.value.get(key) })),
+        },
+      }
+    : {}),
 }));
 
 function load(t: CraftTarget) {
   baseName.value = t.baseName;
   itemLevel.value = t.itemLevel;
   wanted.value = new Map(t.wanted.map((w) => [keyOf(w.source, w.kind, w.type), w.minTier]));
+  if (t.start) {
+    startMode.value = true;
+    haveRarity.value = t.start.rarity;
+    have.value = new Map(t.start.mods.map((m) => [keyOf(m.source, m.kind, m.type), m.tier]));
+    haveFlags.value = new Map(t.start.mods.map((m) => [keyOf(m.source, m.kind, m.type), { fractured: m.fractured, desecrated: m.desecrated }]));
+  }
   plan.value = null;
 }
 
+/**
+ * From the copied item: the item you want (new base mode), or the item you have now (start mode; it is
+ * also the item you want when nothing is picked there yet).
+ */
 function fromItem() {
-  const t2 = props.item ? targetFromItem(props.item, modData) : undefined;
+  const item = props.item;
+  if (startMode.value) {
+    const s = item ? startFromItem(item, modData) : undefined;
+    error.value = s ? "" : t("The copied item must be a Magic or Rare piece of equipment the planner knows.");
+    if (!s) return;
+    const sameBase = s.baseName === baseName.value;
+    const wantedNow = sameBase ? [...wanted.value.entries()] : [];
+    load({
+      baseName: s.baseName,
+      itemLevel: s.itemLevel,
+      wanted: wantedNow.length ? wantedNow.map(([key, minTier]) => ({ ...splitKey(key), minTier })) : s.mods.map((m) => ({ kind: m.kind, type: m.type, minTier: m.tier, ...(m.source ? { source: m.source } : {}) })),
+      start: { rarity: s.rarity, mods: s.mods },
+    });
+    editing.value = "wanted";
+    return;
+  }
+  const t2 = item ? targetFromItem(item, modData) : undefined;
   error.value = t2 ? "" : t("The copied item isn't equipment the planner knows.");
   if (t2) load(t2);
 }
+
+/** Leaving start mode: the lists tick the item you want again. */
+watch(startMode, (on) => {
+  if (!on) editing.value = "wanted";
+});
 
 watch(() => props.start, (s) => s && load(s), { immediate: true });
 /** The run whose results are shown: a new base or level drops the ones still coming in. */
@@ -231,7 +301,8 @@ const chanceWidth = (r: PlanResult) => (r.successes ? `${Math.max(2, Math.round(
 const preview = (r: PlanResult) => r.materials.filter((m) => m.name !== BASE_ITEM && materialIcon(m.name)).slice(0, 5);
 
 const amountText = (n: number) => (n >= 10 ? String(Math.round(n)) : n.toFixed(1).replace(/\.0$/, ""));
-const materialName = (name: string) => (name === BASE_ITEM ? t("Base item ({base})", { base: baseName.value }) : gameName(name));
+const materialName = (name: string) =>
+  name === BASE_ITEM ? t("Base item ({base})", { base: baseName.value }) : name === START_ITEM ? t("Your item ({base})", { base: baseName.value }) : gameName(name);
 const iconOf = (name: string) => CURRENCIES.find((c) => c.name === name)?.icon ?? (modData.icons[name] ? iconByName(name) : undefined);
 /** Greater and Perfect orbs have no icon of their own in the data: the regular orb's is shown. */
 const materialIcon = (name: string) => iconOf(name) ?? iconOf(name.replace(/^(Greater|Perfect) /, ""));
@@ -262,15 +333,46 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
       </button>
     </div>
 
+    <div class="mode">
+      <span class="mode-label">{{ t("Start from") }}</span>
+      <div class="seg" role="radiogroup" :aria-label="t('Start from')">
+        <button type="button" role="radio" :class="{ on: !startMode }" :aria-checked="!startMode" @click="startMode = false">{{ t("A new base") }}</button>
+        <button type="button" role="radio" :class="{ on: startMode }" :aria-checked="startMode" @click="startMode = true">{{ t("An item I have") }}</button>
+      </div>
+      <template v-if="startMode">
+        <span class="mode-label">{{ t("Ticking") }}</span>
+        <div class="seg" role="radiogroup" :aria-label="t('Ticking')">
+          <button type="button" role="radio" :class="{ on: editing === 'wanted' }" :aria-checked="editing === 'wanted'" @click="editing = 'wanted'">{{ t("The item I want") }}</button>
+          <button type="button" role="radio" :class="{ on: editing === 'have' }" :aria-checked="editing === 'have'" @click="editing = 'have'">{{ t("The item I have now") }}</button>
+        </div>
+        <div v-if="editing === 'have'" class="seg" role="radiogroup" :aria-label="t('Rarity')">
+          <button type="button" role="radio" :class="{ on: haveRarity === 'Magic' }" :aria-checked="haveRarity === 'Magic'" @click="haveRarity = 'Magic'">{{ t("Magic") }}</button>
+          <button type="button" role="radio" :class="{ on: haveRarity === 'Rare' }" :aria-checked="haveRarity === 'Rare'" @click="haveRarity = 'Rare'">{{ t("Rare") }}</button>
+        </div>
+      </template>
+    </div>
+    <p v-if="startMode" class="hint">
+      {{ editingHave ? t("Tick the modifiers your item has now, at their exact tier (or use From copied item).") : t("Tick the modifiers you want. The planner goes on from your item instead of a new base.") }}
+    </p>
+
     <template v-if="sim">
-      <div v-if="pickedRows.length" class="picked">
-        <span class="picked-title">{{ t("Your item") }}</span>
+      <div v-if="startMode && haveRows.length" class="picked have" :class="{ editing: editingHave }">
+        <span class="picked-title">{{ t("You have") }}</span>
+        <span v-for="p in haveRows" :key="p.f.key" class="chip" :class="[p.f.kind, { special: !!p.f.source }]" :title="p.text">
+          <span class="chip-text">{{ p.text }}</span>
+          <span class="chip-tier">T{{ p.tier }}</span>
+          <button class="chip-x" :title="t('Remove')" @click="unpick('have', p.f.key)">×</button>
+        </span>
+        <button class="link" @click="clearPicks('have')">{{ t("Clear all") }}</button>
+      </div>
+      <div v-if="pickedRows.length" class="picked" :class="{ editing: startMode && !editingHave }">
+        <span class="picked-title">{{ startMode ? t("You want") : t("Your item") }}</span>
         <span v-for="p in pickedRows" :key="p.f.key" class="chip" :class="[p.f.kind, { special: !!p.f.source }]" :title="p.text">
           <span class="chip-text">{{ p.text }}</span>
           <span class="chip-tier">{{ p.tier === p.best ? `T${p.tier}` : `T${p.tier}+` }}</span>
-          <button class="chip-x" :title="t('Remove')" @click="toggle(p.f)">×</button>
+          <button class="chip-x" :title="t('Remove')" @click="unpick('wanted', p.f.key)">×</button>
         </span>
-        <button class="link" @click="clearPicks">{{ t("Clear all") }}</button>
+        <button class="link" @click="clearPicks('wanted')">{{ t("Clear all") }}</button>
       </div>
 
       <div class="filter">
@@ -292,32 +394,32 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
               v-for="f in shown(kind, group.source)"
               :key="f.key"
               class="family"
-              :class="{ on: wanted.has(f.key), special: !!f.source, blocked: !!blockOf(f) }"
+              :class="{ on: active.has(f.key), special: !!f.source, blocked: !!blockOf(f) }"
               :title="blockText(f)"
             >
               <label>
-                <input type="checkbox" :checked="wanted.has(f.key)" :disabled="!!blockOf(f)" @change="toggle(f)" />
+                <input type="checkbox" :checked="active.has(f.key)" :disabled="!!blockOf(f)" @change="toggle(f)" />
                 <span>{{ label(f.tiers[0]) }}</span>
               </label>
-              <div v-if="wanted.has(f.key)" class="tiers">
-                <div class="tier-row" role="radiogroup" :aria-label="t('Worst tier accepted')">
-                  <span class="tier-label">{{ t("Min. tier") }}</span>
+              <div v-if="active.has(f.key)" class="tiers">
+                <div class="tier-row" role="radiogroup" :aria-label="editingHave ? t('Tier on your item') : t('Worst tier accepted')">
+                  <span class="tier-label">{{ editingHave ? t("Tier") : t("Min. tier") }}</span>
                   <button
                     v-for="m in f.tiers"
                     :key="m.tier"
                     type="button"
                     role="radio"
                     class="tier"
-                    :class="{ ok: m.tier <= worstOf(f).tier, sel: m.tier === worstOf(f).tier }"
+                    :class="{ ok: !editingHave && m.tier <= worstOf(f).tier, sel: m.tier === worstOf(f).tier }"
                     :aria-checked="m.tier === worstOf(f).tier"
-                    :title="`${t('Tier {tier} or better', { tier: m.tier })}: ${label(m)}`"
+                    :title="`${editingHave ? t('Tier {tier}', { tier: m.tier }) : t('Tier {tier} or better', { tier: m.tier })}: ${label(m)}`"
                     @click="setTier(f, m.tier)"
                   >
                     {{ m.tier }}
                   </button>
                 </div>
                 <div class="tier-text">
-                  {{ worstOf(f).tier === f.tiers[0].tier ? t("Only the best tier:") : t("Worst accepted:") }} <b>{{ label(worstOf(f)) }}</b>
+                  {{ editingHave ? t("Your item has:") : worstOf(f).tier === f.tiers[0].tier ? t("Only the best tier:") : t("Worst accepted:") }} <b>{{ label(worstOf(f)) }}</b>
                 </div>
               </div>
             </div>
@@ -327,7 +429,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
       </div>
 
       <div class="actions">
-        <button class="run" :class="{ busy: running }" :disabled="running || wanted.size === 0" @click="run">
+        <button class="run" :class="{ busy: running }" :disabled="running || wanted.size === 0 || (startMode && have.size === 0)" @click="run">
           <span v-if="running" class="spinner" aria-hidden="true" />
           {{ running ? t("Working it out…") : t("Find ways to craft it") }}
         </button>
@@ -336,6 +438,7 @@ const problemText = (p: { text: string; vars?: Record<string, string | number> }
           <span>{{ t("{done} of {total} methods", progress) }}</span>
         </div>
         <span v-else-if="!wanted.size" class="hint">{{ t("Tick at least one modifier.") }}</span>
+        <span v-else-if="startMode && !have.size" class="hint">{{ t("Tick the modifiers your item has now.") }}</span>
         <div v-if="plan && hasCosts && !running" class="sort">
           {{ t("Sort by") }}
           <div class="seg" role="radiogroup" :aria-label="t('Sort by')">
@@ -513,6 +616,11 @@ button.link:hover { text-decoration: underline; }
 .tier-text b { font-weight: 500; color: #c9c2ad; }
 .count { margin-left: 0.4rem; font-weight: 400; color: #8f8775; font-size: 0.85rem; }
 .count.full { color: #2fd6a6; }
+.mode { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0.6rem 0 0.2rem; }
+.mode-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+.picked + .picked { margin-top: 0.35rem; }
+.picked.have .chip { border-style: dashed; }
+.picked.editing { border-color: #a8925f; }
 h3.special { margin-top: 0.7rem; color: #b98be0; text-transform: none; letter-spacing: 0; }
 .family.special label span { color: #c9b3e6; }
 
