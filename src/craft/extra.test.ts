@@ -68,7 +68,13 @@ describe("Otherworldly modifiers (Altered Collarbone)", { timeout: 60000 }, () =
     expect(light.materials.some((m) => m.name === ALTERED_COLLARBONE)).toBe(true);
   });
 
-  it("reads an Otherworldly modifier from a copied item", () => {
+  it("reads every modifier of a copied item, the Otherworldly one too", () => {
+    // The belt from the game: Life T7, Mana T1, Cold T3, Lightning T2 and Minions' Strikes have Melee Splash.
+    const tierOf = (kind: "prefix" | "suffix", text: string, tier: number) => {
+      const m = belt.pool.find((p) => !p.source && p.kind === kind && p.def.text.includes(text) && p.def.groups.length === 1 && p.tier === tier)!;
+      const line = m.def.text.replace(/\((\d+)-\d+\)/g, "$1");
+      return [`{ ${kind === "prefix" ? "Prefix" : "Suffix"} Modifier "${m.def.name}" (Tier: ${tier}) }`, line];
+    };
     const text = [
       "Item Class: Belts",
       "Rarity: Rare",
@@ -77,14 +83,21 @@ describe("Otherworldly modifiers (Altered Collarbone)", { timeout: 60000 }, () =
       "--------",
       "Item Level: 79",
       "--------",
-      '{ Prefix Modifier "Vigorous" (Tier: 7) — Life }',
-      "+53(50-59) to maximum Life",
+      ...tierOf("prefix", "to maximum Life", 7),
+      ...tierOf("prefix", "to maximum Mana", 1),
+      ...tierOf("suffix", "to Cold Resistance", 3),
+      ...tierOf("suffix", "to Lightning Resistance", 2),
       '{ Desecrated Suffix Modifier "of Ravaging" (Tier: 1) }',
       "Minions' Strikes have Melee Splash",
     ].join("\n");
-    const item = parseItem(text)!;
-    const t = targetFromItem(item, data)!;
-    expect(t.wanted).toContainEqual({ kind: "suffix", type: "MinionMeleeSplash", minTier: 1, source: "otherworldly" });
+    const t = targetFromItem(parseItem(text)!, data)!;
+    expect(t.wanted).toEqual([
+      { ...regular(belt, "prefix", "to maximum Life"), minTier: 7 },
+      { ...regular(belt, "prefix", "to maximum Mana"), minTier: 1 },
+      { ...regular(belt, "suffix", "to Cold Resistance"), minTier: 3 },
+      { ...regular(belt, "suffix", "to Lightning Resistance"), minTier: 2 },
+      SPLASH,
+    ]);
   });
 
   it("one Desecrated or Otherworldly modifier per item", () => {

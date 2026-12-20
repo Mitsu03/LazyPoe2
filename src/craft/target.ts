@@ -62,12 +62,12 @@ const template = (text: string) => text.replace(/\(-?\d+(?:\.\d+)?[-—]\d+(?:\.
 
 type Special = NonNullable<ReturnType<typeof simBase>>["pool"][number];
 
-/** The special pool modifier a copied modifier is: same side and name, then same text if names repeat. */
+/** The special pool modifier a copied modifier is: same side, name and text. */
 function specialMatch(mod: ParsedItem["mods"][number], pool: Special[]): Special | undefined {
   if (mod.kind !== "prefix" && mod.kind !== "suffix") return undefined;
   const lines = mod.lines.map(template).join("\n");
   const same = pool.filter((m) => m.kind === mod.kind && (!mod.name || m.def.name === mod.name));
-  return same.find((m) => template(m.def.text) === lines) ?? (mod.name && same.length === 1 ? same[0] : undefined);
+  return same.find((m) => template(m.def.text) === lines);
 }
 
 /** A family as the target picker sees it: its side, where it comes from and the groups its tiers use. */

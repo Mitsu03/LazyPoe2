@@ -110,6 +110,9 @@ export const LIGHT_CAP = 10;
 const sideOmen = (side: Side, kind: "Exaltation" | "Annulment" | "Necromancy" | "Crystallisation") =>
   `Omen of ${side === "prefix" ? "Sinistral" : "Dextral"} ${kind}`;
 
+/** "a Preserved Rib", "an Altered Collarbone": a bone with its article, for steps. */
+const aOf = (name: string) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
+
 const spend = (ledger: Ledger, name: string, n = 1) => ledger.set(name, (ledger.get(name) ?? 0) + n);
 
 /** Runs currencies on one item, counting what they cost. */
@@ -455,8 +458,8 @@ function finishRecipe(target: CraftTarget, base: SimBase): Recipe | undefined {
   if (blood) steps.push({ text: "Mark an unwanted suffix with {material} and reforge: it becomes a random Bloodforged suffix, Fractured. Start again if it isn't the wanted one.", vars: { material: bloodMaterial! } });
   if (desecrating) {
     steps.push({
-      text: abyssal ? "Use a {bone} on the side of the wanted Desecrated modifier (Omen of Sinistral/Dextral Necromancy to aim it)." : "Use a {bone} for the last missing modifier (Omen of Sinistral/Dextral Necromancy to aim it).",
-      vars: { bone: bone! },
+      text: abyssal ? "Use {aBone} on the side of the wanted Desecrated modifier (Omen of Sinistral/Dextral Necromancy to aim it)." : "Use {aBone} for the last missing modifier (Omen of Sinistral/Dextral Necromancy to aim it).",
+      vars: { aBone: aOf(bone!) },
     });
     if (lordOmen) steps.push({ text: "Add an {omen}: the Desecrated modifier is one of that Abyssal lord's.", vars: { omen: lordOmen } });
     if (altered) steps.push(ALTERED_STEP);
@@ -548,7 +551,7 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
       steps: [
         ...buildSteps,
         { text: "On the side of the missing modifier, use an Omen of Sinistral Crystallisation (prefix) or Dextral Crystallisation (suffix), then an Essence of the Abyss: a random line of that side becomes Mark of the Abyssal Lord. If it took a wanted line, start again." },
-        { text: "Use a {bone}: it replaces exactly the Mark (no omens work on this bone). Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again.", vars: { bone } },
+        { text: "Use {aBone}: it replaces exactly the Mark (no omens work on this bone). Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again.", vars: { aBone: aOf(bone) } },
         { text: "The item can't already have a crafted modifier (an essence's): start with Alchemy, not a Greater Essence." },
         ...alteredSteps,
       ],
@@ -573,7 +576,7 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
     name: "Exalts to fill, then a bone aimed at the bad line with a Necromancy omen",
     steps: [
       ...buildSteps,
-      { text: "Use a {bone} with an Omen of Sinistral Necromancy (prefix) or Dextral Necromancy (suffix) on the side of the missing modifier: on a full item it replaces a random line of that side. If it took a wanted line, start again.", vars: { bone } },
+      { text: "Use {aBone} with an Omen of Sinistral Necromancy (prefix) or Dextral Necromancy (suffix) on the side of the missing modifier: on a full item it replaces a random line of that side. If it took a wanted line, start again.", vars: { aBone: aOf(bone) } },
       { text: "Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again." },
       ...alteredSteps,
     ],
@@ -597,7 +600,7 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
     steps: [
       startStep(target),
       { text: "Use an Orb of Alchemy, then Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) until one wanted modifier is left, with room on its side." },
-      { text: "Use a {bone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier) with an Omen of Abyssal Echoes: if the Well of Souls offers nothing wanted, reroll the options once.", vars: { bone } },
+      { text: "Use {aBone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier) with an Omen of Abyssal Echoes: if the Well of Souls offers nothing wanted, reroll the options once.", vars: { aBone: aOf(bone) } },
       { text: "Still not it: use an Orb of Annulment with an Omen of Light (it removes only the Desecrated modifier) and use a new bone. Up to {cap} times, then start again.", vars: { cap: LIGHT_CAP } },
       ...alteredSteps,
     ],
@@ -796,7 +799,7 @@ function forgemarkAbyssRecipes(target: CraftTarget, base: SimBase): Recipe[] {
       steps: [
         startStep(target),
         { text: "Use an Orb of Alchemy. If the Desecrated modifier's side is full, use an Orb of Annulment with an Omen of Sinistral/Dextral Annulment on it." },
-        { text: "Use a {bone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier). If the Well of Souls doesn't offer it, use an Orb of Annulment with an Omen of Light and a new bone, up to {cap} times.", vars: { bone, cap: LIGHT_CAP } },
+        { text: "Use {aBone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier). If the Well of Souls doesn't offer it, use an Orb of Annulment with an Omen of Light and a new bone, up to {cap} times.", vars: { aBone: aOf(bone), cap: LIGHT_CAP } },
         { text: "Use Exalted Orbs until every affix is taken." },
         { text: "Mark every unwanted modifier with {material} (one each, not the Desecrated one), then reforge: each becomes a random Fractured modifier of the same kind.", vars: { material } },
         ...(grade === "normal" ? [] : [{ text: "{grade} Forgemarks only give modifiers of level {level} or more.", vars: { grade: label, level: grade === "greater" ? 35 : 50 } }]),
@@ -901,8 +904,8 @@ function essenceFor(base: SimBase, data: ModData, tiers: string[], wanted: Wante
 }
 
 const LIGHT_STEP = (bone: string): Step => ({
-  text: "Use a {bone} on the side of the last wanted modifier (Omen of Sinistral/Dextral Necromancy to aim it) with an Omen of Abyssal Echoes. Still not it: an Orb of Annulment with an Omen of Light (it removes only the Desecrated modifier) and a new bone, up to {cap} times.",
-  vars: { bone, cap: LIGHT_CAP },
+  text: "Use {aBone} on the side of the last wanted modifier (Omen of Sinistral/Dextral Necromancy to aim it) with an Omen of Abyssal Echoes. Still not it: an Orb of Annulment with an Omen of Light (it removes only the Desecrated modifier) and a new bone, up to {cap} times.",
+  vars: { aBone: aOf(bone), cap: LIGHT_CAP },
 });
 
 /**
