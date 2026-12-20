@@ -1035,6 +1035,8 @@ const FR: Record<string, string> = {
   "Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.": "Les currencies masquées sont retirées des 30 premières annonces au plus : il peut donc s'afficher moins de prix. Le bouton Site d'échange n'applique que la devise de paiement.",
   // ---- Wealth's reader
   "Small counter templates require a 1080p image.": "La lecture des petits compteurs demande une image 1080p.",
+  // ---- Wealth's tables
+  "Sort by this column": "Trier selon cette colonne",
 };
 
 /** Templates with values, as regular expressions (built once). */

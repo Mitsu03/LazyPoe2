@@ -963,4 +963,6 @@ export const ES: Record<string, string> = {
   "Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.": "Los objetos monetarios ocultos se excluyen de los primeros 30 anuncios como máximo, así que pueden mostrarse menos precios. El botón Sitio de comercio solo aplica la moneda de pago.",
   // ---- Wealth's reader
   "Small counter templates require a 1080p image.": "La lectura de los contadores pequeños requiere una imagen 1080p.",
+  // ---- Wealth's tables
+  "Sort by this column": "Ordenar por esta columna",
 };

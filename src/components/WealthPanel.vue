@@ -3,12 +3,13 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { loadLeagues, prices, refreshPrices } from "../prices";
-import { gameName, t } from "../i18n";
+import { gameName, language, t } from "../i18n";
 import type { Settings } from "../settings";
 import icons from "../wealth/icons.json";
 import { readCurrency } from "../wealth/reader";
 import { refresh, wealthLeague } from "../wealth/refresh";
 import { clientLog, rateOf, sendPlayed } from "../wealth/played";
+import { ariaSort, nextSort, savedSort, sortRows, type Sort, type SortColumn } from "../wealth/sort";
 import { dateLabels, duration, num, signed, when } from "../wealth/format";
 import {
   addTab, deleteAll, emptyArchive, latest, loadArchive, OLD_KEY, pointsOf, removeTab, sameLeague, saveArchive, series, slotValue, STORAGE_KEY,
@@ -30,12 +31,13 @@ try {
   damaged.value = true;
 }
 
-/** Choices of this panel, kept on this PC: the line's colour, the tab last read in each league. */
+/** Choices of this panel, kept on this PC: the line's colour, the tab last read in each league, the tables' order. */
 const VIEW_KEY = "lazypoe2-wealth-view";
-const view = ref<{ color?: string; tabs: Record<string, string> }>({ tabs: {} });
+const view = ref<{ color?: string; sort?: Sort; tabs: Record<string, string> }>({ tabs: {} });
 try {
   const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "null");
   if (/^#[0-9a-f]{6}$/i.test(saved?.color)) view.value.color = saved.color;
+  view.value.sort = savedSort(saved?.sort);
   if (saved?.tabs && typeof saved.tabs === "object") view.value.tabs = saved.tabs;
 } catch {
   // Nothing remembered.
@@ -65,9 +67,20 @@ const total = computed(() => (last.value ? totalOf(last.value) : null));
 const rate = computed(() => rateOf(archive.value, league.value, canSend.value ? "Send /played, then Refresh." : clientLog.hint));
 const read = computed(() => tabs.value.filter((t) => last.value?.readings[t.id]));
 const rows = (point: Point, tabId: string) =>
-  Object.entries(point.readings[tabId]?.counts ?? {}).map(([name, count]) => ({
-    name, count, icon: icon(name), each: unitPrice(point, name, "exalted"), value: slotValue(point, tabId, name),
-  }));
+  sortRows(
+    Object.entries(point.readings[tabId]?.counts ?? {}).map(([name, count]) => ({
+      name, label: gameName(name), count, icon: icon(name), each: unitPrice(point, name, "exalted"), value: slotValue(point, tabId, name),
+    })),
+    view.value.sort,
+    language.value,
+  );
+/** One order for every tab's table. */
+const COLUMNS: { by: SortColumn; title: string }[] = [
+  { by: "name", title: "Currency" },
+  { by: "quantity", title: "Quantity" },
+  { by: "each", title: "Each (ex)" },
+  { by: "total", title: "Total (div)" },
+];
 /** The official CDN, as for the other currency icons. */
 const icon = (name: string) => {
   const path = (icons as Record<string, string>)[name];
@@ -310,10 +323,18 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
         </summary>
         <div class="scroll">
           <table>
-            <thead><tr><th>{{ t("Currency") }}</th><th>{{ t("Quantity") }}</th><th>{{ t("Each (ex)") }}</th><th>{{ t("Total (div)") }}</th></tr></thead>
+            <thead>
+              <tr>
+                <th v-for="c in COLUMNS" :key="c.by" scope="col" :aria-sort="ariaSort(view.sort, c.by)">
+                  <button class="sort" :title="t('Sort by this column')" @click="remember({ sort: nextSort(view.sort, c.by) })">
+                    {{ t(c.title) }}<span class="arrow" aria-hidden="true">{{ view.sort?.by === c.by ? (view.sort.descending ? "▼" : "▲") : "" }}</span>
+                  </button>
+                </th>
+              </tr>
+            </thead>
             <tbody>
               <tr v-for="r in rows(last, tab.id)" :key="r.name" :class="{ unknown: r.count.kind === 'unknown' }">
-                <td><img v-if="r.icon" :src="r.icon" alt="" />{{ gameName(r.name) }}</td>
+                <td><img v-if="r.icon" :src="r.icon" alt="" />{{ r.label }}</td>
                 <td>{{ r.count.kind === "exact" ? num(r.count.value) : r.count.kind === "approximate" ? `${num(r.count.lower)}+` : t("Unknown") }}</td>
                 <td>{{ r.each === null ? t("No price") : num(r.each) }}</td>
                 <td>{{ r.value === null ? "—" : num(r.value) }}</td>
@@ -389,10 +410,17 @@ summary { cursor: pointer; padding: 0.3rem 0; }
 table { width: 100%; border-collapse: collapse; }
 thead { background: #1e1a15; }
 th { color: #d8b36a; }
+/* The whole header is the button. The arrow's room is always kept: nothing moves when it shows. */
+.sort { display: flex; align-items: center; width: 100%; background: none; border: none; border-radius: 3px; padding: 0.3rem 0.5rem; color: inherit; text-align: left; white-space: nowrap; }
+.sort:hover { color: #e8e2d0; }
+.sort:focus-visible { outline-offset: -2px; }
+.arrow { flex: none; width: 1.4em; font-size: 0.65em; text-align: center; }
+th:not(:first-child) .sort { flex-direction: row-reverse; }
 th, td { text-align: right; padding: 0.3rem 0.5rem; border-bottom: 1px solid #3a342a; white-space: nowrap; }
+th { padding: 0; }
 th:first-child, td:first-child { text-align: left; white-space: normal; }
 td img { margin-right: 0.4rem; }
 tr.unknown { color: #a59d8a; }
 footer { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
-@media (max-width: 480px) { th, td { padding: 0.3rem 0.25rem; font-size: 0.9em; } }
+@media (max-width: 480px) { .sort, td { padding: 0.3rem 0.25rem; } th, td { font-size: 0.9em; } }
 </style>
