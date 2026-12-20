@@ -30,6 +30,7 @@ pub enum Action {
     ModCheckSticky,
     CloseOverlay,
     ShowWindow,
+    Notepad,
     /// Mod check that shows the price check in the overlay.
     TradeSearch,
     /// Mod check that opens the item's search on the trade site, in the browser.
@@ -87,6 +88,7 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
         }
         // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
         // (never reserved); a mouse button goes through the mouse hook.
+        active.push((shortcuts.notepad, Action::Notepad));
         if shortcuts.show_window.is_set() && shortcuts.show_window.is_mouse() {
             active.push((shortcuts.show_window, Action::ShowWindow));
         }
@@ -112,6 +114,10 @@ pub fn run_action(app: &AppHandle, action: Action) {
             });
         }
         Action::CloseOverlay => overlay::hide(app),
+        Action::Notepad => {
+            crate::tray::show_main_window(app);
+            let _ = app.emit_to("main", "open-notepad", ());
+        }
         Action::ShowWindow => crate::tray::show_main_window(app),
     }
 }
@@ -286,6 +292,7 @@ pub fn watch_show_window_key(app: AppHandle) {
 /// Why a shortcut is reserved now (for the problem recording).
 fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
     match action {
+        Action::Notepad => "the notepad shortcut is configured",
         Action::ShowWindow => "a mouse button, always",
         Action::CloseOverlay => "the overlay is shown and the game is in front",
         Action::Hideout => "chat commands are turned on and the game is in front",

@@ -77,6 +77,7 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
+  notepad: string[];
   shortcuts: {
     modCheck: Binding;
     modCheckSticky: Binding;
@@ -94,6 +95,7 @@ export interface Settings {
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
     showWindow: Binding;
+    notepad: Binding;
   };
   /** A second key for each shortcut ("Alternate"); code "" = none (the default). */
   altShortcuts: Settings["shortcuts"];

@@ -16,6 +16,7 @@ const fixtureText = fixtures[`../../src/item/fixtures/${params.get("item") ?? "r
 const itemText = params.get("fractured") ? fixtureText.replace("{ Prefix Modifier", "{ Fractured Prefix Modifier") : fixtureText;
 
 const settings = {
+  notepad: [],
   shortcuts: {
     // ?modkey=F5: the mod check on a plain key, to show the warning in the options (&modctrl=1: with Ctrl).
     modCheck: params.get("modkey")
@@ -31,6 +32,7 @@ const settings = {
     hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
+    notepad: { code: "", vk: 0, modifiers: [], label: "Not set" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
@@ -102,7 +104,7 @@ const settings = {
   chatCommands: params.get("chat") === "1",
   playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
-    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [
+    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad"].map((k) => [
       k,
       k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
     ]),

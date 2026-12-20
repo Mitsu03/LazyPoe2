@@ -12,6 +12,7 @@ import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
+import NotepadPanel from "../components/NotepadPanel.vue";
 import WealthPanel from "../components/WealthPanel.vue";
 import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
@@ -40,6 +41,15 @@ const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
 const wealthOpen = ref(false);
+const notepadOpen = ref(false);
+function openNotepad() {
+  openedFrom = null;
+  optionsOpen.value = false;
+  helpOpen.value = false;
+  wealthOpen.value = false;
+  notepadOpen.value = true;
+}
+watch([optionsOpen, helpOpen, wealthOpen], (views) => { if (views.some(Boolean)) notepadOpen.value = false; });
 /** The title bar's pin. */
 const pinned = ref(false);
 watch([optionsOpen, helpOpen], ([options, help]) => { if (options || help) wealthOpen.value = false; });
@@ -95,10 +105,12 @@ let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
 let unlistenHelp: UnlistenFn | undefined;
+let unlistenNotepad: UnlistenFn | undefined;
 let unlistenSearch: UnlistenFn | undefined;
 /** A search for the options, from a line of the overlay (a new object each time, so it runs again). */
 const optionsSearch = ref<{ text: string } | null>(null);
 function dismissMainView() {
+  notepadOpen.value = false;
   // Clear the return route first: closing must never reopen an overlay.
   openedFrom = null;
   optionsOpen.value = false;
@@ -128,6 +140,7 @@ onMounted(async () => {
       optionsOpen.value = true;
       enterCode.value = false;
     });
+    unlistenNotepad = await listen("open-notepad", openNotepad);
     unlistenSearch = await listen<string>("options-search", ({ payload }) => (optionsSearch.value = { text: payload }));
     unlisten = await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (payload.status === "copied") showItem(payload.text, true);
@@ -143,6 +156,7 @@ onUnmounted(() => {
   unlistenOptions?.();
   unlistenHelp?.();
   unlistenSearch?.();
+  unlistenNotepad?.();
 });
 </script>
 
@@ -158,7 +172,9 @@ onUnmounted(() => {
   />
   <main class="container">
     <button class="wealth-access" @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? t("Back") : t("Wealth") }}</button>
-    <WealthPanel v-if="wealthOpen" :settings="settings" :pinned="pinned" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
+    <button class="wealth-access" :aria-expanded="notepadOpen" @click="notepadOpen ? notepadOpen = false : openNotepad()"><svg style="width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5" /></svg> {{ notepadOpen ? t("Back") : t("Notepad") }}</button>
+    <NotepadPanel v-if="notepadOpen && settings" :settings="settings" @saved="settings = $event" />
+    <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
     <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}

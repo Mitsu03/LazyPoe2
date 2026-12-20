@@ -19,6 +19,18 @@ export function applyLanguage(setting: LanguageSetting | undefined) {
 }
 
 const FR: Record<string, string> = {
+  "Notepad": "Bloc-notes",
+  "Open saved texts and regex rules. Not set by default.": "Ouvrir les textes et règles regex sauvegardés. Aucun raccourci par défaut.",
+  "Save and copy your regex rules from sites like": "Sauvegardez et copiez vos règles regex depuis des sites comme",
+  "Any text is welcome. Stored only on this device.": "Tous les textes sont acceptés. Stockage uniquement sur cet appareil.",
+  "New text": "Nouveau texte",
+  "Edit text": "Modifier le texte",
+  "Save text": "Sauvegarder le texte",
+  "No saved texts yet.": "Aucun texte sauvegardé.",
+  "Copied to clipboard.": "Copié dans le presse-papiers.",
+  "Could not copy. Try again.": "Copie impossible. Réessayez.",
+  "Could not open the browser.": "Impossible d’ouvrir le navigateur.",
+  "Could not save the text. Your changes are still here.": "Sauvegarde impossible. Vos modifications sont toujours ici.",
   "Total unavailable: one or more prices are missing.": "Total indisponible : un ou plusieurs prix manquent.",
   "Guaranteed modifiers ({n})": "Modificateurs garantis ({n})",
   "A Crafted modifier is already present.": "Un modificateur d'artisanat est déjà présent.",

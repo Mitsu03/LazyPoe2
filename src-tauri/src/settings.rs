@@ -81,6 +81,8 @@ pub struct Shortcuts {
     pub screen_read: Binding,
     /// Copies the hovered item and compares it with the user's saved gear. Not set by default.
     pub compare: Binding,
+    /// Opens the local notepad; unassigned by default.
+    pub notepad: Binding,
 }
 
 impl Default for Shortcuts {
@@ -91,6 +93,7 @@ impl Default for Shortcuts {
             keep_open: Binding::key("AltLeft", 0x12, &[], "Alt"),
             close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
             show_window: Binding::none(),
+            notepad: Binding::none(),
             trade_search: default_trade_search(),
             trade_site: default_trade_site(),
             hideout: default_hideout(),
@@ -109,6 +112,7 @@ impl Shortcuts {
             keep_open: Binding::none(),
             close_overlay: Binding::none(),
             show_window: Binding::none(),
+            notepad: Binding::none(),
             trade_search: Binding::none(),
             trade_site: Binding::none(),
             hideout: Binding::none(),
@@ -471,6 +475,8 @@ pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "e
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    /// User text, stored locally without interpretation. Never included in diagnostics.
+    pub notepad: Vec<String>,
     pub shortcuts: Shortcuts,
     /// A second key for each shortcut (Options → Shortcuts, "Alternate"); none by default.
     #[serde(default = "Shortcuts::none")]
@@ -535,6 +541,7 @@ pub struct SupporterCode {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            notepad: Vec::new(),
             shortcuts: Shortcuts::default(),
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
@@ -820,6 +827,26 @@ fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notepad_survives_disk_restart_without_changing_text() {
+        let path = std::env::temp_dir().join(format!("lazypoe2-notepad-{}.json", std::process::id()));
+        let texts = vec!["  /hideout  ".to_string(), r#""toto titi tata "ex" \d+\s"#.to_string(), "é漢字🙂\tend ".to_string()];
+        let mut saved = Settings::default();
+        apply_changes(&mut saved, serde_json::json!({"notepad": texts})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        let loaded = read_settings(&path).unwrap();
+        assert_eq!(loaded.notepad, texts);
+        assert!(!loaded.shortcuts.notepad.is_set());
+        assert!(!loaded.alt_shortcuts.notepad.is_set());
+        apply_changes(&mut saved, serde_json::json!({"notepad": ["edited "]})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        assert_eq!(read_settings(&path).unwrap().notepad, vec!["edited "]);
+        apply_changes(&mut saved, serde_json::json!({"notepad": []})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        assert!(read_settings(&path).unwrap().notepad.is_empty());
+        std::fs::remove_file(path).unwrap();
+    }
 
     /// The DPS and the possible mods are what the overlay is for: shown unless the user hides them.
     #[test]

@@ -66,6 +66,7 @@ pub fn summary(app: &AppHandle) -> String {
             shortcuts.keep_open.label,
             shortcuts.close_overlay.label
         ),
+        format!("Notepad shortcut: {}", shortcut_code(&shortcuts.notepad)),
         format!(
             "Overlay: scale {:.2}, position {}",
             s.overlay.scale,
@@ -96,6 +97,7 @@ pub fn summary(app: &AppHandle) -> String {
                 ("keep open", &alt.keep_open),
                 ("close", &alt.close_overlay),
                 ("show window", &alt.show_window),
+                ("notepad", &alt.notepad),
                 ("hideout", &alt.hideout),
             ]
             .iter()

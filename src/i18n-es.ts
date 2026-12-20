@@ -36,6 +36,18 @@
 // Kept in English, official Spanish name not verified: Forgemark, Bloodforged, Runeshape.
 
 export const ES: Record<string, string> = {
+  "Notepad": "Bloc de notas",
+  "Open saved texts and regex rules. Not set by default.": "Abrir textos y reglas regex guardados. Sin atajo predeterminado.",
+  "Save and copy your regex rules from sites like": "Guarda y copia tus reglas regex de sitios como",
+  "Any text is welcome. Stored only on this device.": "Se admite cualquier texto. Guardado solo en este dispositivo.",
+  "New text": "Nuevo texto",
+  "Edit text": "Editar texto",
+  "Save text": "Guardar texto",
+  "No saved texts yet.": "Todavía no hay textos guardados.",
+  "Copied to clipboard.": "Copiado al portapapeles.",
+  "Could not copy. Try again.": "No se pudo copiar. Inténtalo de nuevo.",
+  "Could not open the browser.": "No se pudo abrir el navegador.",
+  "Could not save the text. Your changes are still here.": "No se pudo guardar. Tus cambios siguen aquí.",
   // ---- Price check and trade panel
   "Open this item on poe.ninja": "Abrir este objeto en poe.ninja",
   "Gear score": "Puntuación de equipo",
