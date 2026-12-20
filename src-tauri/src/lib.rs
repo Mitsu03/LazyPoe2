@@ -17,6 +17,7 @@ mod trade;
 mod trade_session;
 mod tray;
 mod win;
+mod wealth;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -265,6 +266,7 @@ pub fn run() {
         .manage(settings::SettingsState::default())
         .manage(hotkeys::Registered::default())
         .invoke_handler(tauri::generate_handler![
+            wealth::wealth_capture,
             overlay::show_overlay,
             overlay::hide_overlay,
             overlay::overlay_max_height,

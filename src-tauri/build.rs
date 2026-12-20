@@ -1,6 +1,7 @@
 /// The app's own commands (the ones of `generate_handler!` in lib.rs). Declared here, a window can
 /// only call those its file in capabilities/ allows; src/permissions.test.ts checks the lists.
 const COMMANDS: &[&str] = &[
+    "wealth_capture",
     "show_overlay",
     "hide_overlay",
     "overlay_max_height",

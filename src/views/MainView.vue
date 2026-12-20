@@ -12,6 +12,7 @@ import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
+import WealthPanel from "../components/WealthPanel.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
@@ -37,6 +38,8 @@ const settings = ref<Settings | null>(null);
 const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
+const wealthOpen = ref(false);
+watch([optionsOpen, helpOpen], ([options, help]) => { if (options || help) wealthOpen.value = false; });
 watch(optionsOpen, (open) => open && (helpOpen.value = false));
 watch(helpOpen, (open) => open && (optionsOpen.value = false));
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
@@ -150,6 +153,9 @@ onUnmounted(() => {
     @toggle-help="helpOpen = !helpOpen"
   />
   <main class="container">
+    <button @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? 'Back' : 'Wealth' }}</button>
+    <WealthPanel v-if="wealthOpen" />
+    <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
       <button @click="optionsOpen = true">{{ t("Options") }}</button>
@@ -199,6 +205,7 @@ onUnmounted(() => {
       <button @click="showItem(pasted)">{{ t("Parse") }}</button>
     </details>
     <p class="hint data">{{ t("Mod data: RePoE PoE2 {version} ({date})", { version: modDataVersion.version, date: modDataVersion.date }) }}</p>
+    </template>
     </template>
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
