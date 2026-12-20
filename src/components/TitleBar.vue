@@ -6,6 +6,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import LanguagePicker from "./LanguagePicker.vue";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
 
@@ -55,14 +56,14 @@ onUnmounted(() => unlistenGame?.());
 <template>
   <header class="titlebar" data-tauri-drag-region>
     <img :src="icon" alt="" class="icon" data-tauri-drag-region />
-    <span class="title" data-tauri-drag-region>LazyPoe2<template v-if="release"> - <button
+    <div class="title" data-tauri-drag-region>LazyPoe2<template v-if="release"> - <button
       type="button"
       class="release"
       :class="{ edition }"
       :title="t('What\'s new')"
       :aria-label="t('What\'s new')"
       @click="showWhatsNew"
-    >{{ release }}</button></template></span>
+    >{{ release }}</button></template><LanguagePicker v-if="optionsOpen" compact /></div>
     <div class="buttons">
       <button
         class="help"
@@ -129,7 +130,7 @@ button.release:focus-visible { outline: 1px solid currentColor; outline-offset: 
   padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid #2a251e; user-select: none;
 }
 .icon { width: 1.3rem; height: 1.3rem; }
-.title { flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
+.title { display: flex; align-items: center; gap: .35rem; flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
 .buttons { display: flex; height: 100%; }
 button {
   width: 2.9rem; height: 100%; display: flex; align-items: center; justify-content: center;

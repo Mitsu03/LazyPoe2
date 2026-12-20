@@ -34,6 +34,6 @@ it("doesn't open at startup with Spanish already chosen", () => {
   expect(language.value).toBe("es");
   expect(spanishNoteOpen.value).toBe(false);
   // Only the language menu opens it, and only the main window shows it.
-  expect(using("languageSwitched(")).toEqual(["./components/WindowSettings.vue", "./spanish-note.ts"]);
+  expect(using("languageSwitched(")).toEqual(["./components/LanguagePicker.vue", "./spanish-note.ts"]);
   expect(using("<SpanishNote")).toEqual(["./views/MainView.vue"]);
 });
