@@ -27,6 +27,10 @@ Both apps can run at the same time, but they register the same global hotkeys; c
 
 The fork's identity lives only in this file and `tauri.fork.conf.json`; the craft planner adds its own files plus small diffs to three upstream files (listed at the end). Syncing merges `upstream/main` into `main` through a PR on the fork (steps in `CLAUDE.md`); conflicts, when any, are in those three files.
 
+## Upstream version notice (fork feature)
+
+At each start the main window compares the running version with the one on upstream's `main` (`raw.githubusercontent.com/andyanthoine/LazyPoe2/main/package.json`, the version a sync would bring) and, when upstream's is newer, shows a notice with a link to upstream's releases. There is no install button on purpose: the official installer would replace the fork. It follows the "Check for updates" switch in the options; a failed check is only logged. Code: `src/upstream-notice.ts`, `src/components/UpstreamNotice.vue` (mounted in `MainView.vue`). It never touches the Tauri updater (`updates.ts`), which in fork builds only looks at this fork's own releases.
+
 ## Craft planner (fork feature)
 
 Title bar button (or **Plan this craft** on a copied item) in the main window. Pick a base, item level and the wanted modifiers with a minimum tier; the planner simulates every known recipe thousands of times on that target and lists each one with its chance per attempt, average materials per finished item, expected cost (from the loaded poe.ninja prices) and numbered steps. Sort by expected cost or by chance.
@@ -39,4 +43,4 @@ Title bar button (or **Plan this craft** on a copied item) in the main window. P
 - Desecrated, Otherworldly, Bloodforged and essence-only modifiers can be picked as wanted (own lists under each column), and **Plan this craft** reads them from a copied item. Desecrated, Otherworldly and Bloodforged weights are unknown: every family counts as equally likely, and the Well of Souls is assumed to offer 3 options. The results say so.
 - Otherworldly modifiers: 16 on belts, 16 on rings, 4 on amulets (RePoE: `breach_desecration`; upstream's data build leaves them out). An Altered Collarbone offers regular and Otherworldly families (no Abyssal ones) and is assumed to take Necromancy, Abyssal Echoes and Light omens like other bones, but no lord's omen. Essence-only modifiers (Perfect Essence of Grounding's Lightning Recoup on gloves…) only get the recipes of their essence.
 - Not simulated: Homogenising and Catalysing omens (the mod data has no modifier tags), Omen of Putrefaction (corrupts the item), the Essence of the Infinite (random attribute), Otherworldly modifiers in the crafting tab (planner only), Ancient Concentrated Liquid Isolation (its modifier isn't in the data).
-- Upstream files touched (small diffs): `possible-mods.ts` (exports `modPool`), `MainView.vue`, `TitleBar.vue`.
+- Upstream files touched (small diffs): `possible-mods.ts` (exports `modPool`), `MainView.vue` (also mounts the upstream notice), `TitleBar.vue`.

@@ -13,6 +13,7 @@ import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
 import CraftPlanner from "../components/CraftPlanner.vue";
+import UpstreamNotice from "../components/UpstreamNotice.vue";
 import { targetFromItem, type CraftTarget } from "../craft/target";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
@@ -168,6 +169,7 @@ onUnmounted(() => {
       <span class="dot"></span> {{ t("Recording a problem") }}
       <button @click="optionsOpen = true">{{ t("Options") }}</button>
     </div>
+    <UpstreamNotice />
     <div v-if="updateState.available" class="update-banner">
       {{ t("LazyPoe2 {version} is available.", { version: updateState.available.version }) }}
       <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
