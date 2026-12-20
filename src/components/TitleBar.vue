@@ -10,8 +10,9 @@ import LanguagePicker from "./LanguagePicker.vue";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
 
-defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
-const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; closing: []; pinned: [on: boolean] }>();
+// backOpen: a view without its own title bar button (Wealth, Notepad) is open; the back arrow closes it.
+defineProps<{ optionsOpen?: boolean; helpOpen?: boolean; backOpen?: boolean }>();
+const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; back: []; closing: []; pinned: [on: boolean] }>();
 
 const edition = __EDITION__;
 const version = ref("");
@@ -65,6 +66,15 @@ onUnmounted(() => unlistenGame?.());
       @click="showWhatsNew"
     >{{ release }}</button></template><LanguagePicker compact /></div>
     <div class="buttons">
+      <button
+        v-if="backOpen"
+        class="back on"
+        :title="t('Back')"
+        :aria-label="t('Back')"
+        @click="$emit('back')"
+      >
+        <svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg>
+      </button>
       <button
         class="help"
         :class="{ on: helpOpen }"
@@ -138,7 +148,7 @@ button {
 }
 button:hover { background: #2a251e; color: #e8e2d0; }
 button.close:hover { background: #b3302a; color: #fff; }
-button.gear.on, .help.on { color: #d8b36a; }
+button.gear.on, .help.on, .back.on { color: #d8b36a; }
 button.help svg { stroke-width: 1.6; stroke-linecap: round; }
 button.pin svg { stroke-width: 1.8; }
 button.pin.on { color: #2fd6a6; }

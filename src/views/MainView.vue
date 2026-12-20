@@ -167,12 +167,17 @@ onUnmounted(() => {
     @pinned="(on) => (pinned = on)"
     :options-open="optionsOpen"
     :help-open="helpOpen"
+    :back-open="wealthOpen || notepadOpen"
     @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
     @toggle-help="helpOpen = !helpOpen"
+    @back="wealthOpen = false; notepadOpen = false"
   />
   <main class="container">
-    <button class="wealth-access" @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? t("Back") : t("Wealth") }}</button>
-    <button class="wealth-access" :aria-expanded="notepadOpen" @click="notepadOpen ? notepadOpen = false : openNotepad()"><svg style="width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5" /></svg> {{ notepadOpen ? t("Back") : t("Notepad") }}</button>
+    <!-- Wealth and Notepad are left through the title bar's back arrow, so their buttons only show elsewhere. -->
+    <template v-if="!wealthOpen && !notepadOpen">
+    <button class="wealth-access" @click="wealthOpen = true; optionsOpen = false; helpOpen = false">{{ t("Wealth") }}</button>
+    <button class="wealth-access" @click="openNotepad()"><svg style="width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5" /></svg> {{ t("Notepad") }}</button>
+    </template>
     <NotepadPanel v-if="notepadOpen && settings" :settings="settings" @saved="settings = $event" />
     <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
     <template v-else>
