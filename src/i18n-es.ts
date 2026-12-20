@@ -1,0 +1,200 @@
+// Spanish texts of the interface: the same English keys as the French dictionary of i18n.ts.
+// PREPARATION ONLY: nothing but i18n-es.test.ts imports this file, the app doesn't offer Spanish yet.
+//
+// Neutral Spanish (Spain and Latin America), "usted" or impersonal wording, short labels.
+// Game terms follow the game's Spanish client, checked on es.pathofexile.com (trade2 data),
+// Exiled Exchange 2's Spanish data and poe2db.tw/sp.
+//
+// Glossary
+//   affix tier                    grado ("T1" stays T1)
+//   modifier / mod                modificador / mod
+//   rarity                        normal, mágico, raro, único
+//   corrupted, mirrored           corrupto, reflejado
+//   fractured, sanctified         fracturado, santificado
+//   desecrated, unrevealed        profanado, sin revelar
+//   Crafted (modifier)            fabricado
+//   currency                      objeto monetario (a game item)
+//   omen, essence, rune           augurio, esencia, runa
+//   flask, charm                  frasco, vial
+//   waystone, tablet              piedra guía, tablilla
+//   staff, quarterstaff           báculo, bastón
+//   Cold (damage, resistance)     hielo
+//   hideout                       guarida (the /hideout command is kept)
+//   Well of Souls                 Pozo de las almas
+//   Reforging Bench               Mesa de reforja
+//   Bloodmark, Bloodvial          marca de sangre, vial de sangre
+//   trade site, listing           sitio de comercio, anuncio
+//   price / item / map / mod check  consulta de precio, revisión de objetos / de mapa / de mods
+//   gear score                    puntuación de equipo
+//   to tick                       marcar
+//   wanted / fair / too low       deseado / aceptable / demasiado bajo
+//   brick (map modifier)          injugable
+//   shortcut, key                 atajo, tecla
+//   overlay                       overlay (product word, kept)
+//
+// Kept in English, official Spanish name not verified: Forgemark, Bloodforged, Runeshape.
+
+export const ES: Record<string, string> = {
+  // ---- Price check and trade panel
+  "Open this item on poe.ninja": "Abrir este objeto en poe.ninja",
+  "Gear score": "Puntuación de equipo",
+  "This item": "Este objeto",
+  "Gear score of this listing, by your item check points": "Puntuación de equipo de este anuncio, según sus puntos de la revisión de objetos",
+  Off: "Desactivado",
+  Rarity: "Rareza",
+  "Any rarity (no filter)": "Cualquier rareza (sin filtro)",
+  "Only items of this rarity, as on the trade site": "Solo objetos de esta rareza, como en el sitio de comercio",
+  "no price": "sin precio",
+  "Show the price of ticked currencies (poe.ninja)": "Mostrar el precio de los objetos monetarios marcados (poe.ninja)",
+  "Current league (softcore)": "Liga actual (softcore)",
+  "Current league: {league}": "Liga actual: {league}",
+  "Refresh prices now": "Actualizar los precios ahora",
+  "Refreshing…": "Actualizando…",
+  "Follows the new league by itself when it starts.": "Pasa sola a la nueva liga cuando empieza.",
+  "Shown in": "Mostrar en",
+  "Couldn't get the prices:": "No se pudieron obtener los precios:",
+  "Prices of {league}, updated at {time}. Refreshed every hour.": "Precios de {league}, actualizados a las {time}. Se actualizan cada hora.",
+  "Price on poe.ninja ({league})": "Precio en poe.ninja ({league})",
+  DPS: "DPS",
+  Elemental: "Elemental",
+  "Weapon DPS": "DPS del arma",
+  Corrupted: "Corrupto",
+  Normal: "Normal",
+  Prefixes: "Prefijos",
+  Suffixes: "Sufijos",
+  "Hide currencies": "Ocultar objetos monetarios",
+  "Search on the trade site (opens your browser)": "Buscar en el sitio de comercio (abre su navegador)",
+  "Search on the trade site": "Buscar en el sitio de comercio",
+  "Last 7 days": "Últimos 7 días",
+  "Volume an hour": "Volumen por hora",
+  "{n} sellers on the exchange": "{n} vendedores en el mercado de intercambio",
+  "{pay} {currency} for {get}": "{pay} {currency} por {get}",
+  "In stock": "Disponibles",
+  "Search again": "Buscar de nuevo",
+  "This seller can't be visited from here: open the exchange on the trade site.": "No se puede visitar a este vendedor desde aquí: abra el mercado de intercambio en el sitio de comercio.",
+  "A unique's lines ticked at first": "Líneas de un único marcadas al inicio",
+  "Granted skills": "Habilidades otorgadas",
+  "Stack of {n}": "Pila de {n}",
+  "The stack ({n})": "La pila ({n})",
+  "No poe.ninja price for this item yet.": "Todavía no hay precio de poe.ninja para este objeto.",
+  "Exchange on the trade site": "Intercambio en el sitio de comercio",
+  "To travel to hideouts from here, add your pathofexile.com login in Options → Price check.": "Para viajar a las guaridas desde aquí, agregue su sesión de pathofexile.com en Opciones → Consulta de precio.",
+  "Travel to the seller's hideout: needs your pathofexile.com login (Options → Price check)": "Viajar a la guarida del vendedor: requiere su sesión de pathofexile.com (Opciones → Consulta de precio)",
+  "Travelling…": "Viajando…",
+  "Travel to the seller's hideout (with your trade-site login)": "Viajar a la guarida del vendedor (con su sesión del sitio de comercio)",
+  "at 20% quality": "con 20% de calidad",
+  "Show the item": "Mostrar el objeto",
+  "Item check": "Revisión de objetos",
+  "Hide the item": "Ocultar el objeto",
+  "ilvl {n}": "nv. {n}",
+  "now {value}": "actual {value}",
+  "Searched at 20% quality, as the trade site counts it. The item has less quality: {now} now.": "Se busca con 20% de calidad, como lo cuenta el sitio de comercio. El objeto tiene menos calidad: {now} ahora.",
+  "Rows ticked at first": "Filas marcadas al inicio",
+  "Tick all": "Marcar todo",
+  "Untick all": "Desmarcar todo",
+  New: "Nuevo",
+  "Prices shown in the overlay": "Precios mostrados en el overlay",
+  "The trade site limits searches: try again in {secs} s.": "El sitio de comercio limita las búsquedas: inténtelo de nuevo en {secs} s.",
+  "Prices unavailable: {error}": "Precios no disponibles: {error}",
+  "Searching…": "Buscando…",
+  "Search prices": "Buscar precios",
+  "Trade site": "Sitio de comercio",
+  "{n} results": "{n} resultados",
+  "ticks changed: search again": "las marcas cambiaron: busque de nuevo",
+  "Open on the trade site, to see the item or travel to the seller's hideout": "Abrir en el sitio de comercio, para ver el objeto o viajar a la guarida del vendedor",
+  More: "Más",
+  "Back to the mods": "Volver a los mods",
+  Similar: "Similar",
+  Exact: "Exacto",
+  "Base only": "Solo la base",
+  "The good tiers, values a bit lowered (Options → Price check)": "Los grados buenos, con valores un poco reducidos (Opciones → Consulta de precio)",
+  "Every modifier, at its exact value": "Todos los modificadores, con su valor exacto",
+  "Nothing ticked: the base alone": "Nada marcado: solo la base",
+  "Requires level": "Requiere nivel",
+  "or less": "o menos",
+  "Only items your character can use at the same level: for levelling gear.": "Solo objetos que su personaje puede usar a ese mismo nivel: para el equipo de subida de nivel.",
+  "Only {base}": "Solo {base}",
+  Defences: "Defensas",
+  Totals: "Totales",
+  Implicit: "Implícito",
+  Modifiers: "Modificadores",
+  "Counted in {totals}": "Incluido en {totals}",
+  "Highest value searched": "Valor máximo buscado",
+  "Lowest value searched": "Valor mínimo buscado",
+  "Not on the trade site:": "No está en el sitio de comercio:",
+  "Physical DPS": "DPS físico",
+  "Elemental DPS": "DPS elemental",
+  "Total DPS": "DPS total",
+  "Evasion Rating": "Evasión",
+  "Energy Shield": "Escudo de energía",
+  "total maximum Life": "vida máxima total",
+  "total maximum Mana": "maná máximo total",
+  "total maximum Energy Shield": "escudo de energía máximo total",
+  "total Elemental Resistance": "resistencia elemental total",
+  "Cold Resistance": "Resistencia al hielo",
+  "Chaos Resistance": "Resistencia al caos",
+  "total to Chaos Resistance": "total a la resistencia al caos",
+  "Used by every check: the currency prices and the price check.": "Se usa en todas las revisiones: los precios de los objetos monetarios y la consulta de precio.",
+  "Instant Buyout and In Person": "Compra inmediata y en persona",
+  "Instant Buyout": "Compra inmediata",
+  "In Person (Online in League)": "En persona (conectado en la liga)",
+  "In Person (Online)": "En persona (conectado)",
+  Any: "Cualquiera",
+  Greater: "Superior",
+  Perfect: "Perfecto",
+  // ---- Overlay and item view
+  Options: "Opciones",
+  Back: "Volver",
+  "Screen read": "Lectura de pantalla",
+  "Experimental OCR: a line may be missed or misread": "OCR experimental: una línea puede omitirse o leerse mal",
+  Help: "Ayuda",
+  "The overlay": "El overlay",
+  Copied: "Copiado",
+  "{n} pts": "{n} pts",
+  "per tier": "por grado",
+  "Points of each tier, typed by hand": "Puntos de cada grado, escritos a mano",
+  "Good gear": "Buen equipo",
+  "Compare with my gear": "Comparar con mi equipo",
+  "Compare this item with the one you saved as yours.": "Comparar este objeto con el que guardó como suyo.",
+  "Save this item as the one you wear in this slot, to compare others with it.": "Guardar este objeto como el que lleva en este espacio, para comparar otros con él.",
+  "Mine: {name}": "El mío: {name}",
+  Gains: "Ganancias",
+  Losses: "Pérdidas",
+  Changes: "Cambios",
+  "(was {value})": "(antes {value})",
+  "Changes show This item − Mine, not whether an effect is better. No character DPS or recovery is inferred.": "Los cambios muestran Este objeto − El mío, no si un efecto es mejor. No se deduce el DPS ni la recuperación del personaje.",
+  "Fire is an elemental damage type.": "El fuego es un tipo de daño elemental.",
+  "Cold is an elemental damage type.": "El hielo es un tipo de daño elemental.",
+  "Lightning is an elemental damage type.": "El rayo es un tipo de daño elemental.",
+  "Nothing to compare on these two items.": "No hay nada que comparar entre estos dos objetos.",
+  "Gear score points of this tier": "Puntos de equipo de este grado",
+  "Ring 1": "Anillo 1",
+  "Ring 2": "Anillo 2",
+  "Ring 3": "Anillo 3",
+  "Compare with my gear ({slot})": "Comparar con mi equipo ({slot})",
+  "Replace my gear ({slot})": "Reemplazar mi equipo ({slot})",
+  "This is my gear ({slot})": "Este es mi equipo ({slot})",
+  "Your gear is saved by hand: copy your own item in game, then click \"This is my gear\". LazyPoe2 never reads what your character wears: doing it automatically would break GGG's rules.": "Su equipo se guarda a mano: copie su propio objeto en el juego y haga clic en \"Este es mi equipo\". LazyPoe2 nunca lee lo que lleva su personaje: hacerlo automáticamente infringiría las reglas de GGG.",
+  "No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".": "Aún no hay equipo guardado para este espacio: copie su propio objeto en el juego y haga clic en \"Este es mi equipo\".",
+  "Unique modifiers": "Modificadores únicos",
+  "Gear score verdict": "Veredicto de la puntuación de equipo",
+  "Gear score: points of the best tier (T1), 100 when empty. Each lower tier gets 10% of them less.": "Puntuación de equipo: puntos del mejor grado (T1), 100 si está vacío. Cada grado inferior recibe un 10% menos de ellos.",
+  "Saved as my gear ({slot})": "Guardado como mi equipo ({slot})",
+  "Item types left out": "Tipos de objeto excluidos",
+  "Set {n} · main hand": "Conjunto {n} · mano principal",
+  "Set {n} · off hand": "Conjunto {n} · mano secundaria",
+  "This is my gear…": "Este es mi equipo…",
+  "Where do you wear it?": "¿Dónde lo lleva?",
+  "replaces {name}": "reemplaza {name}",
+  "Save this item as the one you wear in a slot, to compare others with it.": "Guardar este objeto como el que lleva en un espacio, para comparar otros con él.",
+  "Weapon sets:": "Conjuntos de armas:",
+  "Open the setting": "Abrir el ajuste",
+  "Coins (Prospero's Coin)": "Monedas (Moneda de Prospero)",
+  "Total: {price}": "Total: {price}",
+  "This text is not a Path of Exile 2 item.": "Este texto no es un objeto de Path of Exile 2.",
+  Parse: "Analizar",
+  "Support LazyPoe2": "Apoyar LazyPoe2",
+  Close: "Cerrar",
+  Cancel: "Cancelar",
+  Change: "Cambiar",
+};
