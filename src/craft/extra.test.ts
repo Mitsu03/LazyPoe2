@@ -217,12 +217,12 @@ describe("several omens at once", { timeout: 60000 }, () => {
 
   it("Greater Exaltation and Greater Annulment with the side omens, when a side needs two modifiers", async () => {
     const plan = await planCraft(target, data, { trials: 800 });
-    const combined = plan.results.find((r) => r.id === "omens-combined")!;
+    const combined = plan.results.find((r) => r.id === "omens-combined:normal")!;
     expect(combined.chance).toBeGreaterThan(0);
     expect(names(combined)).toEqual(expect.arrayContaining(["Omen of Greater Exaltation", "Omen of Dextral Exaltation"]));
     // one wanted modifier per side: nothing to gain from adding two at once
     const one = await planCraft({ ...target, wanted: [wanted[0], wanted[1]] }, data, { trials: 50 });
-    expect(one.results.map((r) => r.id)).not.toContain("omens-combined");
+    expect(one.results.map((r) => r.id)).not.toContain("omens-combined:normal");
   });
 
   it("Whittling with an Erasure omen beats Whittling alone", async () => {

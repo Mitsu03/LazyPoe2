@@ -324,51 +324,32 @@ function regularRecipes(target: CraftTarget, base: SimBase): Recipe[] {
         return exaltToTarget(base, target, c, grade);
       },
     });
-    recipes.push({
-      id: `omens:${grade}`,
-      name: grade === "normal" ? "Exalts aimed with omens, Annulments to clean up" : "{grade} Exalts aimed with omens, Annulments to clean up",
-      nameVars: grade === "normal" ? undefined : { grade: label },
-      steps: [
-        startStep(target),
-        { text: "Use {transmute} and {aug}; keep the item only if it has a wanted modifier.", vars },
-        { text: "Use {regal}.", vars },
-        { text: "When only prefixes are missing, use {exalted} with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation).", vars },
-        { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
-        { text: "Give up after {cap} currencies on the same item.", vars: { cap: OMEN_ACTIONS_CAP } },
-        ...gradeNote,
-      ],
-      run(rng, ledger) {
-        const c = crafter(base, rng, ledger);
-        c.use("transmute", [], grade);
-        c.use("aug", [], grade);
-        if (!hasGood(c.item, target)) return false;
-        c.use("regal", [], grade);
-        return omenLoop(base, target, c, grade);
-      },
-    });
-  }
-
-  if (combinedHelps(target)) {
-    recipes.push({
-      id: "omens-combined",
-      name: "Exalts and Annulments with combined omens (Greater + Sinistral/Dextral)",
-      steps: [
-        startStep(target),
-        { text: "Use an Orb of Transmutation and an Orb of Augmentation; keep the item only if it has a wanted modifier. Then a Regal Orb." },
-        { text: "When only prefixes are missing, use Exalted Orbs with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation)." },
-        { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
-        ...COMBINED_STEPS,
-        { text: "Give up after {cap} currencies on the same item.", vars: { cap: OMEN_ACTIONS_CAP } },
-      ],
-      run(rng, ledger) {
-        const c = crafter(base, rng, ledger);
-        c.use("transmute");
-        c.use("aug");
-        if (!hasGood(c.item, target)) return false;
-        c.use("regal");
-        return omenLoop(base, target, c, "normal", undefined, true);
-      },
-    });
+    for (const combined of combinedHelps(target) ? [false, true] : [false]) {
+      const what = combined ? "Exalts and Annulments with combined omens (Greater + Sinistral/Dextral)" : "Exalts aimed with omens, Annulments to clean up";
+      recipes.push({
+        id: combined ? `omens-combined:${grade}` : `omens:${grade}`,
+        name: grade === "normal" ? what : `{grade} ${what}`,
+        nameVars: grade === "normal" ? undefined : { grade: label },
+        steps: [
+          startStep(target),
+          { text: "Use {transmute} and {aug}; keep the item only if it has a wanted modifier.", vars },
+          { text: "Use {regal}.", vars },
+          { text: "When only prefixes are missing, use {exalted} with an Omen of Sinistral Exaltation (only suffixes: Omen of Dextral Exaltation).", vars },
+          { text: "When a side is full or holds a modifier that blocks a wanted one, use an Orb of Annulment with an Omen of Sinistral Annulment (prefixes) or Dextral Annulment (suffixes)." },
+          ...(combined ? COMBINED_STEPS : []),
+          { text: "Give up after {cap} currencies on the same item.", vars: { cap: OMEN_ACTIONS_CAP } },
+          ...gradeNote,
+        ],
+        run(rng, ledger) {
+          const c = crafter(base, rng, ledger);
+          c.use("transmute", [], grade);
+          c.use("aug", [], grade);
+          if (!hasGood(c.item, target)) return false;
+          c.use("regal", [], grade);
+          return omenLoop(base, target, c, grade, undefined, combined);
+        },
+      });
+    }
   }
 
   recipes.push({
