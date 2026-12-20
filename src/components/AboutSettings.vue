@@ -6,7 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { checkForUpdate, installUpdate, updateState } from "../updates";
-import { AUTHOR_HANDLE, DISCORD_URL, DONATE_URL, REPO_URL as REPO } from "../links";
+import { AUTHOR_HANDLE, DISCORD_URL, REDDIT_URL, DONATE_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
 
@@ -160,6 +160,7 @@ async function copyHandle() {
       <button @click="showWhatsNew">{{ t("What's new") }}</button>
       <button @click="openUrl(REPO)">{{ t("GitHub page") }}</button>
       <button @click="openUrl(DISCORD_URL)">{{ t("Discord server") }}</button>
+      <button @click="openUrl(REDDIT_URL)">Reddit</button>
       <button @click="openUrl(`${REPO}/issues`)">{{ t("Send feedback") }}</button>
       <button @click="copyDiagnostic">{{ t("Copy diagnostic info") }}</button>
       <button @click="openLog">{{ t("Open the log") }}</button>
