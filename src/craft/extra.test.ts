@@ -208,3 +208,34 @@ describe("starting from an item you have", { timeout: 60000 }, () => {
     expect(done.problems.map((p) => p.text)).toContain("Your item already has every wanted modifier.");
   });
 });
+
+describe("several omens at once", { timeout: 60000 }, () => {
+  const wraps = simBase({ baseName: "Utility Wraps", itemLevel: 82 }, data)!;
+  const wanted = [regular(wraps, "prefix", "to maximum Life", 4), regular(wraps, "suffix", "to Fire Resistance", 3), regular(wraps, "suffix", "to Cold Resistance", 3)];
+  const target: CraftTarget = { baseName: "Utility Wraps", itemLevel: 82, wanted };
+  const names = (r: { materials: { name: string }[] }) => r.materials.map((m) => m.name);
+
+  it("Greater Exaltation and Greater Annulment with the side omens, when a side needs two modifiers", async () => {
+    const plan = await planCraft(target, data, { trials: 800 });
+    const combined = plan.results.find((r) => r.id === "omens-combined")!;
+    expect(combined.chance).toBeGreaterThan(0);
+    expect(names(combined)).toEqual(expect.arrayContaining(["Omen of Greater Exaltation", "Omen of Dextral Exaltation"]));
+    // one wanted modifier per side: nothing to gain from adding two at once
+    const one = await planCraft({ ...target, wanted: [wanted[0], wanted[1]] }, data, { trials: 50 });
+    expect(one.results.map((r) => r.id)).not.toContain("omens-combined");
+  });
+
+  it("Whittling with an Erasure omen beats Whittling alone", async () => {
+    const plan = await planCraft(target, data, { trials: 800 });
+    const aimed = plan.results.find((r) => r.id === "alch-chaos-aimed")!;
+    const whittling = plan.results.find((r) => r.id === "alch-chaos-whittling")!;
+    expect(names(aimed)).toEqual(expect.arrayContaining(["Omen of Whittling", "Omen of Dextral Erasure"]));
+    expect(aimed.chance).toBeGreaterThan(whittling.chance);
+  });
+
+  it("also from the item you have", async () => {
+    const plan = await planCraft({ ...target, start: { rarity: "Rare", mods: [{ kind: "prefix", type: wanted[0].type, tier: 1 }] } }, data, { trials: 300 });
+    expect(plan.problems).toEqual([]);
+    expect(plan.results.map((r) => r.id)).toEqual(expect.arrayContaining(["start-omens:combined", "start-chaos-aimed"]));
+  });
+});
