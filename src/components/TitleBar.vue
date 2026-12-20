@@ -63,7 +63,7 @@ onUnmounted(() => unlistenGame?.());
       :title="t('What\'s new')"
       :aria-label="t('What\'s new')"
       @click="showWhatsNew"
-    >{{ release }}</button></template><LanguagePicker v-if="optionsOpen" compact /></div>
+    >{{ release }}</button></template><LanguagePicker compact /></div>
     <div class="buttons">
       <button
         class="help"
