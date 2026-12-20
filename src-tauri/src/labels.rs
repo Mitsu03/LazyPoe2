@@ -3,6 +3,10 @@
 //! the screen. Nothing is sent to the game.
 
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU64, Ordering};
+static SESSION: AtomicU64 = AtomicU64::new(0);
+pub fn begin_session() -> u64 { SESSION.fetch_add(1, Ordering::SeqCst) + 1 }
+pub fn session_current(session: u64) -> bool { SESSION.load(Ordering::SeqCst) == session }
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -57,7 +61,9 @@ fn hwnd(window: &WebviewWindow) -> Option<HWND> {
 
 /// Shows the labels over the game window, the mouse going through them.
 #[tauri::command]
-pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<String>) -> Result<(), String> {
+pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<String>, session: u64) -> Result<(), String> {
+    if !session_current(session) || !win::is_game_focused() { return Err("expired screen read".into()); }
+    let reference = signature(&ocr::capture(win::Rect { left: watch.x, top: watch.y, width: watch.width, height: watch.height })?);
     let window = app.get_webview_window(LABELS).ok_or("labels window missing")?;
     let game = win::game_client_rect().ok_or("no game window")?;
     window.set_size(PhysicalSize::new(game.width, game.height)).map_err(|e| e.to_string())?;
@@ -76,12 +82,26 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, watch: Area, names: Vec<S
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
+    let watcher = app.clone();
+    std::thread::spawn(move || {
+        let mut changed = 0;
+        while session_current(session) {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            if !session_current(session) { return; }
+            let unchanged = win::is_game_focused() && ocr::capture(win::Rect { left: watch.x, top: watch.y, width: watch.width, height: watch.height })
+                .map(|image| signature_difference(&reference, &signature(&image)) < 8.0).unwrap_or(false);
+            changed = if unchanged { 0 } else { changed + 1 };
+            if changed >= 2 && session_current(session) { hide_labels(watcher); return; }
+        }
+    });
     crate::debug::line("[labels] shown");
     Ok(())
 }
 
 #[tauri::command]
 pub fn hide_labels(app: AppHandle) {
+    begin_session();
+    let _ = app.emit("ocr-cancelled", ());
     if let Some(window) = app.get_webview_window(LABELS) {
         if let Some(hwnd) = hwnd(&window) {
             // SAFETY: a live window handle of this app.
@@ -99,58 +119,50 @@ pub struct RegionRead {
     lines: Vec<ocr::Line>,
 }
 
-/// Cells across and down of an area's signature.
-const GRID: i32 = 24;
-
-/**
- * A cheap look at an area: the average brightness of each cell of a 24 × 24 grid (0-255),
- * to notice in a few milliseconds that it changed (the tome closed) without reading it.
- * Empty while the game isn't in front.
- */
+/// Legacy tracking commands cannot capture the screen without a manual key press.
 #[tauri::command]
 pub async fn region_signature(area: Area) -> Result<Vec<u8>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        if !win::is_game_focused() {
-            return Ok(Vec::new());
-        }
-        let rect = win::Rect { left: area.x, top: area.y, width: area.width, height: area.height };
-        Ok(signature(&ocr::capture(rect)?))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    let _ = area;
+    Ok(Vec::new())
+}
+
+#[tauri::command]
+pub async fn read_region(area: Area) -> Result<RegionRead, String> {
+    let _ = area;
+    Ok(RegionRead { focused: false, lines: Vec::new() })
 }
 
 fn signature(image: &ocr::Image) -> Vec<u8> {
+    let mut sums = vec![0u64; 24 * 24];
+    let mut counts = vec![0u64; 24 * 24];
     let (w, h) = (image.width.max(1), image.height.max(1));
-    let mut sums = vec![0u64; (GRID * GRID) as usize];
-    let mut counts = vec![0u64; (GRID * GRID) as usize];
-    // Every second pixel each way: plenty for a cell's average.
     for y in (0..h).step_by(2) {
-        let cy = (y * GRID / h) as usize;
         for x in (0..w).step_by(2) {
-            let cx = (x * GRID / w) as usize;
+            let cell = (y * 24 / h * 24 + x * 24 / w) as usize;
             let i = ((y * w + x) * 4) as usize;
-            let p = &image.pixels[i..i + 3];
-            let light = (p[0] as u64 * 29 + p[1] as u64 * 150 + p[2] as u64 * 77) >> 8;
-            sums[cy * GRID as usize + cx] += light;
-            counts[cy * GRID as usize + cx] += 1;
+            sums[cell] += (image.pixels[i] as u64 * 29 + image.pixels[i+1] as u64 * 150 + image.pixels[i+2] as u64 * 77) >> 8;
+            counts[cell] += 1;
         }
     }
-    sums.iter().zip(&counts).map(|(s, c)| if *c > 0 { (s / c) as u8 } else { 0 }).collect()
+    sums.iter().zip(counts).map(|(sum, count)| sum.checked_div(count).unwrap_or(0) as u8).collect()
 }
-
-/// Reads one area of the screen again (the labels' lines), only while the game is in front.
-#[tauri::command]
-pub async fn read_region(area: Area) -> Result<RegionRead, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        if !win::is_game_focused() {
-            return Ok(RegionRead { focused: false, lines: Vec::new() });
-        }
-        let rect = win::Rect { left: area.x, top: area.y, width: area.width, height: area.height };
-        let image = ocr::capture(rect)?;
-        let lines = ocr::read_both(&image, "en", 2, (area.x, area.y))?;
-        Ok(RegionRead { focused: true, lines })
-    })
-    .await
-    .map_err(|e| e.to_string())?
+fn signature_difference(a: &[u8], b: &[u8]) -> f64 {
+    if a.is_empty() || a.len() != b.len() { return f64::INFINITY; }
+    a.iter().zip(b).map(|(a,b)| (*a as f64 - *b as f64).abs()).sum::<f64>() / a.len() as f64
+}
+#[cfg(test)]
+mod lifecycle_tests {
+    use super::*;
+    #[test]
+    fn visual_change_and_invalid_samples_are_conservative() {
+        assert_eq!(signature_difference(&[10,20], &[10,20]), 0.0);
+        assert!(signature_difference(&[10,20], &[30,40]) >= 8.0);
+        assert!(signature_difference(&[], &[]).is_infinite());
+    }
+    #[test]
+    fn a_closed_session_cannot_publish_late_results() {
+        let old = begin_session();
+        begin_session();
+        assert!(!session_current(old));
+    }
 }

@@ -18,10 +18,14 @@ const PASTE_DELAY: Duration = Duration::from_millis(150);
 
 /// Types `command` in the game's chat and sends it. The user's clipboard text is restored afterwards.
 pub fn send(command: &str) -> Result<(), String> {
-    let mut clipboard = arboard::Clipboard::new().map_err(|e| e.to_string())?;
-    let previous = clipboard.get_text().ok();
-    clipboard.set_text(command.to_string()).map_err(|e| e.to_string())?;
-
+    let (previous, sequence) = {
+        let _guard = clipboard_win::Clipboard::new_attempts(10).map_err(|_| "Clipboard is busy".to_string())?;
+        let mut bytes = Vec::new();
+        let previous = clipboard_win::raw::get_string(&mut bytes).ok().and_then(|_| String::from_utf8(bytes).ok());
+        clipboard_win::raw::set_string(command).map_err(|_| "Could not write the chat command to the clipboard".to_string())?;
+        // SAFETY: metadata only; lock keeps the command and its sequence together.
+        (previous, unsafe { windows::Win32::System::DataExchange::GetClipboardSequenceNumber() })
+    };
     let mut inputs = Vec::new();
     // Modifiers still held from the user's shortcut would change the keys (Alt + Enter: full screen).
     for vk in [VK_CONTROL, VK_MENU, VK_SHIFT] {
@@ -44,13 +48,25 @@ pub fn send(command: &str) -> Result<(), String> {
     // other input in between.
     // SAFETY: fully initialised keyboard events.
     let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    // Restore after partial SendInput too, once the game has had time to consume any paste.
+    sleep(PASTE_DELAY);
+    if let Some(previous) = previous {
+        restore_if_owned(sequence, command, &previous);
+    }
     if sent as usize != inputs.len() {
         return Err(format!("{sent} of {} key events sent", inputs.len()));
     }
-
-    sleep(PASTE_DELAY);
-    if let Some(previous) = previous {
-        let _ = clipboard.set_text(previous);
-    }
     Ok(())
+}
+
+fn restore_if_owned(sequence: u32, command: &str, previous: &str) {
+    // Keep the clipboard locked across comparison and replacement: no concurrent copy can
+    // slip between them. Failure to acquire it leaves the user's clipboard untouched.
+    let Ok(_guard) = clipboard_win::Clipboard::new_attempts(10) else { return };
+    // SAFETY: metadata only, with the clipboard locked.
+    if unsafe { windows::Win32::System::DataExchange::GetClipboardSequenceNumber() } != sequence { return; }
+    let mut current = Vec::new();
+    if clipboard_win::raw::get_string(&mut current).is_ok() && current == command.as_bytes() {
+        let _ = clipboard_win::raw::set_string(previous);
+    }
 }
