@@ -235,7 +235,7 @@ export function gradeColourOf(grades: (Grade | undefined)[]): string | undefined
 export const UNIQUE_TYPE = "Unique";
 
 /** Item types left out by default: uniques (hard to scale), charms and flasks (always looking bad). */
-export const DEFAULT_SKIP = [UNIQUE_TYPE, "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"];
+export const DEFAULT_SKIP = [UNIQUE_TYPE, "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"];
 
 /** Whether this item's type is left out (undefined list: the default one). */
 export function scoreSkipped(item: { itemClass: string; rarity: string }, skip: string[] | undefined): boolean {
@@ -251,7 +251,7 @@ export function scoreTypes(data: ModData): string[] {
   const domains = new Set(["item", "flask", "misc"]);
   // Coins (Prospero's Coin) and Tablets aren't in the mod data's bases: added by hand.
   const types = Object.values(data.bases).filter((b) => domains.has(b.domain)).map((b) => classLabel(b.itemClass));
-  return [...new Set([...types, "Coins", "Tablets"])].sort();
+  return [...new Set([...types, "Coins", "Tablets", "Relics"])].sort();
 }
 
 export function itemVerdict(

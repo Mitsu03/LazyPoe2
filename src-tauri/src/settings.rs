@@ -331,12 +331,15 @@ pub struct ItemCheck {
     /// Missing from a saved file: false (not the struct's default), so they're added at the next load.
     #[serde(default)]
     pub tablets_left_out: bool,
+    /// Relics added once; missing saved fields must trigger migration.
+    #[serde(default)]
+    pub relics_left_out: bool,
 }
 
 /// Item types left out of the gear score and of the price check's colours by default: uniques
-/// (hard to scale), charms, flasks and coins (they would always look bad).
+/// (hard to scale), charms, flasks, coins, tablets and relics (they would always look bad).
 fn default_skip() -> Vec<String> {
-    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"].map(String::from).to_vec()
+    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"].map(String::from).to_vec()
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -371,6 +374,12 @@ impl ItemCheck {
             }
             self.tablets_left_out = true;
         }
+        if !self.relics_left_out {
+            for list in [&mut self.score_skip, &mut self.trade_skip] {
+                if !list.iter().any(|s| s == "Relics") { list.push("Relics".into()); }
+            }
+            self.relics_left_out = true;
+        }
     }
 }
 
@@ -400,6 +409,7 @@ impl Default for ItemCheck {
             weapon_sets: "swap".into(),
             active_set: 1,
             tablets_left_out: true,
+            relics_left_out: true,
         }
     }
 }
@@ -834,11 +844,27 @@ mod tests {
     }
 
     #[test]
+    fn relics_left_out_once() {
+        let fresh = ItemCheck::default();
+        for list in [&fresh.score_skip, &fresh.trade_skip] { assert!(list.iter().any(|s| s == "Relics")); }
+        let mut old: ItemCheck = serde_json::from_str(r#"{"scoreSkip":["Custom"],"tradeSkip":[],"tabletsLeftOut":true}"#).unwrap();
+        old.migrate();
+        assert_eq!(old.score_skip, ["Custom", "Relics"]);
+        assert_eq!(old.trade_skip, ["Relics"]);
+        old.score_skip.retain(|s| s != "Relics");
+        old.trade_skip.clear();
+        let mut saved: ItemCheck = serde_json::from_str(&serde_json::to_string(&old).unwrap()).unwrap();
+        saved.migrate();
+        assert_eq!(saved.score_skip, ["Custom"]);
+        assert!(saved.trade_skip.is_empty());
+    }
+
+    #[test]
     fn tablets_left_out_once() {
         let mut check: ItemCheck = serde_json::from_str(r#"{"scoreSkip":["Charms"],"tradeSkip":[]}"#).unwrap();
         check.migrate();
-        assert_eq!(check.score_skip, ["Charms", "Tablets"]);
-        assert_eq!(check.trade_skip, ["Tablets"]);
+        assert_eq!(check.score_skip, ["Charms", "Tablets", "Relics"]);
+        assert_eq!(check.trade_skip, ["Tablets", "Relics"]);
         // Ticked back by the user afterwards: not added again.
         check.trade_skip.clear();
         check.migrate();

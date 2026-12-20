@@ -52,10 +52,10 @@ const settings = {
     tradeVerdicts: true,
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
     scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
-    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"],
+    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"],
     weaponSets: (params.get("sets") ?? "swap") as "swap",
     activeSet: Number(params.get("set") ?? 1) as 1,
-    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"],
+    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"],
   },
   myGear: params.get("gear")
     ? {
