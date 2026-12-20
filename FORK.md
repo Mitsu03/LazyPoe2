@@ -25,7 +25,7 @@ Both apps can run at the same time, but they register the same global hotkeys; c
 
 ## Keeping up with upstream
 
-The fork's changes live only in this file and `tauri.fork.conf.json`, so syncing `main` with upstream does not conflict.
+The fork's identity lives only in this file and `tauri.fork.conf.json`; the craft planner adds its own files plus small diffs to three upstream files (listed at the end). Syncing merges `upstream/main` into `main` through a PR on the fork (steps in `CLAUDE.md`); conflicts, when any, are in those three files.
 
 ## Craft planner (fork feature)
 
