@@ -175,7 +175,7 @@ onUnmounted(() => {
   <main class="container">
     <!-- Wealth and Notepad are left through the title bar's back arrow, so their buttons only show elsewhere. -->
     <template v-if="!wealthOpen && !notepadOpen">
-    <button class="wealth-access" @click="wealthOpen = true; optionsOpen = false; helpOpen = false">{{ t("Wealth") }}</button>
+    <button class="wealth-access" @click="wealthOpen = true; optionsOpen = false; helpOpen = false"><svg style="width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2M3 11h18v9H3zM10 11v3h4v-3M12 14v1" /></svg> {{ t("Wealth") }}</button>
     <button class="wealth-access" @click="openNotepad()"><svg style="width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5" /></svg> {{ t("Notepad") }}</button>
     </template>
     <NotepadPanel v-if="notepadOpen && settings" :settings="settings" @saved="settings = $event" />
