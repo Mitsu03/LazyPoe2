@@ -10,6 +10,7 @@ mod labels;
 mod log;
 mod ocr;
 mod overlay;
+mod played;
 mod prices;
 mod settings;
 mod supporter;
@@ -267,6 +268,7 @@ pub fn run() {
         .manage(hotkeys::Registered::default())
         .invoke_handler(tauri::generate_handler![
             wealth::wealth_capture,
+            played::played_answers,
             overlay::show_overlay,
             overlay::hide_overlay,
             overlay::overlay_max_height,

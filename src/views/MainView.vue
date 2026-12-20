@@ -154,7 +154,7 @@ onUnmounted(() => {
   />
   <main class="container">
     <button class="wealth-access" @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? 'Back' : 'Wealth' }}</button>
-    <WealthPanel v-if="wealthOpen" />
+    <WealthPanel v-if="wealthOpen" :settings="settings" />
     <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}

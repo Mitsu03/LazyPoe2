@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Title bar of the main window, which has no system frame (decorations: false).
 // Dragging the bar moves the window; double-clicking it maximises.
-import { closeOptionsWindow } from "../options-window";
+import { closeOptionsWindow, onOutsideFocus } from "../options-window";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
@@ -45,7 +45,7 @@ async function close() {
 let unlistenGame: UnlistenFn | undefined;
 onMounted(async () => {
   unlistenGame = await listen("outside-focused", () => {
-    close().catch(() => {});
+    onOutsideFocus(pinned.value, close);
   });
 });
 onUnmounted(() => unlistenGame?.());

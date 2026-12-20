@@ -4,6 +4,7 @@ import frames from "./frames.json";
 import digits from "./digits.json";
 import { correlation, extractGlyphs, type ImageData } from "./glyphs";
 import { parseCounter, type Count } from "./count";
+import { recognizedEmpty } from "./empty";
 import { readSmallCount, type SmallReadContext } from "./small-digits";
 
 export interface ReadSlot { slot: string; name: string | null; count: Count; frameScore: number }
@@ -31,7 +32,7 @@ function frameScore(image: ImageData, x: number, y: number, scale: number): numb
 
 export function readCurrency(image: ImageData): ReadSlot[] {
   if (![1080, 1440].includes(image.height) || image.width < image.height * 1.5 || image.data.length !== image.width * image.height * 4)
-    throw new Error("Unsupported image dimensions. Use a full 1080p or 1440p game client at default UI scale.");
+    throw new Error("Unsupported game dimensions: use 1080p or 1440p, at the default UI scale.");
   const scale = image.height / 1440;
   let offset = { x: 0, y: 0, score: 0 };
   for (let oy = -12; oy <= 12; oy += 2) for (let ox = -12; ox <= 12; ox += 2) {
@@ -54,7 +55,7 @@ export function readCurrency(image: ImageData): ReadSlot[] {
     return best;
   });
   if (positions.filter(p => p.score >= 0.8).length < positions.length * 0.8)
-    throw new Error(`Currency layout not recognized or obscured (${positions.filter(p => p.score >= 0.8).length}/${positions.length} frames; best ${Math.max(...positions.map(p => p.score)).toFixed(2)}). No inventory was saved.`);
+    throw new Error("Currency tab layout not found. Open the tab in the game, with nothing over it.");
   const small: SmallReadContext = {};
   return layout.signature.map(([dx, dy], index) => {
     const slot = `${dx},${dy}`;
@@ -62,6 +63,9 @@ export function readCurrency(image: ImageData): ReadSlot[] {
     const pos = positions[index]!;
     let count: Count = { kind: "unknown" };
     if (name && pos.score >= 0.8) {
+      if (recognizedEmpty(image, slot, pos.x, pos.y)) {
+        return { slot, name, count: { kind: "exact", value: 0 } as Count, frameScore: pos.score };
+      }
       if (scale === 0.75) {
         count = parseCounter(readSmallCount(image, pos.x + Math.round(8 * scale), pos.y + Math.round(8 * scale), Math.round(64 * scale), Math.round(44 * scale), scale, small));
         return { slot, name, count, frameScore: pos.score };
@@ -77,7 +81,5 @@ export function readCurrency(image: ImageData): ReadSlot[] {
       if (!rejected) count = parseCounter(text);
     }
     return { slot, name, count, frameScore: pos.score };
-  });
+  }).filter(row => row.name !== null);
 }
-
-

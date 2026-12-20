@@ -7,7 +7,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VIRTUAL_KEY};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowRect,
+    FindWindowW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowRect, IsIconic,
 };
 use windows::core::w;
 
@@ -35,6 +35,12 @@ pub fn foreground() -> isize {
 /// True when the game window is in front.
 pub fn is_game_focused() -> bool {
     find_game_window().is_some_and(|game| game.0 as isize == foreground())
+}
+
+/// True when the game window is minimized; None when the game isn't running.
+pub fn is_game_minimized() -> Option<bool> {
+    // SAFETY: plain Win32 call on a window handle.
+    find_game_window().map(|game| unsafe { IsIconic(game) }.as_bool())
 }
 
 /// The game window's client area, on screen.

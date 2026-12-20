@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { closeOptionsWindow } from "./options-window";
+import { closeOptionsWindow, onOutsideFocus } from "./options-window";
 import config from "../src-tauri/tauri.conf.json";
 
 describe("Options window dismissal", () => {
@@ -17,6 +17,13 @@ describe("Options window dismissal", () => {
     expect(saved).toEqual({ language: "fr", opacity: 0.7 });
     options = true;
     expect(route).toBeNull(); // reopening has no obsolete overlay return route
+  });
+  it("stays when pinned and leaves when not, once another window is in front", () => {
+    const close = vi.fn(() => Promise.resolve());
+    onOutsideFocus(true, close);
+    expect(close).not.toHaveBeenCalled();
+    onOutsideFocus(false, close);
+    expect(close).toHaveBeenCalledOnce();
   });
   it("does not close before asynchronous unpin finishes", async () => {
     const calls: string[] = [];

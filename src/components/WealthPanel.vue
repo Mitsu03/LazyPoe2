@@ -1,147 +1,361 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+// Wealth: what the Currency tabs are worth, read from the screen on each click on Refresh.
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { prices } from "../prices";
+import { loadLeagues, prices, refreshPrices } from "../prices";
+import type { Settings } from "../settings";
+import icons from "../wealth/icons.json";
 import { readCurrency } from "../wealth/reader";
-import { comparePoints, emptyArchive, finishPoint, historicalSeries, loadArchive, replaceScan, sameOwner, savePoint, startPoint, type Archive, type Identity, type Point } from "../wealth/history";
+import { refresh, wealthLeague } from "../wealth/refresh";
+import { clientLog, rateOf } from "../wealth/played";
+import { dateLabels, duration, num, signed, when } from "../wealth/format";
+import {
+  addTab, deleteAll, emptyArchive, latest, loadArchive, OLD_KEY, pointsOf, removeTab, sameLeague, saveArchive, series, slotValue, STORAGE_KEY,
+  tabsOf, totalOf, unitPrice, type Archive, type Point,
+} from "../wealth/history";
+
+const props = defineProps<{ settings: Settings | null }>();
 
 const error = ref("");
 const busy = ref(false);
 const archive = ref<Archive>(emptyArchive());
 const damaged = ref(false);
-try { archive.value = loadArchive(localStorage); } catch (e) { error.value = String(e); damaged.value = true; }
-const newId = () => crypto.randomUUID();
-const profile = ref(archive.value.tabs[0]?.owner.profile ?? crypto.randomUUID());
-const mode = ref<Identity["mode"]>("trade");
-const league = ref(prices.snapshot?.league ?? "Standard");
-const owner = computed<Identity>(() => ({ profile: profile.value, league: league.value, mode: mode.value }));
-const tabs = computed(() => archive.value.tabs.filter(t => sameOwner(t.owner, owner.value)));
-const selected = ref("");
-const tabDraft = ref("");
-const session = computed(() => [...archive.value.points].reverse().find(p => !p.complete && sameOwner(p.owner, owner.value)));
-const points = computed(() => archive.value.points.filter(p => sameOwner(p.owner, owner.value)));
-const last = computed(() => points.value[points.value.length - 1]);
-const completed = computed(() => points.value.filter(p => p.complete));
-const subtotal = (p: Point) => p.scans.reduce((sum, s) => sum + s.knownSubtotal, 0);
-const chart = computed(() => {
-  const list = historicalSeries(archive.value, owner.value);
-  const max = Math.max(1, ...list.map(p => p.value));
-  const first = list[0]?.at ?? 0, end = list[list.length-1]?.at ?? first;
-  return list.map(p => `${20 + (p.at-first) * 560 / Math.max(1, end-first)},${180 - p.value / max * 160}`).join(" ");
+const say = (e: unknown) => (error.value = e instanceof Error ? e.message : String(e));
+try {
+  archive.value = loadArchive(localStorage);
+} catch (e) {
+  say(e);
+  damaged.value = true;
+}
+
+/** Choices of this panel, kept on this PC: the line's colour, the tab last read in each league. */
+const VIEW_KEY = "lazypoe2-wealth-view";
+const view = ref<{ color?: string; tabs: Record<string, string> }>({ tabs: {} });
+try {
+  const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "null");
+  if (/^#[0-9a-f]{6}$/i.test(saved?.color)) view.value.color = saved.color;
+  if (saved?.tabs && typeof saved.tabs === "object") view.value.tabs = saved.tabs;
+} catch {
+  // Nothing remembered.
+}
+function remember(change: Partial<typeof view.value>) {
+  view.value = { ...view.value, ...change };
+  localStorage.setItem(VIEW_KEY, JSON.stringify(view.value));
+}
+
+const league = computed(() => wealthLeague(props.settings?.prices.league, prices.leagues, prices.snapshot?.league));
+const tabs = computed(() => tabsOf(archive.value, league.value));
+const selected = computed(() => {
+  const last = view.value.tabs[league.value.toLowerCase()];
+  return tabs.value.some((t) => t.id === last) ? last! : (tabs.value[0]?.id ?? "");
 });
-const comparison = computed(() => completed.value.length >= 2 ? comparePoints(completed.value[completed.value.length - 2]!, completed.value[completed.value.length - 1]!) : null);
-const profiles = computed(() => [...new Set([profile.value, ...archive.value.tabs.map(t => t.owner.profile)])]);
-const tabName = (id: string) => archive.value.tabs.find(t => t.id === id)?.name ?? id;
-const date = (n: number) => new Date(n).toLocaleString();
+const select = (id: string) => remember({ tabs: { ...view.value.tabs, [league.value.toLowerCase()]: id } });
+/** Tabs of the old format may share a name: numbered, to tell them apart. */
+const tabName = (id: string) => {
+  const name = tabs.value.find((t) => t.id === id)?.name ?? "";
+  const same = tabs.value.filter((t) => sameLeague(t.name, name));
+  return same.length > 1 ? `${name} (${same.findIndex((t) => t.id === id) + 1})` : name;
+};
+
+const points = computed(() => pointsOf(archive.value, league.value));
+const last = computed<Point | undefined>(() => latest(points.value));
+const total = computed(() => (last.value ? totalOf(last.value) : null));
+const rate = computed(() => rateOf(archive.value, league.value));
+const read = computed(() => tabs.value.filter((t) => last.value?.readings[t.id]));
+const rows = (point: Point, tabId: string) =>
+  Object.entries(point.readings[tabId]?.counts ?? {}).map(([name, count]) => ({
+    name, count, icon: icon(name), each: unitPrice(point, name, "exalted"), value: slotValue(point, tabId, name),
+  }));
+/** The official CDN, as for the other currency icons. */
+const icon = (name: string) => {
+  const path = (icons as Record<string, string>)[name];
+  return path && `https://web.poecdn.com/gen/image/${path}`;
+};
+const missing = (t: { unreadable: number; unpriced: number }) =>
+  [t.unreadable && `${t.unreadable} unreadable`, t.unpriced && `${t.unpriced} without a price`].filter(Boolean).join(", ");
+
 function persist(next: Archive) {
-  if (damaged.value) throw new Error("Export the damaged archive, then explicitly delete all Wealth data before saving.");
-  localStorage.setItem("lazypoe2-wealth-v1", JSON.stringify(next));
+  if (damaged.value) throw new Error("The saved Wealth data is damaged. Export it, then delete it to start again.");
+  saveArchive(localStorage, next);
   archive.value = next;
 }
-function run(action: () => void) { error.value = ""; try { action(); } catch (e) { error.value = String(e); } }
-function addTab() {
-  const name = tabDraft.value;
-  if (!name?.trim()) return;
-  run(() => {
-    const id = crypto.randomUUID();
-    persist({ ...archive.value, tabs: [...archive.value.tabs, { id, name: name.trim(), owner: { ...owner.value } }] });
-    selected.value = id;
-    tabDraft.value = "";
-  });
-}
-function begin() {
-  run(() => {
-    if (!tabs.value.length) throw new Error("Declare at least one Currency tab first.");
-    persist(savePoint(archive.value, startPoint(owner.value, tabs.value.map(t => t.id), prices.snapshot)));
-    selected.value = tabs.value[0]!.id;
-  });
-}
-async function scan() {
-  if (busy.value) return;
-  busy.value = true; error.value = "";
-  const point = session.value;
-  const tab = selected.value;
+function run(action: () => void) {
+  error.value = "";
   try {
-    if (!point || !point.expected.includes(tab)) throw new Error("Select the declared tab that is visible in game.");
-    // This invocation is only reached from the explicit button handler. No watcher or retry.
-    const image = await invoke<{ width: number; height: number; data: number[] }>("wealth_capture");
-    const rows = readCurrency({ width: image.width, height: image.height, data: new Uint8Array(image.data) });
-    persist(savePoint(archive.value, replaceScan(point, tab, rows)));
-  } catch (e) { error.value = String(e); }
-  finally { busy.value = false; }
+    action();
+  } catch (e) {
+    say(e);
+  }
 }
-function finish() { run(() => { if (session.value) persist(savePoint(archive.value, finishPoint(session.value))); }); }
+
+const draft = ref("");
+const adding = ref(false);
+const nameBox = ref<HTMLInputElement>();
+async function startAdding() {
+  adding.value = true;
+  await nextTick();
+  nameBox.value?.focus();
+}
+const add = () =>
+  run(() => {
+    const added = addTab(archive.value, draft.value, league.value);
+    persist(added.archive);
+    select(added.id);
+    draft.value = "";
+    adding.value = false;
+  });
+
+/** What waits for a confirmation: a tab's id, or "all". */
+const asking = ref("");
+const keepButton = ref<HTMLButtonElement>();
+async function ask(what: string) {
+  asking.value = what;
+  await nextTick();
+  keepButton.value?.focus();
+}
+const confirmed = () =>
+  run(() => {
+    if (asking.value === "all") {
+      archive.value = deleteAll(localStorage);
+      damaged.value = false;
+    } else persist(removeTab(archive.value, asking.value));
+    asking.value = "";
+  });
+
+async function refreshNow() {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = "";
+  const at = league.value;
+  try {
+    // Only reached from the button: one click, one screen read.
+    const next = await refresh(archive.value, at, selected.value, {
+      capture: async () => {
+        const image = await invoke<{ width: number; height: number; data: number[] }>("wealth_capture");
+        return { width: image.width, height: image.height, data: new Uint8Array(image.data) };
+      },
+      read: readCurrency,
+      prices: async () => {
+        await refreshPrices(props.settings?.prices);
+        return prices.snapshot;
+      },
+      played: clientLog,
+      now: () => Date.now(),
+    });
+    persist(next);
+    select(latest(next.points)!.tabId!);
+  } catch (e) {
+    say(e);
+  } finally {
+    busy.value = false;
+  }
+}
+
 function exportArchive() {
-  const url = URL.createObjectURL(new Blob([damaged.value ? localStorage.getItem("lazypoe2-wealth-v1") ?? "" : JSON.stringify(archive.value, null, 2)], { type: "application/json" }));
-  const link = document.createElement("a"); link.href = url; link.download = "lazypoe2-wealth.json"; link.click(); URL.revokeObjectURL(url);
+  const text = damaged.value ? (localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(OLD_KEY) ?? "") : JSON.stringify(archive.value, null, 2);
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "lazypoe2-wealth.json";
+  link.click();
+  URL.revokeObjectURL(url);
 }
-function erase(all: boolean) {
-  if (!confirm(all ? "Delete all local Wealth data? This cannot be undone." : "Delete all Wealth data for this profile in every league and mode?")) return;
-  run(() => { if (all) damaged.value = false; persist(all ? emptyArchive() : { ...archive.value, tabs: archive.value.tabs.filter(t => t.owner.profile !== profile.value), points: archive.value.points.filter(p => p.owner.profile !== profile.value) }); });
-}
+
+// The chart is drawn at its real width, so its text keeps its size in a narrow window.
+const box = ref<HTMLElement>();
+const width = ref(600);
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  if (!prices.leagues.length) loadLeagues().catch(() => {});
+  observer = new ResizeObserver(([entry]) => (width.value = Math.max(220, Math.floor(entry!.contentRect.width))));
+  if (box.value) observer.observe(box.value);
+});
+onUnmounted(() => observer?.disconnect());
+
+const HEIGHT = 190, TOP = 14, BOTTOM = 158;
+const chart = computed(() => {
+  const list = series(archive.value, league.value);
+  if (!list.length) return null;
+  const values = list.map((p) => p.value);
+  let low = Math.min(...values), high = Math.max(...values);
+  const room = (high - low) * 0.1 || Math.max(high * 0.05, 0.5);
+  low = Math.max(0, low - room);
+  high += room;
+  const left = Math.max(...[low, high].map((v) => num(v).length)) * 6.5 + 14, right = width.value - 10;
+  const first = list[0]!.at, span = latest(list)!.at - first;
+  const y = (v: number) => BOTTOM - ((v - low) / (high - low)) * (BOTTOM - TOP);
+  const dots = list.map((p) => ({ ...p, x: span ? left + 6 + ((p.at - first) / span) * (right - left - 12) : (left + right) / 2, y: y(p.value) }));
+  return {
+    left, right, dots,
+    line: dots.map((d) => `${d.x.toFixed(1)},${d.y.toFixed(1)}`).join(" "),
+    levels: [low, (low + high) / 2, high].map((v) => ({ y: y(v), text: num(v) })),
+    dates: dateLabels(dots, left, right),
+  };
+});
+/** The trade window's sliders' colour (Options → Overlay), unless another one was chosen. */
+const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4f8f7b");
 </script>
 
 <template>
   <section class="wealth" :aria-busy="busy">
-    <h1>Wealth · visible Currency</h1>
-    <p>Manual, local screen reading. Open Currency behind this window, keep the game unobstructed and move the pointer away from counters. Each Scan button press reads one image. Images are discarded, never saved or uploaded.</p>
-    <p>Known subtotal only, never an exact stash value. Unreadable, empty-looking and unmapped slots stay unknown. Default UI scale and full 1080p/1440p clients only; other layouts are rejected.</p>
-    <fieldset :disabled="busy">
-      <legend>Separate inventory context</legend>
-      <label>Profile ID <select v-model="profile"><option v-for="id in profiles" :key="id">{{ id }}</option></select></label>
-      <button @click="profile = newId()">New profile</button>
-      <label>League <input v-model="league" /></label>
-      <label>Mode <select v-model="mode"><option>trade</option><option>SSF</option><option>hardcore trade</option><option>hardcore SSF</option></select></label>
-      <p>Declare each physical tab separately. Names do not identify tabs automatically. In SSF, prices are market references only.</p>
-      <label>New Currency tab name <input v-model="tabDraft" maxlength="80" :disabled="!!session" /></label>
-      <button @click="addTab" :disabled="!!session || !tabDraft.trim()">Declare Currency tab</button>
-      <button @click="begin" :disabled="!!session || !tabs.length">Begin survey (all declared tabs)</button>
-      <template v-if="session">
-        <p>Provisional survey: {{ session.scans.length }} / {{ session.expected.length }} tabs read.</p>
-        <label>Visible tab <select v-model="selected"><option value="" disabled>Select the tab visible in game</option><option v-for="id in session.expected" :key="id" :value="id">{{ tabName(id) }}</option></select></label>
-        <button @click="scan" :disabled="!selected">{{ busy ? 'Reading…' : 'Scan visible Currency once' }}</button>
-        <button @click="finish" :disabled="session.scans.length !== session.expected.length">Finish survey</button>
-      </template>
+    <header class="title">
+      <h1>Wealth</h1>
+      <span v-if="league" class="dim" title="Chosen in Options">{{ league }}</span>
+    </header>
+
+    <div v-if="last && total" class="summary">
+      <div>
+        <p class="total">
+          <template v-if="total.divine !== null">{{ num(total.divine) }} <img :src="icon('Divine Orb')" alt="Divine Orbs" title="Divine Orbs" /></template>
+          <template v-else>— <small>no divine rate</small></template>
+        </p>
+        <p class="dim">{{ when(last.at) }}<template v-if="missing(total)"> · not counted: {{ missing(total) }}</template></p>
+      </div>
+      <div class="rate">
+        <p v-if="'perHour' in rate" :title="`${signed(rate.gain)} divine, ${rate.compared} counters compared`">
+          <strong>{{ signed(rate.perHour) }}</strong> <img :src="icon('Divine Orb')" alt="Divine Orbs" /> per hour
+        </p>
+        <p v-else><strong>—</strong> <img :src="icon('Divine Orb')" alt="Divine Orbs" /> per hour</p>
+        <p class="dim">
+          <template v-if="'perHour' in rate">over {{ duration(rate.seconds) }} played<template v-if="tabs.length > 1"> · {{ tabName(rate.tabId) }}</template></template>
+          <template v-else>{{ rate.reason }}</template>
+        </p>
+      </div>
+    </div>
+
+    <fieldset class="controls" :disabled="busy || damaged || !league">
+      <legend class="dim">{{ tabs.length > 1 ? "Currency tab open in the game" : "Currency tab" }}</legend>
+      <span v-for="tab in tabs" :key="tab.id" class="tab" :class="{ on: tabs.length > 1 && tab.id === selected }">
+        <label v-if="tabs.length > 1"><input type="radio" name="wealth-tab" :checked="tab.id === selected" @change="select(tab.id)" />{{ tabName(tab.id) }}</label>
+        <span v-else class="only">{{ tab.name }}</span>
+        <button class="remove" :title="`Remove ${tabName(tab.id)}`" :aria-label="`Remove ${tabName(tab.id)}`" @click="ask(tab.id)">
+          <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+        </button>
+      </span>
+      <form v-if="adding || !tabs.length" class="add" @submit.prevent="add">
+        <input ref="nameBox" v-model="draft" maxlength="40" placeholder="Tab name" aria-label="Tab name" />
+        <button :disabled="!draft.trim()">Add tab</button>
+        <button v-if="tabs.length" type="button" @click="adding = false">Cancel</button>
+      </form>
+      <button v-else @click="startAdding">Add tab</button>
+      <button v-if="tabs.length" class="refresh" @click="refreshNow">{{ busy ? "Reading…" : "Refresh" }}</button>
     </fieldset>
-    <p>Rescanning replaces that tab. Tabs are read at different times: transfers can be counted twice. Reread the affected tabs; physical deduplication cannot be guaranteed.</p>
+    <p v-if="!tabs.length && !damaged" class="dim">Name your Currency tab once. Then open it in the game and click Refresh.</p>
+    <p v-else-if="!last && !damaged" class="dim">Open the tab in the game, then click Refresh.</p>
+
+    <div v-if="asking" class="confirm" role="alertdialog" aria-label="Confirm">
+      <span v-if="asking === 'all'">Delete all Wealth data, in every league?</span>
+      <span v-else>Remove “{{ tabName(asking) }}” and its history?</span>
+      <button class="danger" @click="confirmed">{{ asking === "all" ? "Delete" : "Remove" }}</button>
+      <button ref="keepButton" @click="asking = ''">Cancel</button>
+    </div>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
+
+    <div ref="box" class="chart">
+      <template v-if="chart">
+        <div class="chart-head">
+          <h2>History <img :src="icon('Divine Orb')" alt="in Divine Orbs" /></h2>
+          <label class="color">Line <input type="color" :value="view.color ?? defaultColor" @change="remember({ color: ($event.target as HTMLInputElement).value })" /></label>
+          <button v-if="view.color" class="small" @click="remember({ color: undefined })">Default color</button>
+        </div>
+        <svg :viewBox="`0 0 ${width} ${HEIGHT}`" :width="width" :height="HEIGHT" role="img" aria-label="Wealth in divines over time">
+          <g v-for="l in chart.levels" :key="l.y" class="level">
+            <path :d="`M${chart.left} ${l.y}H${chart.right}`" />
+            <text :x="chart.left - 6" :y="l.y + 4" text-anchor="end">{{ l.text }}</text>
+          </g>
+          <g :style="{ color: view.color ?? 'var(--price-bars, #4f8f7b)' }">
+            <polyline :points="chart.line" class="line" />
+            <circle v-for="d in chart.dots" :key="d.id" :cx="d.x" :cy="d.y" :r="chart.dots.length > 60 ? 2 : 3.5"><title>{{ when(d.at) }} · {{ num(d.value) }} div</title></circle>
+          </g>
+          <text v-for="d in chart.dates" :key="d.x" class="date" :x="d.x" :y="HEIGHT - 12" :text-anchor="d.anchor">{{ d.text }}</text>
+        </svg>
+      </template>
+    </div>
+
     <template v-if="last">
-      <h2>Last survey · {{ last.complete ? 'Finished' : 'Provisional' }}</h2>
-      <p>{{ date(last.at) }} · Known subtotal {{ subtotal(last).toLocaleString() }} exalted (approximate counters use their lower bound).</p>
-      <p>Prices: {{ last.source }} · {{ last.quote?.league ?? 'unavailable' }} · {{ last.quote ? date(last.quote.fetchedAt) : 'no matching league quote' }}. {{ !last.quote || Date.now()-last.quote.fetchedAt > 3600000 ? 'Missing or stale prices.' : '' }}</p>
-      <details v-for="scan in last.scans" :key="scan.tabId">
-        <summary>{{ tabName(scan.tabId) }} · {{ date(scan.at) }} · {{ scan.priced }}/{{ scan.slots.length }} priced counters · {{ scan.unknown }} unknown/unpriced</summary>
-        <div class="scroll"><table><thead><tr><th>Slot / item</th><th>Quantity</th><th>Exalted per item</th></tr></thead><tbody>
-          <tr v-for="s in scan.slots" :key="s.slot"><td>{{ s.slot }} · {{ s.name ?? 'Unmapped' }}</td><td>{{ s.count.kind === 'exact' ? s.count.value : s.count.kind === 'approximate' ? `Approximately ${s.count.lower}–<${s.count.upperExclusive}` : 'Unknown' }}</td><td>{{ s.unitPrice ?? 'Missing price' }}</td></tr>
-        </tbody></table></div>
+      <details v-for="tab in read" :key="tab.id">
+        <summary>
+          {{ tabName(tab.id) }} · {{ when(last.readings[tab.id]!.at) }}<template v-if="totalOf(last, tab.id).divine !== null"> · {{ num(totalOf(last, tab.id).divine!) }} div</template>
+        </summary>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Currency</th><th>Quantity</th><th>Each (ex)</th><th>Total (div)</th></tr></thead>
+            <tbody>
+              <tr v-for="r in rows(last, tab.id)" :key="r.name" :class="{ unknown: r.count.kind === 'unknown' }">
+                <td><img v-if="r.icon" :src="r.icon" alt="" />{{ r.name }}</td>
+                <td>{{ r.count.kind === "exact" ? num(r.count.value) : r.count.kind === "approximate" ? `${num(r.count.lower)}+` : "Unknown" }}</td>
+                <td>{{ r.each === null ? "No price" : num(r.each) }}</td>
+                <td>{{ r.value === null ? "—" : num(r.value) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </details>
+      <p v-if="last.quote" class="dim">Prices: poe.ninja, {{ when(last.quote.fetchedAt) }}</p>
     </template>
-    <h2>Historical known subtotal · exalted</h2>
-    <p>Finished surveys only. Each point uses its archived prices and conversion rate. Changing coverage makes totals less comparable.</p>
-    <svg v-if="completed.length" viewBox="0 0 600 210" role="img" aria-label="Known subtotal at archived prices. Exact dates and values are in the following table."><path d="M20 10V180H590" fill="none" stroke="currentColor"/><polyline :points="chart" fill="none" class="trend-line" stroke-width="3"/></svg>
-    <p v-if="comparison">Comparable exact counters: {{ comparison.comparable }}. Quantity effect at previous prices: {{ comparison.quantities.toFixed(2) }} ex; price effect at latest quantities: {{ comparison.prices.toFixed(2) }} ex. {{ comparison.coverageChanged ? 'Coverage changed.' : 'Comparable coverage unchanged.' }} These differences do not establish farming profit.</p>
-    <div class="scroll"><table><caption>Local history, newest last (maximum 200 surveys)</caption><thead><tr><th>Date</th><th>Status</th><th>Known subtotal (ex)</th><th>Coverage</th></tr></thead><tbody><tr v-for="point in points" :key="point.id"><td>{{ date(point.at) }}</td><td>{{ point.complete ? 'Finished' : 'Provisional' }}</td><td>{{ subtotal(point) }}</td><td>{{ point.scans.reduce((n,s) => n+s.priced,0) }} priced counters</td></tr></tbody></table></div>
-    <p>Stored locally in this app only. No cloud sync or telemetry. Retention: last 200 surveys across contexts. Export explicitly before deleting or clearing app data.</p>
-    <button @click="exportArchive">Export local JSON</button> <button @click="erase(false)" :disabled="busy">Delete profile data…</button> <button @click="erase(true)" :disabled="busy">Delete all Wealth data…</button>
+
+    <footer v-if="archive.tabs.length || archive.points.length || damaged">
+      <button class="small" @click="exportArchive">Export</button>
+      <button class="small" :disabled="busy" @click="ask('all')">Delete all…</button>
+    </footer>
   </section>
 </template>
 
 <style scoped>
-.wealth { max-width: 100%; color: #e8e2d0; line-height: 1.5; }
-fieldset { display:flex; flex-wrap:wrap; gap:.7rem; border:1px solid #3a342a; border-radius:4px; padding:.75rem; background:#1e1a15; min-width:0; }
-label { display:flex; flex-direction:column; max-width:100%; } select,input { max-width:100%; min-width:0; }
-button { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.4rem .7rem; cursor:pointer; font:inherit; }
-button:hover:not(:disabled) { border-color:#8a7c60; }
-button:disabled { cursor:default; opacity:.6; }
-input,select { box-sizing:border-box; background:#14110e; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .5rem; font:inherit; }
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid #d8b36a; outline-offset:3px; }
-h1,h2,legend { color:#d8b36a; } h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:1.4rem; }
-caption { text-align:left; color:#a59d8a; padding:.5rem 0; }
-thead { background:#1e1a15; } th { color:#d8b36a; }
-.trend-line { stroke:#d8b36a; }
-svg { background:#1e1a15; border:1px solid #3a342a; border-radius:4px; box-sizing:border-box; }
-@media(max-width:600px) { fieldset label { flex:1 1 100%; } fieldset button { flex:1 1 auto; } th,td { font-size:.9rem; } }
-fieldset p { flex-basis:100%; } .scroll { overflow-x:auto; } table { width:100%; border-collapse:collapse; }
-th,td { text-align:left; padding:.4rem; border-bottom:1px solid #3a342a; overflow-wrap:anywhere; }
-svg { width:100%; max-height:260px; } .error { color:#ff8a7e; } summary { cursor:pointer; padding:.5rem 0; }
+.wealth { max-width: 60rem; color: #e8e2d0; line-height: 1.45; }
+p { margin: 0; }
+.dim { color: #a59d8a; font-size: 0.9em; }
+.title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; margin-bottom: 0.6rem; }
+h1, h2 { color: #d8b36a; margin: 0; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1rem; }
+img { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; }
+.summary { display: flex; flex-wrap: wrap; gap: 0.6rem 2.5rem; border: 1px solid #3a342a; border-radius: 4px; background: #1e1a15; padding: 0.7rem 0.9rem; margin-bottom: 0.7rem; }
+.summary > div { min-width: 0; flex: 0 1 auto; }
+.total { font-size: 1.7rem; line-height: 1.25; }
+.total small { font-size: 0.55em; color: #a59d8a; }
+.rate p:first-child { font-size: 1.15rem; line-height: 2.125rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border: none; padding: 0; margin: 0 0 0.6rem; min-width: 0; }
+.controls legend { padding: 0; margin-bottom: 0.3rem; }
+button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: 0.3rem 0.8rem; cursor: pointer; font: inherit; }
+button:hover:not(:disabled) { border-color: #8a7c60; }
+button:disabled { cursor: default; opacity: 0.6; }
+button.small { font-size: 0.85em; padding: 0.15rem 0.6rem; }
+button.refresh { background: #2fd6a6; border-color: #2fd6a6; color: #0f0d0a; font-weight: 600; }
+button.refresh:hover:not(:disabled) { border-color: #e8e2d0; }
+button.danger { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
+.tab { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid #3a342a; border-radius: 3px; background: #1e1a15; }
+.tab.on { border-color: #2fd6a6; }
+.tab label, .tab .only { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.2rem 0.3rem 0.6rem; min-width: 0; overflow-wrap: anywhere; }
+.tab label { cursor: pointer; }
+.tab input { accent-color: #2fd6a6; margin: 0; }
+.tab .remove { display: flex; align-items: center; background: none; border: none; padding: 0 0.5rem; color: #a59d8a; }
+.tab .remove:hover:not(:disabled) { color: #ff8a7e; }
+.remove svg { width: 0.7rem; height: 0.7rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.add { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+.add input { box-sizing: border-box; width: 11rem; max-width: 100%; background: #17140f; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: 0.3rem 0.5rem; font: inherit; }
+.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border: 1px solid #e0574a; border-radius: 4px; background: #2a1210; padding: 0.4rem 0.7rem; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.error { color: #ff8a7e; margin: 0.2rem 0 0.6rem; overflow-wrap: anywhere; }
+.chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.4rem 0; }
+.color { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; color: #a59d8a; font-size: 0.9em; }
+.color input { width: 2rem; height: 1.4rem; padding: 0; border: 1px solid #6b604c; border-radius: 3px; background: none; cursor: pointer; }
+.chart { min-width: 0; overflow: hidden; }
+svg[role="img"] { display: block; background: #1e1a15; border-radius: 4px; }
+.level path { stroke: #3a342a; }
+.level text, .date { fill: #a59d8a; font-size: 11px; }
+.line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+circle { fill: currentColor; }
+details { margin-top: 0.5rem; }
+summary { cursor: pointer; padding: 0.3rem 0; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead { background: #1e1a15; }
+th { color: #d8b36a; }
+th, td { text-align: right; padding: 0.3rem 0.5rem; border-bottom: 1px solid #3a342a; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; }
+td img { margin-right: 0.4rem; }
+tr.unknown { color: #a59d8a; }
+footer { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+@media (max-width: 480px) { th, td { padding: 0.3rem 0.25rem; font-size: 0.9em; } }
 </style>

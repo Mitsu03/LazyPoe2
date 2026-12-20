@@ -1,81 +1,153 @@
+// Wealth history, kept on this PC only. One point per Refresh: the tab just read, the latest
+// reading of every other tab of the league, and the prices of that moment (never recomputed).
+import type { Count } from "./count";
 import type { ReadSlot } from "./reader";
-import layout from "./currency-layout.json";
+import type { PlayedMark } from "./played";
+import { migrateV1 } from "./migrate";
 
-export interface Identity { profile: string; league: string; mode: "trade" | "SSF" | "hardcore trade" | "hardcore SSF" }
-export interface Tab { id: string; name: string; owner: Identity }
+export interface Tab { id: string; name: string; league: string }
 export interface Quote { league: string; fetchedAt: number; values: Record<string, number>; units: Partial<Record<"exalted" | "divine" | "chaos", number>> }
-export interface ValuedSlot extends ReadSlot { unitPrice: number | null }
-export interface Scan { tabId: string; at: number; slots: ValuedSlot[]; knownSubtotal: number; priced: number; unknown: number }
-export interface Point { id: string; owner: Identity; started: number; at: number; expected: string[]; scans: Scan[]; complete: boolean; quote: Quote | null; unit: "exalted"; source: "poe.ninja" }
-export interface Archive { version: 1; tabs: Tab[]; points: Point[] }
+/** Counters by currency name. */
+export interface Reading { at: number; counts: Record<string, Count> }
+export interface Point {
+  id: string;
+  league: string;
+  at: number;
+  /** The tab read by this Refresh (null once that tab was removed). */
+  tabId: string | null;
+  readings: Record<string, Reading>;
+  /** Prices in the league's primary currency, as they were; null: none were available. */
+  quote: Omit<Quote, "league"> | null;
+  played: PlayedMark | null;
+}
+export interface Archive { version: 2; tabs: Tab[]; points: Point[] }
+type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export const STORAGE_KEY = "lazypoe2-wealth-v2";
+/** The first format: left untouched after the migration, as the copy of the old data. */
+export const OLD_KEY = "lazypoe2-wealth-v1";
 export const RETENTION = 200;
-export const sameOwner = (a: Identity, b: Identity) => a.profile === b.profile && a.league === b.league && a.mode === b.mode;
-export const emptyArchive = (): Archive => ({ version: 1, tabs: [], points: [] });
-export function historicalSeries(archive: Archive, owner: Identity) {
-  return archive.points.filter(p => p.complete && sameOwner(p.owner, owner)).map(p => ({ id: p.id, at: p.at,
-    value: p.scans.reduce((sum, s) => sum + s.knownSubtotal, 0) }));
+
+export const latest = <T>(list: T[]): T | undefined => list[list.length - 1];
+export const emptyArchive = (): Archive => ({ version: 2, tabs: [], points: [] });
+export const sameLeague = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const tabsOf = (archive: Archive, league: string) => archive.tabs.filter((t) => sameLeague(t.league, league));
+export const pointsOf = (archive: Archive, league: string) => archive.points.filter((p) => sameLeague(p.league, league));
+
+/** The quantity counted: an abbreviated counter ("21.6K") counts for its lower bound; null: unknown. */
+export const quantity = (count: Count | undefined): number | null =>
+  count?.kind === "exact" ? count.value : count?.kind === "approximate" ? count.lower : null;
+
+const positive = (n: number | undefined): n is number => n !== undefined && Number.isFinite(n) && n > 0;
+
+/** The price of one, in a unit, at the point's own rates; null: no price. */
+export function unitPrice(point: Point, name: string, unit: "exalted" | "divine"): number | null {
+  const price = point.quote?.values[name], rate = point.quote?.units[unit];
+  return positive(price) && positive(rate) ? price / rate : null;
 }
 
-export function startPoint(owner: Identity, expected: string[], quote: Quote | null, now = Date.now()): Point {
-  // A deep copy freezes both prices and identity across later price refreshes.
-  const valid = quote?.league === owner.league && Number.isFinite(quote.units.exalted) && quote.units.exalted! > 0;
-  const relevantQuote = valid && quote ? { league: quote.league, fetchedAt: quote.fetchedAt, units: quote.units,
-    values: Object.fromEntries(Object.values(layout.slots).filter(name => Number.isFinite(quote.values[name])).map(name => [name, quote.values[name]])) } : null;
-  return JSON.parse(JSON.stringify({ id: crypto.randomUUID(), owner, expected: [...new Set(expected)], started: now, at: now,
-    scans: [], complete: false, quote: relevantQuote, unit: "exalted", source: "poe.ninja" }));
+/** What a counter is worth in divines at the point's rates; null: unreadable, or no price. */
+export function slotValue(point: Point, tabId: string, name: string): number | null {
+  const n = quantity(point.readings[tabId]?.counts[name]);
+  if (n === null) return null;
+  if (n === 0) return 0;
+  const each = unitPrice(point, name, "divine");
+  return each === null ? null : n * each;
 }
 
-export function replaceScan(point: Point, tabId: string, rows: ReadSlot[], now = Date.now()): Point {
-  if (point.complete || !point.expected.includes(tabId)) throw new Error("Select a tab belonging to this unfinished survey.");
-  const slots = rows.map(row => {
-    const price = row.name ? point.quote?.values[row.name] : undefined;
-    const rate = point.quote?.units.exalted;
-    return { ...row, unitPrice: rate && price !== undefined && Number.isFinite(price) && price > 0 ? price / rate : null };
-  });
-  const priced = slots.filter(s => s.count.kind !== "unknown" && s.unitPrice !== null);
-  const scan: Scan = { tabId, at: now, slots, priced: priced.length, unknown: slots.length - priced.length,
-    knownSubtotal: priced.reduce((sum, s) => sum + (s.count.kind === "exact" ? s.count.value : s.count.kind === "approximate" ? s.count.lower : 0) * s.unitPrice!, 0) };
-  return { ...point, at: now, scans: [...point.scans.filter(s => s.tabId !== tabId), scan] };
-}
-
-export function finishPoint(point: Point): Point {
-  if (!point.expected.length || !point.expected.every(id => point.scans.some(s => s.tabId === id))) throw new Error("Scan every expected tab first.");
-  return { ...point, complete: true };
-}
-
-export function savePoint(archive: Archive, point: Point): Archive {
-  return { ...archive, points: [...archive.points.filter(p => p.id !== point.id), point].slice(-RETENTION) };
-}
-
-/** Compare only exact, priced slots in the same declared tab and context. Convention: old prices for quantities, new quantities for prices. */
-export function comparePoints(before: Point, after: Point) {
-  if (!sameOwner(before.owner, after.owner)) return null;
-  const cells = (point: Point) => new Map(point.scans.flatMap(scan => scan.slots.filter(s => s.count.kind === "exact" && s.unitPrice !== null).map(s => [`${scan.tabId}:${s.slot}`, s] as const)));
-  const old = cells(before), current = cells(after);
-  let quantities = 0, prices = 0, comparable = 0;
-  for (const [id, next] of current) {
-    const previous = old.get(id);
-    if (!previous || previous.name !== next.name || previous.count.kind !== "exact" || next.count.kind !== "exact") continue;
-    comparable++;
-    quantities += (next.count.value - previous.count.value) * previous.unitPrice!;
-    prices += next.count.value * (next.unitPrice! - previous.unitPrice!);
+export interface Total { divine: number | null; unreadable: number; unpriced: number }
+/** One tab of the point, or all of them. `divine` is null when the point has no divine rate. */
+export function totalOf(point: Point, tabId?: string): Total {
+  const total: Total = { divine: positive(point.quote?.units.divine) ? 0 : null, unreadable: 0, unpriced: 0 };
+  for (const id of tabId ? [tabId] : Object.keys(point.readings)) {
+    for (const [name, count] of Object.entries(point.readings[id]?.counts ?? {})) {
+      const value = slotValue(point, id, name);
+      if (count.kind === "unknown") total.unreadable++;
+      else if (value === null) total.unpriced++;
+      else if (total.divine !== null) total.divine += value;
+    }
   }
-  return { quantities, prices, comparable, coverageChanged: comparable !== old.size || comparable !== current.size };
+  return total;
 }
 
-export function loadArchive(storage: Pick<Storage, "getItem">): Archive {
-  const raw = storage.getItem("lazypoe2-wealth-v1");
-  if (!raw) return emptyArchive();
-  const parsed = JSON.parse(raw) as Archive;
-  if (parsed.version !== 1 || !Array.isArray(parsed.tabs) || !Array.isArray(parsed.points) || parsed.points.length > RETENTION)
-    throw new Error("Wealth archive is unsupported or invalid. Export or remove it explicitly before continuing.");
-  const identity = (v: Identity) => v && typeof v.profile === "string" && typeof v.league === "string" && ["trade", "SSF", "hardcore trade", "hardcore SSF"].includes(v.mode);
-  if (!parsed.tabs.every(t => t && typeof t.id === "string" && typeof t.name === "string" && identity(t.owner)) ||
-      !parsed.points.every(p => p && typeof p.id === "string" && identity(p.owner) && Number.isFinite(p.at) &&
-        typeof p.complete === "boolean" && p.unit === "exalted" && Array.isArray(p.expected) && Array.isArray(p.scans) &&
-        p.scans.every(s => typeof s.tabId === "string" && Number.isFinite(s.at) && Number.isFinite(s.knownSubtotal) && s.knownSubtotal >= 0 &&
-          Array.isArray(s.slots) && s.slots.every(row => row && typeof row.slot === "string" && row.count &&
-            ["exact", "approximate", "unknown"].includes(row.count.kind)))))
-    throw new Error("Wealth archive is damaged. Export or remove it explicitly before continuing.");
-  return parsed;
+/** The league's curve, in divines at each point's archived rates (points without a rate are left out). */
+export const series = (archive: Archive, league: string) =>
+  pointsOf(archive, league).flatMap((p) => {
+    const { divine } = totalOf(p);
+    return divine === null ? [] : [{ id: p.id, at: p.at, value: divine }];
+  });
+
+export function addTab(archive: Archive, name: string, league: string): { archive: Archive; id: string } {
+  const clean = name.trim();
+  if (!clean) throw new Error("Give the tab a name.");
+  if (tabsOf(archive, league).some((t) => sameLeague(t.name, clean))) throw new Error("A tab already has this name.");
+  const id = crypto.randomUUID();
+  return { id, archive: { ...archive, tabs: [...archive.tabs, { id, name: clean, league }] } };
+}
+
+/** Removes the tab and all it read. Points that held nothing else go with it. */
+export function removeTab(archive: Archive, tabId: string): Archive {
+  return {
+    ...archive,
+    tabs: archive.tabs.filter((t) => t.id !== tabId),
+    points: archive.points.flatMap((p) => {
+      if (!(tabId in p.readings)) return [p];
+      const { [tabId]: _removed, ...readings } = p.readings;
+      return Object.keys(readings).length ? [{ ...p, readings, tabId: p.tabId === tabId ? null : p.tabId }] : [];
+    }),
+  };
+}
+
+/** Adds the reading of one tab; the league's other tabs keep their latest one. */
+export function addReading(archive: Archive, tabId: string, rows: ReadSlot[], quote: Quote, at: number, played: PlayedMark | null): Archive {
+  const tab = archive.tabs.find((t) => t.id === tabId);
+  if (!tab) throw new Error("Choose the tab open in the game.");
+  if (!sameLeague(tab.league, quote.league)) throw new Error("These prices are for another league.");
+  const known = new Set(tabsOf(archive, tab.league).map((t) => t.id));
+  const before: Record<string, Reading> = latest(pointsOf(archive, tab.league))?.readings ?? {};
+  const counts = Object.fromEntries(rows.flatMap((r) => (r.name ? [[r.name, r.count] as const] : [])));
+  const readings = { ...Object.fromEntries(Object.entries(before).filter(([id]) => known.has(id))), [tabId]: { at, counts } };
+  const names = new Set(Object.values(readings).flatMap((r) => Object.keys(r.counts)));
+  const point: Point = {
+    id: crypto.randomUUID(), league: tab.league, at, tabId, readings, played,
+    quote: { fetchedAt: quote.fetchedAt, units: quote.units, values: Object.fromEntries(Object.entries(quote.values).filter(([n]) => names.has(n))) },
+  };
+  // A deep copy: later price refreshes never change a saved point.
+  return { ...archive, points: [...archive.points, JSON.parse(JSON.stringify(point)) as Point].slice(-RETENTION) };
+}
+
+const isCount = (c: Count | null) => !!c && (c.kind === "unknown" || (c.kind === "exact" && Number.isFinite(c.value)) ||
+  (c.kind === "approximate" && Number.isFinite(c.lower) && Number.isFinite(c.upperExclusive)));
+const isArchive = (a: Archive | null): a is Archive =>
+  a?.version === 2 && Array.isArray(a.tabs) && Array.isArray(a.points) && a.points.length <= RETENTION &&
+  a.tabs.every((t) => t && [t.id, t.name, t.league].every((v) => typeof v === "string")) &&
+  a.points.every((p) => p && typeof p.id === "string" && typeof p.league === "string" && Number.isFinite(p.at) && !!p.readings &&
+    (p.quote === null || (!!p.quote?.values && !!p.quote.units)) &&
+    Object.values(p.readings).every((r) => r && Number.isFinite(r.at) && !!r.counts && Object.values(r.counts).every(isCount)));
+
+/** Reads the archive. The first time, the old format is converted; its own entry is never written to. */
+export function loadArchive(storage: Pick<Store, "getItem" | "setItem">): Archive {
+  const raw = storage.getItem(STORAGE_KEY);
+  const old = raw === null ? storage.getItem(OLD_KEY) : null;
+  if (raw === null && old === null) return emptyArchive();
+  let archive: Archive | null = null;
+  try {
+    archive = raw !== null ? (JSON.parse(raw) as Archive) : migrateV1(JSON.parse(old!));
+  } catch {
+    // Reported below.
+  }
+  if (!isArchive(archive)) throw new Error("The saved Wealth data is damaged. Export it, then delete it to start again.");
+  if (raw === null) saveArchive(storage, archive);
+  return archive;
+}
+
+export function saveArchive(storage: Pick<Store, "setItem">, archive: Archive) {
+  storage.setItem(STORAGE_KEY, JSON.stringify(archive));
+}
+
+/** Everything, the old format's copy included (otherwise it would come back at the next start). */
+export function deleteAll(storage: Store): Archive {
+  storage.removeItem(STORAGE_KEY);
+  storage.removeItem(OLD_KEY);
+  return emptyArchive();
 }

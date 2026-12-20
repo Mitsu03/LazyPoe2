@@ -23,6 +23,7 @@ describe("Currency image reader", () => {
       }
       console.info({ name, accepted, rejected: result.length-accepted, errors });
       expect(errors).toBe(0);
+      expect(result.filter(s => s.count.kind === "exact" && s.count.value === 0).length).toBeGreaterThan(0);
       expect(accepted).toBeGreaterThan(8);
       if (name === "currency") {
         const masked = new Uint8Array(readFileSync(`${prefix}.bgra`));
