@@ -10,7 +10,7 @@ import type { ParsedItem } from "../item/parser";
 import { canSpawn, modPool, weightOf, type ModData, type ModDef, type PossibleMods } from "../item/possible-mods";
 import { ESSENCE_ONLY, OTHERWORLDLY } from "./extra-mods";
 import { weightedIndex, type Rng } from "./rng";
-import type { CraftTarget, ModSource, WantedMod } from "./target";
+import type { CraftTarget, ModSource, StartItem, WantedMod } from "./target";
 
 export type Side = "prefix" | "suffix";
 export type Rarity = "Normal" | "Magic" | "Rare";
@@ -150,6 +150,17 @@ function essenceOnlyMods(itemClass: string, regular: PoolMod[], data: ModData): 
 }
 
 export const newItem = (): SimItem => ({ rarity: "Normal", mods: [] });
+
+/** The item you start from, on this base; undefined when one of its modifiers isn't in the base's pool. */
+export function startSimItem(base: SimBase, start: StartItem): SimItem | undefined {
+  const mods: SimMod[] = [];
+  for (const s of start.mods) {
+    const mod = base.pool.find((m) => m.kind === s.kind && m.def.type === s.type && m.tier === s.tier && (m.source ?? undefined) === (s.source ?? undefined));
+    if (!mod) return undefined;
+    mods.push({ mod, ...(s.fractured ? { fractured: true } : {}), ...(s.desecrated || s.source === "desecrated" || s.source === "otherworldly" ? { desecrated: true } : {}), ...(s.source === "essence" ? { crafted: true } : {}) });
+  }
+  return { rarity: start.rarity, mods };
+}
 
 export const used = (item: SimItem, side: Side) => item.mods.filter((m) => m.mod.kind === side).length;
 

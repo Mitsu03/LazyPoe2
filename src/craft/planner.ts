@@ -4,7 +4,7 @@
 import { weightsEstimated, type ModData } from "../item/possible-mods";
 import { BASE_ITEM, recipesFor, type Ledger, type Recipe, type Step } from "./recipes";
 import { seededRng } from "./rng";
-import { CannotApply, simBase, type SimBase } from "./sim";
+import { CannotApply, cap, simBase, startSimItem, targetMet, type SimBase } from "./sim";
 import type { CraftTarget } from "./target";
 
 export interface PlanMaterial {
@@ -81,6 +81,16 @@ export function targetProblems(target: CraftTarget, base: SimBase | undefined): 
   if (target.wanted.filter((w) => w.source === "essence").length > 1) problems.push({ text: "Only one essence-only modifier per item (one crafted modifier)." });
   if (target.wanted.filter((w) => w.source === "bloodforged").length > 1) problems.push({ text: "Only one Bloodforged modifier per item (one Bloodmark)." });
   if (target.wanted.filter((w) => w.source === "emotion").length > 1) problems.push({ text: "Only one Liquid Emotion-only modifier per jewel (one crafted modifier)." });
+  if (target.start) {
+    const item = startSimItem(base, target.start);
+    if (!item) problems.push({ text: "Your item has a modifier this base can't have at item level {level}: check its modifiers.", vars: { level: base.itemLevel } });
+    else {
+      for (const side of ["prefix", "suffix"] as const)
+        if (item.mods.filter((m) => m.mod.kind === side).length > cap(base, item, side))
+          problems.push({ text: side === "prefix" ? "Your item has too many prefixes for its rarity." : "Your item has too many suffixes for its rarity." });
+      if (target.wanted.length && targetMet(item, target)) problems.push({ text: "Your item already has every wanted modifier." });
+    }
+  }
   return problems;
 }
 
