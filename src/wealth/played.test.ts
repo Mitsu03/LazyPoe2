@@ -71,7 +71,7 @@ describe("divines per hour played", () => {
     ["no reading", tabs, /Refresh twice/],
     ["no recent answer", read(first, "a", HOUR, { "Divine Orb": exact(3) }, null), /HINT/],
     ["no answer at the previous one", read(read(tabs, "a", 0, { "Divine Orb": exact(1) }, null), "a", HOUR, { "Divine Orb": exact(3) }, 4600), /previous reading/],
-    ["the same answer again", read(first, "a", MIN, { "Divine Orb": exact(3) }, 1000, { at: 0 }), /again/],
+    ["the same answer again", read(first, "a", MIN, { "Divine Orb": exact(3) }, 1000, { at: 0 }), /No new/],
     ["a time that went down", read(first, "a", HOUR, { "Divine Orb": exact(3) }, 500), /another character/],
     ["more played than the clock allows", read(first, "a", HOUR, { "Divine Orb": exact(3) }, 1000 + 2 * 3600), /another character/],
     ["another character in between", read(first, "a", HOUR, { "Divine Orb": exact(3) }, 4600, { otherCharacter: true }), /another character/],

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Chat commands (F5 = /hideout), like Exiled Exchange. They break GGG's one-action-per-key-press
-// rule, so they are off until the user turns them on, after reading the warning.
+// Chat commands (F5 = /hideout, Wealth's "Send /played"), like Exiled Exchange. They break GGG's one-action-per-key-press
+// rule, so each is off until the user turns it on, after reading the warning.
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
@@ -9,8 +9,8 @@ import ShortcutSettings from "./ShortcutSettings.vue";
 
 const settings = ref<Settings | null>(null);
 
-async function setEnabled(enabled: boolean) {
-  settings.value = await saveSettings({ chatCommands: enabled });
+async function set(change: { chatCommands: boolean } | { playedCommand: boolean }) {
+  settings.value = await saveSettings(change);
 }
 
 let unlisten: UnlistenFn | undefined;
@@ -32,12 +32,16 @@ onUnmounted(() => unlisten?.());
       <p>{{ t("Off by default. Everything else in LazyPoe2 keeps to the rule.") }}</p>
     </div>
     <label class="check">
-      <input type="checkbox" :checked="settings.chatCommands" @change="setEnabled(!settings.chatCommands)" />
-      {{ t("Turn on chat commands: I understand it's against GGG's rules and at my own risk") }}
+      <input type="checkbox" :checked="settings.chatCommands" @change="set({ chatCommands: !settings.chatCommands })" />
+      {{ t("Turn on the /hideout shortcut: I understand it's against GGG's rules and at my own risk") }}
     </label>
     <div :class="{ off: !settings.chatCommands }">
       <ShortcutSettings section="chat" />
     </div>
+    <label class="check">
+      <input type="checkbox" :checked="settings.playedCommand" @change="set({ playedCommand: !settings.playedCommand })" />
+      {{ t("Turn on the Send /played button in Wealth: I understand it's against GGG's rules and at my own risk") }}
+    </label>
   </section>
 </template>
 

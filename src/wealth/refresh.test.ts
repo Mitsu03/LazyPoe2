@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { addReading, emptyArchive, series, type Archive, type Quote } from "./history";
-import { rateOf } from "./played";
+import { clientLog, rateOf, sendPlayed } from "./played";
 import { refresh, wealthLeague, type RefreshParts } from "./refresh";
 import { dateLabels, duration, num, signed } from "./format";
 
 // prices.ts listens to the other windows' storage when it loads.
 vi.hoisted(() => vi.stubGlobal("window", { addEventListener: () => {} }));
+const invoke = vi.hoisted(() => vi.fn(async (): Promise<unknown> => []));
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 const HOUR = 3600_000;
 const league = "Standard";
@@ -50,6 +52,18 @@ describe("Refresh", () => {
     const p = parts(1, HOUR);
     await expect(refresh(archive("a"), "Other", "a", p)).rejects.toThrow(/Choose/);
     expect(p.capture).not.toHaveBeenCalled();
+  });
+  it("never sends /played, and /played never refreshes", async () => {
+    const p = { ...parts(1, HOUR), played: clientLog };
+    const a = await refresh(archive("a"), league, "a", p);
+    expect(invoke.mock.calls).toEqual([["played_answers"]]);
+    // No recent answer: the total is saved all the same, without a rate.
+    expect(series(a, league)).toHaveLength(1);
+    expect(rateOf(a, league, "Send /played, then Refresh.")).toEqual({ reason: "Send /played, then Refresh." });
+    invoke.mockClear();
+    await sendPlayed();
+    expect(invoke.mock.calls).toEqual([["send_played"]]);
+    expect(p.capture).toHaveBeenCalledOnce();
   });
   it("still saves the reading when the game's log can't be read", async () => {
     const a = await refresh(archive("a"), league, "a", { ...parts(1, HOUR), played: { recent: async () => { throw new Error(); }, hint: "" } });

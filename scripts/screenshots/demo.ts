@@ -100,6 +100,7 @@ const settings = {
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
   trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "none" },
   chatCommands: params.get("chat") === "1",
+  playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [
       k,

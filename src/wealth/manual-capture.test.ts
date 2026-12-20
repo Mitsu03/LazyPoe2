@@ -13,6 +13,17 @@ describe("manual Wealth capture boundary", () => {
     expect(ui.match(/"wealth_capture"/g)).toHaveLength(1);
     expect(ui.match(/refreshNow\b/g)).toHaveLength(2); // its declaration and the button
     expect(ui).toContain('@click="refreshNow"');
+    // The two buttons: neither does the other's work.
+    const body = (name: string) => new RegExp(`async function ${name}\\(\\) \\{[\\s\\S]*?\\r?\\n\\}`).exec(ui)![0];
+    expect(body("sendNow")).toContain("sendPlayed()");
+    expect(body("sendNow")).not.toMatch(/wealth_capture|refresh\(|refreshNow/);
+    expect(body("refreshNow")).not.toMatch(/sendPlayed|sendNow/);
+    expect(ui.match(/sendPlayed\(/g)).toHaveLength(1);
+    expect(ui.match(/sendNow\b/g)).toHaveLength(2); // its declaration and the button
+    expect(rust).not.toMatch(/chat_command|SendInput/);
+    const sender = (readFileSync("src-tauri/src/played.rs", "utf8") as string).split("#[cfg(test)]")[0]!;
+    expect(sender.match(/chat_command::send\(/g)).toHaveLength(1);
+    expect(sender).not.toMatch(/ocr::|wealth::/);
     expect(ui).not.toMatch(/setInterval|setTimeout|watch\(/);
   });
 });

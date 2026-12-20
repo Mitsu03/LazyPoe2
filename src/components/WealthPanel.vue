@@ -7,14 +7,15 @@ import type { Settings } from "../settings";
 import icons from "../wealth/icons.json";
 import { readCurrency } from "../wealth/reader";
 import { refresh, wealthLeague } from "../wealth/refresh";
-import { clientLog, rateOf } from "../wealth/played";
+import { clientLog, rateOf, sendPlayed } from "../wealth/played";
 import { dateLabels, duration, num, signed, when } from "../wealth/format";
 import {
   addTab, deleteAll, emptyArchive, latest, loadArchive, OLD_KEY, pointsOf, removeTab, sameLeague, saveArchive, series, slotValue, STORAGE_KEY,
   tabsOf, totalOf, unitPrice, type Archive, type Point,
 } from "../wealth/history";
 
-const props = defineProps<{ settings: Settings | null }>();
+const props = defineProps<{ settings: Settings | null; pinned?: boolean }>();
+const emit = defineEmits<{ chatOptions: [] }>();
 
 const error = ref("");
 const busy = ref(false);
@@ -60,7 +61,7 @@ const tabName = (id: string) => {
 const points = computed(() => pointsOf(archive.value, league.value));
 const last = computed<Point | undefined>(() => latest(points.value));
 const total = computed(() => (last.value ? totalOf(last.value) : null));
-const rate = computed(() => rateOf(archive.value, league.value));
+const rate = computed(() => rateOf(archive.value, league.value, canSend.value ? "Send /played, then Refresh." : clientLog.hint));
 const read = computed(() => tabs.value.filter((t) => last.value?.readings[t.id]));
 const rows = (point: Point, tabId: string) =>
   Object.entries(point.readings[tabId]?.counts ?? {}).map(([name, count]) => ({
@@ -122,10 +123,30 @@ const confirmed = () =>
     asking.value = "";
   });
 
+/** "Send /played" is turned on (Options → Chat commands). */
+const canSend = computed(() => !!props.settings?.playedCommand);
+const sending = ref(false);
+const played = ref<{ text: string; failed?: boolean } | null>(null);
+async function sendNow() {
+  if (sending.value || busy.value) return;
+  sending.value = true;
+  played.value = null;
+  try {
+    // Only reached from its own button: one click, sent once. The screen isn't read.
+    await sendPlayed();
+    played.value = { text: "Played time received. Now Refresh." };
+  } catch (e) {
+    played.value = { text: e instanceof Error ? e.message : String(e), failed: true };
+  } finally {
+    sending.value = false;
+  }
+}
+
 async function refreshNow() {
-  if (busy.value) return;
+  if (busy.value || sending.value) return;
   busy.value = true;
   error.value = "";
+  played.value = null;
   const at = league.value;
   try {
     // Only reached from the button: one click, one screen read.
@@ -223,7 +244,7 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
       </div>
     </div>
 
-    <fieldset class="controls" :disabled="busy || damaged || !league">
+    <fieldset class="controls" :disabled="busy || sending || damaged || !league">
       <legend class="dim">{{ tabs.length > 1 ? "Currency tab open in the game" : "Currency tab" }}</legend>
       <span v-for="tab in tabs" :key="tab.id" class="tab" :class="{ on: tabs.length > 1 && tab.id === selected }">
         <label v-if="tabs.length > 1"><input type="radio" name="wealth-tab" :checked="tab.id === selected" @change="select(tab.id)" />{{ tabName(tab.id) }}</label>
@@ -238,8 +259,17 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
         <button v-if="tabs.length" type="button" @click="adding = false">Cancel</button>
       </form>
       <button v-else @click="startAdding">Add tab</button>
-      <button v-if="tabs.length" class="refresh" @click="refreshNow">{{ busy ? "Reading…" : "Refresh" }}</button>
     </fieldset>
+    <div v-if="tabs.length" class="steps">
+      <span class="step">
+        <b>1</b>
+        <button v-if="canSend" :disabled="busy || sending || damaged" @click="sendNow">{{ sending ? "Sending…" : "Send /played" }}</button>
+        <span v-else>Type /played in the game <span class="dim">(or <button class="link" @click="emit('chatOptions')">turn on a button</button> in Options, Chat commands)</span></span>
+      </span>
+      <span class="step"><b>2</b><button class="refresh" :disabled="busy || sending || damaged || !league" @click="refreshNow">{{ busy ? "Reading…" : "Refresh" }}</button></span>
+      <span v-if="played" role="status" :class="played.failed ? 'error' : 'received'">{{ played.text }}</span>
+      <span v-else class="dim">Step 1 is only for the rate per hour.<template v-if="canSend && !pinned"> Pin this window to keep it in view.</template></span>
+    </div>
     <p v-if="!tabs.length && !damaged" class="dim">Name your Currency tab once. Then open it in the game and click Refresh.</p>
     <p v-else-if="!last && !damaged" class="dim">Open the tab in the game, then click Refresh.</p>
 
@@ -325,6 +355,12 @@ button.refresh { background: #2fd6a6; border-color: #2fd6a6; color: #0f0d0a; fon
 button.refresh:hover:not(:disabled) { border-color: #e8e2d0; }
 button.danger { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
 button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.6rem; }
+.steps .error { margin: 0; }
+.step { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.step b { flex: none; width: 1.4em; height: 1.4em; border: 1px solid #6b604c; border-radius: 50%; color: #d8b36a; font-size: 0.8em; line-height: 1.4em; text-align: center; }
+.received { color: #2fd6a6; }
+button.link { background: none; border: none; padding: 0; color: #d8b36a; text-decoration: underline; }
 .tab { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid #3a342a; border-radius: 3px; background: #1e1a15; }
 .tab.on { border-color: #2fd6a6; }
 .tab label, .tab .only { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.2rem 0.3rem 0.6rem; min-width: 0; overflow-wrap: anywhere; }

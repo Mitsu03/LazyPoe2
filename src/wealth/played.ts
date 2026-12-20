@@ -37,7 +37,13 @@ export function parseLogTime(text: string): number | null {
   return new Date(y, mo - 1, d, h, mi, s).getTime();
 }
 
-/** The game's Client.txt, read-only: the user types /played in the game, the app never does. */
+/**
+ * Sends /played to the game, once, and waits for its answer (played.rs). Only for the button's click:
+ * a Refresh never calls it. Rejects with a short reason when off, not sent or not answered.
+ */
+export const sendPlayed = () => invoke<void>("send_played");
+
+/** The game's Client.txt, read-only. */
 export const clientLog: PlayedSource = {
   hint: "Type /played in the game just before Refresh.",
   async recent() {
@@ -85,7 +91,7 @@ export function rateOf(archive: Archive, league: string, hint = clientLog.hint):
   const before = previousReading(points.slice(0, -1), league, now.tabId);
   if (!before) return { reason: "First reading of this tab." };
   if (!before.played) return { reason: "No /played at the previous reading. It will show at the next one." };
-  if (now.played.at <= before.played.at) return { reason: "Type /played again before each Refresh." };
+  if (now.played.at <= before.played.at) return { reason: "No new /played since the previous reading." };
   if (now.played.otherCharacter || !follows(before.played, now.played)) return { reason: "/played is from another character." };
   const seconds = now.played.seconds - before.played.seconds;
   if (seconds <= 0) return { reason: "No time played since the previous reading." };

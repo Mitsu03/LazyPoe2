@@ -269,6 +269,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             wealth::wealth_capture,
             played::played_answers,
+            played::send_played,
             overlay::show_overlay,
             overlay::hide_overlay,
             overlay::overlay_max_height,

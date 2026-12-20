@@ -496,6 +496,9 @@ pub struct Settings {
     /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
     /// the user turns them on, at their own risk.
     pub chat_commands: bool,
+    /// Wealth's "Send /played" button: a chat command too, with its own switch, so that neither
+    /// turns the other on.
+    pub played_command: bool,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -542,6 +545,7 @@ impl Default for Settings {
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
             chat_commands: false,
+            played_command: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
@@ -813,6 +817,20 @@ mod tests {
         assert!(Settings::default().overlay.hidden_sections.is_empty());
         let old: Settings = serde_json::from_str("{}").unwrap();
         assert!(old.overlay.hidden_sections.is_empty());
+    }
+
+    /// Both go against GGG's rule: each only by the user's own choice, never through the other.
+    #[test]
+    fn chat_commands_are_off_and_separate() {
+        for (saved, expected) in [
+            ("{}", (false, false)),
+            (r#"{"chatCommands":true}"#, (true, false)),
+            (r#"{"playedCommand":true}"#, (false, true)),
+        ] {
+            let s: Settings = serde_json::from_str(saved).unwrap();
+            assert_eq!((s.chat_commands, s.played_command), expected, "{saved}");
+        }
+        assert!(!Settings::default().played_command);
     }
 
     #[test]

@@ -39,6 +39,8 @@ const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
 const wealthOpen = ref(false);
+/** The title bar's pin. */
+const pinned = ref(false);
 watch([optionsOpen, helpOpen], ([options, help]) => { if (options || help) wealthOpen.value = false; });
 watch(optionsOpen, (open) => open && (helpOpen.value = false));
 watch(helpOpen, (open) => open && (optionsOpen.value = false));
@@ -147,6 +149,7 @@ onUnmounted(() => {
   <div class="window">
   <TitleBar
     @closing="dismissMainView"
+    @pinned="(on) => (pinned = on)"
     :options-open="optionsOpen"
     :help-open="helpOpen"
     @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
@@ -154,7 +157,7 @@ onUnmounted(() => {
   />
   <main class="container">
     <button class="wealth-access" @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? 'Back' : 'Wealth' }}</button>
-    <WealthPanel v-if="wealthOpen" :settings="settings" />
+    <WealthPanel v-if="wealthOpen" :settings="settings" :pinned="pinned" @chat-options="optionsSearch = { text: 'Send /played' }; optionsOpen = true" />
     <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}

@@ -745,8 +745,8 @@ const FR: Record<string, string> = {
   "A chat command does several: it opens the chat, pastes the command and sends it. That goes against GGG's rules. Use it at your own risk: your account could be sanctioned or banned, and LazyPoe2 can't be held responsible.":
     "Une commande de chat en fait plusieurs : elle ouvre le chat, colle la commande et l'envoie. C'est contraire aux règles de GGG. Utilisez-la à vos risques : votre compte pourrait être sanctionné ou banni, et LazyPoe2 ne peut pas en être tenu responsable.",
   "Off by default. Everything else in LazyPoe2 keeps to the rule.": "Désactivé par défaut. Tout le reste de LazyPoe2 respecte la règle.",
-  "Turn on chat commands: I understand it's against GGG's rules and at my own risk":
-    "Activer les commandes de chat : je comprends que c'est contraire aux règles de GGG et à mes risques",
+  "Turn on the /hideout shortcut: I understand it's against GGG's rules and at my own risk":
+    "Activer le raccourci /hideout : je comprends que c'est contraire aux règles de GGG et à mes risques",
   "Used by every check: the currency prices and the price check.": "Utilisée par tous les checks : le prix des currencies et le price check.",
   '{key} is Windows\' own "{action}" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.':
     "{key} est le raccourci « {action} » de Windows : quand le jeu est au premier plan, LazyPoe2 le prendrait au chat du jeu et aux autres outils (Exiled Exchange colle ses commandes de chat, comme /hideout, avec Ctrl + V). Choisissez une autre touche.",

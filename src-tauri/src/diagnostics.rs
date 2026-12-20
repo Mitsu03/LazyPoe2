@@ -113,6 +113,7 @@ pub fn summary(app: &AppHandle) -> String {
             if s.chat_commands { "ON" } else { "off" },
             if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }
         ),
+        format!("Send /played button (against GGG's rules, opt-in): {}", if s.played_command { "ON" } else { "off" }),
         format!("Language: {}", s.language),
     ]
     .join("\n")

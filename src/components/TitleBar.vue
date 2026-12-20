@@ -2,7 +2,7 @@
 // Title bar of the main window, which has no system frame (decorations: false).
 // Dragging the bar moves the window; double-clicking it maximises.
 import { closeOptionsWindow, onOutsideFocus } from "../options-window";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -10,7 +10,7 @@ import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
 
 defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
-const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; closing: [] }>();
+const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; closing: []; pinned: [on: boolean] }>();
 
 const edition = __EDITION__;
 const version = ref("");
@@ -27,6 +27,7 @@ const showWhatsNew = () => window.dispatchEvent(new Event("show-whats-new"));
 const win = () => getCurrentWindow();
 /** Pinned: the window stays above the game (and every other window) until unpinned. */
 const pinned = ref(false);
+watch(pinned, (on) => emit("pinned", on));
 async function togglePin() {
   pinned.value = !pinned.value;
   await win().setAlwaysOnTop(pinned.value);
