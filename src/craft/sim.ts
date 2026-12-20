@@ -8,6 +8,7 @@
 import { applyCurrency, currencyById, type CurrencyId, type Grade } from "../item/currency";
 import type { ParsedItem } from "../item/parser";
 import { canSpawn, modPool, weightOf, type ModData, type ModDef, type PossibleMods } from "../item/possible-mods";
+import { ESSENCE_ONLY, OTHERWORLDLY } from "./extra-mods";
 import { weightedIndex, type Rng } from "./rng";
 import type { CraftTarget, ModSource, WantedMod } from "./target";
 
@@ -22,7 +23,7 @@ export interface PoolMod {
   tier: number;
   /** Spawn weight; undefined when poe2db doesn't know it (never rolled by regular currencies then). */
   weight?: number;
-  /** Desecration-only (Abyss), Bloodforged (reforging) or Liquid Emotion-only modifier; undefined for the regular pool. */
+  /** Desecration-only (Abyss), Otherworldly, Bloodforged, Liquid Emotion-only or essence-only modifier; undefined for the regular pool. */
   source?: ModSource;
   /** Potent Liquid Contempt: one more modifier allowed on this side. */
   allows?: Side;
@@ -113,17 +114,39 @@ export function simBase(target: Pick<CraftTarget, "baseName" | "itemLevel">, dat
           (def, tier) => ({ def, kind: def.kind as Side, tier, source: "bloodforged" }),
         )
       : [];
+  // Otherworldly modifiers (Altered Collarbone): each rolls on one class of jewellery or belts.
+  const otherworldly = tiered(
+    OTHERWORLDLY.filter((o) => base.tags.includes(o.cls)).map((o) => ({ ...o, domain: "desecrated", level: 1, spawn: [[o.cls, 1]] as [string, number][] })),
+    () => true,
+    (def, tier) => ({ def, kind: def.kind as Side, tier, source: "otherworldly" }),
+  );
   const rareMax = base.itemClass.endsWith("Jewel") ? 2 : 3;
   const emotionOnly = emotionOnlyMods(target.baseName, data);
+  const essenceOnly = essenceOnlyMods(base.itemClass, regular, data);
   return {
     baseName: target.baseName,
     itemClass: base.itemClass,
     itemLevel: ilvl,
     rareMax,
-    pool: [...regular, ...desecrated, ...bloodforged, ...emotionOnly],
+    pool: [...regular, ...desecrated, ...otherworldly, ...bloodforged, ...emotionOnly, ...essenceOnly],
     unknownWeights,
     equalWeights: equalWeights || undefined,
   };
+}
+
+/** Modifiers only an essence gives on this item class (families missing from the regular pool). */
+function essenceOnlyMods(itemClass: string, regular: PoolMod[], data: ModData): PoolMod[] {
+  const defs = new Map<string, ModDef>();
+  for (const e of data.essences) {
+    for (const t of e.targets) {
+      const extra = t.type ? ESSENCE_ONLY[t.type] : undefined;
+      if (!t.kind || !t.type || !extra || !t.classes.includes(itemClass)) continue;
+      if (regular.some((m) => m.kind === t.kind && m.def.type === t.type)) continue;
+      const id = `Essence:${t.kind}:${t.type}:${t.text}`;
+      if (!defs.has(id)) defs.set(id, { id, name: extra.name, kind: t.kind, domain: "item", type: t.type, groups: extra.groups, level: extra.level, text: t.text, spawn: [] });
+    }
+  }
+  return tiered([...defs.values()], () => true, (def, tier) => ({ def, kind: def.kind as Side, tier, source: "essence" }));
 }
 
 export const newItem = (): SimItem => ({ rarity: "Normal", mods: [] });
@@ -327,7 +350,7 @@ export function essenceMod(base: SimBase, data: ModData, essenceName: string): P
   const target = essence?.targets.find((t) => t.classes.includes(base.itemClass) && t.kind);
   if (!target?.kind) return undefined;
   const kind = target.kind;
-  const pooled = base.pool.find((m) => !m.source && m.kind === kind && m.def.type === target.type && m.def.text === target.text);
+  const pooled = base.pool.find((m) => (!m.source || m.source === "essence") && m.kind === kind && m.def.type === target.type && m.def.text === target.text);
   if (pooled) return pooled;
   // Perfect essences often add a tier the base can't roll: rank it among the family's tiers here.
   const def = data.mods.find((d) => d.kind === kind && d.type === target.type && d.text === target.text);
@@ -623,7 +646,9 @@ export type BoneGrade = "gnawed" | "preserved" | "ancient";
  * The Well offers WELL_OPTIONS random options (regular and Abyssal families, equal chances, since the
  * weights are unknown) and `choose` picks one, or null when none is wanted: Omen of Abyssal Echoes
  * (`echoes`) then rerolls the options once; with still nothing wanted, the first is kept. A lord's
- * omen keeps only that lord's modifiers among the options. Returns the options offered last.
+ * omen keeps only that lord's modifiers among the options. An Altered Collarbone (`altered`) offers
+ * regular and Otherworldly families instead of Abyssal ones, and takes no lord's omen.
+ * Returns the options offered last.
  */
 export function desecrate(
   base: SimBase,
@@ -634,9 +659,12 @@ export function desecrate(
   omens: string[] = [],
   grade: BoneGrade = "preserved",
   echoes = false,
+  altered = false,
 ): PoolMod[] {
   const mark = item.mods.find(isMark);
   if (mark && omens.length) throw new CannotApply("desecrate");
+  if (altered && (grade !== "preserved" || !ALTERED_CLASSES.includes(base.itemClass) || omens.some((o) => LORD_OMENS[o]))) throw new CannotApply("desecrate");
+  const special = altered ? "otherworldly" : "desecrated";
   const a = allowed(base, item, "desecrate", omens, grade);
   if (!a) throw new CannotApply("desecrate");
   let landing: Side;
@@ -656,8 +684,8 @@ export function desecrate(
   const candidates = base.pool.filter(
     (m) =>
       m.kind === landing &&
-      (m.source === "desecrated" || (!m.source && m.weight)) &&
-      (m.source === "desecrated" || m.def.level >= a.minLevel) &&
+      (m.source === special || (!m.source && m.weight)) &&
+      (m.source === special || m.def.level >= a.minLevel) &&
       (!lord || m.def.lord === lord) &&
       free(item, m.def.groups),
   );
@@ -688,9 +716,14 @@ export const LORD_OMENS: Record<string, string> = {
   "Omen of the Blackblooded": "Kurgal",
 };
 
-/** Abyssal bone to buy for this base and grade (Preserved Rib…), when it can be desecrated. */
-export function boneName(base: SimBase, grade: BoneGrade = "preserved"): string | undefined {
-  return allowed(base, { rarity: "Rare", mods: [] }, "desecrate", [], grade)?.materials[0];
+export const ALTERED_COLLARBONE = "Altered Collarbone";
+const ALTERED_CLASSES = ["Amulet", "Ring", "Belt"];
+
+/** Abyssal bone to buy for this base and grade (Preserved Rib…), when it can be desecrated; `altered`: the Altered Collarbone. */
+export function boneName(base: SimBase, grade: BoneGrade = "preserved", altered = false): string | undefined {
+  const name = allowed(base, { rarity: "Rare", mods: [] }, "desecrate", [], grade)?.materials[0];
+  if (!altered) return name;
+  return name && ALTERED_CLASSES.includes(base.itemClass) ? ALTERED_COLLARBONE : undefined;
 }
 
 // ---- Checks against the target
