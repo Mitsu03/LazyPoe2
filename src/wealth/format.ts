@@ -1,4 +1,6 @@
 // How Wealth writes numbers and times: never more than two decimals.
+import { language } from "../i18n";
+
 const two = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 export function num(n: number): string {
@@ -15,7 +17,11 @@ export function duration(seconds: number): string {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const day = (d: Date) => `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]}`;
+const MONTHS = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+};
+const day = (d: Date) => `${d.getDate()} ${MONTHS[language.value][d.getMonth()]}`;
 /** "20 Dec 17:25" (with the year when it isn't this one). */
 export function when(at: number, now = Date.now()): string {
   const d = new Date(at);

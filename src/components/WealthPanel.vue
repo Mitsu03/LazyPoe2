@@ -3,6 +3,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { loadLeagues, prices, refreshPrices } from "../prices";
+import { gameName, t } from "../i18n";
 import type { Settings } from "../settings";
 import icons from "../wealth/icons.json";
 import { readCurrency } from "../wealth/reader";
@@ -72,8 +73,8 @@ const icon = (name: string) => {
   const path = (icons as Record<string, string>)[name];
   return path && `https://web.poecdn.com/gen/image/${path}`;
 };
-const missing = (t: { unreadable: number; unpriced: number }) =>
-  [t.unreadable && `${t.unreadable} unreadable`, t.unpriced && `${t.unpriced} without a price`].filter(Boolean).join(", ");
+const missing = (of: { unreadable: number; unpriced: number }) =>
+  [of.unreadable && t("{n} unreadable", { n: of.unreadable }), of.unpriced && t("{n} without a price", { n: of.unpriced })].filter(Boolean).join(", ");
 
 function persist(next: Archive) {
   if (damaged.value) throw new Error("The saved Wealth data is damaged. Export it, then delete it to start again.");
@@ -220,75 +221,75 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
 <template>
   <section class="wealth" :aria-busy="busy">
     <header class="title">
-      <h1>Wealth</h1>
-      <span v-if="league" class="dim" title="Chosen in Options">{{ league }}</span>
+      <h1>{{ t("Wealth") }}</h1>
+      <span v-if="league" class="dim" :title="t('Chosen in Options')">{{ league }}</span>
     </header>
 
     <div v-if="last && total" class="summary">
       <div>
         <p class="total">
-          <template v-if="total.divine !== null">{{ num(total.divine) }} <img :src="icon('Divine Orb')" alt="Divine Orbs" title="Divine Orbs" /></template>
-          <template v-else>— <small>no divine rate</small></template>
+          <template v-if="total.divine !== null">{{ num(total.divine) }} <img :src="icon('Divine Orb')" :alt="t('Divine Orbs')" :title="t('Divine Orbs')" /></template>
+          <template v-else>— <small>{{ t("no divine rate") }}</small></template>
         </p>
-        <p class="dim">{{ when(last.at) }}<template v-if="missing(total)"> · not counted: {{ missing(total) }}</template></p>
+        <p class="dim">{{ when(last.at) }}<template v-if="missing(total)"> · {{ t("not counted: {list}", { list: missing(total) }) }}</template></p>
       </div>
       <div class="rate">
-        <p v-if="'perHour' in rate" :title="`${signed(rate.gain)} divine, ${rate.compared} counters compared`">
-          <strong>{{ signed(rate.perHour) }}</strong> <img :src="icon('Divine Orb')" alt="Divine Orbs" /> per hour
+        <p v-if="'perHour' in rate" :title="t('{gain} divine, {n} counters compared', { gain: signed(rate.gain), n: rate.compared })">
+          <strong>{{ signed(rate.perHour) }}</strong> <img :src="icon('Divine Orb')" :alt="t('Divine Orbs')" /> {{ t("per hour") }}
         </p>
-        <p v-else><strong>—</strong> <img :src="icon('Divine Orb')" alt="Divine Orbs" /> per hour</p>
+        <p v-else><strong>—</strong> <img :src="icon('Divine Orb')" :alt="t('Divine Orbs')" /> {{ t("per hour") }}</p>
         <p class="dim">
-          <template v-if="'perHour' in rate">over {{ duration(rate.seconds) }} played<template v-if="tabs.length > 1"> · {{ tabName(rate.tabId) }}</template></template>
-          <template v-else>{{ rate.reason }}</template>
+          <template v-if="'perHour' in rate">{{ t("over {time} played", { time: duration(rate.seconds) }) }}<template v-if="tabs.length > 1"> · {{ tabName(rate.tabId) }}</template></template>
+          <template v-else>{{ t(rate.reason) }}</template>
         </p>
       </div>
     </div>
 
     <fieldset class="controls" :disabled="busy || sending || damaged || !league">
-      <legend class="dim">{{ tabs.length > 1 ? "Currency tab open in the game" : "Currency tab" }}</legend>
+      <legend class="dim">{{ tabs.length > 1 ? t("Currency tab open in the game") : t("Currency tab") }}</legend>
       <span v-for="tab in tabs" :key="tab.id" class="tab" :class="{ on: tabs.length > 1 && tab.id === selected }">
         <label v-if="tabs.length > 1"><input type="radio" name="wealth-tab" :checked="tab.id === selected" @change="select(tab.id)" />{{ tabName(tab.id) }}</label>
         <span v-else class="only">{{ tab.name }}</span>
-        <button class="remove" :title="`Remove ${tabName(tab.id)}`" :aria-label="`Remove ${tabName(tab.id)}`" @click="ask(tab.id)">
+        <button class="remove" :title="t('Remove {name}', { name: tabName(tab.id) })" :aria-label="t('Remove {name}', { name: tabName(tab.id) })" @click="ask(tab.id)">
           <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
         </button>
       </span>
       <form v-if="adding || !tabs.length" class="add" @submit.prevent="add">
-        <input ref="nameBox" v-model="draft" maxlength="40" placeholder="Tab name" aria-label="Tab name" />
-        <button :disabled="!draft.trim()">Add tab</button>
-        <button v-if="tabs.length" type="button" @click="adding = false">Cancel</button>
+        <input ref="nameBox" v-model="draft" maxlength="40" :placeholder="t('Tab name')" :aria-label="t('Tab name')" />
+        <button :disabled="!draft.trim()">{{ t("Add tab") }}</button>
+        <button v-if="tabs.length" type="button" @click="adding = false">{{ t("Cancel") }}</button>
       </form>
-      <button v-else @click="startAdding">Add tab</button>
+      <button v-else @click="startAdding">{{ t("Add tab") }}</button>
     </fieldset>
     <div v-if="tabs.length" class="steps">
       <span class="step">
         <b>1</b>
-        <button v-if="canSend" :disabled="busy || sending || damaged" @click="sendNow">{{ sending ? "Sending…" : "Send /played" }}</button>
-        <span v-else>Type /played in the game <span class="dim">(or <button class="link" @click="emit('chatOptions')">turn on a button</button> in Options, Chat commands)</span></span>
+        <button v-if="canSend" :disabled="busy || sending || damaged" @click="sendNow">{{ sending ? t("Sending…") : t("Send /played") }}</button>
+        <span v-else>{{ t("Type /played in the game") }} <span class="dim">{{ t("(or") }} <button class="link" @click="emit('chatOptions')">{{ t("turn on a button") }}</button> {{ t("in Options, Chat commands)") }}</span></span>
       </span>
-      <span class="step"><b>2</b><button class="refresh" :disabled="busy || sending || damaged || !league" @click="refreshNow">{{ busy ? "Reading…" : "Refresh" }}</button></span>
-      <span v-if="played" role="status" :class="played.failed ? 'error' : 'received'">{{ played.text }}</span>
-      <span v-else class="dim">Step 1 is only for the rate per hour.<template v-if="canSend && !pinned"> Pin this window to keep it in view.</template></span>
+      <span class="step"><b>2</b><button class="refresh" :disabled="busy || sending || damaged || !league" @click="refreshNow">{{ busy ? t("Reading…") : t("Refresh") }}</button></span>
+      <span v-if="played" role="status" :class="played.failed ? 'error' : 'received'">{{ t(played.text) }}</span>
+      <span v-else class="dim">{{ t("Step 1 is only for the rate per hour.") }}<template v-if="canSend && !pinned">{{ " " + t("Pin this window to keep it in view.") }}</template></span>
     </div>
-    <p v-if="!tabs.length && !damaged" class="dim">Name your Currency tab once. Then open it in the game and click Refresh.</p>
-    <p v-else-if="!last && !damaged" class="dim">Open the tab in the game, then click Refresh.</p>
+    <p v-if="!tabs.length && !damaged" class="dim">{{ t("Name your Currency tab once. Then open it in the game and click Refresh.") }}</p>
+    <p v-else-if="!last && !damaged" class="dim">{{ t("Open the tab in the game, then click Refresh.") }}</p>
 
-    <div v-if="asking" class="confirm" role="alertdialog" aria-label="Confirm">
-      <span v-if="asking === 'all'">Delete all Wealth data, in every league?</span>
-      <span v-else>Remove “{{ tabName(asking) }}” and its history?</span>
-      <button class="danger" @click="confirmed">{{ asking === "all" ? "Delete" : "Remove" }}</button>
-      <button ref="keepButton" @click="asking = ''">Cancel</button>
+    <div v-if="asking" class="confirm" role="alertdialog" :aria-label="t('Confirm')">
+      <span v-if="asking === 'all'">{{ t("Delete all Wealth data, in every league?") }}</span>
+      <span v-else>{{ t("Remove “{name}” and its history?", { name: tabName(asking) }) }}</span>
+      <button class="danger" @click="confirmed">{{ asking === "all" ? t("Delete") : t("Remove") }}</button>
+      <button ref="keepButton" @click="asking = ''">{{ t("Cancel") }}</button>
     </div>
-    <p v-if="error" role="alert" class="error">{{ error }}</p>
+    <p v-if="error" role="alert" class="error">{{ t(error) }}</p>
 
     <div ref="box" class="chart">
       <template v-if="chart">
         <div class="chart-head">
-          <h2>History <img :src="icon('Divine Orb')" alt="in Divine Orbs" /></h2>
-          <label class="color">Line <input type="color" :value="view.color ?? defaultColor" @change="remember({ color: ($event.target as HTMLInputElement).value })" /></label>
-          <button v-if="view.color" class="small" @click="remember({ color: undefined })">Default color</button>
+          <h2>{{ t("History") }} <img :src="icon('Divine Orb')" :alt="t('in Divine Orbs')" /></h2>
+          <label class="color">{{ t("Line") }} <input type="color" :value="view.color ?? defaultColor" @change="remember({ color: ($event.target as HTMLInputElement).value })" /></label>
+          <button v-if="view.color" class="small" @click="remember({ color: undefined })">{{ t("Default color") }}</button>
         </div>
-        <svg :viewBox="`0 0 ${width} ${HEIGHT}`" :width="width" :height="HEIGHT" role="img" aria-label="Wealth in divines over time">
+        <svg :viewBox="`0 0 ${width} ${HEIGHT}`" :width="width" :height="HEIGHT" role="img" :aria-label="t('Wealth in divines over time')">
           <g v-for="l in chart.levels" :key="l.y" class="level">
             <path :d="`M${chart.left} ${l.y}H${chart.right}`" />
             <text :x="chart.left - 6" :y="l.y + 4" text-anchor="end">{{ l.text }}</text>
@@ -309,24 +310,24 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
         </summary>
         <div class="scroll">
           <table>
-            <thead><tr><th>Currency</th><th>Quantity</th><th>Each (ex)</th><th>Total (div)</th></tr></thead>
+            <thead><tr><th>{{ t("Currency") }}</th><th>{{ t("Quantity") }}</th><th>{{ t("Each (ex)") }}</th><th>{{ t("Total (div)") }}</th></tr></thead>
             <tbody>
               <tr v-for="r in rows(last, tab.id)" :key="r.name" :class="{ unknown: r.count.kind === 'unknown' }">
-                <td><img v-if="r.icon" :src="r.icon" alt="" />{{ r.name }}</td>
-                <td>{{ r.count.kind === "exact" ? num(r.count.value) : r.count.kind === "approximate" ? `${num(r.count.lower)}+` : "Unknown" }}</td>
-                <td>{{ r.each === null ? "No price" : num(r.each) }}</td>
+                <td><img v-if="r.icon" :src="r.icon" alt="" />{{ gameName(r.name) }}</td>
+                <td>{{ r.count.kind === "exact" ? num(r.count.value) : r.count.kind === "approximate" ? `${num(r.count.lower)}+` : t("Unknown") }}</td>
+                <td>{{ r.each === null ? t("No price") : num(r.each) }}</td>
                 <td>{{ r.value === null ? "—" : num(r.value) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </details>
-      <p v-if="last.quote" class="dim">Prices: poe.ninja, {{ when(last.quote.fetchedAt) }}</p>
+      <p v-if="last.quote" class="dim">{{ t("Prices: poe.ninja, {time}", { time: when(last.quote.fetchedAt) }) }}</p>
     </template>
 
     <footer v-if="archive.tabs.length || archive.points.length || damaged">
-      <button class="small" @click="exportArchive">Export</button>
-      <button class="small" :disabled="busy" @click="ask('all')">Delete all…</button>
+      <button class="small" @click="exportArchive">{{ t("Export") }}</button>
+      <button class="small" :disabled="busy" @click="ask('all')">{{ t("Delete all…") }}</button>
     </footer>
   </section>
 </template>

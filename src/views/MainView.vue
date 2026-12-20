@@ -156,8 +156,8 @@ onUnmounted(() => {
     @toggle-help="helpOpen = !helpOpen"
   />
   <main class="container">
-    <button class="wealth-access" @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? 'Back' : 'Wealth' }}</button>
-    <WealthPanel v-if="wealthOpen" :settings="settings" :pinned="pinned" @chat-options="optionsSearch = { text: 'Send /played' }; optionsOpen = true" />
+    <button class="wealth-access" @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? t("Back") : t("Wealth") }}</button>
+    <WealthPanel v-if="wealthOpen" :settings="settings" :pinned="pinned" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
     <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
