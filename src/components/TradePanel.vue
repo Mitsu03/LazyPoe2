@@ -83,6 +83,12 @@ const found = computed(() => tradeRows(props.item, modData));
 const sameBase = ref(opts.value.sameBase);
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
+const useItemLevel = ref(false);
+const itemLevelInput = ref(String(props.item.itemLevel ?? ""));
+const minimumItemLevel = computed(() => {
+  const n = Number(itemLevelInput.value);
+  return useItemLevel.value && Number.isInteger(n) && n >= 1 && n <= 100 ? n : undefined;
+});
 /** The level searched: the item's at first, changed by the user. */
 const levelLimit = ref(props.item.requiredLevel ?? 1);
 function setLevelLimit(text: string) {
@@ -105,6 +111,8 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
+    useItemLevel.value = false;
+    itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
@@ -205,7 +213,7 @@ function toggleExclusions() {
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
 /** Opens the search on the trade site, in the browser. */
@@ -393,6 +401,13 @@ function openListing(l: Listing) {
         <option value="rare">{{ t("Rare") }}</option>
       </select>
     </label>
+    <label v-if="!item.gem" class="check base">
+      <input v-model="useItemLevel" type="checkbox" />
+      {{ t("Item level minimum") }}
+      <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" aria-label="Item level minimum" @click.stop />
+    </label>
+    <p v-if="!item.gem && preset === 'base'" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
+    <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
       {{ t("Requires level") }}
