@@ -905,7 +905,7 @@ export const ES: Record<string, string> = {
   Line: "Línea",
   "Default color": "Color por defecto",
   "Wealth in divines over time": "Riqueza en divinos a lo largo del tiempo",
-  Currency: "Objeto monetario",
+  Currency: "Objeto",
   Quantity: "Cantidad",
   "Each (ex)": "Unidad (ex)",
   "Total (div)": "Total (div)",
@@ -968,4 +968,18 @@ export const ES: Record<string, string> = {
   "Sort by this column": "Ordenar por esta columna",
   // ---- Language menu
   "The names of items, currencies and modifiers stay in English for now.": "Los nombres de los objetos, los objetos monetarios y los modificadores siguen en inglés por ahora.",
+};
+
+/** A personal note from the developer, shown when the user switches to Spanish (SpanishNote.vue). Only exists in Spanish. */
+export const SPANISH_NOTE = {
+  title: "Una nota sobre la versión en español",
+  paragraphs: [
+    "El español no es mi idioma. He preparado esta versión con cariño porque mucha gente me la pidió, pero es una traducción hecha con IA. Espero que sea suficiente para lo que necesitan.",
+    "Si alguna traducción no es correcta y quieren ayudar a mejorarla, pasen por Discord y díganme claramente qué hay que cambiar.",
+    "Llevo este proyecto por mi cuenta y lo pago de mi bolsillo para los fans, así que hago todo lo que puedo con los medios que tengo. Si quieren apoyar el proyecto, se lo agradeceré mucho.",
+    "¡Diviértanse, exiliados!",
+  ],
+  discord: "Discord",
+  support: "Apoyar el proyecto",
+  close: "Entendido",
 };

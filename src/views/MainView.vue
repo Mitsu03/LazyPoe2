@@ -13,6 +13,7 @@ import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
 import WealthPanel from "../components/WealthPanel.vue";
+import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
@@ -213,6 +214,7 @@ onUnmounted(() => {
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
   <WhatsNew />
+  <SpanishNote />
   <CrashDialog />
   </div>
 </template>
