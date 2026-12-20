@@ -6,6 +6,7 @@ import type { ModData } from "../item/possible-mods";
 import type { Rng } from "./rng";
 import {
   ABYSS_ESSENCE,
+  ALTERED_COLLARBONE,
   abyssEssenceFits,
   apply,
   applyAbyssEssence,
@@ -46,7 +47,7 @@ import {
   type SimItem,
   type SimMod,
 } from "./sim";
-import type { CraftTarget, WantedMod } from "./target";
+import type { CraftTarget, ModSource, WantedMod } from "./target";
 
 /** Materials spent, by English game name. */
 export type Ledger = Map<string, number>;
@@ -68,6 +69,10 @@ export interface Recipe {
   steps: Step[];
   /** What the numbers assume where the game's weights are unknown (shown with the result). */
   assumption?: Step;
+  /** Special modifiers (by source) it can give; a target wanting one only gets the recipes that handle it. */
+  handles?: ModSource[];
+  /** The essence or Emotion modifiers it adds: a wanted essence-only or Emotion-only modifier needs one of them. */
+  adds?: PoolMod[];
   /** One attempt from a new base: true when it ends with the target. */
   run(rng: Rng, ledger: Ledger): boolean;
 }
@@ -82,12 +87,31 @@ const UNKNOWN_WEIGHTS: Step = {
   vars: { options: WELL_OPTIONS },
 };
 
+const ALTERED_WEIGHTS: Step = {
+  text: "Otherworldly weights are unknown: at the Well of Souls every family (regular or Otherworldly) is counted as equally likely, with {options} options offered. An Altered Collarbone is assumed to take Necromancy, Abyssal Echoes and Light omens like other bones, but no Abyssal lord's omen.",
+  vars: { options: WELL_OPTIONS },
+};
+
+/** The bone for a wanted special modifier: the Altered Collarbone for an Otherworldly one, the usual bone otherwise. */
+function boneOf(base: SimBase, want?: WantedMod): { bone: string | undefined; altered: boolean; assumption: Step } {
+  const altered = want?.source === "otherworldly";
+  return { bone: boneName(base, "preserved", altered), altered, assumption: altered ? ALTERED_WEIGHTS : UNKNOWN_WEIGHTS };
+}
+
+/** A wanted modifier a bone gives (Desecrated or Otherworldly). */
+const boneWanted = (target: CraftTarget) => target.wanted.find((w) => w.source === "desecrated" || w.source === "otherworldly");
+
+const BONE_SOURCES: ModSource[] = ["desecrated", "otherworldly"];
+
 const ECHOES = "Omen of Abyssal Echoes";
 /** Omen of Light loops (Annulment, then a new bone) on one item at most. */
 export const LIGHT_CAP = 10;
 
 const sideOmen = (side: Side, kind: "Exaltation" | "Annulment" | "Necromancy" | "Crystallisation") =>
   `Omen of ${side === "prefix" ? "Sinistral" : "Dextral"} ${kind}`;
+
+/** "a Preserved Rib", "an Altered Collarbone": a bone with its article, for steps. */
+const aOf = (name: string) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
 
 const spend = (ledger: Ledger, name: string, n = 1) => ledger.set(name, (ledger.get(name) ?? 0) + n);
 
@@ -140,7 +164,7 @@ function crafter(base: SimBase, rng: Rng, ledger: Ledger) {
     desecrate(side: Side, bone: string, omens: string[], choose: (options: PoolMod[]) => PoolMod | null, echoes = false) {
       spend(ledger, bone);
       for (const o of [...omens, ...(echoes ? [ECHOES] : [])]) spend(ledger, o);
-      desecrate(base, item, side, rng, choose, omens, "preserved", echoes);
+      desecrate(base, item, side, rng, choose, omens, "preserved", echoes, bone === ALTERED_COLLARBONE);
     },
   };
 }
@@ -183,19 +207,24 @@ const startStep = (target: CraftTarget): Step => ({
 });
 const EXALT_STEP: Step = { text: "Use {exalted} until the item is done. If a wanted modifier can no longer fit, start again." };
 
-/** Sinistral/Dextral Annulment on the side that can't take its missing mods; Exalts (aimed) otherwise. */
-function omenLoop(base: SimBase, target: CraftTarget, c: Crafter, grade: Grade): boolean {
+/**
+ * Sinistral/Dextral Annulment on the side that can't take its missing mods; Exalts (aimed) otherwise.
+ * With `last`, stops when only that one is missing (room is kept for it, it is left to a bone).
+ */
+function omenLoop(base: SimBase, target: CraftTarget, c: Crafter, grade: Grade, last?: WantedMod): boolean {
+  const done = () => missing(c.item, target).every((w) => w === last);
+  const aim = (side: Side) => missing(c.item, target).filter((w) => w !== last && w.kind === side).length;
   for (let n = 0; n < OMEN_ACTIONS_CAP; n++) {
-    if (targetMet(c.item, target)) return true;
+    if (done()) return true;
     const p = sideNeeds(base, c.item, target, "prefix");
     const s = sideNeeds(base, c.item, target, "suffix");
     if (!p.ok) c.use("annul", ["Omen of Sinistral Annulment"]);
     else if (!s.ok) c.use("annul", ["Omen of Dextral Annulment"]);
-    else if (p.need > 0 && s.need === 0) c.use("exalted", ["Omen of Sinistral Exaltation"], grade);
-    else if (s.need > 0 && p.need === 0) c.use("exalted", ["Omen of Dextral Exaltation"], grade);
+    else if (aim("prefix") > 0 && aim("suffix") === 0) c.use("exalted", ["Omen of Sinistral Exaltation"], grade);
+    else if (aim("suffix") > 0 && aim("prefix") === 0) c.use("exalted", ["Omen of Dextral Exaltation"], grade);
     else c.use("exalted", [], grade);
   }
-  return targetMet(c.item, target);
+  return done();
 }
 
 const GRADES: { grade: Grade; label: string }[] = [
@@ -212,7 +241,7 @@ const orbVars = (grade: Grade) => ({
   exalted: materialName("exalted", grade),
 });
 
-function regularRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+function regularRecipes(target: CraftTarget, base: SimBase): Recipe[] {
   const recipes: Recipe[] = [];
 
   for (const { grade, label } of GRADES) {
@@ -301,29 +330,6 @@ function regularRecipes(target: CraftTarget, base: SimBase, data: ModData): Reci
     });
   }
 
-  // One recipe per essence that guarantees a wanted modifier at a good enough tier.
-  for (const e of data.essences.filter((x) => ["lesser", "normal", "greater"].includes(x.tier))) {
-    const mod = essenceMod(base, data, e.name);
-    if (!mod || !target.wanted.some((w) => satisfies(mod, w))) continue;
-    recipes.push({
-      id: `essence:${e.name}`,
-      name: "{essence}, then Exalts",
-      nameVars: { essence: e.name },
-      steps: [
-        startStep(target),
-        { text: "Use an Orb of Transmutation." },
-        { text: "Use a {essence}: the item turns Rare with its guaranteed modifier.", vars: { essence: e.name } },
-        { ...EXALT_STEP, vars: orbVars("normal") },
-      ],
-      run(rng, ledger) {
-        const c = crafter(base, rng, ledger);
-        c.use("transmute");
-        c.essence(e.name, mod);
-        return exaltToTarget(base, target, c);
-      },
-    });
-  }
-
   // Conquerors of Wraeclast: Forgemarks on the unwanted modifiers, then the Reforging Bench.
   for (const { grade, label } of GRADES as { grade: ForgeGrade; label: string }[]) {
     const material = reforgeMaterial(base, grade);
@@ -403,14 +409,45 @@ function regularRecipes(target: CraftTarget, base: SimBase, data: ModData): Reci
   return recipes;
 }
 
+const MAGIC_TIERS = ["lesser", "normal", "greater"];
+
+/** One recipe per Lesser to Greater essence that guarantees a wanted modifier at a good enough tier. */
+function essenceRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+  const recipes: Recipe[] = [];
+  for (const e of data.essences.filter((x) => MAGIC_TIERS.includes(x.tier))) {
+    const mod = essenceMod(base, data, e.name);
+    if (!mod || !target.wanted.some((w) => satisfies(mod, w))) continue;
+    recipes.push({
+      id: `essence:${e.name}`,
+      name: "{essence}, then Exalts",
+      nameVars: { essence: e.name },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Transmutation." },
+        { text: "Use a {essence}: the item turns Rare with its guaranteed modifier.", vars: { essence: e.name } },
+        { ...EXALT_STEP, vars: orbVars("normal") },
+      ],
+      handles: ["essence"],
+      adds: [mod],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("transmute");
+        c.essence(e.name, mod);
+        return exaltToTarget(base, target, c);
+      },
+    });
+  }
+  return recipes;
+}
+
 /**
  * Alchemy and Exalts for the regular modifiers, then a Bloodmark for a wanted Bloodforged suffix
  * and an Abyssal bone for the last one (a wanted Desecrated modifier, or the last regular one).
  */
 function finishRecipe(target: CraftTarget, base: SimBase): Recipe | undefined {
-  const abyssal = target.wanted.find((w) => w.source === "desecrated");
+  const abyssal = boneWanted(target);
   const blood = target.wanted.find((w) => w.source === "bloodforged");
-  const bone = boneName(base);
+  const { bone, altered, assumption } = boneOf(base, abyssal);
   if ((abyssal || !blood) && !bone) return undefined; // can't be desecrated
   const bloodMaterial = blood ? reforgeMaterial(base, "bloodmark") : undefined;
   if (blood && !bloodMaterial) return undefined;
@@ -421,10 +458,11 @@ function finishRecipe(target: CraftTarget, base: SimBase): Recipe | undefined {
   if (blood) steps.push({ text: "Mark an unwanted suffix with {material} and reforge: it becomes a random Bloodforged suffix, Fractured. Start again if it isn't the wanted one.", vars: { material: bloodMaterial! } });
   if (desecrating) {
     steps.push({
-      text: abyssal ? "Use a {bone} on the side of the wanted Desecrated modifier (Omen of Sinistral/Dextral Necromancy to aim it)." : "Use a {bone} for the last missing modifier (Omen of Sinistral/Dextral Necromancy to aim it).",
-      vars: { bone: bone! },
+      text: abyssal ? "Use {aBone} on the side of the wanted Desecrated modifier (Omen of Sinistral/Dextral Necromancy to aim it)." : "Use {aBone} for the last missing modifier (Omen of Sinistral/Dextral Necromancy to aim it).",
+      vars: { aBone: aOf(bone!) },
     });
     if (lordOmen) steps.push({ text: "Add an {omen}: the Desecrated modifier is one of that Abyssal lord's.", vars: { omen: lordOmen } });
+    if (altered) steps.push(ALTERED_STEP);
     steps.push({ text: "Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again." });
   }
 
@@ -432,7 +470,8 @@ function finishRecipe(target: CraftTarget, base: SimBase): Recipe | undefined {
     id: "finish",
     name: abyssal || !blood ? (blood ? "Exalts, a Bloodmark, then an Abyssal bone" : "Exalts, then an Abyssal bone to finish") : "Exalts, then a Bloodmark to finish",
     steps,
-    assumption: UNKNOWN_WEIGHTS,
+    assumption,
+    handles: ["desecrated", "otherworldly", "bloodforged"],
     run(rng, ledger) {
       const c = crafter(base, rng, ledger);
       c.use("alch");
@@ -486,6 +525,8 @@ function lastOnJunk(target: CraftTarget, item: SimItem): WantedMod | undefined {
   return item.mods.some((m) => m.mod.kind === want.kind && !m.fractured && !isGood(m, target)) ? want : undefined;
 }
 
+const ALTERED_STEP: Step = { text: "The Altered Collarbone can offer Otherworldly modifiers at the Well of Souls." };
+
 const pickWanted = (want: WantedMod) => (options: PoolMod[]) => options.find((o) => satisfies(o, want)) ?? null;
 
 /**
@@ -494,8 +535,9 @@ const pickWanted = (want: WantedMod) => (options: PoolMod[]) => options.find((o)
  * omen, and the Omen of Light loop (Annulment removes only the Desecrated modifier, then a new bone).
  */
 function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
-  const bone = boneName(base);
+  const { bone, altered, assumption } = boneOf(base, boneWanted(target));
   if (!bone) return [];
+  const alteredSteps = altered ? [ALTERED_STEP] : [];
   const recipes: Recipe[] = [];
   const buildSteps: Step[] = [
     startStep(target),
@@ -509,10 +551,12 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
       steps: [
         ...buildSteps,
         { text: "On the side of the missing modifier, use an Omen of Sinistral Crystallisation (prefix) or Dextral Crystallisation (suffix), then an Essence of the Abyss: a random line of that side becomes Mark of the Abyssal Lord. If it took a wanted line, start again." },
-        { text: "Use a {bone}: it replaces exactly the Mark (no omens work on this bone). Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again.", vars: { bone } },
+        { text: "Use {aBone}: it replaces exactly the Mark (no omens work on this bone). Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again.", vars: { aBone: aOf(bone) } },
         { text: "The item can't already have a crafted modifier (an essence's): start with Alchemy, not a Greater Essence." },
+        ...alteredSteps,
       ],
-      assumption: UNKNOWN_WEIGHTS,
+      assumption,
+      handles: BONE_SOURCES,
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         if (!buildFull(base, target, c)) return false;
@@ -532,10 +576,12 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
     name: "Exalts to fill, then a bone aimed at the bad line with a Necromancy omen",
     steps: [
       ...buildSteps,
-      { text: "Use a {bone} with an Omen of Sinistral Necromancy (prefix) or Dextral Necromancy (suffix) on the side of the missing modifier: on a full item it replaces a random line of that side. If it took a wanted line, start again.", vars: { bone } },
+      { text: "Use {aBone} with an Omen of Sinistral Necromancy (prefix) or Dextral Necromancy (suffix) on the side of the missing modifier: on a full item it replaces a random line of that side. If it took a wanted line, start again.", vars: { aBone: aOf(bone) } },
       { text: "Reveal it at the Well of Souls and pick the wanted modifier if offered; otherwise start again." },
+      ...alteredSteps,
     ],
-    assumption: UNKNOWN_WEIGHTS,
+    assumption,
+    handles: BONE_SOURCES,
     run(rng, ledger) {
       const c = crafter(base, rng, ledger);
       if (!buildFull(base, target, c)) return false;
@@ -554,30 +600,44 @@ function abyssRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe
     steps: [
       startStep(target),
       { text: "Use an Orb of Alchemy, then Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) until one wanted modifier is left, with room on its side." },
-      { text: "Use a {bone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier) with an Omen of Abyssal Echoes: if the Well of Souls offers nothing wanted, reroll the options once.", vars: { bone } },
+      { text: "Use {aBone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier) with an Omen of Abyssal Echoes: if the Well of Souls offers nothing wanted, reroll the options once.", vars: { aBone: aOf(bone) } },
       { text: "Still not it: use an Orb of Annulment with an Omen of Light (it removes only the Desecrated modifier) and use a new bone. Up to {cap} times, then start again.", vars: { cap: LIGHT_CAP } },
+      ...alteredSteps,
     ],
-    assumption: UNKNOWN_WEIGHTS,
+    assumption,
+    handles: BONE_SOURCES,
     run(rng, ledger) {
       const c = crafter(base, rng, ledger);
       c.use("alch");
       if (!exaltUntil(base, target, c, () => missing(c.item, target).length <= 1, "normal", true)) return false;
-      if (targetMet(c.item, target)) return true;
-      const want = missing(c.item, target)[0];
-      if (used(c.item, want.kind) >= cap(base, c.item, want.kind)) return false;
-      const other: Side = want.kind === "prefix" ? "suffix" : "prefix";
-      const lordOmen = want.source === "desecrated" ? lordOmenFor(base, want) : undefined;
-      const omens = [...(used(c.item, other) < cap(base, c.item, other) ? [sideOmen(want.kind, "Necromancy")] : []), ...(lordOmen ? [lordOmen] : [])];
-      for (let n = 0; ; n++) {
-        c.desecrate(want.kind, bone, omens, pickWanted(want), true);
-        if (targetMet(c.item, target)) return true;
-        if (n >= LIGHT_CAP) return false;
-        c.use("annul", ["Omen of Light"]);
-      }
+      return lightLoop(base, target, c, bone);
     },
   });
 
   return recipes;
+}
+
+/**
+ * The last missing modifier from a bone, with the Omen of Abyssal Echoes, retried with an Orb of
+ * Annulment and an Omen of Light (only the Desecrated modifier goes) up to LIGHT_CAP times. Its side
+ * needs room. Uses `bone`, or the bone for that modifier when not given.
+ */
+function lightLoop(base: SimBase, target: CraftTarget, c: Crafter, bone?: string): boolean {
+  if (targetMet(c.item, target)) return true;
+  const left = missing(c.item, target);
+  if (left.length !== 1) return false;
+  const want = left[0];
+  const name = bone ?? boneOf(base, want).bone;
+  if (!name || used(c.item, want.kind) >= cap(base, c.item, want.kind)) return false;
+  const other: Side = want.kind === "prefix" ? "suffix" : "prefix";
+  const lordOmen = want.source === "desecrated" ? lordOmenFor(base, want) : undefined;
+  const omens = [...(used(c.item, other) < cap(base, c.item, other) ? [sideOmen(want.kind, "Necromancy")] : []), ...(lordOmen ? [lordOmen] : [])];
+  for (let n = 0; ; n++) {
+    c.desecrate(want.kind, name, omens, pickWanted(want), true);
+    if (targetMet(c.item, target)) return true;
+    if (n >= LIGHT_CAP) return false;
+    c.use("annul", ["Omen of Light"]);
+  }
 }
 
 /** An unwanted line on `side` to replace: there already, or added with an aimed Exalted Orb. False when the side fills up first. */
@@ -599,7 +659,7 @@ const conflicts = (item: SimItem, mod: PoolMod) => item.mods.some((m) => m.mod.d
 function astridRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
   if (!takesAugment(base, data)) return [];
   const greater = data.essences
-    .filter((e) => ["lesser", "normal", "greater"].includes(e.tier))
+    .filter((e) => MAGIC_TIERS.includes(e.tier))
     .map((e) => ({ name: e.name, mod: essenceMod(base, data, e.name) }))
     .filter((e): e is { name: string; mod: PoolMod } => !!e.mod);
   const recipes: Recipe[] = [];
@@ -623,6 +683,8 @@ function astridRecipes(target: CraftTarget, base: SimBase, data: ModData): Recip
         { text: "Use Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) until every other wanted modifier is there, keeping an unwanted {side}.", vars: { side: mod.kind } },
         { text: "Use an {omen}, then a {last}: it removes a random {side} and adds its guaranteed modifier. If it took a wanted line, start again.", vars: { omen, last: e.name, side: mod.kind } },
       ],
+      handles: ["essence"],
+      adds: [first.mod, mod],
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         c.use("transmute");
@@ -660,6 +722,8 @@ function contemptRecipe(target: CraftTarget, base: SimBase, name: string, mods: 
       { text: "Finish with Exalted Orbs aimed with Sinistral/Dextral Exaltation omens, and Orbs of Annulment with Sinistral/Dextral Annulment omens to remove what's in the way." },
     ],
     assumption: SIDED_EMOTION,
+    handles: ["emotion"],
+    adds: mods,
     run(rng, ledger) {
       const c = crafter(base, rng, ledger);
       c.use("transmute");
@@ -697,6 +761,8 @@ function emotionRecipes(target: CraftTarget, base: SimBase, data: ModData): Reci
         ...(mods.length > 1 && !sided ? [{ text: "On a Diamond the Emotion adds one of its {n} modifiers (assumed at random).", vars: { n: mods.length } }] : []),
       ],
       ...(sided ? { assumption: SIDED_EMOTION } : {}),
+      handles: ["emotion"],
+      adds: mods,
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         c.use("transmute");
@@ -718,8 +784,8 @@ function emotionRecipes(target: CraftTarget, base: SimBase, data: ModData): Reci
  * Exalts to fill, then every unwanted line marked and reforged (the Desecrated one stays).
  */
 function forgemarkAbyssRecipes(target: CraftTarget, base: SimBase): Recipe[] {
-  const abyssal = target.wanted.find((w) => w.source === "desecrated");
-  const bone = boneName(base);
+  const abyssal = boneWanted(target);
+  const { bone, altered, assumption } = boneOf(base, abyssal);
   if (!abyssal || !bone || target.wanted.some((w) => w.source === "bloodforged")) return [];
   const lordOmen = lordOmenFor(base, abyssal);
   const recipes: Recipe[] = [];
@@ -733,12 +799,14 @@ function forgemarkAbyssRecipes(target: CraftTarget, base: SimBase): Recipe[] {
       steps: [
         startStep(target),
         { text: "Use an Orb of Alchemy. If the Desecrated modifier's side is full, use an Orb of Annulment with an Omen of Sinistral/Dextral Annulment on it." },
-        { text: "Use a {bone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier). If the Well of Souls doesn't offer it, use an Orb of Annulment with an Omen of Light and a new bone, up to {cap} times.", vars: { bone, cap: LIGHT_CAP } },
+        { text: "Use {aBone} on that side (Omen of Sinistral/Dextral Necromancy to aim it, and the Abyssal lord's omen for a lord's modifier). If the Well of Souls doesn't offer it, use an Orb of Annulment with an Omen of Light and a new bone, up to {cap} times.", vars: { aBone: aOf(bone), cap: LIGHT_CAP } },
         { text: "Use Exalted Orbs until every affix is taken." },
         { text: "Mark every unwanted modifier with {material} (one each, not the Desecrated one), then reforge: each becomes a random Fractured modifier of the same kind.", vars: { material } },
         ...(grade === "normal" ? [] : [{ text: "{grade} Forgemarks only give modifiers of level {level} or more.", vars: { grade: label, level: grade === "greater" ? 35 : 50 } }]),
+        ...(altered ? [ALTERED_STEP] : []),
       ],
-      assumption: UNKNOWN_WEIGHTS,
+      assumption,
+      handles: BONE_SOURCES,
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         c.use("alch");
@@ -784,6 +852,8 @@ function perfectEssenceRecipes(target: CraftTarget, base: SimBase, data: ModData
         { text: "Use an {omen}, then a {essence}: it removes a random {side} and adds its guaranteed modifier. If it took a wanted line, start again.", vars: { omen, essence: e.name, side: mod.kind } },
         { text: "The item can't already have a crafted modifier (an essence's): start with Alchemy, not a Greater Essence." },
       ],
+      handles: ["essence"],
+      adds: [mod],
       run(rng, ledger) {
         const c = crafter(base, rng, ledger);
         c.use("alch");
@@ -812,6 +882,223 @@ function lordOmenFor(base: SimBase, w: WantedMod): string | undefined {
   return omen && allowed(base, { rarity: "Rare", mods: [] }, "desecrate", [omen], "preserved") ? omen : undefined;
 }
 
+// ---- Recipes that chain tricks
+
+/** Chaos Orbs on one item before the Forgemarks, in the Chaos-then-Forgemarks recipe. */
+export const COMBO_CHAOS_CAP = 20;
+
+type EssencePick = { name: string; mod: PoolMod; want: WantedMod };
+
+/** The cheapest essence of these tiers for one of `wanted` (an essence-only modifier first). */
+function essenceFor(base: SimBase, data: ModData, tiers: string[], wanted: WantedMod[]): EssencePick | undefined {
+  const picks = data.essences
+    .filter((e) => tiers.includes(e.tier))
+    .sort((a, b) => tiers.indexOf(a.tier) - tiers.indexOf(b.tier))
+    .map((e) => {
+      const mod = essenceMod(base, data, e.name);
+      const want = mod && wanted.find((w) => satisfies(mod, w));
+      return mod && want ? { name: e.name, mod, want } : undefined;
+    })
+    .filter((e): e is EssencePick => !!e);
+  return picks.find((e) => e.want.source === "essence") ?? picks[0];
+}
+
+const LIGHT_STEP = (bone: string): Step => ({
+  text: "Use {aBone} on the side of the last wanted modifier (Omen of Sinistral/Dextral Necromancy to aim it) with an Omen of Abyssal Echoes. Still not it: an Orb of Annulment with an Omen of Light (it removes only the Desecrated modifier) and a new bone, up to {cap} times.",
+  vars: { aBone: aOf(bone), cap: LIGHT_CAP },
+});
+
+/**
+ * An essence for one wanted modifier, then a bone with the Omen of Light loop for the Desecrated or
+ * Otherworldly one: a Lesser to Greater essence first (Magic to Rare), or a Perfect/Corrupted essence
+ * on a bad line after the Exalts.
+ */
+function essenceBoneRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+  const last = boneWanted(target);
+  const { bone, altered, assumption } = boneOf(base, last);
+  if (!last || !bone) return [];
+  const others = target.wanted.filter((w) => w !== last);
+  const recipes: Recipe[] = [];
+  const handles: ModSource[] = ["essence", last.source!];
+  const tail = [LIGHT_STEP(bone), ...(altered ? [ALTERED_STEP] : [])];
+
+  const magic = essenceFor(base, data, MAGIC_TIERS, others);
+  if (magic) {
+    recipes.push({
+      id: `combo-essence-bone:${magic.name}`,
+      name: "{essence}, Exalts, then a bone with Omen of Light retries",
+      nameVars: { essence: magic.name },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Transmutation, then a {essence}: the item turns Rare with its guaranteed modifier.", vars: { essence: magic.name } },
+        { text: "Use Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) until every other wanted modifier is there, keeping room on the last one's side." },
+        ...tail,
+      ],
+      assumption,
+      handles,
+      adds: [magic.mod],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("transmute");
+        c.essence(magic.name, magic.mod);
+        if (!exaltUntil(base, target, c, () => missing(c.item, target).length <= 1, "normal", true)) return false;
+        return lightLoop(base, target, c, bone);
+      },
+    });
+  }
+
+  const perfect = essenceFor(base, data, ["perfect", "corrupted"], others);
+  if (perfect) {
+    const { name, mod, want } = perfect;
+    const rest: CraftTarget = { ...target, wanted: target.wanted.filter((w) => w !== want && w !== last) };
+    const omen = sideOmen(mod.kind, "Crystallisation");
+    recipes.push({
+      id: `combo-perfect-bone:${name}`,
+      name: "Exalts, {essence} on a bad line, then a bone with Omen of Light retries",
+      nameVars: { essence: name },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Alchemy, then Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) until the regular wanted modifiers are there, keeping room for the rest and an unwanted {side}.", vars: { side: mod.kind } },
+        { text: "Use an {omen}, then a {essence}: it removes a random {side} and adds its guaranteed modifier. If it took a wanted line, start again.", vars: { omen, essence: name, side: mod.kind } },
+        ...tail,
+      ],
+      assumption,
+      handles,
+      adds: [mod],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("alch");
+        if (!exaltUntil(base, target, c, () => targetMet(c.item, rest), "normal", true)) return false;
+        if (!junkOn(base, target, c, mod.kind) || conflicts(c.item, mod)) return false;
+        c.perfectEssence(name, mod, [omen]);
+        return lightLoop(base, target, c, bone);
+      },
+    });
+  }
+  return recipes;
+}
+
+/** Omens and Annulments for the regular modifiers (room kept), then a bone with the Omen of Light loop for the last one. */
+function omenBoneRecipes(target: CraftTarget, base: SimBase): Recipe[] {
+  const last = boneWanted(target);
+  const { bone, altered, assumption } = boneOf(base, last);
+  if (!last || !bone || target.wanted.length < 2 || target.wanted.some((w) => w.source && w !== last)) return [];
+  return [
+    {
+      id: "combo-omens-bone",
+      name: "Exalts aimed with omens, Annulments to clean up, then a bone with Omen of Light retries",
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Transmutation and an Orb of Augmentation; keep the item only if it has a wanted modifier. Then a Regal Orb." },
+        { text: "Use Exalted Orbs aimed with Sinistral/Dextral Exaltation omens, and Orbs of Annulment with Sinistral/Dextral Annulment omens to remove what's in the way, until only the last wanted modifier is missing; keep room on its side. Give up after {cap} currencies.", vars: { cap: OMEN_ACTIONS_CAP } },
+        LIGHT_STEP(bone),
+        ...(altered ? [ALTERED_STEP] : []),
+      ],
+      assumption,
+      handles: BONE_SOURCES,
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("transmute");
+        c.use("aug");
+        if (!hasGood(c.item, target)) return false;
+        c.use("regal");
+        if (!omenLoop(base, target, c, "normal", last)) return false;
+        return lightLoop(base, target, c, bone);
+      },
+    },
+  ];
+}
+
+/** Jewels: a Liquid Emotion for one wanted modifier, then a bone with the Omen of Light loop for the Desecrated one. */
+function emotionBoneRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+  const last = boneWanted(target);
+  const { bone, assumption } = boneOf(base, last);
+  if (!last || !bone) return [];
+  const others = target.wanted.filter((w) => w !== last);
+  const picks = EMOTION_NAMES.map((name) => {
+    const mods = emotionMods(base, data, name);
+    const want = others.find((w) => mods.some((m) => satisfies(m, w)));
+    return want ? { name, mods, want } : undefined;
+  }).filter((e) => !!e);
+  const pick = picks.find((e) => e.want.source === "emotion") ?? picks[0];
+  if (!pick) return [];
+  const { name, mods, want } = pick;
+  return [
+    {
+      id: `combo-emotion-bone:${name}`,
+      name: "{emotion}, Exalts, then a bone with Omen of Light retries",
+      nameVars: { emotion: name },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Transmutation, an Orb of Augmentation and a Regal Orb." },
+        { text: "Use a {emotion}: it removes a random modifier and adds its own. If it isn't the wanted one, start again.", vars: { emotion: name } },
+        { text: "Use Exalted Orbs (aimed with Sinistral/Dextral Exaltation omens) until every other wanted modifier is there, keeping room on the last one's side." },
+        LIGHT_STEP(bone),
+      ],
+      assumption,
+      handles: ["emotion", "desecrated"],
+      adds: mods,
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("transmute");
+        c.use("aug");
+        c.use("regal");
+        c.emotion(name, mods);
+        if (!c.item.mods.some((m) => satisfies(m.mod, want))) return false;
+        if (!exaltUntil(base, target, c, () => missing(c.item, target).length <= 1, "normal", true)) return false;
+        return lightLoop(base, target, c, bone);
+      },
+    },
+  ];
+}
+
+/** Alchemy and Exalts to fill, Chaos Orbs until one wanted modifier is left, then Forgemarks on the rest. */
+function chaosForgeRecipes(target: CraftTarget, base: SimBase): Recipe[] {
+  const material = reforgeMaterial(base, "normal");
+  if (!material || target.wanted.length < 2) return [];
+  return [
+    {
+      id: "combo-chaos-forgemark",
+      name: "Alchemy and Chaos until one is left, then Forgemarks ({material})",
+      nameVars: { material },
+      steps: [
+        startStep(target),
+        { text: "Use an Orb of Alchemy, then Exalted Orbs until every affix is taken." },
+        { text: "Use Chaos Orbs until only one wanted modifier is missing, up to {cap}; then start again.", vars: { cap: COMBO_CHAOS_CAP } },
+        { text: "Mark every unwanted modifier with {material} (one each), then reforge: each becomes a random Fractured modifier of the same kind. If the item isn't done, start again.", vars: { material } },
+      ],
+      run(rng, ledger) {
+        const c = crafter(base, rng, ledger);
+        c.use("alch");
+        fill(base, target, c);
+        for (let n = 0; missing(c.item, target).length > 1; n++) {
+          if (n >= COMBO_CHAOS_CAP) return false;
+          c.use("chaos");
+        }
+        if (targetMet(c.item, target)) return true;
+        const marked = c.item.mods.filter((m) => !isGood(m, target));
+        if (!marked.length) return false;
+        c.forge(marked, "normal", material);
+        return targetMet(c.item, target);
+      },
+    },
+  ];
+}
+
+/**
+ * Recipes that chain tricks: omens and Annulments, an essence or a Liquid Emotion (jewels) for the
+ * other wanted modifiers, then a bone with the Omen of Light loop for a Desecrated or Otherworldly one;
+ * Chaos Orbs, then Forgemarks.
+ */
+function comboRecipes(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
+  return [
+    ...omenBoneRecipes(target, base),
+    ...essenceBoneRecipes(target, base, data),
+    ...emotionBoneRecipes(target, base, data),
+    ...chaosForgeRecipes(target, base),
+  ];
+}
+
 const EQUAL_WEIGHTS: Step = { text: "Jewel modifier weights are unknown: every modifier is counted as equally likely." };
 
 export function recipesFor(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
@@ -820,20 +1107,23 @@ export function recipesFor(target: CraftTarget, base: SimBase, data: ModData): R
 }
 
 function allRecipesFor(target: CraftTarget, base: SimBase, data: ModData): Recipe[] {
-  // An Emotion-only modifier: only that Emotion's recipe (its line is the jewel's one crafted modifier).
-  const only = target.wanted.filter((w) => w.source === "emotion");
-  if (only.length) return emotionRecipes(target, base, data).filter((r) => only.some((w) => emotionMods(base, data, r.nameVars!.emotion).some((m) => satisfies(m, w))));
-  const special = target.wanted.some((w) => w.source);
-  const finish = finishRecipe(target, base);
-  // A Bloodforged modifier needs the Bloodmark: only the finish recipe does both.
-  const abyss = target.wanted.some((w) => w.source === "bloodforged") ? [] : abyssRecipes(target, base, data);
-  if (special) return [...(finish ? [finish] : []), ...abyss, ...forgemarkAbyssRecipes(target, base)];
-  return [
-    ...regularRecipes(target, base, data),
+  const all = [
+    ...regularRecipes(target, base),
+    ...essenceRecipes(target, base, data),
     ...perfectEssenceRecipes(target, base, data),
     ...astridRecipes(target, base, data),
     ...emotionRecipes(target, base, data),
-    ...(finish ? [finish] : []),
-    ...abyss,
+    ...[finishRecipe(target, base)].filter((r): r is Recipe => !!r),
+    ...abyssRecipes(target, base, data),
+    ...forgemarkAbyssRecipes(target, base),
+    ...comboRecipes(target, base, data),
   ];
+  // A wanted special modifier: only the recipes that can give it (an essence- or Emotion-only one: that
+  // essence's or Emotion's recipes).
+  const special = target.wanted.filter((w) => w.source);
+  return all.filter((r) =>
+    special.every(
+      (w) => r.handles?.includes(w.source!) && (w.source !== "essence" && w.source !== "emotion" ? true : !!r.adds?.some((m: PoolMod) => satisfies(m, w))),
+    ),
+  );
 }

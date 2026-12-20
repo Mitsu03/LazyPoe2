@@ -76,7 +76,9 @@ export function targetProblems(target: CraftTarget, base: SimBase | undefined): 
     );
     if (!can) problems.push({ text: "A wanted modifier can't roll at that tier on this base at item level {level}: {type}.", vars: { level: base.itemLevel, type: w.type } });
   }
-  if (target.wanted.filter((w) => w.source === "desecrated").length > 1) problems.push({ text: "Only one Desecrated modifier per item." });
+  if (target.wanted.filter((w) => w.source === "desecrated" || w.source === "otherworldly").length > 1)
+    problems.push({ text: "Only one Desecrated or Otherworldly modifier per item (one bone)." });
+  if (target.wanted.filter((w) => w.source === "essence").length > 1) problems.push({ text: "Only one essence-only modifier per item (one crafted modifier)." });
   if (target.wanted.filter((w) => w.source === "bloodforged").length > 1) problems.push({ text: "Only one Bloodforged modifier per item (one Bloodmark)." });
   if (target.wanted.filter((w) => w.source === "emotion").length > 1) problems.push({ text: "Only one Liquid Emotion-only modifier per jewel (one crafted modifier)." });
   return problems;

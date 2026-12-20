@@ -80,10 +80,12 @@ const shown = (kind: "prefix" | "suffix", source?: ModSource) =>
     (f) => f.kind === kind && f.source === source && (!filter.value || label(f.tiers[0]).toLowerCase().includes(filter.value.toLowerCase())),
   );
 
-/** The extra lists under each column: Abyss (desecration) and Conquerors of Wraeclast (Bloodmark). */
+/** The extra lists under each column: Abyss and Altered Collarbone (desecration), essences, Bloodmark, Emotions. */
 const GROUPS: { source?: ModSource; title: string }[] = [
   { title: "" },
+  { source: "essence", title: "Essences only" },
   { source: "desecrated", title: "Desecrated (Abyssal bones)" },
+  { source: "otherworldly", title: "Otherworldly (Altered Collarbone)" },
   { source: "bloodforged", title: "Bloodforged (Bloodmark)" },
   { source: "emotion", title: "Liquid Emotions only (Potent)" },
 ];
@@ -103,9 +105,10 @@ const blockOf = (f: FamilyRow): PickBlock | undefined => (wanted.value.has(f.key
 const BLOCK_TEXT: Record<PickBlock, string> = {
   "side-full": "This side is full: {max} at most. Untick one to pick another.",
   "same-group": "Can't be on the same item as a modifier you picked (same modifier group).",
-  "one-desecrated": "Only one Desecrated modifier per item.",
+  "one-desecrated": "Only one Desecrated or Otherworldly modifier per item (one bone).",
   "one-bloodforged": "Only one Bloodforged modifier per item (one Bloodmark).",
   "one-emotion": "Only one Liquid Emotion-only modifier per jewel (one crafted modifier).",
+  "one-essence": "Only one essence-only modifier per item (one crafted modifier).",
 };
 const blockText = (f: FamilyRow) => {
   const why = blockOf(f);
