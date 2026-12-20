@@ -4,6 +4,7 @@ import type { ParsedItem } from "../item/parser";
 import { utilityData, utilityPreview, thaumaturgicFluxes } from "../item/utility-crafting";
 import { priceLabel, prices, valueLabel } from "../prices";
 import { materialsValue } from "../item/crafting-cost";
+import { t } from "../i18n";
 import { SPECIALISED_CURRENCIES } from "../item/specialised-crafting";
 const props=defineProps<{item:ParsedItem;itemClass?:string;units?:string[];baseName?:string}>();
 const chosen=ref("Artificer's Orb");
@@ -29,31 +30,31 @@ const cost=computed(()=>{
 </script>
 <template>
   <details class="utility-crafts">
-    <summary>Quality, sockets and augments — simulated effects and limits</summary>
-    <p>Definitions include legacy items; availability depends on your league. A missing price does not establish removal.</p>
-    <select v-model="chosen" aria-label="Crafting material">
-      <optgroup label="Item skill levels and bases"><option>Perfect Flux</option><option>Verisium Runeforging</option></optgroup>
-      <optgroup label="Kalguuran gem levels"><option v-for="name in thaumaturgicFluxes" :key="name">{{ name }}</option></optgroup>
-      <optgroup label="Specialised and destructive previews"><option v-for="name in SPECIALISED_CURRENCIES" :key="name">{{ name }}</option></optgroup>
-      <optgroup label="Gem sockets and quality"><option>Lesser Jeweller's Orb</option><option>Greater Jeweller's Orb</option><option>Perfect Jeweller's Orb</option><option>Gemcutter's Prism</option></optgroup>
-      <optgroup label="Vaal quality infusers"><option>Vaal Armourer's Infuser</option><option>Vaal Blacksmith's Infuser</option><option>Vaal Arcanist's Infuser</option><option>Vaal Catalysing Infuser</option></optgroup>
-      <optgroup label="Sockets and tablets"><option>Artificer's Orb</option><option>Ancient Infuser</option></optgroup>
-      <optgroup label="Catalysts"><option v-for="c in utilityData.catalysts" :key="c.name">{{ c.name }}</option></optgroup>
-      <optgroup label="Augments"><option v-for="a in utilityData.augments" :key="a.name">{{ a.name }}</option></optgroup>
+    <summary>{{ t("Quality, sockets and augments — simulated effects and limits") }}</summary>
+    <p>{{ t("Definitions include legacy items; availability depends on your league. A missing price does not establish removal.") }}</p>
+    <select v-model="chosen" :aria-label="t('Crafting material')">
+      <optgroup :label="t('Item skill levels and bases')"><option>Perfect Flux</option><option>Verisium Runeforging</option></optgroup>
+      <optgroup :label="t('Kalguuran gem levels')"><option v-for="name in thaumaturgicFluxes" :key="name">{{ name }}</option></optgroup>
+      <optgroup :label="t('Specialised and destructive previews')"><option v-for="name in SPECIALISED_CURRENCIES" :key="name">{{ name }}</option></optgroup>
+      <optgroup :label="t('Gem sockets and quality')"><option>Lesser Jeweller's Orb</option><option>Greater Jeweller's Orb</option><option>Perfect Jeweller's Orb</option><option>Gemcutter's Prism</option></optgroup>
+      <optgroup :label="t('Vaal quality infusers')"><option>Vaal Armourer's Infuser</option><option>Vaal Blacksmith's Infuser</option><option>Vaal Arcanist's Infuser</option><option>Vaal Catalysing Infuser</option></optgroup>
+      <optgroup :label="t('Sockets and tablets')"><option>Artificer's Orb</option><option>Ancient Infuser</option></optgroup>
+      <optgroup :label="t('Catalysts')"><option v-for="c in utilityData.catalysts" :key="c.name">{{ c.name }}</option></optgroup>
+      <optgroup :label="t('Augments')"><option v-for="a in utilityData.augments" :key="a.name">{{ a.name }}</option></optgroup>
     </select>
     <details>
-      <summary>Simulation assumptions — never read from the game</summary>
-      <label>Socket limit <input v-model.number="socketLimit" type="number" min="0" step="1" /></label>
-      <label>Empty sockets <input v-model.number="emptySockets" type="number" min="0" step="1" /></label>
-      <label><input v-model="restrictionsChecked" type="checkbox" /> Assume item restrictions and character-wide augment limits allow this insertion</label>
-      <label><input v-model="benchUnlocked" type="checkbox" /> Assume the required Anvil recipe is unlocked</label>
-      <p>These inputs only change the preview. They do not change your item or send an action to the game.</p>
+      <summary>{{ t("Simulation assumptions — never read from the game") }}</summary>
+      <label>{{ t("Socket limit") }} <input v-model.number="socketLimit" type="number" min="0" step="1" /></label>
+      <label>{{ t("Empty sockets") }} <input v-model.number="emptySockets" type="number" min="0" step="1" /></label>
+      <label><input v-model="restrictionsChecked" type="checkbox" /> {{ t("Assume item restrictions and character-wide augment limits allow this insertion") }}</label>
+      <label><input v-model="benchUnlocked" type="checkbox" /> {{ t("Assume the required Anvil recipe is unlocked") }}</label>
+      <p>{{ t("These inputs only change the preview. They do not change your item or send an action to the game.") }}</p>
     </details>
-    <p>{{ preview.eligible === true ? 'Eligible' : preview.eligible === false ? 'Not eligible' : 'Conditional: required state is not in this copy' }}</p>
+    <p>{{ preview.eligible === true ? t('Eligible') : preview.eligible === false ? t('Not eligible') : t('Conditional: required state is not in this copy') }}</p>
     <p style="white-space: pre-line">{{ preview.effect }}</p>
     <p>{{ preview.limit }}</p>
-    <p v-if="preview.materials">Recipe: {{ preview.materials.map(m=>`${m.count} ${m.name}`).join(' + ') }}</p>
-    <p v-if="units?.length">Total per use: {{ cost || 'unavailable — price missing' }}</p>
-    <p v-if="preview.replacesQuality">The previous catalyst quality type is replaced; it is not stacked.</p>
+    <p v-if="preview.materials">{{ t('Recipe: {list}', { list: preview.materials.map(m=>`${m.count} ${m.name}`).join(' + ') }) }}</p>
+    <p v-if="units?.length">{{ t('Total per use: {cost}', { cost: cost || t('unavailable — price missing') }) }}</p>
+    <p v-if="preview.replacesQuality">{{ t("The previous catalyst quality type is replaced; it is not stacked.") }}</p>
   </details>
 </template>

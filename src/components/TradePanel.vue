@@ -404,7 +404,7 @@ function openListing(l: Listing) {
     <label v-if="!item.gem" class="check base">
       <input v-model="useItemLevel" type="checkbox" />
       {{ t("Item level minimum") }}
-      <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" aria-label="Item level minimum" @click.stop />
+      <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" :aria-label="t('Item level minimum')" @click.stop />
     </label>
     <p v-if="!item.gem && preset === 'base'" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
     <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
@@ -520,8 +520,8 @@ function openListing(l: Listing) {
       <template v-if="results">
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
-          <span v-if="results.unpriced"> · {{ results.unpriced }} fetched listings had no usable price and were omitted.</span>
-          <span v-if="results.exclusions.length"> · {{ results.listings.length }} shown · {{ results.currencyHidden }} currency-excluded · {{ results.fetched }} IDs fetched. Filtered market total unavailable; bounded results may be partial.</span>
+          <span v-if="results.unpriced"> · {{ t("{n} fetched listings had no usable price and were omitted.", { n: results.unpriced }) }}</span>
+          <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
         <table v-if="results.listings.length">

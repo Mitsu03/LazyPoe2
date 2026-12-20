@@ -44,3 +44,18 @@ it("every message Wealth and Send /played can show has a French and a Spanish ve
   const found = (text: string) => known.has(bare(text)) || known.has(inSentence.replace("{}", bare(text))) || text.split(/(?<=[.!?])\s+/).every((s) => known.has(bare(s)));
   expect(shown.filter((text) => !found(text))).toEqual([]);
 });
+
+it("no text is written straight in a template, without t()", () => {
+  const files = import.meta.glob(["./**/*.vue"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  // Names, formats and languages, the same everywhere; the fixed names of currencies in a list.
+  const same = /^(LazyPoe2|Reddit|English|Français|Español|· ilvl|· div|OCR ON|POESESSID|Name#1234|XXXX-XXXX-XXXX-XXXX)$/;
+  const found: string[] = [];
+  for (const [file, source] of Object.entries(files)) {
+    const template = source.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->|<option>[^<]*<\/option>/g, "").replace(/\{\{[\s\S]*?\}\}/g, "");
+    // The tags first, with their quoted attributes (a ">" may be in one), then what is left between them.
+    const tag = /<\/?[a-zA-Z](?:[^"'>]|"[^"]*"|'[^']*')*>/g;
+    for (const m of template.matchAll(tag)) for (const a of m[0].matchAll(/\s(?:title|placeholder|alt|label|aria-label)="([^"]*)"/g)) found.push(`${file}: ${a[1]}`);
+    for (const text of template.split(tag)) found.push(`${file}: ${text.replace(/\s+/g, " ").trim()}`);
+  }
+  expect(found.filter((f) => /[A-Za-z]{3}/.test(f.slice(f.indexOf(": ") + 2)) && !same.test(f.slice(f.indexOf(": ") + 2)))).toEqual([]);
+});
