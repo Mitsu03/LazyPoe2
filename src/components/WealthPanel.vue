@@ -118,7 +118,7 @@ function erase(all: boolean) {
     </template>
     <h2>Historical known subtotal · exalted</h2>
     <p>Finished surveys only. Each point uses its archived prices and conversion rate. Changing coverage makes totals less comparable.</p>
-    <svg v-if="completed.length" viewBox="0 0 600 210" role="img" aria-label="Known subtotal at archived prices. Exact dates and values are in the following table."><path d="M20 10V180H590" fill="none" stroke="currentColor"/><polyline :points="chart" fill="none" stroke="#d4b16b" stroke-width="3"/></svg>
+    <svg v-if="completed.length" viewBox="0 0 600 210" role="img" aria-label="Known subtotal at archived prices. Exact dates and values are in the following table."><path d="M20 10V180H590" fill="none" stroke="currentColor"/><polyline :points="chart" fill="none" class="trend-line" stroke-width="3"/></svg>
     <p v-if="comparison">Comparable exact counters: {{ comparison.comparable }}. Quantity effect at previous prices: {{ comparison.quantities.toFixed(2) }} ex; price effect at latest quantities: {{ comparison.prices.toFixed(2) }} ex. {{ comparison.coverageChanged ? 'Coverage changed.' : 'Comparable coverage unchanged.' }} These differences do not establish farming profit.</p>
     <div class="scroll"><table><caption>Local history, newest last (maximum 200 surveys)</caption><thead><tr><th>Date</th><th>Status</th><th>Known subtotal (ex)</th><th>Coverage</th></tr></thead><tbody><tr v-for="point in points" :key="point.id"><td>{{ date(point.at) }}</td><td>{{ point.complete ? 'Finished' : 'Provisional' }}</td><td>{{ subtotal(point) }}</td><td>{{ point.scans.reduce((n,s) => n+s.priced,0) }} priced counters</td></tr></tbody></table></div>
     <p>Stored locally in this app only. No cloud sync or telemetry. Retention: last 200 surveys across contexts. Export explicitly before deleting or clearing app data.</p>
@@ -127,11 +127,21 @@ function erase(all: boolean) {
 </template>
 
 <style scoped>
-.wealth { max-width: 100%; color: #ded7c9; line-height: 1.5; }
-fieldset { display:flex; flex-wrap:wrap; gap:.7rem; border:1px solid #736140; min-width:0; }
+.wealth { max-width: 100%; color: #e8e2d0; line-height: 1.5; }
+fieldset { display:flex; flex-wrap:wrap; gap:.7rem; border:1px solid #3a342a; border-radius:4px; padding:.75rem; background:#1e1a15; min-width:0; }
 label { display:flex; flex-direction:column; max-width:100%; } select,input { max-width:100%; min-width:0; }
-button { padding:.4rem .7rem; cursor:pointer; } button:disabled { cursor:default; opacity:.5; }
+button { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.4rem .7rem; cursor:pointer; font:inherit; }
+button:hover:not(:disabled) { border-color:#8a7c60; }
+button:disabled { cursor:default; opacity:.6; }
+input,select { box-sizing:border-box; background:#14110e; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .5rem; font:inherit; }
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid #d8b36a; outline-offset:3px; }
+h1,h2,legend { color:#d8b36a; } h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:1.4rem; }
+caption { text-align:left; color:#a59d8a; padding:.5rem 0; }
+thead { background:#1e1a15; } th { color:#d8b36a; }
+.trend-line { stroke:#d8b36a; }
+svg { background:#1e1a15; border:1px solid #3a342a; border-radius:4px; box-sizing:border-box; }
+@media(max-width:600px) { fieldset label { flex:1 1 100%; } fieldset button { flex:1 1 auto; } th,td { font-size:.9rem; } }
 fieldset p { flex-basis:100%; } .scroll { overflow-x:auto; } table { width:100%; border-collapse:collapse; }
-th,td { text-align:left; padding:.4rem; border-bottom:1px solid #514735; overflow-wrap:anywhere; }
-svg { width:100%; max-height:260px; } .error { color:#ff9a8e; } summary { cursor:pointer; padding:.5rem 0; }
+th,td { text-align:left; padding:.4rem; border-bottom:1px solid #3a342a; overflow-wrap:anywhere; }
+svg { width:100%; max-height:260px; } .error { color:#ff8a7e; } summary { cursor:pointer; padding:.5rem 0; }
 </style>

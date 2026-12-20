@@ -153,7 +153,7 @@ onUnmounted(() => {
     @toggle-help="helpOpen = !helpOpen"
   />
   <main class="container">
-    <button @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? 'Back' : 'Wealth' }}</button>
+    <button class="wealth-access" @click="wealthOpen = !wealthOpen; optionsOpen = false; helpOpen = false">{{ wealthOpen ? 'Back' : 'Wealth' }}</button>
     <WealthPanel v-if="wealthOpen" />
     <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
@@ -215,6 +215,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.wealth-access { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .85rem; margin-bottom:.75rem; font:inherit; cursor:pointer; }
+.wealth-access:hover { border-color:#8a7c60; }
+.wealth-access:focus-visible { outline:2px solid #d8b36a; outline-offset:3px; }
 /* The title bar stays put; only the content scrolls. */
 .window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
 .container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
