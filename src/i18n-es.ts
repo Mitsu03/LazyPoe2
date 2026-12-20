@@ -1,5 +1,6 @@
 // Spanish texts of the interface: the same English keys as the French dictionary of i18n.ts.
-// PREPARATION ONLY: nothing but i18n-es.test.ts imports this file, the app doesn't offer Spanish yet.
+// Not proofread by a Spanish speaker yet: offered in the options, never picked by "auto" (see applyLanguage).
+// Item, currency and modifier names stay in English: the app has no Spanish game data yet.
 //
 // Neutral Spanish (Spain and Latin America), "usted" or impersonal wording, short labels.
 // Game terms follow the game's Spanish client, checked on es.pathofexile.com (trade2 data),
@@ -965,4 +966,6 @@ export const ES: Record<string, string> = {
   "Small counter templates require a 1080p image.": "La lectura de los contadores pequeños requiere una imagen 1080p.",
   // ---- Wealth's tables
   "Sort by this column": "Ordenar por esta columna",
+  // ---- Language menu
+  "The names of items, currencies and modifiers stay in English for now.": "Los nombres de los objetos, los objetos monetarios y los modificadores siguen en inglés por ahora.",
 };

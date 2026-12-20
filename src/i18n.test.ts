@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { itemModText, language, modText, t, gameName } from "./i18n";
+import { describe, expect, it, vi } from "vitest";
+import { applyLanguage, itemModText, language, modText, t, gameName } from "./i18n";
 
 describe("French interface", () => {
   it("translates fixed texts, templates and texts built in code", () => {
@@ -25,6 +25,35 @@ describe("French interface", () => {
     expect(t("Prefixes")).toBe("Prefixes");
     expect(t("{n} free", { n: 2 })).toBe("2 free");
     expect(gameName("Exalted Orb")).toBe("Exalted Orb");
+  });
+});
+
+describe("Spanish interface", () => {
+  it("translates the interface, and keeps the game's names in English", () => {
+    language.value = "es";
+    expect(t("Prefixes")).toBe("Prefijos");
+    expect(t("{n} free", { n: 2 })).toBe("2 libre(s)");
+    expect(t("No free affix: 3 prefixes and 3 suffixes at most.")).toBe("No hay afijos libres: como máximo 3 prefijos y 3 sufijos.");
+    expect(t("Removes a random prefix first: the removed one's family can come back too.")).toContain("un prefijo aleatorio");
+    expect(t("Something not in the dictionary.")).toBe("Something not in the dictionary.");
+    expect(gameName("Exalted Orb")).toBe("Exalted Orb");
+    expect(modText("+(80-89) to maximum Mana")).toBe("+(80-89) to maximum Mana");
+    expect(itemModText("+(25-27) to Intelligence", "fr")).not.toBe("+(25-27) to Intelligence");
+    language.value = "en";
+  });
+
+  it("is only used when chosen: a Spanish Windows stays in English", () => {
+    const dom = globalThis as { document?: unknown };
+    const before = dom.document;
+    dom.document = { documentElement: {} };
+    vi.stubGlobal("navigator", { language: "es-ES" });
+    const after = (setting: Parameters<typeof applyLanguage>[0]) => (applyLanguage(setting), language.value);
+    expect([after("auto"), after(undefined), after("es"), after("fr"), after("en")]).toEqual(["en", "en", "es", "fr", "en"]);
+    vi.stubGlobal("navigator", { language: "fr-FR" });
+    expect(after("auto")).toBe("fr");
+    vi.unstubAllGlobals();
+    dom.document = before;
+    language.value = "en";
   });
 });
 

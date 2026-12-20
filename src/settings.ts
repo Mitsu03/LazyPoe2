@@ -124,7 +124,7 @@ export interface Settings {
     strikeRemoved: boolean;
   };
   /** Interface language. */
-  language: "auto" | "en" | "fr";
+  language: "auto" | "en" | "fr" | "es";
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */

@@ -1,18 +1,20 @@
-// Interface language: English (default) or French. Texts are written in English in the code;
-// t() gives their French version. Templates use {name} for values; texts built in code (currency
+// Interface language: English (default), French or Spanish. Texts are written in English in the code;
+// t() gives their French (FR below) or Spanish (i18n-es.ts) version, and the English one when it is missing. Templates use {name} for values; texts built in code (currency
 // notes…) are matched against the templates, sentence by sentence.
 
 import { ref } from "vue";
 import { modData } from "./mod-data";
 import { frenchModText } from "./item/french";
+import { ES } from "./i18n-es";
 
-export type Language = "en" | "fr";
+export type Language = "en" | "fr" | "es";
 export type LanguageSetting = "auto" | Language;
 
 export const language = ref<Language>("en");
 
+/** "auto" never picks Spanish yet: a Spanish speaker has to proofread it first. */
 export function applyLanguage(setting: LanguageSetting | undefined) {
-  language.value = setting === "en" || setting === "fr" ? setting : navigator.language.startsWith("fr") ? "fr" : "en";
+  language.value = setting === "en" || setting === "fr" || setting === "es" ? setting : navigator.language.startsWith("fr") ? "fr" : "en";
   document.documentElement.lang = language.value;
 }
 
@@ -1037,9 +1039,13 @@ const FR: Record<string, string> = {
   "Small counter templates require a 1080p image.": "La lecture des petits compteurs demande une image 1080p.",
   // ---- Wealth's tables
   "Sort by this column": "Trier selon cette colonne",
+  // ---- Language menu
+  "The names of items, currencies and modifiers stay in English for now.": "Les noms des objets, des currencies et des modificateurs restent en anglais pour le moment.",
 };
 
-/** Templates with values, as regular expressions (built once). */
+const DICTIONARIES: Record<Exclude<Language, "en">, Record<string, string>> = { fr: FR, es: ES };
+
+/** Templates with values, as regular expressions (built once): both dictionaries have the same keys. */
 const TEMPLATES = Object.keys(FR)
   .filter((k) => k.includes("{"))
   .map((k) => {
@@ -1061,14 +1067,14 @@ const TEMPLATES = Object.keys(FR)
 const fill = (text: string, vars: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
 
-/** French version of one sentence built in code, found through the templates; values are translated too. */
-function matchSentence(sentence: string): string | undefined {
-  if (FR[sentence]) return FR[sentence];
+/** Translation of one sentence built in code, found through the templates; values are translated too. */
+function matchSentence(sentence: string, texts: Record<string, string>): string | undefined {
+  if (texts[sentence]) return texts[sentence];
   for (const { key, names, re } of TEMPLATES) {
     const m = re.exec(sentence);
     if (!m) continue;
-    const vars = Object.fromEntries(names.map((n, i) => [n, FR[m[i + 1]] ?? m[i + 1]]));
-    return fill(FR[key], vars);
+    const vars = Object.fromEntries(names.map((n, i) => [n, texts[m[i + 1]] ?? m[i + 1]]));
+    return fill(texts[key] ?? key, vars);
   }
   return undefined;
 }
@@ -1079,19 +1085,20 @@ function matchSentence(sentence: string): string | undefined {
  * sentence by sentence when it matches the dictionary, and kept in English otherwise.
  */
 export function t(english: string, vars?: Record<string, string | number>): string {
-  if (language.value !== "fr") return vars ? fill(english, vars) : english;
-  if (vars) return fill(FR[english] ?? english, vars);
-  const whole = matchSentence(english);
+  if (language.value === "en") return vars ? fill(english, vars) : english;
+  const texts = DICTIONARIES[language.value];
+  if (vars) return fill(texts[english] ?? english, vars);
+  const whole = matchSentence(english, texts);
   if (whole) return whole;
   const sentences = english.split(/(?<=[.!?])\s+/);
   if (sentences.length < 2) return english;
-  return sentences.map((s) => matchSentence(s) ?? s).join(" ");
+  return sentences.map((s) => matchSentence(s, texts) ?? s).join(" ");
 }
 
-/** Game name (currency, omen, essence, bone) in the current language. */
+/** Game name (currency, omen, essence, bone) in the current language; English in Spanish, which has no game data yet. */
 export const gameName = (english: string) => (language.value === "fr" ? (modData.fr?.names[english] ?? english) : english);
 
-/** Mod text in the current language. */
+/** Mod text in the current language (English in Spanish, as above). */
 export const modText = (english: string) => (language.value === "fr" ? frenchModText(english, modData.fr) : english);
 /** Mod text for an item: in French when the item was copied from a French game, else in the interface language. */
 export const itemModText = (english: string, itemLanguage?: string) =>

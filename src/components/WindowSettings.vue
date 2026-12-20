@@ -54,7 +54,9 @@ onUnmounted(() => unlisten?.());
       <option value="auto">{{ t("Automatic (Windows language)") }}</option>
       <option value="en">English</option>
       <option value="fr">Français</option>
+      <option value="es">Español</option>
     </select>
+    <p v-if="settings.language === 'es'" class="help">{{ t("The names of items, currencies and modifiers stay in English for now.") }}</p>
     <p class="help">{{ t("Items copied from a French game client are read too, whatever this setting.") }}</p>
 
     <h2 class="next">{{ t("Startup and window") }}</h2>
