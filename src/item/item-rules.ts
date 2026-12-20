@@ -6,7 +6,7 @@
 
 import { classLabel } from "./french";
 import { t } from "../i18n";
-import { canSpawn, findBaseName, type ModData, type ModDef } from "./possible-mods";
+import { canSpawn, findBaseName, isRelic, type ModData, type ModDef } from "./possible-mods";
 import type { ParsedItem } from "./parser";
 
 export type RuleMode = "global" | "exceptions" | "perType";
@@ -159,6 +159,8 @@ const displayText = (text: string) => text.replace(/[+-]?\(?\d+(?:\.\d+)?(?:-\d+
 
 /** The rule key of each of the item's modifiers, when its name is known (advanced copy). */
 export function modTypes(item: ParsedItem, data: ModData): (string | undefined)[] {
+  // The rules are about gear: a relic's "increased Movement Speed" isn't the boots' one.
+  if (isRelic(item, data)) return item.mods.map(() => undefined);
   const baseName = findBaseName(item, data);
   const base = baseName ? data.bases[baseName] : undefined;
   const pool = base ? data.mods.filter((d) => canSpawn(d, base)) : data.mods;
@@ -239,6 +241,8 @@ export const DEFAULT_SKIP = [UNIQUE_TYPE, "Charms", "Life Flasks", "Mana Flasks"
 export function scoreSkipped(item: { itemClass: string; rarity: string }, skip: string[] | undefined): boolean {
   // The game may name a type in the singular ("Coin"; the list says "Coins").
   const cls = item.itemClass;
+  // A relic is never gear: the profiles' points mean nothing on it.
+  if (/^Relics?$/.test(cls)) return true;
   return (skip ?? DEFAULT_SKIP).some((s) => (s === UNIQUE_TYPE ? item.rarity === "Unique" : s === cls || s === `${cls}s`));
 }
 

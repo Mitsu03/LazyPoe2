@@ -324,11 +324,11 @@ export const isDesecrated = (mod: ParsedMod) =>
   !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél/i.test(l));
 
 /**
- * Flasks and charms are Normal or Magic only. Tablets too: only an Atlas passive
+ * Flasks, charms and relics are Normal or Magic only. Tablets too: only an Atlas passive
  * ("Your Tablets may be upgraded to Rare") can make one Rare, no currency can.
  */
 export function canBeRare(item: ParsedItem): boolean {
-  return !/\b(Flasks?|Charms?|Tablets?)$/.test(item.itemClass);
+  return !/\b(Flasks?|Charms?|Tablets?|Relics?)$/.test(item.itemClass);
 }
 
 /** Maximum number of prefixes/suffixes for an item, per crafting rules. */

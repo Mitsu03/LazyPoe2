@@ -1070,6 +1070,9 @@ const FR: Record<string, string> = {
   "Total per use: {cost}": "Total par utilisation : {cost}",
   "unavailable — price missing": "indisponible — prix manquant",
   "The previous catalyst quality type is replaced; it is not stacked.": "Le type de qualité du catalyseur précédent est remplacé ; il ne se cumule pas.",
+  // ---- Relics and unknown bases
+  "LazyPoe2 doesn't know this item's base type, so no search was sent.": "LazyPoe2 ne connaît pas la base de cet objet : aucune recherche n'a été envoyée.",
+  "Crafting isn't shown for relics.": "L'artisanat n'est pas affiché pour les reliques.",
 };
 
 const DICTIONARIES: Record<Exclude<Language, "en">, Record<string, string>> = { fr: FR, es: ES };

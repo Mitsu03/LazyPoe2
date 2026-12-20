@@ -997,6 +997,9 @@ export const ES: Record<string, string> = {
   "Total per use: {cost}": "Total por uso: {cost}",
   "unavailable — price missing": "no disponible — falta el precio",
   "The previous catalyst quality type is replaced; it is not stacked.": "El tipo de calidad del catalizador anterior se reemplaza; no se acumula.",
+  // ---- Relics and unknown bases
+  "LazyPoe2 doesn't know this item's base type, so no search was sent.": "LazyPoe2 no conoce la base de este objeto, así que no se ha enviado ninguna búsqueda.",
+  "Crafting isn't shown for relics.": "La fabricación no se muestra para las reliquias.",
 };
 
 /** A personal note from the developer, shown when the user switches to Spanish (SpanishNote.vue). Only exists in Spanish. */

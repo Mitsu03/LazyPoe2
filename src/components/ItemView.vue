@@ -18,6 +18,8 @@ import {
   currentModTiers,
   desecratedMods,
   bloodforgedMods,
+  findBaseName,
+  isRelic,
   possibleMods,
   weightsEstimated,
   type BaseProps,
@@ -101,7 +103,7 @@ const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
 // slot (three rings: the Ritualist's third ring), and compared with the item shown.
 // Weapons: two weapon sets (swapped in game), a main hand and an off hand each.
-const gearSlots = computed(() => (!props.compare || !possible.value || props.item.rarity === "Currency" ? [] : gearSlotsFor(props.item.itemClass)));
+const gearSlots = computed(() => (!props.compare || relic.value || !possible.value || props.item.rarity === "Currency" ? [] : gearSlotsFor(props.item.itemClass)));
 /** The slot choice of "This is my gear…", open when the item has several slots. */
 const picking = ref(false);
 watch(() => props.item, () => (picking.value = false));
@@ -240,7 +242,9 @@ function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade
 const slots = computed(() => affixSlots(props.item));
 /** Possible mods in the item's own language (French game, French lines), whatever the interface. */
 const modText = (english: string) => itemModText(english, props.item.language);
-const possible = computed(() => possibleMods(props.item, data));
+/** Relics (Trial of the Sekhemas): no crafting, possible mods or gear comparison here. */
+const relic = computed(() => isRelic(props.item, data));
+const possible = computed(() => (relic.value ? undefined : possibleMods(props.item, data)));
 
 const corruptions = computed(() => (possible.value ? corruptionFamilies(possible.value.baseName, data) : []));
 const desecrated = computed(() => desecratedMods(props.item, data));
@@ -299,12 +303,13 @@ const picked = computed(() =>
 const combined = computed(() =>
   picked.value.length ? combineOutcomes(picked.value.map((p) => ({ id: p.currency.id, outcome: p.outcome }))) : null,
 );
+const RELIC_NOTE = "Crafting isn't shown for relics.";
 /** Why each currency can't be used on this item (greyed out in the bar). */
 const currencyErrors = computed(() =>
   Object.fromEntries(
     AVAILABLE_CURRENCIES.map((c) => [
       c.id,
-      possible.value ? applyCurrency(props.item, possible.value, c.id, defaultGrade(c), baseContext.value).error : "Unknown base type.",
+      possible.value ? applyCurrency(props.item, possible.value, c.id, defaultGrade(c), baseContext.value).error : relic.value ? RELIC_NOTE : "Unknown base type.",
     ]),
   ),
 );
@@ -514,7 +519,7 @@ const chancesBy = computed(() => {
 function describeShown(): string {
   const item = props.item;
   const out = [
-    `item: ${item.rarity} ${item.name ? item.name + ", " : ""}${item.baseType} (class ${item.itemClass}, item level ${item.itemLevel ?? "?"}, base found: ${possible.value?.baseName ?? "NO"})` +
+    `item: ${item.rarity} ${item.name ? item.name + ", " : ""}${item.baseType} (class ${item.itemClass}, item level ${item.itemLevel ?? "?"}, base found: ${possible.value?.baseName ?? findBaseName(props.item, data) ?? "NO"})` +
       `${item.corrupted ? ", corrupted" : ""}${item.sanctified ? ", sanctified" : ""}${item.mirrored ? ", mirrored" : ""}`,
     `ticked: ${selected.value.map((id) => `${id}(${gradeOf(id)})`).join(", ") || "none"}; omens: ${omens.value.join(", ") || "none"}`,
   ];
@@ -605,7 +610,7 @@ function destructiveTitle(group: (typeof groups.value)[number]): boolean {
 }
 
 /** Base type name (for magic items, the name without its affixes). */
-const baseName = computed(() => possible.value?.baseName ?? props.item.baseType);
+const baseName = computed(() => possible.value?.baseName ?? findBaseName(props.item, data) ?? props.item.baseType);
 /** Base name in the interface language. */
 const baseLabel = (english: string) => gameName(english);
 
@@ -785,6 +790,7 @@ onUnmounted(() => headObserver.disconnect());
       {{ t("Unidentified: its modifiers stay hidden until you identify it, so the free slots below aren't real.") }}
     </p>
     <p v-else-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
+    <p v-else-if="relic" class="info">{{ t("Crafting isn't shown for relics.") }}</p>
     <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
     <p v-else-if="noneApplies && showPossibleMods" class="info none-applies">
       {{ t("None of your ticked currencies can be used on this item.") }}
@@ -848,7 +854,7 @@ onUnmounted(() => headObserver.disconnect());
       <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
     </div>
 
-    <UtilityCrafts v-if="props.currencyBar" :item="item" :item-class="itemClass" :base-name="possible?.baseName" :units="props.priceUnits" />
+    <UtilityCrafts v-if="props.currencyBar && !relic" :item="item" :item-class="itemClass" :base-name="possible?.baseName" :units="props.priceUnits" />
 
     <!-- A unique has no prefixes or suffixes to craft: its own modifiers instead. -->
     <div v-if="uniqueMods.length" class="group unique-mods">

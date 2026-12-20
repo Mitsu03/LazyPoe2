@@ -19,6 +19,7 @@ import {
   DEFAULT_TRADE_OPTIONS,
   presetPicks,
   SALE_TYPES,
+  UNKNOWN_BASE,
   tradeQuery,
   tradeRows,
   tradeUrl,
@@ -216,8 +217,16 @@ const currentQuery = () =>
   withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
+/** An item whose base and kind are unknown: says so, and no search is sent. */
+function refused(): boolean {
+  if (found.value.searchable) return false;
+  priceError.value = t(UNKNOWN_BASE);
+  nextTick(() => emit("layout"));
+  return true;
+}
 /** Opens the search on the trade site, in the browser. */
 async function search() {
+  if (refused()) return;
   const query = currentQuery();
   debugLog(`price check search in ${props.league}: ${JSON.stringify(query)}`);
   await openUrl(tradeUrl(query, props.league));
@@ -310,6 +319,7 @@ async function fetchMore() {
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
 const runSearch = latestSearch();
 async function searchPrices() {
+  if (refused()) return;
   const query = currentQuery();
   const currency = priceCurrency.value;
   const exclusions=[...excludedCurrencies.value];
@@ -388,7 +398,7 @@ function openListing(l: Listing) {
       <button class="all" @click="tickAll(true)">{{ t("Tick all") }}</button>
       <button @click="tickAll(false)">{{ t("Untick all") }}</button>
     </div>
-    <label v-if="!found.unique && found.category" class="check base">
+    <label v-if="!found.unique && found.category && found.resolved" class="check base">
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: found.base }) }}
     </label>

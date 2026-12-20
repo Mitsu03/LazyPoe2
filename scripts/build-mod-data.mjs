@@ -26,9 +26,9 @@ const baseItems = JSON.parse(await load("base_items.min.json"));
 
 // Mod domains of PoE2 items with prefixes/suffixes: equipment ("item"), jewels ("misc"),
 // waystones ("area"), flasks and charms ("flask"), precursor tablets ("tablet"), Prospero's Coins
-// ("assassin_coin").
+// ("assassin_coin"), relics of the Trial of the Sekhemas ("sanctum_relic").
 // Other domains in the export are Path of Exile 1 leftovers.
-const DOMAINS = ["item", "misc", "area", "flask", "tablet", "assassin_coin"];
+const DOMAINS = ["item", "misc", "area", "flask", "tablet", "assassin_coin", "sanctum_relic"];
 // Item classes kept per domain (null = all except the excluded ones).
 const CLASSES = {
   item: null,
@@ -37,6 +37,7 @@ const CLASSES = {
   flask: ["LifeFlask", "ManaFlask", "UtilityFlask"],
   tablet: ["TowerAugmentation"],
   assassin_coin: ["AssassinCoin"],
+  sanctum_relic: ["Relic"],
 };
 const EXCLUDED_CLASSES = ["HiddenItem", "FishingRod"];
 
@@ -305,7 +306,7 @@ async function loadTradeBases() {
   if (!res.ok) throw new Error(`trade items: HTTP ${res.status}`);
   const bases = new Set();
   for (const group of (await res.json()).result) {
-    if (!["accessory", "armour", "weapon", "jewel", "flask"].includes(group.id)) continue;
+    if (!["accessory", "armour", "weapon", "jewel", "flask", "sanctum"].includes(group.id)) continue;
     for (const e of group.entries) if (!e.name && e.type) bases.add(e.type); // A unique has a name.
   }
   if (bases.size < 500) throw new Error(`trade bases look incomplete (${bases.size})`);
@@ -418,9 +419,14 @@ async function loadTradeStats() {
     }
   }
   if (Object.keys(trade).length < 500) throw new Error(`trade stats look incomplete (${Object.keys(trade).length})`);
-  return trade;
+  // Relics have their own group ("sanctum"): the same text as an equipment stat ("#% increased
+  // Movement Speed") is another stat there. Kept apart. "Has X" are a Trial's effects, not a relic's.
+  const relics = {};
+  for (const e of groups.find((g) => g.id === "sanctum")?.entries ?? []) if (e.id.startsWith("sanctum.stat_")) relics[statKey(e.text)] ??= e.id;
+  if (Object.keys(relics).length < 40) throw new Error(`relic stats look incomplete (${Object.keys(relics).length})`);
+  return { trade, relics };
 }
-const trade = await loadTradeStats();
+const { trade, relics: tradeRelics } = await loadTradeStats();
 
 // --- Mod weights ----------------------------------------------------------------------------
 // RePoE's spawn weights are only 0/1 (can roll or not). poe2db shows the real weights, page by
@@ -567,6 +573,7 @@ const data = {
   fr,
   weights,
   trade,
+  tradeRelics,
   exchange,
   tradeBases,
 };

@@ -25,7 +25,7 @@ import type { ItemCopyEvent } from "../events";
 import { applyStrikeRemoved, applyTextColors, changesBetween, getSettings, saveSettings, type Settings } from "../settings";
 import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
 import { modData } from "../mod-data";
-import { tradeSearch, tradeUrl } from "../item/trade";
+import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { DONATE_URL } from "../links";
@@ -589,6 +589,10 @@ async function searchTrade() {
   if (!item.value) return;
   await refreshLeague();
   const search = tradeSearch(item.value, modData, settings.value?.trade);
+  if (!search.found.searchable) {
+    error.value = t(UNKNOWN_BASE);
+    return;
+  }
   const unknown = search.found.unknown;
   debugLog(`trade search in ${league.value}: ${JSON.stringify(search.query)}${unknown.length ? ` (not on the trade site: ${unknown.join(" | ")})` : ""}`);
   await openUrl(tradeUrl(search.query, league.value));

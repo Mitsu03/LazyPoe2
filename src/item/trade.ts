@@ -2,9 +2,9 @@
 // its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
 // Only a link: the browser runs the search, so LazyPoe2 sends no request to the trade site itself.
 
-import { statKey } from "./french";
+import { classLabel, statKey } from "./french";
 import type { Defences, ParsedItem } from "./parser";
-import { findBaseName, type ModData, type TradeStatIds } from "./possible-mods";
+import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possible-mods";
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
 import { gemQuery } from "./gem-trade";
@@ -136,7 +136,14 @@ const CATEGORIES: Record<string, string> = {
   UtilityFlask: "flask.charm",
   Map: "map.waystone",
   TowerAugmentation: "map.tablet",
+  Relic: "sanctum.relic",
 };
+
+/** The same categories by the item class as copied ("Boots", "Relics"), for a base the data doesn't know. */
+const COPIED_CATEGORIES = new Map(Object.entries(CATEGORIES).map(([cls, category]) => [classLabel(cls), category]));
+
+/** Shown instead of searching for an item whose base and kind are both unknown. */
+export const UNKNOWN_BASE = "LazyPoe2 doesn't know this item's base type, so no search was sent.";
 
 export type RowGroup = "weapon" | "defence" | "total" | "implicit" | "prefix" | "suffix" | "unique" | "skill" | "rune";
 
@@ -181,7 +188,11 @@ export interface TradeRows {
   rows: TradeRow[];
   /** Modifier lines the trade site doesn't know (left out). */
   unknown: string[];
+  /** The base to search, or the copied name line when the base isn't known (`resolved` false: never searched). */
   base: string;
+  resolved: boolean;
+  /** Something to search by: the base or the kind of item (otherwise no search is sent). */
+  searchable: boolean;
   /** Trade category of the base, when known (searching "any item of its kind"). */
   category?: string;
   unique: boolean;
@@ -270,6 +281,20 @@ function statId(english: string, kind: "explicit" | "implicit" | "rune", local: 
   return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign, ...(alts ? { alts } : {}) };
 }
 
+/** Relic lines the trade site lists under their singular text only. */
+const RELIC_SINGULAR: Record<string, string> = {
+  "# additional rooms are revealed on the trial map": "an additional room is revealed on the trial map",
+  "# metres to dodge roll distance": "# metre to dodge roll distance",
+};
+
+/** A relic's stat, in the trade site's own relic group. */
+function relicStatId(english: string, data: ModData): { id?: string; sign: number; alts?: string[] } {
+  const relics = data.tradeRelics ?? {};
+  const key = RELIC_SINGULAR[english] ?? english;
+  if (relics[key]) return { id: relics[key], sign: 1 };
+  return { id: relics[key.replace(/\breduced\b/, "increased").replace(/\bless\b/, "more")], sign: -1 };
+}
+
 const DEFENCES: { key: keyof Defences; filter: string; label: string; word: RegExp }[] = [
   { key: "armour", filter: "ar", label: "Armour", word: /\barmour\b/ },
   { key: "evasion", filter: "ev", label: "Evasion Rating", word: /\bevasion\b/ },
@@ -346,7 +371,14 @@ export function lineResistances(line: string, data: ModData): { resistance: Resi
 
 /** The item as rows to tick, nothing ticked yet (see `preTick`). */
 export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
-  const base = findBaseName(item, data) ?? tradeBaseName(item.baseType, data) ?? item.baseType;
+  // A magic item's name line wraps its base ("Swift Urn Relic of Saturating"): never searched as a
+  // base. On the others, that line is the base itself, even one the data doesn't know yet.
+  const known = findBaseName(item, data) ?? tradeBaseName(item.baseType, data);
+  const plain = item.rarity !== "Magic" && item.language === "en" ? item.baseType.replace(/^Superior /, "") : "";
+  const base = known ?? (plain || item.baseType);
+  const resolved = !!(known || plain);
+  const relic = isRelic(item, data);
+  const category = CATEGORIES[data.bases[base]?.itemClass ?? ""] ?? (data.bases[base] ? undefined : COPIED_CATEGORIES.get(item.itemClass));
   const tags = data.bases[base]?.tags ?? [];
   const isArmour = tags.includes("armour");
   const isWeapon = tags.includes("weapon");
@@ -372,7 +404,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
         .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
         .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
       const english = data.fr?.toEnglish[statKey(bare)] ?? statKey(bare).replace(/\u2019/g, "'");
-      const { id, sign, alts } = statId(english, /^allocates /.test(english) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(english), data);
+      const { id, sign, alts } = relic ? relicStatId(english, data) : statId(english, /^allocates /.test(english) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) unknown.push(line);
       const same = id ? lines.find((x) => x.id === id && x.group === group) : undefined;
@@ -393,7 +425,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   const extra = (prefix: string, group: "skill" | "rune", list: string[] | undefined, kind: "explicit" | "rune") =>
     (list ?? []).forEach((line, l) => {
       const english = data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
-      const { id, sign } = statId(english, kind, localStat(english), data);
+      const { id, sign } = relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
       const { value } = lineValue(line);
       if (!id) return unknown.push(line);
       lines.push({ key: `${prefix}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined });
@@ -474,7 +506,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Totals the trade site adds up (life, resistances, attributes…), implicits included.
   const totals = new Map<string, { label: string; parts: StatLine[]; value: number; direct?: boolean }>();
   for (const x of lines) {
-    if (!x.id) continue;
+    if (!x.id || relic) continue;
     const isLocalDefence = isArmour && DEFENCES.some((d) => d.word.test(x.english)) && !/^#% to/.test(x.english);
     for (const p of pseudoTargets(x.english, isLocalDefence)) {
       const t = totals.get(p.id) ?? { label: p.label, parts: [], value: 0 };
@@ -501,7 +533,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   }
 
   rows.push(...modRows);
-  return { rows, unknown, base, category: CATEGORIES[data.bases[base]?.itemClass ?? ""], unique };
+  return { rows, unknown, base, resolved, searchable: resolved || !!category || !!item.gem, category, unique };
 }
 
 // --- Picks ------------------------------------------------------------------------------------
@@ -596,7 +628,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
       filters.push({ id, value: option === undefined ? value : { option: Number(option) }, disabled: false });
     }
   }
-  const byCategory = !found.unique && !options.sameBase && !!found.category;
+  const byCategory = !!found.category && (!found.resolved || (!found.unique && !options.sameBase));
   const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
   const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
   if (byCategory) typeFilters.category = { option: found.category };
@@ -612,7 +644,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },
   };
-  if (!byCategory) query.type = found.base;
+  if (!byCategory && found.resolved) query.type = found.base;
   if (found.unique && item.name) query.name = item.name;
   return { query, sort: { price: "asc" } };
 }
