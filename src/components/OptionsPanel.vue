@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // The options: one section each, collapsible (click its title) and in the order the user likes
 // (arrows on the title, drag a title onto another, or right-click it). Saved in the settings.
-import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch, type Component } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
+import { keepSpot, remembered } from "../options-place";
 import { t } from "../i18n";
 import ShortcutSettings from "./ShortcutSettings.vue";
 import WindowSettings from "./WindowSettings.vue";
@@ -45,7 +46,7 @@ const SECTIONS: Section[] = [
 ];
 
 const settings = ref<Settings | null>(null);
-const customizing = ref(false);
+const customizing = remembered("customizing", false);
 // Compared by content: each save of any setting gives a new array, which must not clear the search.
 watch(() => (settings.value ? (settings.value.optionsHidden ?? []).join() : undefined), (_, before) => {
   if (before === undefined) return; // The settings have just loaded: nothing changed.
@@ -206,9 +207,22 @@ function goToSection(id: string) {
 }
 const open = (id: string) => (found.value ? true : !isCollapsed(id));
 
+// The spot where the options were last left, brought back when they open again (every way of
+// closing them takes this panel off the page). Opened for a search or a donor code: shown instead.
+const searchBar = ref<HTMLElement>();
+let place: ReturnType<typeof keepSpot> | undefined;
+onBeforeUnmount(() => place?.stop());
+
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
+  const scroller = searchBar.value?.closest("main");
+  if (scroller) {
+    place = keepSpot(scroller, () => ordered.value.map((s) => bodies.value[s.id]?.parentElement).filter((el) => !!el));
+  }
   settings.value = await getSettings();
+  // The collapsed, hidden and moved sections are known from here on.
+  await nextTick();
+  if (!props.startSearch && !props.startUnlock) place?.restore();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
   window.addEventListener("click", closeMenu);
   window.addEventListener("blur", closeMenu);
@@ -221,6 +235,7 @@ onUnmounted(() => {
 // Opened from a line of the overlay: searched for its setting. The sections load their settings
 // once shown: until the text is there, the search runs again (2 s at most).
 async function startSearch(text: string) {
+  place?.stopRestoring();
   for (let i = 0; i < 20; i++) {
     query.value = "";
     await nextTick();
@@ -239,7 +254,7 @@ watch(
 
 <template>
   <!-- Stays at the top of the window while the options scroll, like the title bar. -->
-  <div class="search-bar">
+  <div ref="searchBar" class="search-bar">
   <div class="search">
     <input
       v-model="query"
@@ -284,6 +299,7 @@ watch(
     v-for="(s, i) in ordered"
     v-show="visible(s.id) && (!found || found.has(s.id))"
     :key="s.id"
+    :data-section="s.id"
     class="option"
     :class="{ collapsed: !open(s.id), over: over === s.id && dragged !== s.id, dragging: dragged === s.id }"
   >

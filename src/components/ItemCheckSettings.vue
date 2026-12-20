@@ -11,13 +11,16 @@ import { activeProfile, withProfile } from "../item/map-check";
 import { DEFAULT_SKIP, NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { WEAPON_SLOTS, inactiveSlot, slotTitle } from "../item/gear-slots";
+import { remembered } from "../options-place";
 import { language, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
-const search = ref("");
-const onlyRuled = ref(false);
+const search = remembered("items.search", "");
+const onlyRuled = remembered("items.onlyRuled", false);
 /** The item type whose rules are shown ("" = the global ones). */
-const scope = ref("");
+const scope = remembered("items.scope", "");
+/** "Item types left out", unfolded. */
+const skipOpen = remembered("items.skipOpen", false);
 
 const check = computed(() => settings.value!.mapCheck);
 const profile = computed(() => activeProfile(check.value));
@@ -282,7 +285,7 @@ onUnmounted(() => unlisten?.());
           <input type="checkbox" :checked="settings.itemCheck?.tradeVerdicts !== false" @change="saveScore({ tradeVerdicts: settings.itemCheck?.tradeVerdicts === false })" />
           <span>{{ t("Colour the price check's listings by these verdicts (each verdict's listings highlighted, normal or dimmed, as chosen above)") }}</span>
         </label>
-        <details v-if="!!settings.itemCheck?.showScore" class="skip">
+        <details v-if="!!settings.itemCheck?.showScore" class="skip" :open="skipOpen" @toggle="skipOpen = ($event.target as HTMLDetailsElement).open">
           <summary>
             {{ t("Item types left out") }}
             <span class="help">{{ t("{a} from the gear score, {b} from the price check", { a: skipList('scoreSkip').length, b: skipList('tradeSkip').length }) }}</span>
@@ -378,13 +381,13 @@ onUnmounted(() => unlisten?.());
           <button type="button" class="small-btn" @click="confirmClear = null">{{ t("Cancel") }}</button>
         </div>
       </div>
-      <div class="list">
+      <div class="list" data-keep-scroll="items">
         <div v-for="r in rows" :key="r.type" class="mod" :class="{ ruled: r.own }">
-          <TierMarks :ranges="r.own" :tiers="r.tiers" @change="(ranges) => setRule(r.type, ranges)" />
           <span class="text" :title="`${t('{n} tiers at most', { n: r.tiers })}\n${r.classes.join(', ')}`"
             >{{ r.label }} <span class="kind">{{ t(r.kind === "prefix" ? "prefix" : "suffix") }}<template v-if="!scope"> · {{ classesShort(r.classes) }}</template></span></span
           >
           <span v-if="r.inherited" class="inherited" :title="t('The global rule applies here, until you set one for this item type.')">{{ t("global: {rule}", { rule: rulesLabel(r.inherited) }) }}</span>
+          <TierMarks :ranges="r.own" :tiers="r.tiers" @change="(ranges) => setRule(r.type, ranges)" />
         </div>
         <p v-if="!rows.length" class="help">{{ t("No modifier matches.") }}</p>
       </div>
@@ -411,12 +414,18 @@ select, input.search {
 input.search { width: 14rem; }
 .count { color: #a59e8a; font-size: 0.9em; }
 .list { max-height: max(18rem, 70vh); overflow-y: auto; margin-top: 0.3rem; }
-.mod { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
+/* One block per modifier: its name first, its marks at the end of the line (under the name in a
+   narrow window), then the points of each tier on lines of their own. */
+.mod {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid #2a251e; color: #b8b0e8;
+}
+.mod > .tier-marks { display: contents; }
 .mod.ruled { background: rgba(60, 140, 90, 0.08); }
-.mod .text { flex: 1; }
-.kind { color: #6b604c; font-size: 0.8em; }
+.mod .text { flex: 1 1 16rem; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.kind { color: #948a76; font-size: 0.85em; }
 .mod input { width: 2.8em; margin-left: 0.15rem; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.inherited { color: #6b604c; font-size: 0.85em; }
+.inherited { color: #948a76; font-size: 0.85em; }
 .my-gear { margin: 0.2rem 0 0.6rem 1.6rem; color: #c9c2ad; }
 .my-gear ul { list-style: none; margin: 0.2rem 0; padding: 0; }
 .my-gear li { display: flex; align-items: center; gap: 0.6rem; padding: 0.1rem 0; }

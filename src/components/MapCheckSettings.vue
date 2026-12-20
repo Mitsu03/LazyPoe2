@@ -7,11 +7,12 @@ import { changesBetween, getSettings, saveSettings, type MapCheck, type Settings
 import { modData } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../item/map-check";
+import { remembered } from "../options-place";
 import { language, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
-const search = ref("");
-const onlyMarked = ref(false);
+const search = remembered("maps.search", "");
+const onlyMarked = remembered("maps.onlyMarked", false);
 /** Clearing asks for a second click (no browser dialog in this window). */
 const armed = ref<"clear" | null>(null);
 let disarm: number | undefined;

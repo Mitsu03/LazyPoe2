@@ -196,6 +196,12 @@ const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 const priceCurrency=ref("");
 const excludedCurrencies=ref<string[]>([]);
+/** The list of currencies to hide, unfolded. */
+const excluding = ref(false);
+function toggleExclusions() {
+  excluding.value = !excluding.value;
+  nextTick(() => emit("layout"));
+}
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
@@ -226,7 +232,7 @@ interface Listing {
   /** The listed item, from the same fetch answer. */
   item?: ListingItem;
 }
-type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; exclusions:string[]; currencyHidden:number; unpriced:number };
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number };
 const results = ref<SearchResults | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
 const loggedIn = ref(false);
@@ -250,6 +256,8 @@ const priceError = ref("");
 /** The ticks changed since the prices were searched. */
 const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(currentQuery()) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
 
+/** The currency choices changed since then: the line under them says what to press. */
+const currencyStale = computed(() => !!results.value && (results.value.currency !== priceCurrency.value || results.value.exclusions.join() !== excludedCurrencies.value.join()));
 
 async function fetchMore() {
   const r = results.value;
@@ -295,11 +303,12 @@ async function fetchMore() {
 const runSearch = latestSearch();
 async function searchPrices() {
   const query = currentQuery();
+  const currency = priceCurrency.value;
   const exclusions=[...excludedCurrencies.value];
   await runSearch(
     () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
     async (r) => {
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),exclusions,currencyHidden:0,unpriced:0 };
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0 };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
     // The listings chosen in the options: 10 a request.
@@ -460,14 +469,29 @@ function openListing(l: Listing) {
 
     <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
-    <p class="help">Payment currency filters apply to this search. Change them, then press Search prices.</p>
-    <details @toggle="nextTick(() => emit('layout'))">
-      <summary>Listing currency filters — this search only</summary>
-      <label>Only listings priced in <select v-model="priceCurrency"><option value="">Any currency</option><option v-for="id in SEARCH_PRICE_CURRENCIES" :key="id" :value="id">{{ id==='exalted_divine' ? 'Exalted or Divine' : currencyName(id) }}</option></select></label>
-      <p>Hide these currencies from fetched listings:</p>
-      <label v-for="id in exclusionChoices" :key="id"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
-      <p>Exclusions are local. At most three batches of ten IDs are fetched per search, respecting trade cooldowns. Results can be partial; excluded offers may fill those batches. The official-site link applies the server currency choice only.</p>
-    </details>
+    <!-- Always in sight: the currency asked for; the less used exclusions behind their button. -->
+    <section class="payment">
+      <div class="payment-row">
+      <label class="check">
+        {{ t("Payment currency") }}
+        <select v-model="priceCurrency" class="rarity">
+          <option value="">{{ t("Any currency") }}</option>
+          <option v-for="id in SEARCH_PRICE_CURRENCIES" :key="id" :value="id">{{ id === "exalted_divine" ? t("Exalted or Divine") : currencyName(id) }}</option>
+        </select>
+      </label>
+      <button type="button" :class="{ active: excludedCurrencies.length }" :aria-expanded="excluding" aria-controls="payment-exclusions" @click="toggleExclusions">
+        {{ excluding ? "▾" : "▸" }} {{ t("Hide currencies") }}<template v-if="excludedCurrencies.length"> ({{ excludedCurrencies.length }})</template>
+      </button>
+      </div>
+      <p class="payment-help" :class="{ pending: currencyStale }">{{ t("Show only listings sold for the currency you choose. Press Search prices to apply a change.") }}</p>
+      <div v-if="excluding" id="payment-exclusions" class="exclusions">
+        <p class="payment-help">{{ t("Tick the currencies to hide from the prices shown here:") }}</p>
+        <div class="choices">
+          <label v-for="id in exclusionChoices" :key="id" class="check"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
+        </div>
+        <p class="payment-help">{{ t("Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.") }}</p>
+      </div>
+    </section>
     <footer class="actions">
       <button class="primary" :disabled="loading" @click="searchPrices">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
@@ -616,6 +640,17 @@ function openListing(l: Listing) {
 }
 .slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
 .counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
+.payment { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid #3a342a; }
+.payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.payment-row .check { color: #e8e2d0; }
+.payment button {
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.85em;
+}
+.payment button:hover, .payment button:focus-visible { border-color: #d8b36a; }
+.payment button.active { border-color: #2fd6a6; color: #2fd6a6; }
+.payment-help { margin: 0.25rem 0 0; color: #a59d8a; font-size: 0.8em; line-height: 1.35; }
+.payment-help.pending { color: #d8b36a; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.2rem 0.6rem; margin: 0.3rem 0; }
 .unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 .actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
