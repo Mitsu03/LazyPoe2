@@ -556,6 +556,9 @@ try {
   console.warn(`Mod weights not updated (${e.message}); ${weights ? "keeping the previous ones" : "none available"}.`);
 }
 
+const { loadSpanish } = await import("./build-spanish-data.mjs");
+const es = await loadSpanish({ bases });
+
 const data = {
   // Bump when the shape of this file changes: installed apps only take files of their own schema.
   schema: 2,
@@ -571,6 +574,7 @@ const data = {
   omens,
   icons,
   fr,
+  es,
   weights,
   trade,
   tradeRelics,

@@ -1,4 +1,4 @@
-// Parser for the text Path of Exile 2 puts on the clipboard, in English or French.
+// Parser for the text Path of Exile 2 puts on the clipboard, in English, French or Spanish.
 // Supports the advanced copy (Ctrl+Alt+C), which annotates each modifier
 // with its affix type, name, tier and tags. A French item keeps its French texts
 // for display; french.ts then finds its English base and mod names.
@@ -20,7 +20,7 @@ export interface ParsedMod {
   lines: string[];
 }
 
-export type GameLanguage = "en" | "fr";
+export type GameLanguage = "en" | "fr" | "es";
 
 export interface Defences {
   armour?: number;
@@ -30,9 +30,9 @@ export interface Defences {
 
 /** Defence lines of the properties section, English or French. */
 const DEFENCE_LINES: [keyof Defences, RegExp][] = [
-  ["armour", /^(?:Armour|Armure) ?: (\d+)/],
-  ["evasion", /^(?:Evasion Rating|Score d['’][ée]vasion|[ÉE]vasion) ?: (\d+)/],
-  ["energyShield", /^(?:Energy Shield|Bouclier d['’][ée]nergie) ?: (\d+)/],
+  ["armour", /^(?:Armour|Armadura|Armure) ?: (\d+)/],
+  ["evasion", /^(?:Evasion Rating|Índice de evasión|Score d['’][ée]vasion|[ÉE]vasion) ?: (\d+)/],
+  ["energyShield", /^(?:Energy Shield|Escudo de energía|Bouclier d['’][ée]nergie) ?: (\d+)/],
 ];
 
 export interface ParsedItem {
@@ -114,6 +114,12 @@ const LABELS: Record<GameLanguage, Labels> = {
     unidentified: "Unidentified",
     rarities: {},
   },
+  es: {
+    itemClass: /^Clase de objeto: (.+)$/, rarity: /^Rareza: (.+)$/,
+    itemLevel: /^Nivel de objeto: (\d+)/, quality: /^Calidad: \+(\d+)%/,
+    corrupted: "Corrupto", sanctified: "Santificado", mirrored: "Reflejado", unidentified: "Sin identificar",
+    rarities: { Normal: "Normal", Mágico: "Magic", Raro: "Rare", Único: "Unique" },
+  },
   fr: {
     itemClass: /^Classe d['’]objet ?: (.+)$/,
     rarity: /^Raret[ée] ?: (.+)$/,
@@ -128,30 +134,30 @@ const LABELS: Record<GameLanguage, Labels> = {
 };
 
 /**
- * French modifier header, e.g. { Préfixe : « Name » (Palier : 7) — Vie }. Read loosely
+ * Localized modifier header, e.g. { Préfixe : « Name » (Palier : 7) — Vie }. Read loosely
  * (words in any order), since the exact layout varies with the qualifiers.
  */
-function frenchModHeader(line: string): RegExpExecArray | null {
+function localizedModHeader(line: string): RegExpExecArray | null {
   const outer = /^\{ (.+) \}$/.exec(line);
   if (!outer) return null;
   const [body, tags] = outer[1].split(" — ");
-  const kind = /pr[ée]fixe/i.test(body)
+  const kind = /pr[ée]fixe|prefijo/i.test(body)
     ? "Prefix"
-    : /suffixe/i.test(body)
+    : /suffixe|sufijo/i.test(body)
       ? "Suffix"
-      : /implicite/i.test(body)
+      : /implicite|implícito/i.test(body)
         ? "Implicit"
-        : /unique/i.test(body)
+        : /unique|único/i.test(body)
           ? "Unique"
           : undefined;
   if (!kind) return null;
   const qualifiers = [
-    /fissur[ée]/i.test(body) ? "Fractured" : "",
-    /profan[ée]/i.test(body) ? "Desecrated" : "",
-    /artisanat/i.test(body) ? "Crafted" : "",
+    /fissur[ée]|fracturado/i.test(body) ? "Fractured" : "",
+    /profan[ée]|profanado/i.test(body) ? "Desecrated" : "",
+    /artisanat|fabricación/i.test(body) ? "Crafted" : "",
   ].filter(Boolean);
   const name = /[«"]\s*([^»"]+?)\s*[»"]/.exec(body)?.[1];
-  const tier = /(?:Palier|Rang) ?: ?(\d+)/.exec(body)?.[1];
+  const tier = /(?:Palier|Rang|Grado) ?: ?(\d+)/.exec(body)?.[1];
   const match = [line, qualifiers.join(" ") || undefined, kind, name, tier, tags] as unknown as RegExpExecArray;
   return match;
 }
@@ -219,9 +225,9 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
 
   for (const line of section) {
     if(item.gem){
-      const level=/^(?:Level|Niveau)\s*:\s*(\d+)/.exec(line);
+      const level=/^(?:Level|Niveau|Nivel)\s*:\s*(\d+)/.exec(line);
       if(level) { item.gem.level=Number(level[1]); if(/\(augmented\)/.test(line))item.gem.augmentedLevel=true; }
-      const support=/^(?:Sockets|Ch[âa]sses)\s*:\s*((?:G\s*)+)$/.exec(line);
+      const support=/^(?:Sockets|Engarces|Ch[âa]sses)\s*:\s*((?:G\s*)+)$/.exec(line);
       if(support) item.gem.supportSockets=(support[1].match(/G/g)??[]).length;
     }
     const itemLevel = labels.itemLevel.exec(line);
@@ -229,8 +235,8 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     // "Requires: Level 61, 42 Dex" (French: "Nécessite : Niveau 61"), or a "Requirements:"
     // section with a "Level: 61" line.
     const required =
-      /^(?:Requires|Requirements|N[ée]cessite|Requiert|Pr[ée]requis)\s*:?\s*(?:Level|Niveau)\s*:?\s*(\d+)/i.exec(line) ??
-      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite)/i.test(section[0]) ? /^(?:Level|Niveau)\s*:\s*(\d+)/i.exec(line) : null);
+      /^(?:Requires|Requirements|Requiere|N[ée]cessite|Requiert|Pr[ée]requis)\s*:?\s*(?:Level|Niveau|Nivel)\s*:?\s*(\d+)/i.exec(line) ??
+      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite)/i.test(section[0]) ? /^(?:Level|Niveau|Nivel)\s*:\s*(\d+)/i.exec(line) : null);
     if (required) item.requiredLevel = Number(required[1]);
     const stack = /^(?:Stack Size|Taille de la pile|Taille de pile)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
@@ -238,19 +244,19 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     if (quality) item.quality = Number(quality[1]);
     const catalyst = /^(?:Quality|Qualit[ée])\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
     if (catalyst) { item.qualityType = catalyst[1]; item.quality = Number(catalyst[2]); }
-    const sockets = /^(?:Sockets|Ch[âa]sses)\s*:\s*(.*?)\s*$/.exec(line);
+    const sockets = /^(?:Sockets|Engarces|Ch[âa]sses)\s*:\s*(.*?)\s*$/.exec(line);
     if (sockets && /^(?:S\s*)*$/.test(sockets[1])) item.augmentSockets = (sockets[1].match(/S/g) ?? []).length;
     if (line === labels.corrupted) item.corrupted = true;
     if (line === labels.sanctified) item.sanctified = true;
     if (line === labels.mirrored) item.mirrored = true;
     if (line === labels.unidentified || line.startsWith(`${labels.unidentified} (`)) {
       item.unidentified = true;
-      const tier = /\((?:Tier|Palier|Rang) ?:? ?(\d+)\)$/.exec(line);
+      const tier = /\((?:Tier|Palier|Rang|Grado) ?:? ?(\d+)\)$/.exec(line);
       if (tier) item.unidentifiedTier = Number(tier[1]);
     }
   }
 
-  const headerOf = (l: string) => (item.language === "fr" ? frenchModHeader(l) : MOD_HEADER.exec(l));
+  const headerOf = (l: string) => (item.language !== "en" ? localizedModHeader(l) : MOD_HEADER.exec(l));
   // Lines under a modifier header belong to that modifier: only the ones before it are read here.
   const firstHeader = section.findIndex((l) => headerOf(l));
   const loose = (firstHeader < 0 ? section : section.slice(0, firstHeader)).filter((l) => /^Allocates .+/.test(l));
@@ -269,7 +275,7 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence)\s*:/.test(l));
   if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
   for(const line of skills){
-    const skill=/^(?:Grants Skill|Confère la compétence)\s*:\s*(?:Level|Niveau)\s+(\d+)\s+(.+)$/.exec(line);
+    const skill=/^(?:Grants Skill|Confère la compétence)\s*:\s*(?:Level|Niveau|Nivel)\s+(\d+)\s+(.+)$/.exec(line);
     if(skill) (item.grantedSkillLevels??=[]).push({name:skill[2],level:Number(skill[1])});
   }
   if (section.every((l) => l.endsWith(" (rune)"))) {

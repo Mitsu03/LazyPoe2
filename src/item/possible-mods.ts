@@ -85,6 +85,7 @@ export interface ModData {
   icons: Record<string, string>;
   /** French texts (French game client and interface). */
   fr?: FrenchData;
+  es?: FrenchData;
   /** Real spawn weights, from poe2db (RePoE only has 0/1). */
   weights?: ModWeights;
   /** Stat key -> official trade API stat ids, for "Search on the trade site" (see trade.ts). */

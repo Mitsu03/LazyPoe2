@@ -1127,11 +1127,11 @@ export function t(english: string, vars?: Record<string, string | number>): stri
   return sentences.map((s) => matchSentence(s, texts) ?? s).join(" ");
 }
 
-/** Game name (currency, omen, essence, bone) in the current language; English in Spanish, which has no game data yet. */
-export const gameName = (english: string) => (language.value === "fr" ? (modData.fr?.names[english] ?? english) : english);
+/** Game name (currency, omen, essence, bone) in the current interface language. */
+export const gameName = (english: string) => (language.value === "en" ? english : ((language.value === "es" ? modData.es : modData.fr)?.names[english] ?? english));
 
-/** Mod text in the current language (English in Spanish, as above). */
-export const modText = (english: string) => (language.value === "fr" ? frenchModText(english, modData.fr) : english);
-/** Mod text for an item: in French when the item was copied from a French game, else in the interface language. */
+/** Mod text in the current interface language. */
+export const modText = (english: string) => (language.value === "en" ? english : frenchModText(english, language.value === "es" ? modData.es : modData.fr));
+/** Mod text in the copied item language (French or Spanish), else in the interface language. */
 export const itemModText = (english: string, itemLanguage?: string) =>
-  itemLanguage === "fr" ? frenchModText(english, modData.fr) : modText(english);
+  itemLanguage === "es" ? frenchModText(english, modData.es) : itemLanguage === "fr" ? frenchModText(english, modData.fr) : modText(english);

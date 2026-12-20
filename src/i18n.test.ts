@@ -29,15 +29,15 @@ describe("French interface", () => {
 });
 
 describe("Spanish interface", () => {
-  it("translates the interface, and keeps the game's names in English", () => {
+  it("translates the interface and game data into Spanish", () => {
     language.value = "es";
     expect(t("Prefixes")).toBe("Prefijos");
     expect(t("{n} free", { n: 2 })).toBe("2 libre(s)");
     expect(t("No free affix: 3 prefixes and 3 suffixes at most.")).toBe("No hay afijos libres: como máximo 3 prefijos y 3 sufijos.");
     expect(t("Removes a random prefix first: the removed one's family can come back too.")).toContain("un prefijo aleatorio");
     expect(t("Something not in the dictionary.")).toBe("Something not in the dictionary.");
-    expect(gameName("Exalted Orb")).toBe("Exalted Orb");
-    expect(modText("+(80-89) to maximum Mana")).toBe("+(80-89) to maximum Mana");
+    expect(gameName("Exalted Orb")).toBe("Orbe exaltado");
+    expect(modText("+(80-89) to maximum Mana")).toContain("maná máximo");
     expect(itemModText("+(25-27) to Intelligence", "fr")).not.toBe("+(25-27) to Intelligence");
     language.value = "en";
   });

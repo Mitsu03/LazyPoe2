@@ -69,7 +69,7 @@ export function withRelics<T extends ModData>(d: T): T {
 }
 
 function use(downloaded: Stamped) {
-  const d = withRelics(downloaded);
+  const d = { ...withRelics(downloaded), es: downloaded.es ?? BUNDLED.es };
   // Data built before the trade stat ids were added keeps the ones of this version.
   Object.assign(modData, d.trade ? d : { ...d, trade: modData.trade ?? BUNDLED.trade });
   clearModCaches();

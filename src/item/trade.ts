@@ -218,7 +218,7 @@ function lineValue(line: string): { value?: number; range?: [number, number] } {
     };
   });
   if (!found.length) return {};
-  const pick = found.length >= 2 && /\badds\b|ajoute/i.test(line) ? found.slice(0, 2) : found.slice(0, 1);
+  const pick = found.length >= 2 && /\badds\b|ajoute|^Agrega de /i.test(line) ? found.slice(0, 2) : found.slice(0, 1);
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const value = avg(pick.map((f) => f.v));
   const ranged = pick.every((f) => f.lo !== undefined && f.hi !== undefined);
@@ -347,7 +347,7 @@ function englishStat(line: string, data: ModData): string {
   const bare = line
     .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
     .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-  return data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
+  return data.es?.toEnglish[statKey(bare)] ?? data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
 }
 
 /** The elemental hits an item's lines add ("Adds 9 to 15 Fire Damage"), summed by element. */
@@ -398,12 +398,14 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     const group: RowGroup | undefined =
       mod.kind === "implicit" ? "implicit" : mod.kind === "prefix" || mod.kind === "suffix" || mod.kind === "unique" ? mod.kind : undefined;
     if (!group) return;
-    mod.lines.forEach((line, l) => {
+    const joined = mod.lines.join(" ");
+    const modLines = data.es?.toEnglish[statKey(joined)] || data.fr?.toEnglish[statKey(joined)] ? [joined] : mod.lines;
+    modLines.forEach((line, l) => {
       // "(implicit)", "(rune)"…, and " — Unscalable Value" (a unique's fixed line): added by the game.
       const bare = line
         .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
         .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-      const english = data.fr?.toEnglish[statKey(bare)] ?? statKey(bare).replace(/\u2019/g, "'");
+      const english = data.es?.toEnglish[statKey(bare)] ?? data.fr?.toEnglish[statKey(bare)] ?? statKey(bare).replace(/\u2019/g, "'");
       const { id, sign, alts } = relic ? relicStatId(english, data) : statId(english, /^allocates /.test(english) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) unknown.push(line);
@@ -424,7 +426,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Keys: the line's place in its own list (compare-effects.ts finds the lines again with them).
   const extra = (prefix: string, group: "skill" | "rune", list: string[] | undefined, kind: "explicit" | "rune") =>
     (list ?? []).forEach((line, l) => {
-      const english = data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
+      const english = data.es?.toEnglish[statKey(line)] ?? data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
       const { id, sign } = relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
       const { value } = lineValue(line);
       if (!id) return unknown.push(line);
