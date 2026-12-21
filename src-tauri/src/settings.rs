@@ -828,7 +828,10 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
                 let keys_changed = settings.migrate_keys();
-                if theme_changed || keys_changed { write_settings(path, &settings)?; }
+                // Read correctly: used even if the converted copy can't be written (done again at the next start).
+                if (theme_changed || keys_changed) && let Err(e) = write_settings(path, &settings) {
+                    log::line(format!("Settings: converted settings not saved yet ({e})."));
+                }
                 return Ok(settings);
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err("missing".into()),
@@ -1197,6 +1200,23 @@ mod update_tests {
         assert!(failed.is_err());
         assert_eq!(state.get(Settings::default).language, "fr");
         assert_eq!(read_settings(&path).unwrap().language, "fr");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_write_during_the_conversion_keeps_the_settings_read() {
+        let dir = folder("conversion");
+        let path = dir.join("settings.json");
+        let old = r#"{"theme":"obsidian","language":"fr","notepad":["Keep"]}"#;
+        fs::create_dir_all(path.with_extension("json.tmp")).unwrap();
+        fs::write(&path, old).unwrap();
+        let s = read_settings(&path).unwrap();
+        assert_eq!((s.theme.as_str(), s.language.as_str(), s.notepad), ("amethyst", "fr", vec!["Keep".to_string()]));
+        assert_eq!(fs::read_to_string(&path).unwrap(), old);
+        // Written once it can be.
+        fs::remove_dir(path.with_extension("json.tmp")).unwrap();
+        read_settings(&path).unwrap();
+        assert!(fs::read_to_string(&path).unwrap().contains("\"themeMigrated\": true"));
         let _ = fs::remove_dir_all(&dir);
     }
 
