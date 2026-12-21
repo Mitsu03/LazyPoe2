@@ -23,7 +23,7 @@ const features = computed<Feature[]>(() => {
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
     { icon: "palette", name: "Theme", noKey: true, text: "Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved." },
-    { icon: "notebook-pen", name: "Notepad", key: keys?.notepad, text: "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
+    { icon: "notebook-pen", name: "Notepad", key: keys?.notepad, text: "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
     { icon: "coins", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
       icon: "search",
@@ -94,7 +94,7 @@ const isSet = (b?: Binding) => !!b?.code;
       <p>
         {{
           t(
-            "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.",
+            "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), click its ×, use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.",
           )
         }}
       </p>
