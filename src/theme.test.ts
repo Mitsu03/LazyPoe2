@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import themeCss from "./theme.css?raw";
+// @ts-expect-error Node-only: the test reads the stylesheet from disk
+import { readFileSync } from "node:fs";
 import { applyStartupTheme, applyTheme, normalizeTheme, THEME_CACHE_KEY } from "./theme";
 import { applyChanges } from "./settings";
+// From disk: Vite gives CSS imported with ?raw as an empty string in tests.
+const themeCss: string = readFileSync(new URL("./theme.css", import.meta.url), "utf8");
 describe("theme persistence", () => {
  it("switches repeatedly and restores the exact Original attribute state", () => {
   const dataset: Record<string, string> = {};
@@ -50,6 +53,25 @@ describe("theme persistence", () => {
   for (const rule of css.match(/^:root\[data-theme="amethyst"\][^{\s]*\s*\{[^}]*\}/gm) ?? []) {
    if (/background/.test(rule)) expect(rule).toMatch(/:not\(\.overlay\):not\(\.labels\)/);
   }
+ });
+ it("leaves Minimal untouched: every rule waits for the Amethyst attribute", () => {
+  const css = themeCss.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media[^{]*\{/g, "");
+  const selectors = (css.match(/[^{}]+(?=\{)/g) ?? []).flatMap((list: string) => {
+   const out = [""];
+   let depth = 0;
+   for (const c of list) {
+    if (c === "(") depth++;
+    if (c === ")") depth--;
+    if (c === "," && depth === 0) out.push(""); else out[out.length - 1] += c;
+   }
+   return out.map((s) => s.trim()).filter(Boolean);
+  });
+  expect(selectors.length).toBeGreaterThan(10);
+  for (const selector of selectors) expect(selector).toMatch(/^:root\[data-theme="amethyst"\]/);
+ });
+ it("paints no grey field behind the title bar controls, but keeps their hover", () => {
+  expect(themeCss).toContain(`:root[data-theme="amethyst"] .titlebar .buttons button:not(:hover) { background-color:transparent; }`);
+  expect(themeCss).toMatch(/\.titlebar \.buttons button\.close:hover \{ background-color:#b3302a; \}/);
  });
  it("defaults missing and unknown values to Amethyst", () => {
   for (const value of [undefined, null, "", "future", "original", "obsidian"]) expect(normalizeTheme(value)).toBe("amethyst");

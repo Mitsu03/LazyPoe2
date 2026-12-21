@@ -25,3 +25,7 @@
 :root[data-theme="amethyst"] .window :is(.option,.customize,.league,.search-bar) { background-color:transparent; }
 
 :root[data-theme="amethyst"] .panel .item-head { background:transparent; box-shadow:none; }
+
+/* Title bar controls sit on the bar itself, not on the grey field background (hover keeps its feedback). */
+:root[data-theme="amethyst"] .titlebar .buttons button:not(:hover) { background-color:transparent; }
+:root[data-theme="amethyst"] .titlebar .buttons button.close:hover { background-color:#b3302a; }
