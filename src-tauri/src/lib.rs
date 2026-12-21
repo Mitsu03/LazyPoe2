@@ -271,6 +271,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             note_overlay::read_note,
             note_overlay::move_note,
+            note_overlay::resize_note,
             note_overlay::hide_note,
             note_overlay::edit_note,
             wealth::wealth_capture,

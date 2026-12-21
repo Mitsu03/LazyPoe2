@@ -9,13 +9,16 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, SW_SHOWNOACTIVATE, SetWindowLongPtrW, ShowWindow, WS_EX_NOACTIVATE,
 };
 
-/// Where a note window is being dragged (or was just dropped), by window label. While an entry is
-/// there, the periodic refresh keeps the window at that position instead of the saved one, so a
-/// drag is never snapped back; the entry goes once the saved position has caught up.
+/// Where a note window is being dragged or resized (or was just dropped), by window label. While an
+/// entry is there, the periodic refresh keeps the window at that place (and size, for a resize)
+/// instead of the saved one, so it is never snapped back; the entry goes once the saved values have
+/// caught up.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Moving {
     x: i32,
     y: i32,
+    /// Physical width and height, for a resize; a move keeps the saved size.
+    size: Option<(i32, i32)>,
     active: bool,
 }
 static MOVING: Mutex<Option<HashMap<String, Moving>>> = Mutex::new(None);
@@ -31,15 +34,20 @@ fn set_moving(label: &str, value: Option<Moving>) {
         };
     }
 }
-/// The position a note window should have: a drag in progress (or one not yet saved) wins over
-/// the saved position; a finished drag is forgotten once the saved position matches it.
-fn target_position(m: Option<Moving>, saved: (i32, i32)) -> ((i32, i32), bool) {
+/// The place and size a note window should have: a drag or resize in progress (or one not yet
+/// saved) wins over the saved values; a finished one is forgotten once the saved values match it.
+fn target_rect(m: Option<Moving>, saved: (i32, i32), saved_size: (i32, i32)) -> ((i32, i32), (i32, i32), bool) {
     match m {
-        Some(m) if m.active || (m.x, m.y) != saved => ((m.x, m.y), false),
-        Some(_) => (saved, true),
-        None => (saved, false),
+        Some(m) if m.active || (m.x, m.y) != saved || m.size.is_some_and(|z| z != saved_size) => {
+            ((m.x, m.y), m.size.unwrap_or(saved_size), false)
+        }
+        Some(_) => (saved, saved_size, true),
+        None => (saved, saved_size, false),
     }
 }
+/// Smallest and largest note window, in physical pixels (also the Notepad fields' limits).
+const MIN_SIZE: (f64, f64) = (160., 80.);
+const MAX_SIZE: (f64, f64) = (1600., 1200.);
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Appearance {
@@ -82,8 +90,8 @@ impl Appearance {
         }
         self.size = finite(self.size, 20., 12., 72.);
         self.background = finite(self.background, 0.8, 0., 1.);
-        self.width = finite(self.width, 320., 160., 1600.);
-        self.height = finite(self.height, 180., 80., 1200.);
+        self.width = finite(self.width, 320., MIN_SIZE.0, MAX_SIZE.0);
+        self.height = finite(self.height, 180., MIN_SIZE.1, MAX_SIZE.1);
         self.x = finite(self.x, 80., -100000., 100000.);
         self.y = finite(self.y, 80., -100000., 100000.);
     }
@@ -198,10 +206,10 @@ pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bo
         return Ok(());
     }
     if !done {
-        set_moving(&label, Some(Moving { x: px, y: py, active: true }));
+        set_moving(&label, Some(Moving { x: px, y: py, size: None, active: true }));
         return window.set_position(PhysicalPosition::new(px, py)).map_err(|e| e.to_string());
     }
-    set_moving(&label, Some(Moving { x: px, y: py, active: false }));
+    set_moving(&label, Some(Moving { x: px, y: py, size: None, active: false }));
     let (x, y) = (px as f64, py as f64);
     let saved = settings::update(&app, |s| {
         index(&window)?;
@@ -224,6 +232,69 @@ pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bo
         set_moving(&label, None);
     }
     saved.map(|_| ())
+}
+/// Resizes a note window from one of its edges or corners while unlocked: the window only while the
+/// pointer moves (`done` false, nothing saved), then its place and size are saved once (`done` true).
+/// A resize from the left or top edge moves the window too. The window itself is never rebuilt.
+#[tauri::command]
+pub fn resize_note(
+    app: AppHandle,
+    window: WebviewWindow,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    done: bool,
+) -> Result<(), String> {
+    let i = index(&window)?;
+    let label = window.label().to_string();
+    if !unlocked(&app) || ![x, y, width, height].iter().all(|v| v.is_finite()) {
+        set_moving(&label, None);
+        return Err("locked".into());
+    }
+    let (px, py) = (x.round() as i32, y.round() as i32);
+    let (w, h) = resize_bounds(width, height);
+    if done {
+        let current = window
+            .outer_position()
+            .ok()
+            .zip(window.inner_size().ok())
+            .map(|(p, z)| ((p.x, p.y), (z.width as i32, z.height as i32)));
+        if !moving(&label).is_some_and(|m| m.active) && current == Some(((px, py), (w, h))) {
+            // Released without resizing: nothing to save.
+            set_moving(&label, None);
+            return Ok(());
+        }
+    } else {
+        set_moving(&label, Some(Moving { x: px, y: py, size: Some((w, h)), active: true }));
+        window.set_position(PhysicalPosition::new(px, py)).map_err(|e| e.to_string())?;
+        return window.set_size(PhysicalSize::new(w as u32, h as u32)).map_err(|e| e.to_string());
+    }
+    set_moving(&label, Some(Moving { x: px, y: py, size: Some((w, h)), active: false }));
+    let saved = settings::update(&app, |s| {
+        if !unlocked(&app) {
+            return Err("locked".into());
+        }
+        if i >= s.notepad.len() {
+            return Err("removed".into());
+        }
+        let d = s.note_details.get_mut(i).ok_or("removed")?;
+        if !d.appearance.pinned {
+            return Err("hidden".into());
+        }
+        (d.appearance.x, d.appearance.y) = (px as f64, py as f64);
+        (d.appearance.width, d.appearance.height) = (w as f64, h as f64);
+        d.appearance.normalize();
+        Ok(())
+    });
+    if saved.is_err() {
+        set_moving(&label, None);
+    }
+    saved.map(|_| ())
+}
+/// A requested note size within the limits, in whole physical pixels.
+fn resize_bounds(width: f64, height: f64) -> (i32, i32) {
+    (width.clamp(MIN_SIZE.0, MAX_SIZE.0).round() as i32, height.clamp(MIN_SIZE.1, MAX_SIZE.1).round() as i32)
 }
 /// The note window's × (shown only while unlocked): takes that note off the screen, like turning
 /// off "Show screen note" in Notepad. Its text, title, lists and style stay, so it can be shown again.
@@ -295,14 +366,18 @@ fn forget_lock(label: &str) {
 }
 fn fit(w: &WebviewWindow, a: &Appearance) -> Result<(), String> {
     let monitors = w.available_monitors().map_err(|e| e.to_string())?;
-    let ((tx, ty), caught_up) = target_position(moving(w.label()), (a.x.round() as i32, a.y.round() as i32));
+    let ((tx, ty), (tw, th), caught_up) = target_rect(
+        moving(w.label()),
+        (a.x.round() as i32, a.y.round() as i32),
+        (a.width.round() as i32, a.height.round() as i32),
+    );
     if caught_up {
         set_moving(w.label(), None);
     }
     let mut x = tx as f64;
     let mut y = ty as f64;
-    let mut width = a.width;
-    let mut height = a.height;
+    let mut width = tw as f64;
+    let mut height = th as f64;
     let contains = |m: &&tauri::Monitor| {
         let p = m.position();
         let z = m.size();
@@ -470,7 +545,7 @@ mod tests {
     fn click_without_movement_does_nothing() {
         // Released where the window already is, no drag: nothing is saved.
         assert!(!needs_save(Some((80, 90)), None, (80, 90)));
-        let dropped = Moving { x: 80, y: 90, active: false };
+        let dropped = Moving { x: 80, y: 90, size: None, active: false };
         assert!(!needs_save(Some((80, 90)), Some(dropped), (80, 90)));
         // A real drag is saved, even when dropped back where it started.
         assert!(needs_save(Some((80, 90)), Some(Moving { active: true, ..dropped }), (80, 90)));
@@ -481,17 +556,58 @@ mod tests {
     #[test]
     fn a_drag_is_never_snapped_back_to_the_saved_place() {
         let saved = (80, 80);
+        let size = (320, 180);
         // No drag: the saved place.
-        assert_eq!(target_position(None, saved), (saved, false));
-        // Dragging: the pointer's place, whatever is saved.
-        let dragging = Moving { x: 500, y: 300, active: true };
-        assert_eq!(target_position(Some(dragging), saved), ((500, 300), false));
-        assert_eq!(target_position(Some(dragging), (500, 300)), ((500, 300), false));
+        assert_eq!(target_rect(None, saved, size), (saved, size, false));
+        // Dragging: the pointer's place, whatever is saved; the size stays.
+        let dragging = Moving { x: 500, y: 300, size: None, active: true };
+        assert_eq!(target_rect(Some(dragging), saved, size), ((500, 300), size, false));
+        assert_eq!(target_rect(Some(dragging), (500, 300), size), ((500, 300), size, false));
         // Dropped but not saved yet: still the dropped place.
         let dropped = Moving { active: false, ..dragging };
-        assert_eq!(target_position(Some(dropped), saved), ((500, 300), false));
+        assert_eq!(target_rect(Some(dropped), saved, size), ((500, 300), size, false));
         // Saved: the saved place, and the drag is forgotten.
-        assert_eq!(target_position(Some(dropped), (500, 300)), ((500, 300), true));
+        assert_eq!(target_rect(Some(dropped), (500, 300), size), ((500, 300), size, true));
+    }
+    #[test]
+    fn a_resize_is_never_snapped_back_and_is_forgotten_once_saved() {
+        let (saved, size) = ((80, 80), (320, 180));
+        // Resizing from the left edge: the window moves and grows, whatever is saved.
+        let resizing = Moving { x: 40, y: 80, size: Some((360, 180)), active: true };
+        assert_eq!(target_rect(Some(resizing), saved, size), ((40, 80), (360, 180), false));
+        // Released, the save not read back yet: still the new rectangle.
+        let released = Moving { active: false, ..resizing };
+        assert_eq!(target_rect(Some(released), saved, size), ((40, 80), (360, 180), false));
+        // Place saved but not the size yet: still not caught up.
+        assert_eq!(target_rect(Some(released), (40, 80), size), ((40, 80), (360, 180), false));
+        // Both saved: forgotten.
+        assert_eq!(target_rect(Some(released), (40, 80), (360, 180)), ((40, 80), (360, 180), true));
+    }
+    #[test]
+    fn resized_notes_stay_within_the_notepad_limits() {
+        assert_eq!(resize_bounds(10., 10.), (160, 80));
+        assert_eq!(resize_bounds(5000., 5000.), (1600, 1200));
+        assert_eq!(resize_bounds(400.4, 250.6), (400, 251));
+        // Saved sizes outside the limits (older or hand-edited settings) are brought back too.
+        let mut a = Appearance { width: 20., height: 9000., ..Default::default() };
+        a.normalize();
+        assert_eq!((a.width, a.height), (MIN_SIZE.0, MAX_SIZE.1));
+    }
+    #[test]
+    fn each_note_keeps_its_own_size() {
+        let note = |w: f64, h: f64| {
+            let mut d = NoteDetails::default();
+            d.appearance = Appearance { pinned: true, width: w, height: h, ..Default::default() };
+            d
+        };
+        let s = settings::Settings {
+            notepad: vec!["a".into(), "b".into()],
+            note_details: vec![note(500., 300.), note(200., 100.)],
+            ..Default::default()
+        };
+        let back: settings::Settings = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        let sizes: Vec<_> = back.note_details.iter().map(|d| (d.appearance.width, d.appearance.height)).collect();
+        assert_eq!(sizes, vec![(500., 300.), (200., 100.)]);
     }
     #[test]
     fn conservative_old_settings() {

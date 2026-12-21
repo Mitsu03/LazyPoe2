@@ -205,6 +205,18 @@ mockIPC(
             ],
           },
         }));
+      // A screen note (view=note): unlocked unless locked=1; moves and resizes are only recorded.
+      case "read_note":
+        return {
+          text: params.get("note") ?? "poison nodes",
+          details: { mode: "text", lines: [], title: "", showTitle: false, appearance: { pinned: true, font: "sans-serif", size: 20, color: "#e8e2d0", background: 0.8, x: 100, y: 200, width: 320, height: 180 } },
+          unlocked: params.get("locked") !== "1",
+        };
+      case "move_note":
+      case "resize_note":
+      case "edit_note":
+        ((window as unknown as { noteCalls?: unknown[] }).noteCalls ??= []).push({ cmd, ...(args as object) });
+        return null;
       case "overlay_max_height":
         return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":

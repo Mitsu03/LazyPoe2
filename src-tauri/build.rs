@@ -3,6 +3,7 @@
 const COMMANDS: &[&str] = &[
     "read_note",
     "move_note",
+    "resize_note",
     "hide_note",
     "edit_note",
     "wealth_capture",
