@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 // Options → Price check → Travel to hideout: the user's trade-site login (POESESSID), opt-in,
 // behind a warning. The value is sent to the backend once and never comes back: the field then
 // only shows ******. Also the user's account name, so the price check hides their own listings.
@@ -105,7 +106,7 @@ onUnmounted(() => unlisten?.());
         <button :disabled="!accountInput.trim()" @click="saveAccount">{{ t("Save") }}</button>
         <button v-if="editingAccount" @click="editingAccount = false">{{ t("Cancel") }}</button>
       </template>
-      <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} ↗</button>
+      <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} <AppIcon name="external-link" /></button>
     </div>
     <p class="help">{{ t("Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.") }}</p>
 
@@ -138,7 +139,7 @@ onUnmounted(() => unlisten?.());
     <ol v-if="showGuide" class="guide">
       <li>
         {{ t("In your browser, open pathofexile.com and log in.") }}
-        <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} ↗</button>
+        <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} <AppIcon name="external-link" /></button>
       </li>
       <li>{{ t("Press F12 to open the developer tools.") }}</li>
       <li>{{ t("Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.") }}</li>

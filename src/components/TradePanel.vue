@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
 // search on the official trade site. LazyPoe2 sends no request to the trade site itself.
@@ -505,7 +506,7 @@ function openListing(l: Listing) {
         </select>
       </label>
       <button type="button" :class="{ active: excludedCurrencies.length }" :aria-expanded="excluding" aria-controls="payment-exclusions" @click="toggleExclusions">
-        {{ excluding ? "▾" : "▸" }} {{ t("Hide currencies") }}<template v-if="excludedCurrencies.length"> ({{ excludedCurrencies.length }})</template>
+        <AppIcon :name="excluding ? 'chevron-down' : 'chevron-right'" /> {{ t("Hide currencies") }}<template v-if="excludedCurrencies.length"> ({{ excludedCurrencies.length }})</template>
       </button>
       </div>
       <p class="payment-help" :class="{ pending: currencyStale }">{{ t("Show only listings sold for the currency you choose. Press Search prices to apply a change.") }}</p>
@@ -521,7 +522,7 @@ function openListing(l: Listing) {
       <button class="primary" :disabled="loading" @click="searchPrices">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
       </button>
-      <button :title="t('Search on the trade site (opens your browser)')" @click="search">{{ t("Trade site") }} ↗</button>
+      <button :title="t('Search on the trade site (opens your browser)')" @click="search">{{ t("Trade site") }} <AppIcon name="external-link" /></button>
       <button @click="emit('back')">{{ t("Back to the mods") }}</button>
     </footer>
 
@@ -554,10 +555,7 @@ function openListing(l: Listing) {
                 :title="t(opened[l.id] ? 'Hide the item' : 'Show the item')"
                 @click="toggleItem(l)"
               >
-                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-                  <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                  <circle cx="12" cy="12" r="2.8" fill="currentColor" />
-                </svg>
+                <AppIcon name="eye" style="width:13px;height:13px" />
               </button>
               <span v-if="travelled[l.id]" class="travelled">{{ travelled[l.id] }}</span>
               <button
@@ -567,15 +565,13 @@ function openListing(l: Listing) {
                 :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
                 @click="travel(l)"
               >
-                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-                  <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                </svg>
+                <AppIcon name="house" style="width:13px;height:13px" />
               </button>
               <button
                 :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
                 @click="openListing(l)"
               >
-                ↗
+                <AppIcon name="external-link" />
               </button>
             </td>
           </tr>

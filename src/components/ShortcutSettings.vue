@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { t } from "../i18n";
@@ -272,7 +273,7 @@ onUnmounted(() => {
                 :aria-label="t('Clear')"
                 @click="setBinding(row.id, slot, NO_BINDING)"
               >
-                ×
+                <AppIcon name="x" />
               </button>
             </div>
           </td>

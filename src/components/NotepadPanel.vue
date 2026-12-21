@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 import { nextTick, onMounted, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { withNoteDefaults, changeNoteMode, copyNote, priorityIcons, cleanTitle, noteLabel, TITLE_MAX, type NoteDetails, type NoteMode } from "../note-details";
@@ -71,7 +72,7 @@ async function openSite() {
 <template>
   <section class="notepad" :aria-label="t('Notepad')">
     <h1>{{ t("Notepad") }}</h1>
-    <p>{{ t("Save and copy your regex rules from sites like") }} <a href="https://poe.re" @click.prevent="openSite">{{ POE_RE }} ↗</a>. {{ t("Any text is welcome. Stored only on this device.") }}</p>
+    <p>{{ t("Save and copy your regex rules from sites like") }} <a href="https://poe.re" @click.prevent="openSite">{{ POE_RE }} <AppIcon name="external-link" /></a>. {{ t("Any text is welcome. Stored only on this device.") }}</p>
     <p>{{t("Screen notes stay visible. Drag with the main menu focused; otherwise locked and clicks pass through. Edit tasks here.")}}</p>
     <form @submit.prevent="save">
       <label for="notepad-text">{{ t(editing === null ? "New text" : "Edit text") }}</label>

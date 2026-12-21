@@ -1,5 +1,6 @@
 <!-- Lucide icons: ISC / Feather MIT; see public/lucide-LICENSE.txt. -->
 <script setup lang="ts">
+import AppIcon from "../components/AppIcon.vue";
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { noteRefresh } from "../note-refresh";
@@ -57,7 +58,7 @@ async function endResize(e:PointerEvent){cancelAnimationFrame(resizeFrame);resiz
 </script>
 <template>
  <section v-if="note" :class="{editable:note.unlocked}" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @dblclick="openInNotepad" :style="{fontFamily:note.details.appearance.font,fontSize:note.details.appearance.size+'px',color:note.details.appearance.color,background:`rgba(20,17,14,${note.details.appearance.background})`}">
-  <button v-if="note.unlocked" type="button" class="close" :title="t('Hide from screen (stays in Notepad)')" :aria-label="t('Hide from screen (stays in Notepad)')" @pointerdown.stop @pointerup.stop @click.stop="close" @dblclick.stop><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+  <button v-if="note.unlocked" type="button" class="close" :title="t('Hide from screen (stays in Notepad)')" :aria-label="t('Hide from screen (stays in Notepad)')" @pointerdown.stop @pointerup.stop @click.stop="close" @dblclick.stop><AppIcon name="x" style="width:16px;height:16px" /></button>
   <small :class="{hidden:!note.unlocked}" :aria-hidden="!note.unlocked">{{t("Drag to move · Edit in Notepad")}}</small>
   <template v-if="note.unlocked">
    <div v-for="edge in NOTE_EDGES" :key="edge" :class="['resize', edge]" :title="edge==='se' ? t('Drag the edges or this corner to resize') : undefined" @pointerdown.stop="startResize(edge,$event)" @pointermove.stop="resizing" @pointerup.stop="endResize" @pointercancel.stop="endResize" @dblclick.stop></div>

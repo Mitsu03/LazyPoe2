@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 // Help page of the main window ("?" in the title bar): each feature, its shortcut (as set in the
 // options) and how to use it, in a few steps.
+import type { IconName } from "../icons";
 import { computed } from "vue";
 import { t } from "../i18n";
 import type { Binding, Settings } from "../settings";
@@ -9,7 +11,7 @@ const props = defineProps<{ settings: Settings | null }>();
 const emit = defineEmits<{ openOptions: [] }>();
 
 interface Section {
-  icon: string;
+  icon: IconName;
   title: string;
   /** The feature's shortcut, if it has one. */
   key?: Binding;
@@ -24,17 +26,17 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
-    { icon: "◈", title: "Theme", steps: [t("Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
-    { icon: "📝", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
+    { icon: "palette", title: "Theme", steps: [t("Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
+    { icon: "notebook-pen", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
-      icon: "💰", title: "Wealth",
+      icon: "coins", title: "Wealth",
       steps: [
         "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.",
         "Closing, minimizing or leaving Wealth cancels the automatic return. Switching to another application prevents focus being taken: reopen Wealth manually to see the result. A late answer never reopens it or sends another command.",
       ].map((step) => t(step)),
     },
     {
-      icon: "🔍",
+      icon: "search",
       title: "Mod check",
       key: k?.modCheck,
       steps: [
@@ -44,7 +46,7 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step, { key: mod })),
     },
     {
-      icon: "⚒️",
+      icon: "hammer",
       title: "Reforging (Forgemarks, Bloodvials)",
       steps: [
         "In the mod check, click the Reforging icon in the currency bar: only the materials your item can use show.",
@@ -52,7 +54,7 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step)),
     },
     {
-      icon: "💰",
+      icon: "coins",
       title: "Price check",
       key: k?.tradeSearch,
       steps: [
@@ -62,13 +64,13 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step, { key: keyLabel(k?.tradeSearch) })),
     },
     {
-      icon: "🌐",
+      icon: "globe",
       title: "Trade site",
       key: k?.tradeSite,
       steps: [t("Hover an item and press {key}: the same search opens on the official trade site, in your browser.", { key: keyLabel(k?.tradeSite) })],
     },
     {
-      icon: "🗺️",
+      icon: "map",
       title: "Map check",
       key: k?.modCheck,
       steps: [
@@ -77,7 +79,7 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step, { key: mod })),
     },
     {
-      icon: "👤",
+      icon: "user",
       title: "Build profiles and backup",
       steps: [
         "Options → Build profiles: one profile per character, each with its own map marks and tier rules.",
@@ -85,7 +87,7 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step)),
     },
     !!s?.screenRead && {
-      icon: "👁",
+      icon: "eye",
       title: "Screen read (experimental)",
       key: k?.screenRead,
       steps: [
@@ -95,13 +97,13 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step, { key: keyLabel(k?.screenRead), mod })),
     },
     !!s?.chatCommands && {
-      icon: "🏠",
+      icon: "house",
       title: "Go to hideout",
       key: k?.hideout,
       steps: [t("Press {key}: /hideout is typed in the game chat.", { key: keyLabel(k?.hideout) })],
     },
     {
-      icon: "🪟",
+      icon: "panels-top-left",
       title: "The overlay",
       steps: [
         "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.",
@@ -120,7 +122,7 @@ const sections = computed<Section[]>(() => {
     <h1>{{ t("Help") }}</h1>
     <article v-for="sec in sections" :key="sec.title">
       <h2>
-        <span class="icon">{{ sec.icon }}</span> {{ t(sec.title) }}
+        <AppIcon class="icon" :name="sec.icon" /> {{ t(sec.title) }}
         <kbd v-if="sec.key?.code">{{ sec.key.label }}</kbd>
       </h2>
       <ol>

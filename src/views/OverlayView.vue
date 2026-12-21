@@ -1,5 +1,6 @@
 <!-- Lucide icons: ISC / Feather MIT; see public/lucide-LICENSE.txt. -->
 <script setup lang="ts">
+import AppIcon from "../components/AppIcon.vue";
 import { OverlayLifetime } from "../overlay-lifetime";
 import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
@@ -658,13 +659,7 @@ async function searchTrade() {
         :title="t(currencyBar ? 'Hide currencies' : 'Currencies: see what each one can add')"
         @click="toggleCurrencyBar"
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <!-- A coin: a dollar sign in a circle -->
-          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9.5" />
-            <path d="M15 8.5c-.5-.9-1.6-1.5-3-1.5c-1.9 0-3 .9-3 2.3c0 3 6 1.6 6 4.6c0 1.4-1.2 2.4-3 2.4c-1.5 0-2.6-.6-3.1-1.6M12 5.5v13" />
-          </g>
-        </svg>
+        <AppIcon name="coins" style="width:18px;height:18px" />
       </button>
       <button
         v-if="item && (tradeable || market)"
@@ -674,32 +669,13 @@ async function searchTrade() {
         :aria-label="t(tradeMode ? 'Search on the trade site (opens your browser)' : 'Price check')"
         @click="onMagnifier"
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <!-- Lucide Search; license: /lucide-LICENSE.txt -->
-          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m21 21-4.34-4.34" />
-            <circle cx="11" cy="11" r="8" />
-          </g>
-        </svg>
+        <AppIcon name="search" style="width:18px;height:18px" />
       </button>
       <button class="icon help" :title="t('Help')" :aria-label="t('Help')" @click="openHelp">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 16.6v.4" />
-          </g>
-        </svg>
+        <AppIcon name="circle-question-mark" style="width:18px;height:18px" />
       </button>
       <button class="icon gear" :title="t('Options')" :aria-label="t('Options')" @click="openOptions()">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <!-- Same outline gear as the main window's title bar. -->
-          <path
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.2"
-            d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Zm7.4-2.2.1-1-.1-1 2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6-.1 1 .1 1-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6Z"
-          />
-        </svg>
+        <AppIcon name="settings" style="width:18px;height:18px" />
       </button>
       <button
         class="icon pin"
@@ -707,14 +683,10 @@ async function searchTrade() {
         :title="t(pinned ? 'Unpin (close automatically again)' : 'Pin: keep this window open')"
         @click="togglePin"
       >
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path fill="currentColor" d="M14.5 2.5 21.5 9.5 19.4 10.3 15.6 14.1 15.9 18.7 14.1 20.5 9.9 16.3 4.6 21.6 3.2 21.6 3.2 20.2 8.5 14.9 4.3 10.7 6.1 8.9 10.7 9.2 14.5 5.4Z" />
-        </svg>
+        <AppIcon :name="pinned ? 'pin-off' : 'pin'" style="width:18px;height:18px" />
       </button>
       <button v-if="pinned" class="icon close" :title="t('Close')" @click="hide">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></g>
-        </svg>
+        <AppIcon name="x" style="width:18px;height:18px" />
       </button>
     </div>
     <p v-if="error" class="error">{{ error }}</p>

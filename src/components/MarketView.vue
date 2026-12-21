@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 // Currency, essences, fragments, soul cores, runes…: items traded by name.
 // Alt + V: poe.ninja's price (one, the stack), its last 7 days and its volume.
 // Alt + F (sellers): also the trade site's exchange offers, cheapest first, as the price check.
@@ -161,7 +162,7 @@ watch([one, stack, sparkline], layout);
       </p>
       <p class="source">
         <a v-if="ninjaPage" :href="ninjaPage" :title="t('Open this item on poe.ninja')" @click.prevent="openUrl(ninjaPage)"
-          >{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }} ↗</a
+          >{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }} <AppIcon name="external-link" /></a
         >
         <template v-else>{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }}</template>
       </p>
@@ -191,9 +192,7 @@ watch([one, stack, sparkline], layout);
                 :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
                 @click="travel(o)"
               >
-                <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true">
-                  <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
-                </svg>
+                <AppIcon name="house" style="width:13px;height:13px" />
               </button>
             </td>
           </tr>
@@ -203,7 +202,7 @@ watch([one, stack, sparkline], layout);
 
     <div class="actions">
       <button v-if="sellers && offers && !loading" @click="loadSellers">{{ t("Search again") }}</button>
-      <button v-if="exchange" @click="openUrl(exchange)">{{ t("Exchange on the trade site") }} ↗</button>
+      <button v-if="exchange" @click="openUrl(exchange)">{{ t("Exchange on the trade site") }} <AppIcon name="external-link" /></button>
     </div>
   </section>
 </template>
