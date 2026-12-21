@@ -47,6 +47,8 @@ pub enum Action {
 #[derive(Default)]
 pub struct Registered(Mutex<Vec<(Shortcut, Action)>>);
 
+/// None: a mouse button, or a key the plugin doesn't know (the ! of an AZERTY keyboard, the < of
+/// European ones…), handled by the keyboard hook.
 fn to_shortcut(binding: &Binding) -> Option<Shortcut> {
     if binding.is_mouse() || !binding.is_set() {
         return None;
@@ -354,12 +356,22 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
             let slot = &SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize];
             if let Some(app) = HOOK_APP.get() {
-                let matched = active_bindings(app).iter().any(|(binding, _)| {
-                    binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding)
-                        && to_shortcut(binding).is_some_and(|shortcut| {
-                            app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut)
-                        })
+                let pressed: Vec<_> = active_bindings(app)
+                    .into_iter()
+                    .filter(|(binding, _)| binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding))
+                    .map(|(binding, action)| (to_shortcut(&binding), action))
+                    .collect();
+                let matched = pressed.iter().any(|(shortcut, _)| {
+                    shortcut.is_some_and(|shortcut| app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut))
                 });
+                // A key the plugin can't register: acts from here and is kept from the game, as a mouse button.
+                let hooked = pressed.iter().find(|(shortcut, _)| shortcut.is_none()).map(|(_, action)| *action);
+                if let Some(action) = hooked.filter(|_| !matched && arm_press(slot, true)) {
+                    debug::line(format!("[keys] key {:#x} -> {action:?} (kept from other apps)", info.vkCode));
+                    let app = app.clone();
+                    std::thread::spawn(move || run_action(&app, action));
+                    return LRESULT(1);
+                }
                 // The first down still reaches RegisterHotKey. Only subsequent physical
                 // downs are swallowed, independently of modifier release and copy timing.
                 if arm_press(slot, matched) {
@@ -638,6 +650,17 @@ mod sequence_tests {
                 assert!(!matches_modifiers(&binding, ctrl, !alt, shift));
             }
         }
+    }
+    /// The key reserved is the key typed (`vk`), which the hook and the held-key checks compare.
+    #[test]
+    fn the_reserved_key_is_the_one_typed() {
+        use tauri_plugin_global_shortcut::Code;
+        let binding = |code: &str, vk| Binding { code: code.into(), vk, modifiers: vec!["Alt".into()], label: String::new() };
+        assert_eq!(to_shortcut(&binding("KeyA", 0x41)).unwrap().key, Code::KeyA);
+        assert_eq!(to_shortcut(&binding("Semicolon", 0xBA)).unwrap().key, Code::Semicolon);
+        // Unknown to the plugin: left to the keyboard hook.
+        assert!(to_shortcut(&binding("Oem8", 0xDF)).is_none());
+        assert!(to_shortcut(&binding("IntlBackslash", 0xE2)).is_none());
     }
     #[test]
     fn delayed_worker_cannot_rearm_a_released_key() {

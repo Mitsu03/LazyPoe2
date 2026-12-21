@@ -7,6 +7,7 @@ import {
   bindingFromKey,
   bindingFromMouse,
   getSettings,
+  type KeyboardLayout,
   NO_BINDING,
   saveSettings,
   type Binding,
@@ -123,12 +124,14 @@ async function setBinding(id: ShortcutId, slot: Slot, binding: Binding) {
   recording.value = null;
 }
 
+/** Names the accent keys, which type nothing by themselves. */
+let layout: KeyboardLayout | undefined;
 function onKeyDown(e: KeyboardEvent) {
   if (!recording.value) return;
   e.preventDefault();
   const { id, slot } = recording.value;
   const row = ROWS.find((r) => r.id === id)!;
-  const binding = bindingFromKey(e, row.hold);
+  const binding = bindingFromKey(e, row.hold, layout);
   if (binding) setBinding(row.id, slot, binding);
 }
 
@@ -224,6 +227,7 @@ onMounted(async () => {
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("mousedown", onMouseDown, true);
   window.addEventListener("mouseup", blockMouseNav, true);
+  (navigator as { keyboard?: { getLayoutMap?: () => Promise<KeyboardLayout> } }).keyboard?.getLayoutMap?.().then((map) => (layout = map), () => {});
   settings.value = await getSettings();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
 });
