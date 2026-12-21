@@ -1,9 +1,9 @@
-/** Unknown or old settings always retain the Original appearance. */
-export function normalizeTheme(value: unknown): "original" | "obsidian" {
-  return value === "obsidian" ? value : "original";
+/** Missing and unsupported settings use the main theme. */
+export function normalizeTheme(value: unknown): "minimal" | "amethyst" {
+  return value === "minimal" ? value : "amethyst";
 }
 export function applyTheme(value: unknown) {
   const theme = normalizeTheme(value);
-  if (theme === "original") delete document.documentElement.dataset.theme;
+  if (theme === "minimal") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
 }

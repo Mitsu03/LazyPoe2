@@ -77,7 +77,8 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
-  theme: "original" | "obsidian";
+  theme: "minimal" | "amethyst";
+  themeMigrated: boolean;
   notepad: string[];
   noteDetails: import("./note-details").NoteDetails[];
   shortcuts: {

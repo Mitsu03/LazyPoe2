@@ -6,6 +6,7 @@ import { applyTheme } from "./theme";
 import "./theme.css";
 let releaseTheme: UnlistenFn | undefined;
 let disposed = false;
+applyTheme(undefined);
 onMounted(async () => {
   let revision = 0;
   const release = await listen<Settings>("settings-changed", ({ payload }) => {
@@ -18,7 +19,7 @@ onMounted(async () => {
   try {
     const settings = await getSettings();
     if (!disposed && initialRevision === revision) applyTheme(settings.theme);
-  } catch { /* Keep Original if settings cannot be read. */ }
+  } catch { /* Keep the main theme if settings cannot be read. */ }
 });
 onUnmounted(() => { disposed = true; releaseTheme?.(); });
 import AppTooltip from "./components/AppTooltip.vue";

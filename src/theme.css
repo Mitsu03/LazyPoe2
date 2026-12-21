@@ -1,12 +1,25 @@
-/* All visual changes belong exclusively to the optional theme. */
-:root[data-theme="obsidian"] { color: #e8dfca; background-color: #101112; }
-:root[data-theme="obsidian"] :is(.window, .panel) {
- background-color: #151617; background-image: url("./assets/obsidian-texture.png"); background-size: cover;
- border-color: #897343; box-shadow: inset 1px 0 #ae9254, inset 0 1px #5d5035;
+/* Minimal deliberately has no overrides. Screen notes retain their own styles. */
+:root[data-theme="amethyst"] { color:#e8dfca; background-color:#101112; }
+:root[data-theme="amethyst"] :is(.window, .panel):not(.panel .panel):not(.window .panel) {
+ background-color:#101013;
+ background-image:url("./assets/amethyst-rune-texture.png") !important;
+ background-repeat:no-repeat !important;
+ /* The ornament stays proportional and anchored; never stretch to the window. */
+ background-size:auto max(100%, 340px) !important;
+ background-position:top right !important;
+ border:1px solid #897343;
+ box-shadow:inset 0 0 0 2px #211b27, inset 0 0 0 3px #65503a;
+ text-shadow:0 1px 2px #000;
 }
-:root[data-theme="obsidian"] :is(button, select, input:not([type="color"]):not([type="checkbox"]), textarea) {
- background-color: #202122; border-color: #887448; 
-}
-:root[data-theme="obsidian"] button:hover { background-color: #343026; border-color: #c2a66c; }
-:root[data-theme="obsidian"] :is(button, input, select, textarea, a):focus-visible { outline: 2px solid #e2c78d; outline-offset: 2px; }
+:root[data-theme="amethyst"] :is(button,select,input:not([type="color"]):not([type="checkbox"]),textarea) { background-color:#202122; border-color:#887448; }
+:root[data-theme="amethyst"] button:hover { background-color:#343026; border-color:#c2a66c; }
+:root[data-theme="amethyst"] :is(button,input,select,textarea,a):focus-visible { outline:2px solid #e2c78d; outline-offset:2px; }
+:root[data-theme="amethyst"] label:has(> input[type="checkbox"]) { display:flex; align-items:center; gap:8px; }
+:root[data-theme="amethyst"] input[type="checkbox"] { appearance:none; flex:0 0 auto; width:18px; height:18px; margin:0; border:1px solid #b89b60; border-radius:3px; background:#151617; background-position:center; background-repeat:no-repeat; background-size:16px 16px; }
+:root[data-theme="amethyst"] input[type="checkbox"]:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23e2c78d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-theme="amethyst"] label:has(> input:disabled) { opacity:.6; }
+:root[data-theme="amethyst"] input[type="checkbox"]:disabled { opacity:1; cursor:not-allowed; }
 
+:root[data-theme="amethyst"] .window :is(.option,.customize,.league,.search-bar) { background-color:transparent; }
+
+:root[data-theme="amethyst"] .panel .item-head { background:transparent; box-shadow:none; }

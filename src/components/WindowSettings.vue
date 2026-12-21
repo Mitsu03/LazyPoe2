@@ -54,8 +54,8 @@ onUnmounted(() => unlisten?.());
     <h2>{{ t("Theme") }}</h2>
     <label>{{ t("Theme") }}
       <select class="theme-select" :value="normalizeTheme(settings.theme)" @change="saveSettings({ theme: ($event.target as HTMLSelectElement).value as Settings['theme'] })">
-        <option value="original">{{ t("Original") }}</option>
-        <option value="obsidian">{{ t("Obsidian and gold") }}</option>
+        <option value="amethyst">{{ t("Amethyst and gold") }}</option>
+        <option value="minimal">{{ t("Minimal") }}</option>
       </select>
     </label>
     <p class="help">{{ t("Changes all windows immediately. Screen note styles and item colors stay yours.") }}</p>

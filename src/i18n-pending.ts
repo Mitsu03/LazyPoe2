@@ -45,4 +45,7 @@ export const PENDING_TRANSLATION: readonly string[] = [
   "Screen notes stay visible. Drag with the main menu focused; otherwise locked and clicks pass through. Edit tasks here.",
   "Save plain text, bullets or tasks locally, each with a title. Pin styled screen notes, with or without their title; they lock and let clicks pass through when the main menu loses focus.",
   "Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; drag it while the main menu is focused. Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete erases it from Notepad.",
+  "Minimal",
+  "Amethyst and gold",
+  "Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.",
 ];
