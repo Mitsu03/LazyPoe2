@@ -13,8 +13,13 @@
  box-shadow:inset 0 0 0 2px #211b27, inset 0 0 0 3px #65503a;
  text-shadow:0 1px 2px #000;
 }
-:root[data-theme="amethyst"] :is(button,select,input:not([type="color"]):not([type="checkbox"]),textarea) { background-color:#202122; border-color:#887448; }
-:root[data-theme="amethyst"] button:hover { background-color:#343026; border-color:#c2a66c; }
+/* Buttons whose colour carries a meaning (main action, danger, chosen mark) keep their component's
+   background and border: their text is chosen for it. Same list in both rules; :where() adds no
+   specificity, so nothing else changes. */
+:root[data-theme="amethyst"] :is(button,select,input:not([type="color"]):not([type="checkbox"]),textarea):not(:where(.wealth .refresh, .update-banner button, .recording-banner button, .about .primary, .about .stop, .dialog .accent, .donate-bar .primary, .actions .primary, .corner .on, .wealth .danger, .notepad .danger, .marks .brick.on, .mark.low.on button)) { background-color:#202122; border-color:#887448; }
+:root[data-theme="amethyst"] button:hover:not(:where(.wealth .refresh, .update-banner button, .recording-banner button, .about .primary, .about .stop, .dialog .accent, .donate-bar .primary, .actions .primary, .corner .on, .wealth .danger, .notepad .danger, .marks .brick.on, .mark.low.on button)) { background-color:#343026; border-color:#c2a66c; }
+/* White on this pink is under 3:1. */
+:root[data-theme="amethyst"] .donate-bar button.primary { color:#0f0d0a; }
 :root[data-theme="amethyst"] :is(button,input,select,textarea,a):focus-visible { outline:2px solid #e2c78d; outline-offset:2px; }
 :root[data-theme="amethyst"] label:has(> input[type="checkbox"]) { display:flex; align-items:center; gap:8px; }
 :root[data-theme="amethyst"] input[type="checkbox"] { appearance:none; flex:0 0 auto; width:18px; height:18px; margin:0; border:1px solid #b89b60; border-radius:3px; background:#151617; background-position:center; background-repeat:no-repeat; background-size:16px 16px; }

@@ -69,6 +69,28 @@ describe("theme persistence", () => {
   expect(selectors.length).toBeGreaterThan(10);
   for (const selector of selectors) expect(selector).toMatch(/^:root\[data-theme="amethyst"\]/);
  });
+ it("leaves the coloured buttons their own background, so their text stays readable", () => {
+  // The generic grey used to win over every component: black on near-black for Refresh and the update button.
+  const lists = [...themeCss.matchAll(/^:root\[data-theme="amethyst"\] (?::is\(button,select.*?textarea\)|button:hover):not\(:where\((.*)\)\) \{ background-color/gm)].map((m) => m[1].split(", "));
+  expect(lists).toHaveLength(2); // At rest and on hover.
+  expect(lists[1]).toEqual(lists[0]);
+  const css = (file: string): string => readFileSync(new URL(file, import.meta.url), "utf8");
+  const luminance = (hex: string) => {
+   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const [file, rule, kept] of [
+   ["./components/WealthPanel.vue", "button.refresh", ".wealth .refresh"],
+   ["./views/MainView.vue", ".update-banner button", ".update-banner button"],
+  ]) {
+   expect(lists[0]).toContain(kept);
+   const body = css(file).split(`\n${rule} {`)[1]?.split("}")[0] ?? "";
+   const back = /background: (#[0-9a-f]{6})/.exec(body)?.[1] ?? "";
+   const text = /[^-]color: (#[0-9a-f]{6})/.exec(body)?.[1] ?? "";
+   expect(back).toBe("#2fd6a6");
+   expect((luminance(back) + 0.05) / (luminance(text) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  }
+ });
  it("paints no grey field behind the title bar controls, but keeps their hover", () => {
   expect(themeCss).toContain(`:root[data-theme="amethyst"] .titlebar .buttons button:not(:hover) { background-color:transparent; }`);
   expect(themeCss).toMatch(/\.titlebar \.buttons button\.close:hover \{ background-color:#b3302a; \}/);
