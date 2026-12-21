@@ -364,6 +364,23 @@ fn forget_lock(label: &str) {
         map.remove(label);
     }
 }
+/// Left, top, width and height, in physical pixels.
+type Area = (f64, f64, f64, f64);
+/// The monitor a note belongs to: the one it covers most, or the nearest one when it is off them all.
+fn monitor_for(monitors: &[Area], note: Area) -> Option<usize> {
+    // Length shared along one axis; negative: the gap between them.
+    let shared = |a: f64, a_len: f64, b: f64, b_len: f64| (a + a_len).min(b + b_len) - a.max(b);
+    let mut best: Option<(usize, f64, f64)> = None;
+    for (i, m) in monitors.iter().enumerate() {
+        let (w, h) = (shared(note.0, note.2, m.0, m.2), shared(note.1, note.3, m.1, m.3));
+        let overlap = w.max(0.) * h.max(0.);
+        let distance = (-w).max(0.).hypot((-h).max(0.));
+        if best.is_none_or(|(_, o, d)| overlap > o || (overlap == o && distance < d)) {
+            best = Some((i, overlap, distance));
+        }
+    }
+    best.map(|(i, ..)| i)
+}
 fn fit(w: &WebviewWindow, a: &Appearance) -> Result<(), String> {
     let monitors = w.available_monitors().map_err(|e| e.to_string())?;
     let ((tx, ty), (tw, th), caught_up) = target_rect(
@@ -378,15 +395,14 @@ fn fit(w: &WebviewWindow, a: &Appearance) -> Result<(), String> {
     let mut y = ty as f64;
     let mut width = tw as f64;
     let mut height = th as f64;
-    let contains = |m: &&tauri::Monitor| {
-        let p = m.position();
-        let z = m.size();
-        x >= p.x as f64
-            && y >= p.y as f64
-            && x + width <= p.x as f64 + z.width as f64
-            && y + height <= p.y as f64 + z.height as f64
-    };
-    if let Some(m) = monitors.iter().find(contains).or(monitors.first()) {
+    let areas: Vec<Area> = monitors
+        .iter()
+        .map(|m| {
+            let (p, z) = (m.position(), m.size());
+            (p.x as f64, p.y as f64, z.width as f64, z.height as f64)
+        })
+        .collect();
+    if let Some(m) = monitor_for(&areas, (x, y, width, height)).and_then(|i| monitors.get(i)) {
         let p = m.position();
         let z = m.size();
         width = width.min(z.width as f64);
@@ -582,6 +598,27 @@ mod tests {
         assert_eq!(target_rect(Some(released), (40, 80), size), ((40, 80), (360, 180), false));
         // Both saved: forgotten.
         assert_eq!(target_rect(Some(released), (40, 80), (360, 180)), ((40, 80), (360, 180), true));
+    }
+    #[test]
+    fn a_note_goes_to_the_monitor_it_covers_most_or_the_nearest() {
+        // Main screen, one on its left (negative coordinates), one above on the right.
+        let monitors = [(0., 0., 1920., 1080.), (-2560., -200., 2560., 1440.), (1920., -1080., 1920., 1080.)];
+        let on = |x: f64, y: f64| monitor_for(&monitors, (x, y, 300., 200.));
+        // Inside one.
+        assert_eq!(on(100., 100.), Some(0));
+        assert_eq!(on(-2000., -100.), Some(1));
+        assert_eq!(on(2500., -900.), Some(2));
+        // Across two: the larger part wins.
+        assert_eq!(on(-200., 100.), Some(1));
+        assert_eq!(on(-100., 100.), Some(0));
+        // Partly off the screens, on a monitor that isn't the first.
+        assert_eq!(on(-2700., 300.), Some(1));
+        assert_eq!(on(3700., -500.), Some(2));
+        // Off them all: the nearest.
+        assert_eq!(on(-5000., 0.), Some(1));
+        assert_eq!(on(6000., -500.), Some(2));
+        assert_eq!(on(1000., 3000.), Some(0));
+        assert_eq!(monitor_for(&[], (0., 0., 300., 200.)), None);
     }
     #[test]
     fn resized_notes_stay_within_the_notepad_limits() {
