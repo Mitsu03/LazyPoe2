@@ -25,7 +25,8 @@ import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyStrikeRemoved, applyTextColors, changesBetween, getSettings, saveSettings, type Settings } from "../settings";
-import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
+import { priceLabel, prices, refreshPrices } from "../prices";
+import { followLeague, LEAGUE_UNKNOWN } from "../league";
 import { modData } from "../mod-data";
 import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
@@ -106,11 +107,24 @@ const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.v
 /** A screen read shown (the screen read shortcut), over the item. */
 let ocrRevision = 0;
 const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
-/** The league searched (the one chosen at the top of the options; "" = the current one). */
-const league = ref("Standard");
-async function refreshLeague() {
-  league.value = await resolveLeague(settings.value?.prices?.league ?? "").catch(() => "Standard");
+/** The league searched (the one chosen at the top of the options, or the current one); "" while unknown. */
+const leagues = followLeague(
+  () => (settings.value ? (settings.value.prices?.league ?? "") : undefined),
+  () => refreshPrices(settings.value?.prices),
+);
+const league = leagues.league;
+/** Before a search on the trade site: without a league, says so and nothing opens. */
+async function leagueKnown(): Promise<boolean> {
+  if (await leagues.resolve()) return true;
+  error.value = t(LEAGUE_UNKNOWN);
+  onLayout();
+  return false;
 }
+watch(league, (name) => {
+  if (!name || error.value !== t(LEAGUE_UNKNOWN)) return;
+  error.value = null;
+  onLayout();
+});
 /** Donors don't see the "Support LazyPoe2" line at the bottom. */
 const supporter = ref(true);
 const refreshSupporter = async () => (supporter.value = await invoke<boolean>("supporter_status"));
@@ -402,14 +416,14 @@ onMounted(async () => {
   window.addEventListener("resize", onResize);
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
-  refreshLeague();
+  leagues.check();
   currencyBar.value = settings.value.overlay.currencyBar !== false;
   await refreshSupporter();
   refreshPrices(settings.value.prices);
   unlisteners.push(
     await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
-      refreshLeague();
+      leagues.check();
       currencyBar.value = payload.overlay.currencyBar !== false;
       refreshSupporter();
       refreshPrices(payload.prices);
@@ -475,6 +489,7 @@ onMounted(async () => {
   invoke("overlay_ready").catch(() => {});
 });
 onUnmounted(() => {
+  leagues.stop();
   lifetime.dispose();
   invalidateWindowWork();
   unlisteners.forEach((unlisten) => unlisten());
@@ -609,15 +624,13 @@ async function toggleTrade() {
 
 /** Opens the item's search on the official trade site with the usual ticks (Alt + T). */
 async function openExchange() {
-  if (!market.value) return;
-  await refreshLeague();
+  if (!market.value || !(await leagueKnown()) || !market.value) return;
   const url = exchangeUrl(market.value, modData, league.value, settings.value?.trade?.saleType);
   if (url) await openUrl(url);
 }
 
 async function searchTrade() {
-  if (!item.value) return;
-  await refreshLeague();
+  if (!item.value || !(await leagueKnown()) || !item.value) return;
   const search = tradeSearch(item.value, modData, settings.value?.trade);
   if (!search.found.searchable) {
     error.value = t(UNKNOWN_BASE);

@@ -9,6 +9,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ParsedItem } from "../item/parser";
 import { exchangeOffers, exchangeQuery, exchangeUrl, sortOffers, type Offer } from "../item/market";
 import { age, currencyIcon, currencyName, errorText } from "../item/listing";
+import { LEAGUE_UNKNOWN } from "../league";
 import { formatPrice, ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
 import { modData } from "../mod-data";
 import type { TradeOptions } from "../item/trade";
@@ -31,7 +32,7 @@ const ninjaPage = computed(() => ninjaUrl(props.name));
 const units = computed(() => (props.units?.length ? props.units : ["exalted", "divine"]));
 const one = computed(() => priceLabel(props.name, units.value));
 const stack = computed(() => (props.item.stackSize && props.item.stackSize > 1 ? priceLabel(props.name, units.value, props.item.stackSize) : ""));
-const exchange = computed(() => exchangeUrl(props.name, modData, props.league, props.options?.saleType));
+const exchange = computed(() => props.league && exchangeUrl(props.name, modData, props.league, props.options?.saleType));
 
 // --- Last 7 days (poe.ninja) -------------------------------------------------------------------
 const trend = computed(() => prices.snapshot?.trends?.[props.name]);
@@ -75,6 +76,11 @@ async function loadSellers() {
   const mine = ++sellerGeneration;
   const id = modData.exchange?.[props.name];
   if (!id) return;
+  // Searched once the league is known (watched below).
+  if (!props.league) {
+    error.value = t(LEAGUE_UNKNOWN);
+    return layout();
+  }
   loading.value = true;
   error.value = "";
   try {

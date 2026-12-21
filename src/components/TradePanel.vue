@@ -15,6 +15,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../mod-data";
 import { t } from "../i18n";
+import { LEAGUE_UNKNOWN } from "../league";
 import type { ParsedItem } from "../item/parser";
 import {
   DEFAULT_TRADE_OPTIONS,
@@ -218,10 +219,10 @@ const currentQuery = () =>
   withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
-/** An item whose base and kind are unknown: says so, and no search is sent. */
+/** An item whose base and kind are unknown, or no league yet: says so, and no search is sent. */
 function refused(): boolean {
-  if (found.value.searchable) return false;
-  priceError.value = t(UNKNOWN_BASE);
+  if (found.value.searchable && props.league) return false;
+  priceError.value = t(found.value.searchable ? LEAGUE_UNKNOWN : UNKNOWN_BASE);
   nextTick(() => emit("layout"));
   return true;
 }
@@ -343,6 +344,8 @@ async function searchPrices() {
 // Each new item: its prices searched once, right away (two requests).
 onUnmounted(() => { runSearch.invalidate(); results.value = null; });
 watch([found, () => props.league], () => {
+  runSearch.invalidate();
+  loading.value = false;
   results.value = null;
   searchPrices();
 }, { immediate: true });
@@ -384,7 +387,7 @@ function openListing(l: Listing) {
   <section class="trade">
     <header class="head item-head">
       <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
-      <p class="meta">{{ t("Price check") }} · {{ league }} · {{ saleLabel }}</p>
+      <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
     <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? '#a59d8a' }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
