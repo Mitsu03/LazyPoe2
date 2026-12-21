@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Price labels over the game, at the right of each line a screen read priced (the Runeshape
-// tome's runes…). The mouse goes through. labels.rs hides them after 10 s, when the
-// key is pressed again or when the game is left; the screen is not read again meanwhile.
+// tome's runes…). The mouse goes through. labels.rs hides them at the next key,
+// click or scroll, after 10 s, or when the game is left; the screen is not read again meanwhile.
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";

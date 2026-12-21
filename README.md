@@ -94,7 +94,7 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 
 **Reading the screen** *(experimental, can be turned off)*
 
-- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line for 10 seconds (press again to hide it sooner); on the **Well of Souls**, the tier of each option. Checking an omen or currency no longer discards the previous equipment context. OCR can miss or misread lines; verify the item type and result before choosing.
+- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line until you press a key, click or scroll (10 seconds at most; press again to read the page again); on the **Well of Souls**, the tier of each option. Checking an omen or currency no longer discards the previous equipment context. OCR can miss or misread lines; verify the item type and result before choosing.
 
 **Everything else**
 

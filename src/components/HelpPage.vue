@@ -92,7 +92,7 @@ const sections = computed<Section[]>(() => {
       title: "Screen read (experimental)",
       key: k?.screenRead,
       steps: [
-        "Runeshape tome: open it and press {key}: each reward's price shows beside its line for 10 seconds. Press {key} again to hide the prices sooner.",
+        "Runeshape tome: open it and press {key}: each reward's price shows beside its line. The prices go as soon as you press a key, click or scroll, and after 10 seconds at most. Press {key} again to read the page again.",
         "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.",
         "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",
       ].map((step) => t(step, { key: keyLabel(k?.screenRead), mod })),

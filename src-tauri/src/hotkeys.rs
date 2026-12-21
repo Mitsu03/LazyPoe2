@@ -17,6 +17,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW,
     WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_LBUTTONDOWN,
     WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
+    WM_MOUSEHWHEEL, WM_MOUSEWHEEL,
 };
 
 use crate::{debug, overlay};
@@ -231,12 +232,18 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             _ => None,
         };
         let injected = info.flags & LLMHF_INJECTED != 0;
+        if !injected && matches!(msg, WM_MOUSEWHEEL | WM_MOUSEHWHEEL) {
+            crate::labels::note_input();
+        }
         if !injected {
             if let Some(button) = button {
                 let action = active_bindings(app)
                     .into_iter()
                     .find(|(b, _)| b.code == button && modifiers_match(b))
                     .map(|(_, a)| a);
+                if action != Some(Action::ScreenRead) {
+                    crate::labels::note_input();
+                }
                 if let Some(action) = action {
                     debug::line(format!("[keys] mouse button {button} -> {action:?} (the click is kept from other apps)"));
                     SWALLOW_UP.fetch_or(mouse_bit(button), Ordering::SeqCst);
@@ -349,6 +356,12 @@ fn either_side(vk: u32) -> u32 {
     }
 }
 
+/// A key the player pressed that may close or change the page under the price labels: any but Ctrl,
+/// Alt, Shift and Windows, the repeats of a shortcut key still held, and the screen read's own key.
+fn touches_page(vk: u32, held_shortcut: bool, screen_read: bool) -> bool {
+    !matches!(either_side(vk), 0x10..=0x12 | 0x5B | 0x5C) && !held_shortcut && !screen_read
+}
+
 unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
         // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
@@ -361,6 +374,9 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
                     .filter(|(binding, _)| binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding))
                     .map(|(binding, action)| (to_shortcut(&binding), action))
                     .collect();
+                if touches_page(info.vkCode, slot.load(Ordering::SeqCst), pressed.iter().any(|(_, action)| *action == Action::ScreenRead)) {
+                    crate::labels::note_input();
+                }
                 let matched = pressed.iter().any(|(shortcut, _)| {
                     shortcut.is_some_and(|shortcut| app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut))
                 });
@@ -650,6 +666,19 @@ mod sequence_tests {
                 assert!(!matches_modifiers(&binding, ctrl, !alt, shift));
             }
         }
+    }
+    #[test]
+    fn only_the_players_other_keys_touch_the_page() {
+        // Escape, Tab, I, F5, a digit, Caps Lock.
+        for vk in [0x1B, 0x09, 0x49, 0x74, 0x31, 0x14] {
+            assert!(touches_page(vk, false, false));
+        }
+        // Ctrl, Alt and Shift (either side), Windows.
+        for vk in (0x10..=0x12).chain(0xA0..=0xA5).chain([0x5B, 0x5C]) {
+            assert!(!touches_page(vk, false, false));
+        }
+        assert!(!touches_page(0x42, false, true)); // the screen read's own press…
+        assert!(!touches_page(0x42, true, false)); // …and its repeats, Alt released first
     }
     /// The key reserved is the key typed (`vk`), which the hook and the held-key checks compare.
     #[test]

@@ -50,7 +50,7 @@ pub fn mod_check_repeating() -> bool {
 /// A copy is in progress: another one would fight over the clipboard.
 static COPYING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// One copy or screen read at a time: holds its flag, and frees it when dropped, so an early
+/// One copy at a time: holds its flag, and frees it when dropped, so an early
 /// return or a panic can't leave it set (every later one would then be ignored).
 struct Busy(&'static std::sync::atomic::AtomicBool);
 
@@ -160,8 +160,22 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
     });
 }
 
-/// A screen read is in progress.
-static READING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The session of the screen read in progress; 0: none.
+static READING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Frees `READING` when dropped, unless a newer read took over.
+struct Reading(u64);
+
+impl Drop for Reading {
+    fn drop(&mut self) {
+        let _ = READING.compare_exchange(self.0, 0, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+/// A read in progress keeps its place, unless its page was touched since: its labels won't show.
+fn may_read(in_progress: bool, page_touched: bool) -> bool {
+    !in_progress || page_touched
+}
 
 /// What a screen read found, for the overlay.
 #[derive(Clone, serde::Serialize)]
@@ -193,21 +207,18 @@ pub fn on_screen_read(app: &AppHandle) {
         debug::line("[ocr] ignored: the game isn't in front");
         return;
     }
-    // Pressed again while the labels are shown: hides them, without a new read.
-    if labels::shown() {
-        labels::hide_labels(app.clone());
-        return;
-    }
     screen_read(app);
 }
 
 fn screen_read(app: &AppHandle) {
     let auto = false;
-    let Some(busy) = Busy::start(&READING) else {
+    if !may_read(READING.load(std::sync::atomic::Ordering::SeqCst) != 0, labels::input_seen()) {
         debug::line("[ocr] ignored: a screen read is already in progress");
         return;
-    };
-    let session = labels::begin_session();
+    }
+    let session = labels::start_read(app);
+    READING.store(session, std::sync::atomic::Ordering::SeqCst);
+    let busy = Reading(session);
     let Some(game) = win::game_client_rect() else {
         debug::line("[ocr] ignored: no game window");
         return;
@@ -218,7 +229,7 @@ fn screen_read(app: &AppHandle) {
         let start = std::time::Instant::now();
         // Our overlays hidden for the capture: their own text isn't read.
         let hidden = overlay::hide_for_capture(&app);
-        if !hidden.is_empty() {
+        if !hidden.is_empty() || labels::just_cleared() {
             std::thread::sleep(std::time::Duration::from_millis(60));
         }
         if !settings::current(&app).screen_read || !win::is_game_focused() {
@@ -383,5 +394,25 @@ mod busy_tests {
         });
         assert!(thread.join().is_err());
         assert!(Busy::start(&FLAG).is_some());
+    }
+}
+
+#[cfg(test)]
+mod screen_read_tests {
+    use super::*;
+    use std::sync::atomic::Ordering::SeqCst;
+
+    #[test]
+    fn a_new_read_replaces_only_one_whose_page_was_touched() {
+        assert!(may_read(false, false));
+        assert!(!may_read(true, false));
+        assert!(may_read(true, true));
+        // The replaced read, ending late, doesn't free the new one's place.
+        let old = Reading(1);
+        READING.store(2, SeqCst);
+        drop(old);
+        assert_eq!(READING.load(SeqCst), 2);
+        drop(Reading(2));
+        assert_eq!(READING.load(SeqCst), 0);
     }
 }
