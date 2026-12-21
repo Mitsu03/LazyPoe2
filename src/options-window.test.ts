@@ -3,6 +3,9 @@ import { closeOptionsWindow, onOutsideFocus } from "./options-window";
 import config from "../src-tauri/tauri.conf.json";
 
 describe("Options window dismissal", () => {
+  it("starts all configured windows hidden without requesting initial focus", () => {
+    expect(config.app.windows.every(window => window.visible === false && window.focus === false)).toBe(true);
+  });
   it("clears the overlay return route before unpinning and closing, preserving saved settings", async () => {
     const saved = { language: "fr", opacity: 0.7 };
     let route: string | null = "overlay";
