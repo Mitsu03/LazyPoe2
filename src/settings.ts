@@ -6,7 +6,10 @@ import type { ItemRules } from "./item/item-rules";
 import type { AlwaysTick, RarityFilter, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
 
 export interface Binding {
-  /** W3C key code ("KeyV", "F5", "AltLeft"…) or "MouseLeft/Right/Middle/Back/Forward". */
+  /**
+   * W3C key code ("KeyV", "F5", "AltLeft"…) or "MouseLeft/Right/Middle/Back/Forward". For letters,
+   * digits and punctuation: the key typed (its place on a QWERTY keyboard), not the place pressed.
+   */
   code: string;
   /** Windows virtual-key code (mouse buttons included). */
   vk: number;
@@ -210,6 +213,21 @@ export type ShortcutId = keyof Settings["shortcuts"];
 
 export const NO_BINDING: Binding = { code: "", vk: 0, modifiers: [], label: "Not set" };
 
+/** "Reset shortcuts": the defaults of settings.rs. The type asks for every shortcut, a new one included. */
+export const DEFAULT_SHORTCUTS: Settings["shortcuts"] = {
+  modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
+  modCheckSticky: NO_BINDING,
+  screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
+  tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
+  tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
+  compare: NO_BINDING,
+  keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
+  closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
+  showWindow: NO_BINDING,
+  notepad: NO_BINDING,
+  hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
+};
+
 export const getSettings = () => invoke<Settings>("get_settings");
 
 /** Only what changes: objects by field, lists whole, null to remove a key (or empty a setting). */
@@ -264,8 +282,29 @@ function heldModifiers(e: KeyboardEvent | MouseEvent): Modifier[] {
   return mods;
 }
 
-function keyLabel(e: KeyboardEvent): string {
-  const code = e.code;
+/** Punctuation keys, by Windows virtual-key code (letters and digits follow from theirs). Same as `typed_code` in settings.rs. */
+const PUNCTUATION: Record<number, string> = {
+  0xba: "Semicolon", 0xbb: "Equal", 0xbc: "Comma", 0xbd: "Minus", 0xbe: "Period", 0xbf: "Slash", 0xc0: "Backquote",
+  0xdb: "BracketLeft", 0xdc: "Backslash", 0xdd: "BracketRight", 0xde: "Quote", 0xdf: "Oem8", 0xe2: "IntlBackslash",
+};
+const LAYOUT_KEY = /^(Key[A-Z]|Digit\d|Intl(Backslash|Ro|Yen))$/;
+
+/**
+ * The code of the key typed. e.code is a place on the keyboard: the A of an AZERTY one is "KeyQ".
+ * Only the keys a layout moves; the others (F5, numpad, arrows…) keep their own code.
+ */
+function typedCode(e: KeyboardEvent): string {
+  if (!LAYOUT_KEY.test(e.code) && !Object.values(PUNCTUATION).includes(e.code)) return e.code;
+  const vk = e.keyCode;
+  if (vk >= 0x41 && vk <= 0x5a) return `Key${String.fromCharCode(vk)}`;
+  if (vk >= 0x30 && vk <= 0x39) return `Digit${String.fromCharCode(vk)}`;
+  return PUNCTUATION[vk] ?? e.code;
+}
+
+/** What each place on the keyboard types (navigator.keyboard.getLayoutMap). */
+export type KeyboardLayout = { get(code: string): string | undefined };
+
+function keyLabel(e: KeyboardEvent, code: string, layout?: KeyboardLayout): string {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
   if (code.startsWith("Numpad")) return `Num ${code.slice(6)}`;
@@ -273,19 +312,23 @@ function keyLabel(e: KeyboardEvent): string {
   if (code.startsWith("Alt")) return "Alt";
   if (code.startsWith("Shift")) return "Shift";
   if (code === "Space") return "Space";
-  return e.key.length === 1 ? e.key.toUpperCase() : code;
+  // "ß" in capitals would be "SS".
+  if (e.key.length === 1) return e.key === "ß" ? e.key : e.key.toUpperCase();
+  // An accent key (^ on AZERTY) types nothing by itself: named from the layout.
+  return (e.key === "Dead" && layout?.get(e.code)?.toUpperCase()) || code;
 }
 
 const withModifiers = (mods: Modifier[], label: string) => [...mods, label].join(" + ");
 
 /** Binding from a key press. A lone modifier is only allowed when `allowModifierOnly`. */
-export function bindingFromKey(e: KeyboardEvent, allowModifierOnly: boolean): Binding | null {
+export function bindingFromKey(e: KeyboardEvent, allowModifierOnly: boolean, layout?: KeyboardLayout): Binding | null {
   if (isModifierCode(e.code)) {
     if (!allowModifierOnly) return null;
-    return { code: e.code, vk: e.keyCode, modifiers: [], label: keyLabel(e) };
+    return { code: e.code, vk: e.keyCode, modifiers: [], label: keyLabel(e, e.code) };
   }
   const modifiers = allowModifierOnly ? [] : heldModifiers(e);
-  return { code: e.code, vk: e.keyCode, modifiers, label: withModifiers(modifiers, keyLabel(e)) };
+  const code = typedCode(e);
+  return { code, vk: e.keyCode, modifiers, label: withModifiers(modifiers, keyLabel(e, code, layout)) };
 }
 
 /** Binding from a mouse button. Plain left/right clicks are refused (they would block the game). */

@@ -97,6 +97,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     }
     let value = backup.settings.clone().ok_or("This file holds no settings.")?;
     let mut next: Settings = serde_json::from_value(value).map_err(|_| "This file's settings can't be read.".to_string())?;
+    next.migrate_keys();
     next.notepad = current.notepad.clone();
     next.note_details = current.note_details.clone();
     next.last_update_check = current.last_update_check;

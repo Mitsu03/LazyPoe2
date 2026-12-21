@@ -25,7 +25,8 @@ import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyStrikeRemoved, applyTextColors, changesBetween, getSettings, saveSettings, type Settings } from "../settings";
-import { priceLabel, prices, refreshPrices, resolveLeague } from "../prices";
+import { priceLabel, prices, refreshPrices } from "../prices";
+import { followLeague, LEAGUE_UNKNOWN } from "../league";
 import { modData } from "../mod-data";
 import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
@@ -106,11 +107,24 @@ const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.v
 /** A screen read shown (the screen read shortcut), over the item. */
 let ocrRevision = 0;
 const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
-/** The league searched (the one chosen at the top of the options; "" = the current one). */
-const league = ref("Standard");
-async function refreshLeague() {
-  league.value = await resolveLeague(settings.value?.prices?.league ?? "").catch(() => "Standard");
+/** The league searched (the one chosen at the top of the options, or the current one); "" while unknown. */
+const leagues = followLeague(
+  () => (settings.value ? (settings.value.prices?.league ?? "") : undefined),
+  () => refreshPrices(settings.value?.prices),
+);
+const league = leagues.league;
+/** Before a search on the trade site: without a league, says so and nothing opens. */
+async function leagueKnown(): Promise<boolean> {
+  if (await leagues.resolve()) return true;
+  error.value = t(LEAGUE_UNKNOWN);
+  onLayout();
+  return false;
 }
+watch(league, (name) => {
+  if (!name || error.value !== t(LEAGUE_UNKNOWN)) return;
+  error.value = null;
+  onLayout();
+});
 /** Donors don't see the "Support LazyPoe2" line at the bottom. */
 const supporter = ref(true);
 const refreshSupporter = async () => (supporter.value = await invoke<boolean>("supporter_status"));
@@ -402,14 +416,14 @@ onMounted(async () => {
   window.addEventListener("resize", onResize);
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
-  refreshLeague();
+  leagues.check();
   currencyBar.value = settings.value.overlay.currencyBar !== false;
   await refreshSupporter();
   refreshPrices(settings.value.prices);
   unlisteners.push(
     await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
-      refreshLeague();
+      leagues.check();
       currencyBar.value = payload.overlay.currencyBar !== false;
       refreshSupporter();
       refreshPrices(payload.prices);
@@ -475,6 +489,7 @@ onMounted(async () => {
   invoke("overlay_ready").catch(() => {});
 });
 onUnmounted(() => {
+  leagues.stop();
   lifetime.dispose();
   invalidateWindowWork();
   unlisteners.forEach((unlisten) => unlisten());
@@ -537,14 +552,8 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
     // Read again by itself (Options → Experimental): "OCR ON" with a green dot while it runs.
     live: !!settings.value?.screenReadFollow,
   });
-  // The lines' area, a little wider, to check they're still on screen.
-  const all = [...found, ...unpriced];
-  const left = Math.min(...all.map((m) => m.x)) - 10;
-  const top = Math.min(...all.map((m) => m.y)) - 10;
-  const right = Math.max(...all.map((m) => m.x + m.width)) + 10;
-  const bottom = Math.max(...all.map((m) => m.y + m.height)) + 10;
   try {
-    await invoke("show_labels", { session, labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: [...found.map((m) => m.name), ...unpriced.map(l=>l.text)] });
+    await invoke("show_labels", { session, labels, names: [...found.map((m) => m.name), ...unpriced.map(l=>l.text)] });
     return true;
   } catch {
     // A rejected label session must never fall back to reopening the OCR panel.
@@ -572,12 +581,8 @@ async function showTierLabels(lines: ScreenLine[], session?: number): Promise<bo
   }));
   const first = noteAnchor(found)!;
   labels.push({ x: first.x, y: Math.round(first.y - first.height * 1.4), height: first.height, text: t("Experimental OCR: a line may be missed or misread"), muted: true });
-  const left = Math.min(...found.map((m) => m.x)) - 10;
-  const top = Math.min(...found.map((m) => m.y)) - 10;
-  const right = Math.max(...found.map((m) => m.x + m.width)) + 10;
-  const bottom = Math.max(...found.map((m) => m.y + m.height)) + 10;
   try {
-    await invoke("show_labels", { session, labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.text) });
+    await invoke("show_labels", { session, labels, names: found.map((m) => m.text) });
     return true;
   } catch {
     // A rejected label session must never fall back to reopening the OCR panel.
@@ -619,15 +624,13 @@ async function toggleTrade() {
 
 /** Opens the item's search on the official trade site with the usual ticks (Alt + T). */
 async function openExchange() {
-  if (!market.value) return;
-  await refreshLeague();
+  if (!market.value || !(await leagueKnown()) || !market.value) return;
   const url = exchangeUrl(market.value, modData, league.value, settings.value?.trade?.saleType);
   if (url) await openUrl(url);
 }
 
 async function searchTrade() {
-  if (!item.value) return;
-  await refreshLeague();
+  if (!item.value || !(await leagueKnown()) || !item.value) return;
   const search = tradeSearch(item.value, modData, settings.value?.trade);
   if (!search.found.searchable) {
     error.value = t(UNKNOWN_BASE);
@@ -685,7 +688,8 @@ async function searchTrade() {
       >
         <AppIcon :name="pinned ? 'pin-off' : 'pin'" style="width:18px;height:18px" />
       </button>
-      <button v-if="pinned" class="icon close" :title="t('Close')" @click="hide">
+      <!-- In every view, pinned or not: closes this window only. -->
+      <button class="icon close" :title="t('Close')" :aria-label="t('Close')" @click="hide">
         <AppIcon name="x" style="width:18px;height:18px" />
       </button>
     </div>
@@ -789,7 +793,8 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel { user-select: none; }
 .panel.dragging { cursor: move; }
 .error { color: #e07a5f; margin: 0; padding-right: var(--actions-room, 8.4rem); }
-.tabs { display: flex; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
+/* A narrow overlay: the tabs wrap before the buttons. */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
 .tabs button {
   background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
   padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
@@ -807,9 +812,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel :deep(h2) { padding-right: var(--actions-room, 10.2rem); }
 .panel :deep(.item-head) { padding-right: var(--actions-room, 10.2rem); }
 .panel :deep(.item-head h2) { padding-right: 0; }
+.panel :deep(h2) { overflow-wrap: break-word; }
 /* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
 .actions {
-  position: sticky; top: -0.15rem; z-index: 3; height: 0;
+  /* Above the resize edges: a click on the corner of the last button never starts a resize. */
+  position: sticky; top: -0.15rem; z-index: 11; height: 0;
   margin: -0.15rem -0.3rem 0 0; display: flex; justify-content: flex-end; gap: 0.3rem;
 }
 /* "Support LazyPoe2", bottom left (away from the resize corner), kept at the bottom edge (sticky offsets count from inside the 0.6rem padding). */
@@ -854,13 +861,15 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 }
 .icon {
   display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; padding: 0;
+  /* Smaller only in an overlay narrower than its default width, to leave room for the title. */
+  width: clamp(20px, 5.4vw, 28px); height: clamp(20px, 5.4vw, 28px); padding: 0; flex: none;
   background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
   color: #7d725d; cursor: pointer;
 }
 .icon:hover { border-color: #8a7c60; color: #c9c2ad; }
 .currency-toggle.active, .pin.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
-.close:hover { color: #e07a5f; border-color: #e07a5f; }
+/* Red like the main window's close button, in every theme (the theme colours any hovered button). */
+.actions .icon.close:hover { background: #b3302a; border-color: #b3302a; color: #fff; }
 .resize { position: fixed; z-index: 10; }
 .North, .South { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
 .East, .West { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }

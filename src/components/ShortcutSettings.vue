@@ -6,7 +6,9 @@ import { t } from "../i18n";
 import {
   bindingFromKey,
   bindingFromMouse,
+  DEFAULT_SHORTCUTS,
   getSettings,
+  type KeyboardLayout,
   NO_BINDING,
   saveSettings,
   type Binding,
@@ -123,12 +125,14 @@ async function setBinding(id: ShortcutId, slot: Slot, binding: Binding) {
   recording.value = null;
 }
 
+/** Names the accent keys, which type nothing by themselves. */
+let layout: KeyboardLayout | undefined;
 function onKeyDown(e: KeyboardEvent) {
   if (!recording.value) return;
   e.preventDefault();
   const { id, slot } = recording.value;
   const row = ROWS.find((r) => r.id === id)!;
-  const binding = bindingFromKey(e, row.hold);
+  const binding = bindingFromKey(e, row.hold, layout);
   if (binding) setBinding(row.id, slot, binding);
 }
 
@@ -161,19 +165,8 @@ async function resetOverlayLayout() {
 async function resetDefaults() {
   if (!settings.value) return;
   settings.value = await saveSettings({
-    shortcuts: {
-      modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
-      modCheckSticky: NO_BINDING,
-      screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
-      tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
-      tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
-      compare: NO_BINDING,
-      keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
-      closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
-      showWindow: NO_BINDING,
-      hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
-    },
-    altShortcuts: Object.fromEntries(ROWS.map((r) => [r.id, NO_BINDING])) as Settings["shortcuts"],
+    shortcuts: DEFAULT_SHORTCUTS,
+    altShortcuts: Object.fromEntries(Object.keys(DEFAULT_SHORTCUTS).map((id) => [id, NO_BINDING])) as Settings["shortcuts"],
   });
   message.value = t("Shortcuts reset to defaults.");
 }
@@ -224,6 +217,7 @@ onMounted(async () => {
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("mousedown", onMouseDown, true);
   window.addEventListener("mouseup", blockMouseNav, true);
+  (navigator as { keyboard?: { getLayoutMap?: () => Promise<KeyboardLayout> } }).keyboard?.getLayoutMap?.().then((map) => (layout = map), () => {});
   settings.value = await getSettings();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
 });

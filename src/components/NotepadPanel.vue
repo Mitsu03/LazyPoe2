@@ -59,6 +59,31 @@ async function openForEditing(index: number) {
 }
 watch(() => props.focusNote?.seq, () => { if (props.focusNote) void openForEditing(props.focusNote.index); }, { immediate: true });
 function cancel() { draftDetails.value = newNoteDetails(); editing.value = null; draft.value = ""; input.value?.focus(); }
+/** The note whose Delete waits for a confirmation, shown in the page (no system dialog). */
+const deleting = ref<number | null>(null);
+const deleteButtons = ref<HTMLButtonElement[]>([]);
+const keepButton = ref<HTMLButtonElement[]>([]);
+async function askDelete(index: number) {
+  deleting.value = index;
+  await nextTick();
+  keepButton.value[0]?.focus();
+}
+/** Cancel, Escape or a click elsewhere: the note stays. */
+function keepNote(refocus = true) {
+  const index = deleting.value;
+  deleting.value = null;
+  if (refocus && index !== null) nextTick(() => deleteButtons.value[index]?.focus());
+}
+function leaveConfirm(event: FocusEvent) {
+  const box = event.currentTarget as HTMLElement | null;
+  if (!box?.contains(event.relatedTarget as Node | null)) keepNote(false);
+}
+async function confirmDelete() {
+  const index = deleting.value;
+  deleting.value = null;
+  if (index !== null) await remove(index);
+}
+watch(() => props.settings.notepad.length, () => { deleting.value = null; });
 async function remove(index: number) {
   if (await persist(props.settings.notepad.filter((_, i) => i !== index), props.settings.notepad.map((_,i)=>details(i)).filter((_,i)=>i!==index))) {
     if (editing.value === index) cancel();
@@ -141,7 +166,12 @@ async function openSite() {
         <div class="actions">
           <button :ref="el => { if (el) rowButtons[index] = el as HTMLButtonElement }" type="button" @click="copy(copyNote(text,details(index)))">{{ t("Copy") }}</button>
           <button v-if="details(index).mode==='text'" type="button" :disabled="busy" @click="edit(index)">{{ t("Edit text") }}</button>
-          <button type="button" :disabled="busy" @click="remove(index)">{{ t("Delete") }}</button>
+          <button :ref="el => { if (el) deleteButtons[index] = el as HTMLButtonElement }" type="button" :disabled="busy || deleting === index" :aria-expanded="deleting === index" @click="askDelete(index)">{{ t("Delete") }}</button>
+        </div>
+        <div v-if="deleting === index" class="confirm" role="alertdialog" :aria-label="t('Confirm')" @keydown.esc.stop.prevent="keepNote()" @focusout="leaveConfirm">
+          <span>{{ t("Delete this note?") }}</span>
+          <button type="button" class="danger" :disabled="busy" @click="confirmDelete">{{ t("Delete") }}</button>
+          <button ref="keepButton" type="button" @click="keepNote()">{{ t("Cancel") }}</button>
         </div>
         </template>
         <p v-else>{{ t("Edit text") }}</p>
@@ -174,4 +204,7 @@ ul { list-style:none; padding:0; }
 li { border:1px solid #3a342a; background:#1b1712; border-radius:4px; padding:.65rem; margin-bottom:.65rem; }
 pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; font:inherit; }
 .actions { display:flex; flex-wrap:wrap; }
+.confirm { display:flex; flex-wrap:wrap; align-items:center; gap:0 .4rem; border:1px solid #e0574a; border-radius:4px; background:#2a1210; padding:.1rem .7rem .4rem; margin-top:.5rem; overflow-wrap:anywhere; }
+.confirm span { margin-top:.4rem; color:#ffb3b3; }
+button.danger { background:#3a1512; border-color:#e0574a; color:#ff8a7e; }
 </style>
