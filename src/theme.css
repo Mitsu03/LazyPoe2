@@ -104,3 +104,10 @@
  pointer-events:none;
  background:inherit;
 }
+
+/* Keep crafting selection above the theme's generic field and hover colours.
+   Minimal retains the component styles; unavailable artwork and focus outlines are untouched. */
+:root[data-theme="amethyst"] :is(button.currency.active, button.omen.active, .grades button.active, button.currency-toggle.active, button.pin.active):not(:disabled) {
+ border-color:#2fd6a6;
+ background-color:#10302a;
+}
