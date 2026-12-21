@@ -3,6 +3,7 @@
 const COMMANDS: &[&str] = &[
     "read_note",
     "move_note",
+    "hide_note",
     "wealth_capture",
     "played_answers",
     "send_played",

@@ -225,6 +225,30 @@ pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bo
     }
     saved.map(|_| ())
 }
+/// The note window's × (shown only while unlocked): takes that note off the screen, like turning
+/// off "Show screen note" in Notepad. Its text, title, lists and style stay, so it can be shown again.
+#[tauri::command]
+pub fn hide_note(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    let i = index(&window)?;
+    if !unlocked(&app) {
+        return Err("locked".into());
+    }
+    settings::update(&app, |s| {
+        if !unlocked(&app) {
+            return Err("locked".into());
+        }
+        hide_on_screen(s, i)
+    })?;
+    Ok(())
+}
+fn hide_on_screen(s: &mut settings::Settings, i: usize) -> Result<(), String> {
+    if i >= s.notepad.len() {
+        return Err("removed".into());
+    }
+    let d = s.note_details.get_mut(i).ok_or("removed")?;
+    d.appearance.pinned = false;
+    Ok(())
+}
 /// A drop needs saving only if the note was actually dragged somewhere: an active drag, or a
 /// window that is not where it is being dropped.
 fn needs_save(window: Option<(i32, i32)>, m: Option<Moving>, dropped: (i32, i32)) -> bool {
@@ -401,6 +425,32 @@ mod tests {
         d.normalize();
         assert!(d.title.starts_with("abx"));
         assert_eq!(d.title.chars().count(), TITLE_MAX);
+    }
+    #[test]
+    fn closing_a_note_only_takes_it_off_the_screen() {
+        let shown = |title: &str| {
+            let mut d = NoteDetails { title: title.into(), show_title: true, mode: "tasks".into(), ..Default::default() };
+            d.appearance.pinned = true;
+            d.appearance.color = "#ff0000".into();
+            d
+        };
+        let mut s = settings::Settings {
+            notepad: vec!["first".into(), "second".into()],
+            note_details: vec![shown("A"), shown("B")],
+            ..Default::default()
+        };
+        let before = s.clone();
+        hide_on_screen(&mut s, 1).unwrap();
+        // Only the closed note's on-screen flag changes; the other note and every content stay.
+        assert_eq!(s.notepad, before.notepad);
+        assert_eq!(s.note_details[0], before.note_details[0]);
+        let mut expected = before.note_details[1].clone();
+        expected.appearance.pinned = false;
+        assert_eq!(s.note_details[1], expected);
+        // Shown again later: exactly as it was.
+        s.note_details[1].appearance.pinned = true;
+        assert_eq!((&s.notepad, &s.note_details), (&before.notepad, &before.note_details));
+        assert!(hide_on_screen(&mut s, 5).is_err());
     }
     #[test]
     fn click_without_movement_does_nothing() {
