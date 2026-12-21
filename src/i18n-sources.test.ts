@@ -2,9 +2,16 @@ import { expect, it } from "vitest";
 import { ES } from "./i18n-es";
 import frenchSource from "./i18n.ts?raw";
 import { dictionaryKeys } from "./i18n-keys";
+import { PENDING_TRANSLATION } from "./i18n-pending";
 
 const FR = new Set(dictionaryKeys(frenchSource, "FR"));
-const missing = (texts: Iterable<string>) => [...new Set(texts)].filter((text) => !FR.has(text) || !(text in ES));
+const PENDING = new Set(PENDING_TRANSLATION);
+const missing = (texts: Iterable<string>) => [...new Set(texts)].filter((text) => !PENDING.has(text) && (!FR.has(text) || !(text in ES)));
+
+it("beta English-only texts are listed once and have no translation yet", () => {
+  expect(PENDING.size).toBe(PENDING_TRANSLATION.length);
+  expect(PENDING_TRANSLATION.filter((text) => FR.has(text) || text in ES)).toEqual([]);
+});
 const unescape = (text: string) => text.replace(/\\(.)/g, "$1");
 
 it("French and Spanish translate the same texts", () => {
