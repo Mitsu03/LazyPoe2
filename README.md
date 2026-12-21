@@ -17,42 +17,50 @@
 </p>
 
 <p align="center">
-  <sub>Free and open source (GPL-3.0) · English and French · inspired by Exiled Exchange 2 · a small donation of any amount removes the donate bar (<a href="#support-the-project-">how</a>)</sub>
+  <sub>Free and open source (GPL-3.0) · English, French and Spanish · inspired by Exiled Exchange 2 · a small donation of any amount removes the donate bar (<a href="#support-the-project-">how</a>)</sub>
 </p>
-
-<p align="center">
-  <img src="docs/overlay-exalted.png" width="400" alt="The overlay on a rare crossbow: its tiers, and what an Exalted Orb can add, with the chance of each mod">
-  &nbsp;
-  <img src="docs/price-check.png" width="300" alt="The price check on a rare dagger: its DPS and modifiers with their tiers, the best ones ticked, and the cheapest offers">
-</p>
-
----
 
 ## Screenshots
 
-| Exalted Orb on a rare crossbow | Chaos Orb: the mod lists turn red | Regal Orb on a magic sword |
+LazyPoe2 0.3.30, rendered by the actual Vue frontend with a simulated backend and generic sample data. These are browser captures of the development build (the title says Beta), not live game captures; prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
+
+| Amethyst (default) | Minimal (optional) |
+|:---:|:---:|
+| ![Main window in Amethyst](docs/main-amethyst.png) | ![Main window in Minimal](docs/main-minimal.png) |
+
+| Item and crafting | Price check |
+|:---:|:---:|
+| ![Item tiers and crafting choices](docs/item-amethyst.png) | ![Editable trade search with sample listings](docs/price-amethyst.png) |
+
+| Theme and window options | Map check |
+|:---:|:---:|
+| ![Theme selector and startup options](docs/options-amethyst.png) | ![Waystone modifier rules](docs/map-amethyst.png) |
+
+| Notepad | Screen note | Wealth |
 |:---:|:---:|:---:|
-| <img src="docs/overlay-exalted.png" width="260" alt="Exalted Orb"> | <img src="docs/overlay-chaos.png" width="260" alt="Chaos Orb"> | <img src="docs/overlay-regal.png" width="260" alt="Regal Orb"> |
+| ![Notepad with a generic checklist](docs/notepad-amethyst.png) | ![Unlocked screen note with title and tasks](docs/note-amethyst.png) | ![Wealth with illustrative local history](docs/wealth-amethyst.png) |
 
-| Price check on a rare dagger | Main window | Options |
-|:---:|:---:|:---:|
-| <img src="docs/price-check.png" width="260" alt="Price check"> | <img src="docs/main-window.png" width="300" alt="Main window"> | <img src="docs/options.png" width="300" alt="Options"> |
+[Features](#features) · [Download](#download) · [Getting started](#getting-started) · [FAQ](#faq) · [Release history](CHANGELOG.md)
 
-| Map check on a waystone | Item check: your tiers in colour | Item check rules in the options |
-|:---:|:---:|:---:|
-| <img src="docs/map-check.png" width="280" alt="Map check: a brick, a dangerous and a wanted modifier on a waystone"> | <img src="docs/item-check.png" width="280" alt="Item check on rare gloves: a good modifier in green, a low tier in red, and the rule editor open"> | <img src="docs/options-item-check.png" width="300" alt="Options, Item check: the three modes and every modifier with its tier marks"> |
+## Game interaction and privacy
 
-## Safe to use
-
-LazyPoe2 follows Grinding Gear Games' rules for third-party tools:
+LazyPoe2 uses clipboard text, screen reading and public services rather than game memory. No third-party tool can guarantee freedom from sanctions.
 
 - it **never reads or writes the game's memory**, injects nothing and doesn't touch network traffic;
-- **one key press = at most one action in the game** (the item copy), no macro, no automation;
-- it only uses the **clipboard** (the game's own item copy, read once per key press), the **Client.txt** log file (read only), **public APIs** (the official trade site, poe.ninja) and, only when you press **Alt + B**, a **screenshot of the game window** read by Windows' text recognition (read only, nothing sent to the game).
+- the normal item checks request **one item copy per key press**; optional chat commands are described below;
+- it only uses the **clipboard** (the game's own item copy, read once per key press), the **Client.txt** log file (read only), **public APIs** (the official trade site, poe.ninja) and, on manual screen reads, a **capture of the game window** (Windows OCR for Alt + B; a fixed-layout Currency reader for Wealth) (read only, nothing sent to the game).
 
-One optional feature goes beyond these rules and is **off by default**: chat commands (F5 types `/hideout` in the chat). Turn it on only if you accept that risk.
+Optional chat commands go beyond the one-action rule and are **off by default**: F5 sends `/hideout`, and Wealth can offer **Send /played**. Both open chat, paste and send a command. Enable them only if you accept that risk.
 
 ## Features
+
+**Notes, Wealth and appearance**
+
+- **Notepad** — save local text with titles, bullet lists or tasks and per-line priorities. Copy saved content, edit it or delete it; the configurable shortcut is unassigned by default. The [poe.re](https://poe.re) link helps prepare regex; notes never execute regex or send text to the game.
+- **Screen notes** — show a saved note with an optional title, font, size, text colour and background opacity. While the main menu has focus, drag or resize the note by its edges/corner, double-click to edit in Notepad, or use × to hide it. Otherwise notes lock and clicks pass through. Hiding preserves the saved note; Delete erases it.
+- **Wealth** — manually open your Currency tab, select its matching tab in Wealth and click **Refresh** once per read. Local history, sortable quantities and totals use archived prices. Unknown counters and missing prices are excluded and reported; this is a partial fixed-layout reader, not support for every resolution or stash layout. Refresh never sends a game command. Moving currency between tabs can temporarily double-count it until both tabs are refreshed.
+- **Divines per hour** — uses comparable readings and a recent `/played` answer in Client.txt (English answers currently supported). Type the command yourself, or explicitly enable the separate Send /played option and accept its warning. It returns to Wealth after the answer; Refresh remains a separate click.
+- **Themes** — **Amethyst and gold** is the default; **Minimal** is available under Options → Language and window. The selection persists across windows; note styles and item colours remain configurable.
 
 **Crafting**
 
@@ -86,7 +94,7 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 
 **Reading the screen** *(experimental, can be turned off)*
 
-- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line until you close the tome; on the **Well of Souls**, the tier of each option for the item you last checked.
+- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line until you close the tome; on the **Well of Souls**, the tier of each option. Checking an omen or currency no longer discards the previous equipment context. OCR can miss or misread lines; verify the item type and result before choosing.
 
 **Everything else**
 
@@ -98,9 +106,15 @@ One optional feature goes beyond these rules and is **off by default**: chat com
 - 💬 **Tooltips that stay out of the way** — hover a line for every tier and more, in the app's own style, never over the text you're pointing at.
 - ⬆️ **Updates in one click**, a log and a "Copy diagnostic info" button for bug reports.
 - 🎙️ **Record a problem** — something goes wrong? Start a recording in Options → About, do it again, stop, and copy the report: it shows what LazyPoe2 did (shortcuts, the game window, the item read, what the overlay showed). Questions and reports are welcome on [Discord](https://discord.gg/97XVhFRtr5).
-- 🇫🇷 **English and French** — the interface (⚙ Options → Language, Windows language by default), and items copied from a French game client.
-- 🪶 **Lives in the system tray**, starts with Windows if you want, opens from a hot corner or a shortcut, and only one copy runs at a time.
+- 🇫🇷 **English, French and Spanish** — the interface (⚙ Options → Language, English by default), and copied-item support for French and Spanish clients. Some names or crafting explanations can remain in English; Spanish has not had a native-speaker review.
+- 🪶 **Lives in the system tray**, offers opt-in Start with Windows in the installed app, opens from a hot corner or a shortcut, and only one copy runs at a time. Optional quit with Path of Exile 2 is off by default and waits 10 seconds after the game closes.
 - 🔄 **Up to date without new versions** — the mod data is refreshed every day and downloaded by the app.
+
+Craft previews cover supported currencies, quality, sockets/augments, Flux and Runeforging recipes with explicit limits. They do not predict random outcomes or fully recalculate every resulting stat; unavailable weights or results remain unknown.
+
+The main window’s **What LazyPoe2 does** and **Detailed help** explain each workflow. Options provides search, collapsible/reorderable sections, shortcuts, profiles and backup.
+
+Wealth’s Currency layout and recognition data derive from [greesyB/Exiled-Exchange-2-stashvalue](https://github.com/greesyB/Exiled-Exchange-2-stashvalue); see [reader details and attribution](src/wealth/README.md).
 
 Mod data comes from [RePoE PoE2](https://repoe-fork.github.io/poe2/) (extracted from the game files), essences and mod spawn weights from [poe2db](https://poe2db.tw/) (read once a day by the data build, never by the app itself), French texts from [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2)'s data (MIT licence, built from the game and the official trade API).
 
