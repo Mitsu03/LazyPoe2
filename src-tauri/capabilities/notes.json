@@ -1,1 +1,1 @@
-{"identifier":"notes","windows":["note-*"],"permissions":["allow-read-note","allow-move-note","allow-hide-note","allow-report-crash","allow-log-message"]}
+{"identifier":"notes","windows":["note-*"],"permissions":["allow-read-note","allow-move-note","allow-hide-note","allow-edit-note","allow-report-crash","allow-log-message"]}

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from "vue";
+import { nextTick, onMounted, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { withNoteDefaults, changeNoteMode, copyNote, priorityIcons, cleanTitle, noteLabel, TITLE_MAX, type NoteDetails, type NoteMode } from "../note-details";
 import { copyNotepadText } from "../notepad";
 import { t } from "../i18n";
 import { saveSettings, type Settings } from "../settings";
 const POE_RE = "https://poe.re";
-const props = defineProps<{ settings: Settings }>();
+const props = defineProps<{ settings: Settings; focusNote?: { index: number; seq: number } }>();
 const emit = defineEmits<{ saved: [settings: Settings] }>();
 const draft = ref("");
 const editing = ref<number | null>(null);
@@ -14,6 +14,8 @@ const busy = ref(false);
 const status = ref("");
 const input = ref<HTMLTextAreaElement>();
 const rowButtons = ref<HTMLButtonElement[]>([]);
+const items = ref<HTMLLIElement[]>([]);
+const opened = ref<number | null>(null);
 onMounted(() => input.value?.focus());
 function details(index:number):NoteDetails { return withNoteDefaults(props.settings.noteDetails?.[index]); }
 function label(index:number) { const l=noteLabel(details(index),index); return l.placeholder ? t("Note {n}",{n:index+1}) : l.text; }
@@ -37,6 +39,18 @@ function edit(index: number) {
   editing.value = index; draft.value = props.settings.notepad[index]; status.value = "";
   nextTick(() => input.value?.focus());
 }
+/** Opens a note for editing (double-click on its screen note): plain text in the editor above, a
+ * list at its first item; the note is scrolled into view and marked. Nothing is saved. */
+async function openForEditing(index: number) {
+  if (index >= props.settings.notepad.length) return;
+  opened.value = index;
+  await nextTick();
+  const item = items.value[index];
+  if (details(index).mode === "text") { edit(index); await nextTick(); input.value?.scrollIntoView({ block: "center" }); return; }
+  item?.scrollIntoView({ block: "center" });
+  (item?.querySelector<HTMLElement>(".line input:not([type=checkbox])") ?? item?.querySelector<HTMLElement>(".title input"))?.focus();
+}
+watch(() => props.focusNote?.seq, () => { if (props.focusNote) void openForEditing(props.focusNote.index); }, { immediate: true });
 function cancel() { editing.value = null; draft.value = ""; input.value?.focus(); }
 async function remove(index: number) {
   if (await persist(props.settings.notepad.filter((_, i) => i !== index), props.settings.notepad.map((_,i)=>details(i)).filter((_,i)=>i!==index))) {
@@ -68,7 +82,7 @@ async function openSite() {
     <p role="status" aria-live="polite">{{ t(status) }}</p>
     <p v-if="!settings.notepad.length">{{ t("No saved texts yet.") }}</p>
     <ul>
-      <li v-for="(text, index) in settings.notepad" :key="index" :aria-label="label(index)">
+      <li v-for="(text, index) in settings.notepad" :key="index" :ref="el => { if (el) items[index] = el as HTMLLIElement }" :class="{opened:opened===index}" :aria-label="label(index)">
         <h2 :class="{untitled:!details(index).title.trim()}">{{ label(index) }}</h2>
         <div class="title">
           <label>{{ t("Title") }} <input type="text" :value="details(index).title" :maxlength="TITLE_MAX" :placeholder="t('Note {n}',{n:index+1})" :disabled="busy" @change="updateDetails(index,{...details(index),title:cleanTitle(($event.target as HTMLInputElement).value)})" /></label>
@@ -112,6 +126,7 @@ button { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-rad
 button:hover { border-color:#d8b36a; }
 button:disabled { opacity:.5; cursor:default; }
 input, select { background:#0f0d0a; color:#e8e2d0; border:1px solid #6b604c; padding:.35rem; font:inherit; max-width:100%; }
+li.opened { border-color:#d8b36a; }
 h2 { font-size:1rem; margin:0 0 .4rem; color:#d8b36a; overflow-wrap:anywhere; }
 h2.untitled { color:#a39a86; font-style:italic; }
 .title { display:flex; flex-wrap:wrap; gap:.4rem 1rem; align-items:center; margin-bottom:.5rem; }

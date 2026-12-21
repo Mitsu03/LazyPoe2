@@ -19,4 +19,11 @@ describe("screen note close button", () => {
     expect(button).toContain(":aria-label=\"t('Hide from screen (stays in Notepad)')\"");
     expect(notesCap.permissions).toContain("allow-hide-note");
   });
+  it("double-click opens the note in Notepad only when unlocked and not dragged; never from the ×", () => {
+    expect(noteView).toContain('@dblclick="openInNotepad"');
+    expect(noteView).toMatch(/function openInNotepad\(\)\{if\(note\.value\?\.unlocked && !dragged\)void invoke\("edit_note"\)/);
+    expect(noteView).toContain('dragged=drag?.moved===true');
+    expect(button).toContain('@dblclick.stop');
+    expect(notesCap.permissions).toContain('allow-edit-note');
+  });
 });

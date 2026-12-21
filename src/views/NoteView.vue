@@ -26,12 +26,15 @@ let latest:PointerEvent|undefined;
 function move(e:PointerEvent){if(!drag)return;latest=e;if(frame)return;frame=requestAnimationFrame(()=>{frame=0;if(latest)void moveTo(latest,false);});}
 // The × takes this note off the screen only (shown again from Notepad); its own pointer events
 // stop here so pressing it never starts a drag.
+// Double-click on an unlocked note opens it in Notepad; a press that became a drag never counts.
+let dragged=false;
+function openInNotepad(){if(note.value?.unlocked && !dragged)void invoke("edit_note").catch(()=>{});}
 function close(){if(note.value?.unlocked)void invoke("hide_note").catch(()=>{});}
-async function up(e:PointerEvent){cancelAnimationFrame(frame);frame=0;const done=moveTo(e,true);drag=undefined;await done;}
+async function up(e:PointerEvent){cancelAnimationFrame(frame);frame=0;const done=moveTo(e,true);dragged=drag?.moved===true;drag=undefined;await done;}
 </script>
 <template>
- <section v-if="note" :class="{editable:note.unlocked}" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" :style="{fontFamily:note.details.appearance.font,fontSize:note.details.appearance.size+'px',color:note.details.appearance.color,background:`rgba(20,17,14,${note.details.appearance.background})`}">
-  <button v-if="note.unlocked" type="button" class="close" :title="t('Hide from screen (stays in Notepad)')" :aria-label="t('Hide from screen (stays in Notepad)')" @pointerdown.stop @pointerup.stop @click.stop="close">×</button>
+ <section v-if="note" :class="{editable:note.unlocked}" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @dblclick="openInNotepad" :style="{fontFamily:note.details.appearance.font,fontSize:note.details.appearance.size+'px',color:note.details.appearance.color,background:`rgba(20,17,14,${note.details.appearance.background})`}">
+  <button v-if="note.unlocked" type="button" class="close" :title="t('Hide from screen (stays in Notepad)')" :aria-label="t('Hide from screen (stays in Notepad)')" @pointerdown.stop @pointerup.stop @click.stop="close" @dblclick.stop>×</button>
   <small v-if="note.unlocked">{{t("Drag to move · Edit in Notepad")}}</small>
   <header v-if="screenTitle(note.details)">{{screenTitle(note.details)}}</header>
   <div v-if="note.details.mode==='text'" class="text">{{note.text}}</div>

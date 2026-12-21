@@ -271,6 +271,7 @@ pub fn run() {
             note_overlay::read_note,
             note_overlay::move_note,
             note_overlay::hide_note,
+            note_overlay::edit_note,
             wealth::wealth_capture,
             played::played_answers,
             played::send_played,

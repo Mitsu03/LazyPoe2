@@ -3,7 +3,7 @@ use crate::settings;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, SW_SHOWNOACTIVATE, SetWindowLongPtrW, ShowWindow, WS_EX_NOACTIVATE,
@@ -240,6 +240,20 @@ pub fn hide_note(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
         hide_on_screen(s, i)
     })?;
     Ok(())
+}
+/// Double-click on an unlocked note: opens it in Notepad (main window to the front, that note
+/// focused). Nothing about the note changes, and a locked note never gets here.
+#[tauri::command]
+pub fn edit_note(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    let i = index(&window)?;
+    if !unlocked(&app) {
+        return Err("locked".into());
+    }
+    if i >= settings::current(&app).notepad.len() {
+        return Err("removed".into());
+    }
+    crate::tray::show_main_window(&app);
+    app.emit_to("main", "open-notepad", i).map_err(|e| e.to_string())
 }
 fn hide_on_screen(s: &mut settings::Settings, i: usize) -> Result<(), String> {
     if i >= s.notepad.len() {
