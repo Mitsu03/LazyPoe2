@@ -98,16 +98,27 @@ pub struct NoteLine {
     pub checked: bool,
     pub priority: String,
 }
+/// Longest note title kept, in characters.
+pub const TITLE_MAX: usize = 80;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(rename_all = "camelCase", default)]
 pub struct NoteDetails {
     pub mode: String,
     pub lines: Vec<NoteLine>,
     pub appearance: Appearance,
+    /// User text naming the note; always shown in Notepad, on the screen note only with `show_title`.
+    pub title: String,
+    pub show_title: bool,
 }
 impl Default for NoteDetails {
     fn default() -> Self {
-        Self { mode: "text".into(), lines: vec![], appearance: Appearance::default() }
+        Self { mode: "text".into(), lines: vec![], appearance: Appearance::default(), title: String::new(), show_title: false }
+    }
+}
+impl NoteDetails {
+    fn normalize(&mut self) {
+        self.appearance.normalize();
+        self.title = self.title.chars().filter(|c| !c.is_control()).take(TITLE_MAX).collect();
     }
 }
 /// Note windows are labelled `note-<index in the notepad>`; they live as long as that entry is
@@ -148,7 +159,7 @@ pub fn read_note(app: AppHandle, window: WebviewWindow) -> Result<serde_json::Va
     let i = index(&window)?;
     let text = s.notepad.get(i).ok_or("removed")?;
     let mut d = s.note_details.get(i).cloned().unwrap_or_default();
-    d.appearance.normalize();
+    d.normalize();
     if !d.appearance.pinned {
         return Err("hidden".into());
     }
@@ -367,6 +378,29 @@ mod tests {
         assert!(identity("note-").is_err());
         assert!(identity("note-7-3").is_err());
         assert!(identity("note-+3").is_err());
+    }
+    #[test]
+    fn titles_default_hidden_for_old_settings_and_round_trip() {
+        // Saved before titles existed: empty and not shown, everything else kept.
+        let s: settings::Settings = serde_json::from_str(
+            r#"{"notepad":["a"],"noteDetails":[{"mode":"tasks","lines":[{"text":"x","checked":true,"priority":"high"}]}]}"#,
+        )
+        .unwrap();
+        let d = &s.note_details[0];
+        assert_eq!((d.title.as_str(), d.show_title), ("", false));
+        assert_eq!(d.mode, "tasks");
+        assert!(d.lines[0].checked);
+        let titled = NoteDetails { title: "Boss route".into(), show_title: true, ..Default::default() };
+        let json = serde_json::to_value(&titled).unwrap();
+        assert_eq!(json["showTitle"], true);
+        assert_eq!(serde_json::from_value::<NoteDetails>(json).unwrap(), titled);
+    }
+    #[test]
+    fn titles_are_bounded_and_single_line() {
+        let mut d = NoteDetails { title: format!("a\nb\t{}", "x".repeat(200)), ..Default::default() };
+        d.normalize();
+        assert!(d.title.starts_with("abx"));
+        assert_eq!(d.title.chars().count(), TITLE_MAX);
     }
     #[test]
     fn click_without_movement_does_nothing() {

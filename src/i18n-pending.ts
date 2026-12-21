@@ -6,6 +6,9 @@
  */
 export const PENDING_TRANSLATION: readonly string[] = [
   // Screen notes (Notepad)
+  "Title",
+  "Note {n}",
+  "Show title on screen note",
   "Note format",
   "Plain text",
   "Bullet list",
@@ -29,6 +32,6 @@ export const PENDING_TRANSLATION: readonly string[] = [
   "Monospace",
   "Drag to move · Edit in Notepad",
   "Screen notes stay visible. Drag with the main menu focused; otherwise locked and clicks pass through. Edit tasks here.",
-  "Save plain text, bullets or tasks locally. Pin styled screen notes; they lock and let clicks pass through when the main menu loses focus.",
-  "Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; drag it while the main menu is focused. Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad; Hide screen note or Delete removes it from the screen.",
+  "Save plain text, bullets or tasks locally, each with a title. Pin styled screen notes, with or without their title; they lock and let clicks pass through when the main menu loses focus.",
+  "Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; drag it while the main menu is focused. Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad; Hide screen note or Delete removes it from the screen.",
 ];

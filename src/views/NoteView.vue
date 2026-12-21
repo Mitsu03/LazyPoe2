@@ -5,7 +5,7 @@ import { noteRefresh } from "../note-refresh";
 import { dragStep, type NoteDrag } from "../note-drag";
 import { t } from "../i18n";
 import type { NoteDetails } from "../note-details";
-import { priorityIcons } from "../note-details";
+import { priorityIcons, screenTitle } from "../note-details";
 const note = ref<{text:string;details:NoteDetails;unlocked:boolean}>();
 let stop:(()=>void)|undefined;
 onMounted(()=>{document.documentElement.style.background='transparent';stop=noteRefresh(()=>invoke<typeof note.value>("read_note"),value=>{note.value=value;});});
@@ -29,10 +29,11 @@ async function up(e:PointerEvent){cancelAnimationFrame(frame);frame=0;const done
 <template>
  <section v-if="note" :class="{editable:note.unlocked}" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" :style="{fontFamily:note.details.appearance.font,fontSize:note.details.appearance.size+'px',color:note.details.appearance.color,background:`rgba(20,17,14,${note.details.appearance.background})`}">
   <small v-if="note.unlocked">{{t("Drag to move · Edit in Notepad")}}</small>
+  <header v-if="screenTitle(note.details)">{{screenTitle(note.details)}}</header>
   <div v-if="note.details.mode==='text'" class="text">{{note.text}}</div>
   <ul v-else><li v-for="(line,i) in note.details.lines" :key="i"><span>{{note.details.mode==='tasks' ? (line.checked?'☑':'☐'):'•'}}</span><span role="img" :aria-label="t(line.priority==='low'?'Low':line.priority==='normal'?'Normal':'High')" v-if="line.priority!=='none'">{{priorityIcons[line.priority]}}</span><span :class="{done:note.details.mode==='tasks'&&line.checked}">{{line.text}}</span></li></ul>
  </section>
 </template>
 <style scoped>
-section{box-sizing:border-box;min-height:100vh;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:none;pointer-events:none;}section.editable{pointer-events:auto;cursor:move;outline:1px solid #d8b36a;outline-offset:-1px;}small{display:block;font:12px sans-serif;color:#d8b36a;margin-bottom:8px;}ul{list-style:none;margin:0;padding:0;}li{display:flex;gap:.4em;align-items:baseline;}.done{text-decoration:line-through;}.text{white-space:pre-wrap;}
+section{box-sizing:border-box;min-height:100vh;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:none;pointer-events:none;}section.editable{pointer-events:auto;cursor:move;outline:1px solid #d8b36a;outline-offset:-1px;}small{display:block;font:12px sans-serif;color:#d8b36a;margin-bottom:8px;}ul{list-style:none;margin:0;padding:0;}li{display:flex;gap:.4em;align-items:baseline;}.done{text-decoration:line-through;}.text{white-space:pre-wrap;}header{font-weight:700;font-size:1.1em;white-space:normal;padding-bottom:.25em;margin-bottom:.4em;border-bottom:1px solid currentColor;}
 </style>

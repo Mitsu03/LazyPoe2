@@ -20,7 +20,7 @@ const features = computed<Feature[]>(() => {
   const s = props.settings;
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
-    { icon: "📝", name: "Notepad", key: keys?.notepad, text: "Save plain text, bullets or tasks locally. Pin styled screen notes; they lock and let clicks pass through when the main menu loses focus." },
+    { icon: "📝", name: "Notepad", key: keys?.notepad, text: "Save plain text, bullets or tasks locally, each with a title. Pin styled screen notes, with or without their title; they lock and let clicks pass through when the main menu loses focus." },
     { icon: "💰", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
       icon: "🔍",

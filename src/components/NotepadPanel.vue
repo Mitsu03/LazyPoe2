@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { noteDetails, changeNoteMode, copyNote, priorityIcons, type NoteDetails, type NoteMode } from "../note-details";
+import { withNoteDefaults, changeNoteMode, copyNote, priorityIcons, cleanTitle, noteLabel, TITLE_MAX, type NoteDetails, type NoteMode } from "../note-details";
 import { copyNotepadText } from "../notepad";
 import { t } from "../i18n";
 import { saveSettings, type Settings } from "../settings";
@@ -15,7 +15,8 @@ const status = ref("");
 const input = ref<HTMLTextAreaElement>();
 const rowButtons = ref<HTMLButtonElement[]>([]);
 onMounted(() => input.value?.focus());
-function details(index:number):NoteDetails { return props.settings.noteDetails?.[index] ?? noteDetails(); }
+function details(index:number):NoteDetails { return withNoteDefaults(props.settings.noteDetails?.[index]); }
+function label(index:number) { const l=noteLabel(details(index),index); return l.placeholder ? t("Note {n}",{n:index+1}) : l.text; }
 async function updateDetails(index:number, value:NoteDetails) { const all=props.settings.notepad.map((_,i)=>details(i)); all[index]=value; await persist([...props.settings.notepad],all); }
 async function persist(texts: string[], all = texts.map((_,i)=>details(i))) {
   busy.value = true;
@@ -67,7 +68,12 @@ async function openSite() {
     <p role="status" aria-live="polite">{{ t(status) }}</p>
     <p v-if="!settings.notepad.length">{{ t("No saved texts yet.") }}</p>
     <ul>
-      <li v-for="(text, index) in settings.notepad" :key="index">
+      <li v-for="(text, index) in settings.notepad" :key="index" :aria-label="label(index)">
+        <h2 :class="{untitled:!details(index).title.trim()}">{{ label(index) }}</h2>
+        <div class="title">
+          <label>{{ t("Title") }} <input type="text" :value="details(index).title" :maxlength="TITLE_MAX" :placeholder="t('Note {n}',{n:index+1})" :disabled="busy" @change="updateDetails(index,{...details(index),title:cleanTitle(($event.target as HTMLInputElement).value)})" /></label>
+          <label class="check"><input type="checkbox" :checked="details(index).showTitle" :disabled="busy" @change="updateDetails(index,{...details(index),showTitle:($event.target as HTMLInputElement).checked})" /> {{ t("Show title on screen note") }}</label>
+        </div>
         <pre v-if="details(index).mode === 'text'">{{ text }}</pre>
         <label>{{ t('Note format') }} <select :value="details(index).mode" :disabled="busy" @change="updateDetails(index,changeNoteMode(text,details(index),($event.target as HTMLSelectElement).value as NoteMode))"><option value="text">{{t('Plain text')}}</option><option value="bullets">{{t('Bullet list')}}</option><option value="tasks">{{t('Task list')}}</option></select></label>
         <div v-if="details(index).mode !== 'text'">
@@ -106,6 +112,12 @@ button { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-rad
 button:hover { border-color:#d8b36a; }
 button:disabled { opacity:.5; cursor:default; }
 input, select { background:#0f0d0a; color:#e8e2d0; border:1px solid #6b604c; padding:.35rem; font:inherit; max-width:100%; }
+h2 { font-size:1rem; margin:0 0 .4rem; color:#d8b36a; overflow-wrap:anywhere; }
+h2.untitled { color:#a39a86; font-style:italic; }
+.title { display:flex; flex-wrap:wrap; gap:.4rem 1rem; align-items:center; margin-bottom:.5rem; }
+.title label:first-child { display:flex; gap:.4rem; align-items:center; flex:1; min-width:12rem; }
+.title label:first-child input { flex:1; min-width:0; }
+.check { display:flex; gap:.35rem; align-items:center; }
 .line { display:flex; gap:.4rem; align-items:center; margin:.4rem 0; }
 .line input:not([type=checkbox]) { flex:1; min-width:0; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline:2px solid #d8b36a; outline-offset:2px; }

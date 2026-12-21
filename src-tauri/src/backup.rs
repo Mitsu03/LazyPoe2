@@ -65,12 +65,18 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
         copy.trade.account = String::new();
         copy.supporter = None;
     }
-    let mut value = serde_json::to_value(&copy).map_err(|e| e.to_string())?;
-    // The notepad (and its screen-note lists) is local only, including when exporting all settings.
-    value.as_object_mut().unwrap().remove("notepad");
-    value.as_object_mut().unwrap().remove("noteDetails");
-    backup.settings = Some(value);
+    backup.settings = Some(exported_settings(&copy)?);
     Ok(backup)
+}
+
+/// The settings as written to a file. The notepad and its screen notes (titles, lists, styles) are
+/// user text local to this device, left out even when exporting every setting.
+fn exported_settings(settings: &Settings) -> Result<serde_json::Value, String> {
+    let mut value = serde_json::to_value(settings).map_err(|e| e.to_string())?;
+    let object = value.as_object_mut().ok_or("settings are not an object")?;
+    object.remove("notepad");
+    object.remove("noteDetails");
+    Ok(value)
 }
 
 /// The settings once a backup is applied over `current`.
@@ -265,6 +271,16 @@ mod tests {
         assert_eq!(next.language, "fr");
         assert_eq!(next.trade.account, "Me#1234");
         assert_eq!(next.last_seen_version, "0.3.12");
+    }
+
+    #[test]
+    fn exports_leave_out_note_titles_and_content() {
+        let note = crate::note_overlay::NoteDetails { title: "Secret route".into(), show_title: true, ..Default::default() };
+        let settings = Settings { notepad: vec!["private text".into()], note_details: vec![note], ..Default::default() };
+        let value = exported_settings(&settings).unwrap();
+        let json = value.to_string();
+        assert!(!json.contains("Secret route") && !json.contains("private text"));
+        assert!(value.get("noteDetails").is_none() && value.get("notepad").is_none());
     }
 
     #[test]
