@@ -84,7 +84,7 @@
  background-position:top right;
 }
 :root[data-theme="amethyst"].overlay .panel[style*="--head-tint"] .item-head {
- background-image:linear-gradient(var(--tint), var(--tint)), url("./assets/amethyst-rune-texture.png");
+ background-image:linear-gradient(to bottom, var(--tint) 0%, color-mix(in srgb, var(--tint) 55%, transparent) 45%, transparent 100%), url("./assets/amethyst-rune-texture.png");
  background-attachment:scroll, fixed;
  background-size:100% 100%, auto max(100%, 340px);
  background-position:0 0, top right;

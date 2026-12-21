@@ -106,7 +106,7 @@ describe("theme persistence", () => {
   const bar = /\.overlay \.panel \.item-head \{\s*background-color:#101013;([^}]*)\}/.exec(themeCss)?.[1] ?? "";
   for (const part of ['background-image:url("./assets/amethyst-rune-texture.png")', "background-attachment:fixed", "background-size:auto max(100%, 340px)", "background-position:top right"]) expect(bar).toContain(part);
   const tinted = /\.overlay \.panel\[style\*="--head-tint"\] \.item-head \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
-  expect(tinted).toContain('background-image:linear-gradient(var(--tint), var(--tint)), url("./assets/amethyst-rune-texture.png")');
+  expect(tinted).toContain('background-image:linear-gradient(to bottom, var(--tint) 0%, color-mix(in srgb, var(--tint) 55%, transparent) 45%, transparent 100%), url("./assets/amethyst-rune-texture.png")');
   expect(tinted).toContain("background-attachment:scroll, fixed");
   // Wider than the art, both cover the window the same way.
   expect(themeCss).toMatch(/\.overlay \.panel \.item-head \{ background-size:cover; \}/);
