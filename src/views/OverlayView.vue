@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { OverlayLifetime } from "../overlay-lifetime";
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -118,7 +118,29 @@ const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value && 
 
 const savedScale = () => settings.value?.overlay.scale ?? 1;
 
+/**
+ * Room kept free for the buttons at the top right (their number varies: currencies, price check,
+ * pin, close…), from the content's right edge to the first button, plus a gap. The item's name
+ * and the price check's title wrap before it instead of running under the buttons.
+ */
+const actions = ref<HTMLElement | null>(null);
+const actionsRoom = ref(0);
+const ACTIONS_GAP = 8;
+function measureActions() {
+  const first = actions.value?.firstElementChild;
+  const box = panel.value;
+  if (!first || !box) return;
+  const style = getComputedStyle(box);
+  const contentRight = box.getBoundingClientRect().right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+  const room = Math.ceil(Math.max(0, contentRight - first.getBoundingClientRect().left)) + ACTIONS_GAP;
+  if (room !== actionsRoom.value) actionsRoom.value = room;
+}
+onUpdated(measureActions);
+onMounted(() => { measureActions(); window.addEventListener("resize", measureActions); });
+onUnmounted(() => window.removeEventListener("resize", measureActions));
+
 const panelStyle = computed(() => ({
+  ...(actionsRoom.value ? { "--actions-room": `${actionsRoom.value}px` } : {}),
   width: detached.value ? "100vw" : `${contentWidth() * zoom.value}px`,
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
@@ -627,7 +649,7 @@ async function searchTrade() {
     @pointercancel="onPointerUp"
   >
     <span v-if="debugState.recording" class="recording" :title="t('Recording a problem')"></span>
-    <div class="actions">
+    <div ref="actions" class="actions">
       <button
         v-if="item && !tradeMode"
         class="icon currency-toggle"
@@ -793,8 +815,8 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel.detached { max-height: none; }
 .panel { user-select: none; }
 .panel.dragging { cursor: move; }
-.error { color: #e07a5f; margin: 0; padding-right: 8.4rem; }
-.tabs { display: flex; gap: 0.3rem; margin: 0 8.4rem 0.5rem 0; }
+.error { color: #e07a5f; margin: 0; padding-right: var(--actions-room, 8.4rem); }
+.tabs { display: flex; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
 .tabs button {
   background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
   padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
@@ -807,7 +829,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   background: #ff4b3e; pointer-events: none; animation: blink 1.2s infinite;
 }
 @keyframes blink { 50% { opacity: 0.25; } }
-.panel :deep(h2) { padding-right: 10.2rem; }
+/* Titles stop before the buttons (measured, see actionsRoom); the item's header as a whole, so its
+   second line (base type, or the price check's league) does too. */
+.panel :deep(h2) { padding-right: var(--actions-room, 10.2rem); }
+.panel :deep(.item-head) { padding-right: var(--actions-room, 10.2rem); }
+.panel :deep(.item-head h2) { padding-right: 0; }
 /* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
 .actions {
   position: sticky; top: -0.15rem; z-index: 3; height: 0;

@@ -76,7 +76,8 @@ describe("theme persistence", () => {
  it("scales the art to windows wider than it, so its own left edge never shows as a border", () => {
   // The texture is 1672×941: past that ratio, height-only sizing left a seam inside two-column items.
   expect(themeCss).toMatch(/@media \(min-aspect-ratio: 1672\/941\) \{\s*:root\[data-theme="amethyst"\] :is\(\.window, \.panel\):not\(\.panel \.panel\):not\(\.window \.panel\) \{ background-size:cover !important; \}/);
-  expect(themeCss.match(/amethyst-rune-texture\.png/g)).toHaveLength(1);
+  // One rune: the panel and the item name's bar draw the same art, anchored to the window.
+  expect(themeCss.match(/amethyst-rune-texture\.png/g)).toHaveLength(3);
   expect(themeCss).toMatch(/background-repeat:no-repeat !important/);
  });
  it("keeps the item colour in the title bar, see-through so the art stays visible", () => {
@@ -97,6 +98,19 @@ describe("theme persistence", () => {
   expect(head).toContain("top:calc(-0.6rem - var(--art-top))");
   expect(head).toContain("margin-top:calc(-0.45rem - var(--art-top))");
   expect(head).toContain("padding-top:calc(0.45rem + var(--art-top))");
+ });
+ it("hides what scrolls under the item's name with the very art behind it, tint on top", () => {
+  // Same image, size and place as the panel, both anchored to the window: the bar shows exactly
+  // the art behind it, so it looks see-through while hiding the lines scrolling under it.
+  expect(themeCss).toContain(':root[data-theme="amethyst"].overlay .panel { background-attachment:fixed !important; }');
+  const bar = /\.overlay \.panel \.item-head \{\s*background-color:#101013;([^}]*)\}/.exec(themeCss)?.[1] ?? "";
+  for (const part of ['background-image:url("./assets/amethyst-rune-texture.png")', "background-attachment:fixed", "background-size:auto max(100%, 340px)", "background-position:top right"]) expect(bar).toContain(part);
+  const tinted = /\.overlay \.panel\[style\*="--head-tint"\] \.item-head \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
+  expect(tinted).toContain('background-image:linear-gradient(var(--tint), var(--tint)), url("./assets/amethyst-rune-texture.png")');
+  expect(tinted).toContain("background-attachment:scroll, fixed");
+  // Wider than the art, both cover the window the same way.
+  expect(themeCss).toMatch(/\.overlay \.panel \.item-head \{ background-size:cover; \}/);
+  expect(themeCss).toMatch(/\.overlay \.panel\[style\*="--head-tint"\] \.item-head \{ background-size:100% 100%, cover; \}/);
  });
  it("defaults missing and unknown values to Amethyst", () => {
   for (const value of [undefined, null, "", "future", "original", "obsidian"]) expect(normalizeTheme(value)).toBe("amethyst");
