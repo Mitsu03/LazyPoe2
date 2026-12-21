@@ -6,7 +6,6 @@ import { applyTheme } from "./theme";
 import "./theme.css";
 let releaseTheme: UnlistenFn | undefined;
 let disposed = false;
-applyTheme(undefined);
 onMounted(async () => {
   let revision = 0;
   const release = await listen<Settings>("settings-changed", ({ payload }) => {

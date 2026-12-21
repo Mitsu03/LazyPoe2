@@ -1,5 +1,7 @@
 /* Minimal deliberately has no overrides. Screen notes retain their own styles. */
-:root[data-theme="amethyst"] { color:#e8dfca; background-color:#101112; }
+:root[data-theme="amethyst"] { color:#e8dfca; }
+/* The overlay and price labels windows stay transparent around their panel. */
+:root[data-theme="amethyst"]:not(.overlay):not(.labels) { background-color:#101112; }
 :root[data-theme="amethyst"] :is(.window, .panel):not(.panel .panel):not(.window .panel) {
  background-color:#101013;
  background-image:url("./assets/amethyst-rune-texture.png") !important;
