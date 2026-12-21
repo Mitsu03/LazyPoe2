@@ -81,7 +81,14 @@ pub fn create(app: &App) -> tauri::Result<()> {
 
 /// Closing the main window hides it to the tray instead of quitting.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
-    if window.label() == MAIN_LABEL && matches!(event, WindowEvent::Focused(false) | WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed) {
+    if window.label() == MAIN_LABEL
+        && match event {
+            // Clicking a screen note can move the focus to it: the menu is still in use then.
+            WindowEvent::Focused(false) => !crate::note_overlay::note_in_front(window.app_handle()),
+            WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed => true,
+            _ => false,
+        }
+    {
         crate::note_overlay::lock_all(window.app_handle());
     }
     if let WindowEvent::CloseRequested { api, .. } = event

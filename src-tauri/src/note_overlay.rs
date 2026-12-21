@@ -125,12 +125,20 @@ fn index(window: &WebviewWindow) -> Result<usize, String> {
 fn menu_editable(visible: bool, minimized: bool, foreground: bool) -> bool {
     visible && !minimized && foreground
 }
+/// Whether the window in front is one of the app's note windows: clicking a note may give it the
+/// focus, which must not count as the main menu losing it.
+pub fn note_in_front(app: &AppHandle) -> bool {
+    let front = crate::win::foreground();
+    app.webview_windows()
+        .iter()
+        .any(|(label, w)| label.starts_with("note-") && w.hwnd().is_ok_and(|h| h.0 as isize == front))
+}
 pub fn unlocked(app: &AppHandle) -> bool {
     app.get_webview_window("main").is_some_and(|w| {
         menu_editable(
             w.is_visible().unwrap_or(false),
             w.is_minimized().unwrap_or(true),
-            w.hwnd().is_ok_and(|h| h.0 as isize == crate::win::foreground()),
+            w.hwnd().is_ok_and(|h| h.0 as isize == crate::win::foreground()) || note_in_front(app),
         )
     })
 }
@@ -173,6 +181,11 @@ pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bo
         return Err("locked".into());
     }
     let (px, py) = (x.round() as i32, y.round() as i32);
+    if done && !needs_save(window.outer_position().ok().map(|p| (p.x, p.y)), moving(&label), (px, py)) {
+        // Dropped where it already is (a click without movement): nothing to save or redo.
+        set_moving(&label, None);
+        return Ok(());
+    }
     if !done {
         set_moving(&label, Some(Moving { x: px, y: py, active: true }));
         return window.set_position(PhysicalPosition::new(px, py)).map_err(|e| e.to_string());
@@ -201,10 +214,35 @@ pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bo
     }
     saved.map(|_| ())
 }
+/// A drop needs saving only if the note was actually dragged somewhere: an active drag, or a
+/// window that is not where it is being dropped.
+fn needs_save(window: Option<(i32, i32)>, m: Option<Moving>, dropped: (i32, i32)) -> bool {
+    m.is_some_and(|m| m.active) || window != Some(dropped)
+}
+/// The click-through state last applied to each note window, so it is set only when it changes:
+/// re-applying it restyles the native window.
+static LOCKED: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
 fn lock(w: &WebviewWindow, editable: bool) -> Result<(), String> {
+    let ignore = !editable;
+    let label = w.label().to_string();
+    if LOCKED.lock().ok().and_then(|g| g.as_ref().and_then(|m| m.get(&label).copied())) == Some(ignore) {
+        return Ok(());
+    }
     // Native whole-window hit testing, including transparent pixels, labels and checkboxes.
-    w.set_ignore_cursor_events(!editable).map_err(|e| e.to_string())?;
-    Ok(())
+    let result = w.set_ignore_cursor_events(ignore).map_err(|e| e.to_string());
+    if let Ok(mut g) = LOCKED.lock() {
+        let map = g.get_or_insert_with(HashMap::new);
+        // A failure leaves the state unknown, so it is applied again next time.
+        if result.is_ok() { map.insert(label, ignore) } else { map.remove(&label) };
+    }
+    result
+}
+fn forget_lock(label: &str) {
+    if let Ok(mut g) = LOCKED.lock()
+        && let Some(map) = g.as_mut()
+    {
+        map.remove(label);
+    }
 }
 fn fit(w: &WebviewWindow, a: &Appearance) -> Result<(), String> {
     let monitors = w.available_monitors().map_err(|e| e.to_string())?;
@@ -261,6 +299,7 @@ pub fn start(app: AppHandle) {
                         && (i >= s.notepad.len() || !s.note_details.get(i).is_some_and(|d| d.appearance.pinned))
                     {
                         set_moving(&label, None);
+                        forget_lock(&label);
                         let _ = w.destroy();
                     }
                 }
@@ -328,6 +367,18 @@ mod tests {
         assert!(identity("note-").is_err());
         assert!(identity("note-7-3").is_err());
         assert!(identity("note-+3").is_err());
+    }
+    #[test]
+    fn click_without_movement_does_nothing() {
+        // Released where the window already is, no drag: nothing is saved.
+        assert!(!needs_save(Some((80, 90)), None, (80, 90)));
+        let dropped = Moving { x: 80, y: 90, active: false };
+        assert!(!needs_save(Some((80, 90)), Some(dropped), (80, 90)));
+        // A real drag is saved, even when dropped back where it started.
+        assert!(needs_save(Some((80, 90)), Some(Moving { active: true, ..dropped }), (80, 90)));
+        assert!(needs_save(Some((80, 90)), None, (300, 90)));
+        // Window position unknown: save rather than lose a move.
+        assert!(needs_save(None, None, (80, 90)));
     }
     #[test]
     fn a_drag_is_never_snapped_back_to_the_saved_place() {
