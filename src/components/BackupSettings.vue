@@ -105,6 +105,11 @@ const apply = (yes: boolean) =>
 </template>
 
 <style scoped>
+button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
+button:hover:not(:disabled) { border-color: #8a7c60; }
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
+
 .backup { margin-top: 1.2rem; }
 h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; margin: 0.4rem 0; }

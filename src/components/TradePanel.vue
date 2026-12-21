@@ -19,6 +19,7 @@ import {
   DEFAULT_TRADE_OPTIONS,
   presetPicks,
   SALE_TYPES,
+  UNKNOWN_BASE,
   tradeQuery,
   tradeRows,
   tradeUrl,
@@ -83,6 +84,12 @@ const found = computed(() => tradeRows(props.item, modData));
 const sameBase = ref(opts.value.sameBase);
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
+const useItemLevel = ref(false);
+const itemLevelInput = ref(String(props.item.itemLevel ?? ""));
+const minimumItemLevel = computed(() => {
+  const n = Number(itemLevelInput.value);
+  return useItemLevel.value && Number.isInteger(n) && n >= 1 && n <= 100 ? n : undefined;
+});
 /** The level searched: the item's at first, changed by the user. */
 const levelLimit = ref(props.item.requiredLevel ?? 1);
 function setLevelLimit(text: string) {
@@ -105,6 +112,8 @@ watch(
   () => {
     sameBase.value = opts.value.sameBase;
     maxRequiredLevel.value = false;
+    useItemLevel.value = false;
+    itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
@@ -196,14 +205,28 @@ const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r
 const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
 const priceCurrency=ref("");
 const excludedCurrencies=ref<string[]>([]);
+/** The list of currencies to hide, unfolded. */
+const excluding = ref(false);
+function toggleExclusions() {
+  excluding.value = !excluding.value;
+  nextTick(() => emit("layout"));
+}
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
+/** An item whose base and kind are unknown: says so, and no search is sent. */
+function refused(): boolean {
+  if (found.value.searchable) return false;
+  priceError.value = t(UNKNOWN_BASE);
+  nextTick(() => emit("layout"));
+  return true;
+}
 /** Opens the search on the trade site, in the browser. */
 async function search() {
+  if (refused()) return;
   const query = currentQuery();
   debugLog(`price check search in ${props.league}: ${JSON.stringify(query)}`);
   await openUrl(tradeUrl(query, props.league));
@@ -226,7 +249,7 @@ interface Listing {
   /** The listed item, from the same fetch answer. */
   item?: ListingItem;
 }
-type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; exclusions:string[]; currencyHidden:number; unpriced:number };
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number };
 const results = ref<SearchResults | null>(null);
 /** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
 const loggedIn = ref(false);
@@ -250,6 +273,8 @@ const priceError = ref("");
 /** The ticks changed since the prices were searched. */
 const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(currentQuery()) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
 
+/** The currency choices changed since then: the line under them says what to press. */
+const currencyStale = computed(() => !!results.value && (results.value.currency !== priceCurrency.value || results.value.exclusions.join() !== excludedCurrencies.value.join()));
 
 async function fetchMore() {
   const r = results.value;
@@ -294,12 +319,14 @@ async function fetchMore() {
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
 const runSearch = latestSearch();
 async function searchPrices() {
+  if (refused()) return;
   const query = currentQuery();
+  const currency = priceCurrency.value;
   const exclusions=[...excludedCurrencies.value];
   await runSearch(
     () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
     async (r) => {
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),exclusions,currencyHidden:0,unpriced:0 };
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0 };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
     // The listings chosen in the options: 10 a request.
@@ -371,7 +398,7 @@ function openListing(l: Listing) {
       <button class="all" @click="tickAll(true)">{{ t("Tick all") }}</button>
       <button @click="tickAll(false)">{{ t("Untick all") }}</button>
     </div>
-    <label v-if="!found.unique && found.category" class="check base">
+    <label v-if="!found.unique && found.category && found.resolved" class="check base">
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: found.base }) }}
     </label>
@@ -384,6 +411,13 @@ function openListing(l: Listing) {
         <option value="rare">{{ t("Rare") }}</option>
       </select>
     </label>
+    <label v-if="!item.gem" class="check base">
+      <input v-model="useItemLevel" type="checkbox" />
+      {{ t("Item level minimum") }}
+      <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" :aria-label="t('Item level minimum')" @click.stop />
+    </label>
+    <p v-if="!item.gem && preset === 'base'" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
+    <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
       {{ t("Requires level") }}
@@ -460,14 +494,29 @@ function openListing(l: Listing) {
 
     <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
-    <p class="help">Payment currency filters apply to this search. Change them, then press Search prices.</p>
-    <details @toggle="nextTick(() => emit('layout'))">
-      <summary>Listing currency filters — this search only</summary>
-      <label>Only listings priced in <select v-model="priceCurrency"><option value="">Any currency</option><option v-for="id in SEARCH_PRICE_CURRENCIES" :key="id" :value="id">{{ id==='exalted_divine' ? 'Exalted or Divine' : currencyName(id) }}</option></select></label>
-      <p>Hide these currencies from fetched listings:</p>
-      <label v-for="id in exclusionChoices" :key="id"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
-      <p>Exclusions are local. At most three batches of ten IDs are fetched per search, respecting trade cooldowns. Results can be partial; excluded offers may fill those batches. The official-site link applies the server currency choice only.</p>
-    </details>
+    <!-- Always in sight: the currency asked for; the less used exclusions behind their button. -->
+    <section class="payment">
+      <div class="payment-row">
+      <label class="check">
+        {{ t("Payment currency") }}
+        <select v-model="priceCurrency" class="rarity">
+          <option value="">{{ t("Any currency") }}</option>
+          <option v-for="id in SEARCH_PRICE_CURRENCIES" :key="id" :value="id">{{ id === "exalted_divine" ? t("Exalted or Divine") : currencyName(id) }}</option>
+        </select>
+      </label>
+      <button type="button" :class="{ active: excludedCurrencies.length }" :aria-expanded="excluding" aria-controls="payment-exclusions" @click="toggleExclusions">
+        {{ excluding ? "▾" : "▸" }} {{ t("Hide currencies") }}<template v-if="excludedCurrencies.length"> ({{ excludedCurrencies.length }})</template>
+      </button>
+      </div>
+      <p class="payment-help" :class="{ pending: currencyStale }">{{ t("Show only listings sold for the currency you choose. Press Search prices to apply a change.") }}</p>
+      <div v-if="excluding" id="payment-exclusions" class="exclusions">
+        <p class="payment-help">{{ t("Tick the currencies to hide from the prices shown here:") }}</p>
+        <div class="choices">
+          <label v-for="id in exclusionChoices" :key="id" class="check"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
+        </div>
+        <p class="payment-help">{{ t("Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.") }}</p>
+      </div>
+    </section>
     <footer class="actions">
       <button class="primary" :disabled="loading" @click="searchPrices">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
@@ -481,8 +530,8 @@ function openListing(l: Listing) {
       <template v-if="results">
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
-          <span v-if="results.unpriced"> · {{ results.unpriced }} fetched listings had no usable price and were omitted.</span>
-          <span v-if="results.exclusions.length"> · {{ results.listings.length }} shown · {{ results.currencyHidden }} currency-excluded · {{ results.fetched }} IDs fetched. Filtered market total unavailable; bounded results may be partial.</span>
+          <span v-if="results.unpriced"> · {{ t("{n} fetched listings had no usable price and were omitted.", { n: results.unpriced }) }}</span>
+          <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
         <table v-if="results.listings.length">
@@ -616,6 +665,17 @@ function openListing(l: Listing) {
 }
 .slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
 .counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
+.payment { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid #3a342a; }
+.payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.payment-row .check { color: #e8e2d0; }
+.payment button {
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.85em;
+}
+.payment button:hover, .payment button:focus-visible { border-color: #d8b36a; }
+.payment button.active { border-color: #2fd6a6; color: #2fd6a6; }
+.payment-help { margin: 0.25rem 0 0; color: #a59d8a; font-size: 0.8em; line-height: 1.35; }
+.payment-help.pending { color: #d8b36a; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.2rem 0.6rem; margin: 0.3rem 0; }
 .unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
 .actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }

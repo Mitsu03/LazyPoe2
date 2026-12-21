@@ -24,6 +24,14 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
+    { icon: "📝", title: "Notepad", key: k?.notepad, steps: ["Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
+    {
+      icon: "💰", title: "Wealth",
+      steps: [
+        "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.",
+        "Closing, minimizing or leaving Wealth cancels the automatic return. Switching to another application prevents focus being taken: reopen Wealth manually to see the result. A late answer never reopens it or sends another command.",
+      ].map((step) => t(step)),
+    },
     {
       icon: "🔍",
       title: "Mod check",

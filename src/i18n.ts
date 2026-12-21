@@ -1,22 +1,40 @@
-// Interface language: English (default) or French. Texts are written in English in the code;
-// t() gives their French version. Templates use {name} for values; texts built in code (currency
+// Interface language: English (default), French or Spanish. Texts are written in English in the code;
+// t() gives their French (FR below) or Spanish (i18n-es.ts) version, and the English one when it is missing. Templates use {name} for values; texts built in code (currency
 // notes…) are matched against the templates, sentence by sentence.
 
 import { ref } from "vue";
 import { modData } from "./mod-data";
 import { frenchModText } from "./item/french";
+import { ES } from "./i18n-es";
 
-export type Language = "en" | "fr";
+export type Language = "en" | "fr" | "es";
 export type LanguageSetting = "auto" | Language;
 
 export const language = ref<Language>("en");
 
+/** "auto" never picks Spanish yet: a Spanish speaker has to proofread it first. */
 export function applyLanguage(setting: LanguageSetting | undefined) {
-  language.value = setting === "en" || setting === "fr" ? setting : navigator.language.startsWith("fr") ? "fr" : "en";
+  language.value = setting === "en" || setting === "fr" || setting === "es" ? setting : navigator.language.startsWith("fr") ? "fr" : "en";
   document.documentElement.lang = language.value;
 }
 
 const FR: Record<string, string> = {
+  "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device.": "Sauvegardez, modifiez, supprimez et copiez exactement vos textes ou règles regex. Stockage local sur cet appareil.",
+  "Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.": "Ouvrez le Bloc-notes depuis la fenêtre principale ou configurez son raccourci dans Options → Raccourcis ; aucune touche par défaut.",
+  "Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.": "Saisissez un texte puis choisissez Sauvegarder le texte. Modifier le texte met à jour une entrée ; Supprimer la retire. Les entrées restent sauvegardées localement sur cet appareil.",
+  "Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game.": "Copier place le texte sauvegardé exact dans le presse-papiers. Vous pouvez préparer des règles regex avec poe.re ; le Bloc-notes ne les exécute jamais automatiquement et ne transmet aucun texte au jeu.",
+  "Notepad": "Bloc-notes",
+  "Open saved texts and regex rules. Not set by default.": "Ouvrir les textes et règles regex sauvegardés. Aucun raccourci par défaut.",
+  "Save and copy your regex rules from sites like": "Sauvegardez et copiez vos règles regex depuis des sites comme",
+  "Any text is welcome. Stored only on this device.": "Tous les textes sont acceptés. Stockage uniquement sur cet appareil.",
+  "New text": "Nouveau texte",
+  "Edit text": "Modifier le texte",
+  "Save text": "Sauvegarder le texte",
+  "No saved texts yet.": "Aucun texte sauvegardé.",
+  "Copied to clipboard.": "Copié dans le presse-papiers.",
+  "Could not copy. Try again.": "Copie impossible. Réessayez.",
+  "Could not open the browser.": "Impossible d’ouvrir le navigateur.",
+  "Could not save the text. Your changes are still here.": "Sauvegarde impossible. Vos modifications sont toujours ici.",
   "Total unavailable: one or more prices are missing.": "Total indisponible : un ou plusieurs prix manquent.",
   "Guaranteed modifiers ({n})": "Modificateurs garantis ({n})",
   "A Crafted modifier is already present.": "Un modificateur d'artisanat est déjà présent.",
@@ -183,7 +201,7 @@ const FR: Record<string, string> = {
   "Counted in the gear score": "Compté dans le score d'équipement",
   "Scored and coloured in the price check": "Noté et coloré dans le price check",
   "{n} not scored (types left out)": "{n} sans score (types exclus)",
-  "A type left out of the gear score gets no score or verdict (flasks and charms would always look bad, for example); left out of the price check, its listings are neither scored nor coloured. Left out of both by default: uniques (hard to scale), charms, flasks and coins.": "Un type exclu du score d'équipement n'a ni score ni verdict (les flacons et les charmes paraîtraient toujours mauvais, par exemple) ; exclu du price check, ses annonces ne sont ni notées ni colorées. Exclus des deux par défaut : les uniques (difficiles à noter), les charmes, les flacons et les pièces.",
+  "A type left out of the gear score gets no score or verdict (flasks and charms would always look bad, for example); left out of the price check, its listings are neither scored nor coloured. Left out of both by default: uniques (hard to scale), charms, flasks, coins, tablets and relics.": "Un type exclu du score d'équipement n'a ni score ni verdict (les flacons et les charmes paraîtraient toujours mauvais, par exemple) ; exclu du price check, ses annonces ne sont ni notées ni colorées. Exclus des deux par défaut : les uniques (difficiles à noter), les charmes, les flacons, les pièces, les tablettes et les reliques.",
   "⚠ An endgame feature: the scores are made for high-level items. While levelling, almost everything you find will show as \"Bad gear\", which doesn't mean it is: a low-level item has low tiers by nature and can be the best you can get. Turn the gear score off while levelling if it gets in your way.": "⚠ Une fonction de fin de jeu : les scores sont pensés pour les objets de haut niveau. Pendant le leveling, presque tout ce que vous trouverez sera marqué « mauvais équipement », ce qui ne veut pas dire qu'il l'est : un objet de bas niveau a des tiers bas par nature et peut être le meilleur que vous puissiez avoir. Désactivez le score pendant le leveling s'il vous gêne.",
   "Set {n} · main hand": "Set {n} · main droite",
   "Set {n} · off hand": "Set {n} · main gauche",
@@ -745,8 +763,8 @@ const FR: Record<string, string> = {
   "A chat command does several: it opens the chat, pastes the command and sends it. That goes against GGG's rules. Use it at your own risk: your account could be sanctioned or banned, and LazyPoe2 can't be held responsible.":
     "Une commande de chat en fait plusieurs : elle ouvre le chat, colle la commande et l'envoie. C'est contraire aux règles de GGG. Utilisez-la à vos risques : votre compte pourrait être sanctionné ou banni, et LazyPoe2 ne peut pas en être tenu responsable.",
   "Off by default. Everything else in LazyPoe2 keeps to the rule.": "Désactivé par défaut. Tout le reste de LazyPoe2 respecte la règle.",
-  "Turn on chat commands: I understand it's against GGG's rules and at my own risk":
-    "Activer les commandes de chat : je comprends que c'est contraire aux règles de GGG et à mes risques",
+  "Turn on the /hideout shortcut: I understand it's against GGG's rules and at my own risk":
+    "Activer le raccourci /hideout : je comprends que c'est contraire aux règles de GGG et à mes risques",
   "Used by every check: the currency prices and the price check.": "Utilisée par tous les checks : le prix des currencies et le price check.",
   '{key} is Windows\' own "{action}" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.':
     "{key} est le raccourci « {action} » de Windows : quand le jeu est au premier plan, LazyPoe2 le prendrait au chat du jeu et aux autres outils (Exiled Exchange colle ses commandes de chat, comme /hideout, avec Ctrl + V). Choisissez une autre touche.",
@@ -939,9 +957,296 @@ const FR: Record<string, string> = {
     "Retire d'abord un {side} aléatoire : la famille retirée peut revenir aussi.",
   modifier: "modificateur",
   "No modifier of level {level}+ can roll on this item.": "Aucun modificateur de niveau {level}+ ne peut apparaître sur cet objet.",
+  // ---- Wealth, /played and the trade panel's filters
+  Wealth: "Richesse",
+  "Chosen in Options": "Choisie dans les Options",
+  "Divine Orbs": "Orbes divins",
+  "in Divine Orbs": "en orbes divins",
+  "no divine rate": "pas de taux du divin",
+  "per hour": "par heure",
+  "{n} unreadable": "{n} illisible(s)",
+  "{n} without a price": "{n} sans prix",
+  "not counted: {list}": "non comptés : {list}",
+  "{gain} divine, {n} counters compared": "{gain} divins, {n} compteurs comparés",
+  "over {time} played": "sur {time} de jeu",
+  "Currency tab": "Onglet de devises",
+  "Currency tab open in the game": "Onglet de devises ouvert en jeu",
+  "Remove {name}": "Retirer {name}",
+  "Tab name": "Nom de l'onglet",
+  "Add tab": "Ajouter un onglet",
+  "Sending…": "Envoi…",
+  "Send /played": "Envoyer /played",
+  "Type /played in the game": "Tapez /played en jeu",
+  "(or": "(ou",
+  "turn on a button": "activez un bouton",
+  "in Options, Chat commands)": "dans Options, Commandes de chat)",
+  "Reading…": "Lecture…",
+  Refresh: "Actualiser",
+  "Played time received. Now Refresh.": "Temps de jeu reçu. Cliquez maintenant sur Actualiser.",
+  "Step 1 is only for the rate per hour.": "L'étape 1 ne sert qu'au gain par heure.",
+  "Pin this window to keep it in view.": "Épinglez cette fenêtre pour la garder visible.",
+  "Name your Currency tab once. Then open it in the game and click Refresh.": "Nommez une fois votre onglet de devises. Ouvrez-le ensuite en jeu et cliquez sur Actualiser.",
+  "Open the tab in the game, then click Refresh.": "Ouvrez l'onglet en jeu, puis cliquez sur Actualiser.",
+  Confirm: "Confirmer",
+  "Delete all Wealth data, in every league?": "Supprimer toutes les données de Richesse, dans toutes les ligues ?",
+  "Remove “{name}” and its history?": "Retirer « {name} » et son historique ?",
+  History: "Historique",
+  Line: "Courbe",
+  "Default color": "Couleur par défaut",
+  "Wealth in divines over time": "Richesse en divins au fil du temps",
+  Currency: "Devise",
+  Quantity: "Quantité",
+  "Each (ex)": "Unité (ex)",
+  "Total (div)": "Total (div)",
+  Unknown: "Inconnu",
+  "No price": "Pas de prix",
+  "Prices: poe.ninja, {time}": "Prix : poe.ninja, {time}",
+  Export: "Exporter",
+  "Delete all…": "Tout supprimer…",
+  "Send /played, then Refresh.": "Cliquez sur Envoyer /played, puis sur Actualiser.",
+  "Type /played in the game just before Refresh.": "Tapez /played en jeu juste avant d'actualiser.",
+  "Refresh twice to measure it.": "Actualisez deux fois pour le mesurer.",
+  "First reading of this tab.": "Première lecture de cet onglet.",
+  "No /played at the previous reading. It will show at the next one.": "Pas de /played à la lecture précédente. Le gain s'affichera à la prochaine.",
+  "No new /played since the previous reading.": "Pas de nouveau /played depuis la lecture précédente.",
+  "/played is from another character.": "Le /played vient d'un autre personnage.",
+  "No time played since the previous reading.": "Aucun temps de jeu depuis la lecture précédente.",
+  "Too little time played to measure.": "Temps de jeu trop court pour mesurer.",
+  "No counter was readable in both readings.": "Aucun compteur n'a pu être lu dans les deux lectures.",
+  "Choose the tab open in the game.": "Choisissez l'onglet ouvert en jeu.",
+  "No prices for {league} yet. Nothing was saved.": "Pas encore de prix pour {league}. Rien n'a été enregistré.",
+  "Give the tab a name.": "Donnez un nom à l'onglet.",
+  "A tab already has this name.": "Un onglet porte déjà ce nom.",
+  "These prices are for another league.": "Ces prix sont ceux d'une autre ligue.",
+  "The saved Wealth data is damaged. Export it, then delete it to start again.": "Les données de Richesse enregistrées sont endommagées. Exportez-les, puis supprimez-les pour recommencer.",
+  "Unsupported game dimensions: use 1080p or 1440p, at the default UI scale.": "Dimensions du jeu non prises en charge : utilisez 1080p ou 1440p, avec l'échelle d'interface par défaut.",
+  "Currency tab layout not found. Open the tab in the game, with nothing over it.": "Onglet de devises introuvable à l'écran. Ouvrez l'onglet en jeu, sans rien par-dessus.",
+  "Windows can't leave LazyPoe2 out of the screen read (Windows 10 2004 or later needed).": "Windows ne peut pas exclure LazyPoe2 de la lecture d'écran (Windows 10 2004 ou plus récent requis).",
+  "A Refresh is already running.": "Une actualisation est déjà en cours.",
+  "Path of Exile 2 isn't running.": "Path of Exile 2 n'est pas lancé.",
+  "The game is minimized. Show it with the Currency tab open.": "Le jeu est réduit. Affichez-le avec l'onglet de devises ouvert.",
+  "The game is {height} px high: only 1080 and 1440 are supported.": "Le jeu fait {height} px de haut : seuls 1080 et 1440 sont pris en charge.",
+  "Nothing to capture.": "Rien à capturer.",
+  "Screen capture failed.": "La capture d'écran a échoué.",
+  "Screen capture failed: {error}": "La capture d'écran a échoué : {error}",
+  "Turn on the /played button in Options, Chat commands.": "Activez le bouton /played dans Options, Commandes de chat.",
+  "/played is already being sent.": "/played est déjà en cours d'envoi.",
+  "Nothing was sent.": "Rien n'a été envoyé.",
+  "The game is minimized.": "Le jeu est réduit.",
+  "The game's log wasn't found.": "Le journal du jeu est introuvable.",
+  "The game didn't come to the front.": "Le jeu n'est pas passé au premier plan.",
+  "/played was sent, but the game's log shows no answer.": "/played a été envoyé, mais le journal du jeu ne montre aucune réponse.",
+  "/played wasn't sent: {sent} of {n} key events sent.": "/played n'a pas été envoyé : {sent} touches sur {n} envoyées.",
+  "/played wasn't sent: {reason}.": "/played n'a pas été envoyé : {reason}.",
+  "the game isn't in front, nothing was typed": "le jeu n'est pas au premier plan, rien n'a été tapé",
+  "Clipboard is busy": "le presse-papiers est occupé",
+  "Could not write the chat command to the clipboard": "impossible d'écrire la commande dans le presse-papiers",
+  "Turn on the Send /played button in Wealth: I understand it's against GGG's rules and at my own risk": "Activer le bouton Envoyer /played de Richesse : je comprends que c'est contraire aux règles de GGG et à mes risques",
+  "Item level minimum": "Niveau d'objet minimum",
+  "For crafting bases, enable Item level minimum to exclude lower-level items.": "Pour les bases d'artisanat, activez Niveau d'objet minimum pour exclure les objets de niveau inférieur.",
+  "Enter a whole item level from 1 to 100; no item level filter is applied.": "Entrez un niveau d'objet entier de 1 à 100 ; aucun filtre de niveau n'est appliqué.",
+  "Payment currency": "Devise de paiement",
+  "Any currency": "Toutes les devises",
+  "Exalted or Divine": "Exalté ou divin",
+  "Show only listings sold for the currency you choose. Press Search prices to apply a change.": "N'affiche que les annonces vendues dans la devise choisie. Cliquez sur Chercher les prix pour appliquer un changement.",
+  "Tick the currencies to hide from the prices shown here:": "Cochez les currencies à masquer dans les prix affichés ici :",
+  "Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.": "Les currencies masquées sont retirées des 30 premières annonces au plus : il peut donc s'afficher moins de prix. Le bouton Site d'échange n'applique que la devise de paiement.",
+  // ---- Wealth's reader
+  "Small counter templates require a 1080p image.": "La lecture des petits compteurs demande une image 1080p.",
+  // ---- Wealth's tables
+  "Sort by this column": "Trier selon cette colonne",
+  // ---- Language menu
+  "The names of items, currencies and modifiers stay in English for now.": "Les noms des objets, des currencies et des modificateurs restent en anglais pour le moment.",
+  // ---- Simulated crafting, screen reading and filtered results
+  "Named Skill/Support rewards may have no poe.ninja economy quote. Their level, quality and sockets affect trade prices. Copy the obtained gem and use Price check for a matching trade search; no trade searches are sent automatically for OCR reward rows.": "Les gemmes de compétence ou de soutien nommées peuvent ne pas avoir de prix sur poe.ninja. Leur niveau, leur qualité et leurs châsses influencent leur prix. Copiez la gemme obtenue et utilisez Prix (site d'échange) pour une recherche correspondante ; aucune recherche n'est envoyée automatiquement pour les récompenses lues par OCR.",
+  "Screen reading requires a manual key press each time. Automatic page tracking is unavailable. Press the screen-read shortcut again to update labels.": "La lecture d'écran demande un appui manuel à chaque fois. Le suivi automatique des pages n'est pas disponible. Appuyez de nouveau sur le raccourci de lecture d'écran pour mettre à jour les étiquettes.",
+  "{n} fetched listings had no usable price and were omitted.": "{n} annonces récupérées n'avaient pas de prix utilisable et ont été omises.",
+  "{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.": "{shown} affichées · {hidden} exclues par leur currency · {fetched} récupérées. Total filtré du marché non disponible ; les résultats, limités, peuvent être partiels.",
+  "Quality, sockets and augments — simulated effects and limits": "Qualité, châsses et améliorations — effets et limites simulés",
+  "Definitions include legacy items; availability depends on your league. A missing price does not establish removal.": "Les définitions incluent d'anciens objets ; leur disponibilité dépend de votre ligue. Un prix manquant ne prouve pas qu'un objet a été retiré.",
+  "Crafting material": "Matériau d'artisanat",
+  "Item skill levels and bases": "Niveaux de compétence et bases des objets",
+  "Kalguuran gem levels": "Niveaux des gemmes Kalguuran",
+  "Specialised and destructive previews": "Aperçus spécialisés et destructeurs",
+  "Gem sockets and quality": "Châsses et qualité des gemmes",
+  "Vaal quality infusers": "Infuseurs de qualité vaal",
+  "Sockets and tablets": "Châsses et tablettes",
+  Catalysts: "Catalyseurs",
+  Augments: "Améliorations",
+  "Simulation assumptions — never read from the game": "Hypothèses de simulation — jamais lues dans le jeu",
+  "Socket limit": "Limite de châsses",
+  "Empty sockets": "Châsses vides",
+  "Assume item restrictions and character-wide augment limits allow this insertion": "Supposer que les restrictions de l'objet et les limites du personnage permettent cette insertion",
+  "Assume the required Anvil recipe is unlocked": "Supposer que la recette d'enclume requise est débloquée",
+  "These inputs only change the preview. They do not change your item or send an action to the game.": "Ces valeurs ne changent que l'aperçu. Elles ne modifient pas votre objet et n'envoient aucune action au jeu.",
+  Eligible: "Possible",
+  "Not eligible": "Impossible",
+  "Conditional: required state is not in this copy": "Sous conditions : l'état requis n'est pas dans cette copie",
+  "Recipe: {list}": "Recette : {list}",
+  "Total per use: {cost}": "Total par utilisation : {cost}",
+  "unavailable — price missing": "indisponible — prix manquant",
+  "The previous catalyst quality type is replaced; it is not stacked.": "Le type de qualité du catalyseur précédent est remplacé ; il ne se cumule pas.",
+  // ---- Relics and unknown bases
+  "LazyPoe2 doesn't know this item's base type, so no search was sent.": "LazyPoe2 ne connaît pas la base de cet objet : aucune recherche n'a été envoyée.",
+  "Crafting isn't shown for relics.": "L'artisanat n'est pas affiché pour les reliques.",
+  // Simulated utility and specialised crafting results.
+  "Mirrored or Sanctified items cannot be modified.": "Les objets miroirs ou sanctifiés ne peuvent pas être modifiés.",
+  "Requires an uncorrupted identified Kalguuran Skill Gem.": "Nécessite une gemme de compétence Kalguuran identifiée et non corrompue.",
+  "Upgrades a Kalguuran Skill Gem to Level {level}.": "Améliore une gemme de compétence Kalguuran au niveau {level}.",
+  "An unaugmented current gem level is not established. One selected Flux per use; no numeric skill effects are inferred.": "Le niveau actuel sans augmentation de la gemme n'est pas établi. Un Flux choisi par utilisation ; les effets numériques de la compétence ne sont pas déduits.",
+  "The gem is already at or above the Flux target level.": "Le niveau de la gemme atteint ou dépasse déjà la cible du Flux.",
+  "Kalguuran gem level: {from} → {to}.": "Niveau de la gemme Kalguuran : {from} → {to}.",
+  "One selected Flux. Support sockets and quality are preserved; skill-specific stat changes are not recalculated.": "Un Flux choisi. Les châsses de soutien et la qualité sont conservées ; les changements de statistiques propres à la compétence ne sont pas recalculés.",
+  "Requires modifiable equipment with granted skills, not a loose gem.": "Nécessite de l'équipement modifiable octroyant des compétences, pas une gemme seule.",
+  "Upgrades the skills granted by an item to Level 20.": "Améliore au niveau 20 les compétences octroyées par un objet.",
+  "Granted skill identities and levels were not recognised in this copy. One Perfect Flux per use.": "Les compétences octroyées et leurs niveaux n'ont pas été reconnus dans cette copie. Un Perfect Flux par utilisation.",
+  "No recognised granted skill is below Level 20.": "Aucune compétence octroyée reconnue n'est sous le niveau 20.",
+  "Upgrades inherent skills to Level 20.": "Améliore les compétences inhérentes au niveau 20.",
+  "The copied levels include an augmented/above-20 value; base and added skill levels cannot be separated safely.": "Les niveaux copiés incluent une valeur augmentée ou supérieure à 20 ; les niveaux de base et ajoutés ne peuvent pas être séparés avec certitude.",
+  "{skill}: Level {level} → 20": "{skill} : Niveau {level} → 20",
+  "One Perfect Flux. Skill-specific numeric effects are not recalculated.": "Un Perfect Flux. Les effets numériques propres à la compétence ne sont pas recalculés.",
+  "Corrupted items cannot be Runeforged.": "Les objets corrompus ne peuvent pas être transformés par Verisium Runeforging.",
+  "Transforms the equipment base at the Verisium Anvil.": "Transforme la base de l'équipement à Verisium Anvil.",
+  "No single verified recipe matches this base. Unique upgrades, special materials and bench state are not inferred.": "Aucune recette vérifiée unique ne correspond à cette base. Les améliorations d'objets uniques, matériaux spéciaux et l'état de l'établi ne sont pas déduits.",
+  "Copied item class does not match this base transformation.": "La classe de l'objet copié ne correspond pas à cette transformation de base.",
+  "Verified transformation: {from} → {to}.": "Transformation vérifiée : {from} → {to}.",
+  "The listed materials are the verified recipe cost. Bench unlock is only an entered assumption. Final values with local modifiers/quality and random unique variants are not recalculated or asserted.": "Les matériaux indiqués sont le coût vérifié de la recette. Le déblocage de l'établi est une simple hypothèse saisie. Les valeurs finales avec les modificateurs locaux, la qualité et les variantes uniques aléatoires ne sont ni recalculées ni affirmées.",
+  "Requires a copied Skill Gem, not a support, uncut gem or granted skill.": "Nécessite une gemme de compétence copiée, pas un soutien, une gemme brute ou une compétence octroyée.",
+  "Corrupted gems cannot use this currency.": "Les gemmes corrompues ne peuvent pas utiliser cette currency.",
+  "Gem quality is already at or above 20%.": "La qualité de la gemme atteint ou dépasse déjà 20%.",
+  "Gem quality: {from}% → {to}%.": "Qualité de la gemme : {from}% → {to}%.",
+  "One Gemcutter's Prism. This does not recalculate the skill-specific quality bonus.": "Un Gemcutter's Prism. Le bonus de qualité propre à la compétence n'est pas recalculé.",
+  "Sets the Skill Gem to {count} Support Gem Sockets.": "Fixe à {count} les châsses de gemmes de soutien de la gemme de compétence.",
+  "Current support socket count is not present in this copy. One orb per use.": "Le nombre actuel de châsses de soutien est absent de cette copie. Un orbe par utilisation.",
+  "This gem already has at least the target number of support sockets.": "Cette gemme possède déjà au moins le nombre ciblé de châsses de soutien.",
+  "Support Gem Sockets: {from} → {to}.": "Châsses de gemmes de soutien : {from} → {to}.",
+  "One selected Jeweller's Orb; support sockets are distinct from equipment Augment Sockets.": "Un Jeweller's Orb choisi ; les châsses de soutien sont distinctes des châsses d'amélioration de l'équipement.",
+  "This item is already Corrupted.": "Cet objet est déjà corrompu.",
+  "This Infuser targets a different item class.": "Cet infuseur cible une autre classe d'objet.",
+  "Raises quality beyond maximum, with a chance of Corrupting the item.": "Augmente la qualité au-delà du maximum, avec une chance de corrompre l'objet.",
+  "Copied quality and maximum quality must be established; one Infuser per use.": "La qualité copiée et la qualité maximale doivent être établies ; un infuseur par utilisation.",
+  "Infusers require quality at or above maximum quality.": "Les infuseurs nécessitent une qualité atteignant ou dépassant le maximum.",
+  "The additional 10% quality ceiling is reached.": "Le plafond de 10% de qualité supplémentaire est atteint.",
+  "Quality improves above {from}%, up to {to}%; the item may become Corrupted.": "La qualité augmente au-delà de {from}%, jusqu'à {to}% ; l'objet peut être corrompu.",
+  "One Infuser. This is a conservative possible range, not a per-use roll table. Quality increment and corruption probabilities are not asserted.": "Un infuseur. Il s'agit d'une plage possible prudente, pas d'une table de tirages par utilisation. L'augmentation de qualité et les probabilités de corruption ne sont pas affirmées.",
+  "Corrupted items cannot receive catalyst quality.": "Les objets corrompus ne peuvent pas recevoir de qualité de catalyseur.",
+  "Item class is unknown.": "La classe de l'objet est inconnue.",
+  "This catalyst targets a different item class.": "Ce catalyseur cible une autre classe d'objet.",
+  "This quality type is already at its maximum.": "Ce type de qualité est déjà au maximum.",
+  "One catalyst per use.": "Un catalyseur par utilisation.",
+  "Other quality types are replaced, not added together.": "Les autres types de qualité sont remplacés, pas additionnés.",
+  "Maximum quality is not established for this copy.": "La qualité maximale de cette copie n'est pas établie.",
+  "Maximum quality: {quality}%.": "Qualité maximale : {quality}%.",
+  "Exact per-use increase and numerical modifier recalculation are not modelled.": "L'augmentation exacte par utilisation et le recalcul numérique des modificateurs ne sont pas modélisés.",
+  "This tablet is already Corrupted.": "Cette tablette est déjà corrompue.",
+  "Ancient Infuser targets a Tablet, not equipment sockets.": "Ancient Infuser cible une tablette, pas les châsses de l'équipement.",
+  "Modifies the Tablet unpredictably and Corrupts it.": "Modifie la tablette de façon imprévisible et la corrompt.",
+  "One Ancient Infuser. Exact random outcome and weights are unavailable; this operation is only a preview.": "Un Ancient Infuser. Le résultat aléatoire exact et les pondérations sont inconnus ; cette opération n'est qu'un aperçu.",
+  "Corrupted items cannot receive an Artificer's Orb.": "Les objets corrompus ne peuvent pas recevoir d'Artificer's Orb.",
+  "This item class cannot receive this socket currency.": "Cette classe d'objet ne peut pas recevoir cette currency de châsses.",
+  "This item cannot gain Augment Sockets.": "Cet objet ne peut pas gagner de châsses d'amélioration.",
+  "The assumed socket limit is already reached.": "La limite de châsses supposée est déjà atteinte.",
+  "Under the entered socket-limit assumption: {from} → {to} Augment Sockets.": "Avec la limite de châsses saisie : {from} → {to} châsses d'amélioration.",
+  "Consumes one Artificer's Orb in the simulation. The base/unique limit is a user-entered assumption, not a value read from the game.": "Consomme un Artificer's Orb dans la simulation. La limite de la base ou de l'objet unique est une hypothèse saisie par l'utilisateur, pas une valeur lue dans le jeu.",
+  "Adds one Augment Socket if the item's socket limit allows it.": "Ajoute une châsse d'amélioration si la limite de châsses de l'objet le permet.",
+  "unknown": "inconnu",
+  "The current base/unique socket limit is not established; no guaranteed new socket count is asserted.": "La limite actuelle de châsses de la base ou de l'objet unique n'est pas établie ; aucun nouveau nombre de châsses n'est garanti.",
+  "One Artificer's Orb per use.": "Un Artificer's Orb par utilisation.",
+  "No verified crafting definition is available.": "Aucune définition d'artisanat vérifiée n'est disponible.",
+  "Augment insertion requires a known equipment class.": "L'insertion d'une amélioration nécessite une classe d'équipement connue.",
+  "The assumed empty-socket count must be a finite positive integer.": "Le nombre supposé de châsses vides doit être un entier positif fini.",
+  "No target-specific effect has been verified for this item class.": "Aucun effet spécifique à cette classe d'objet n'a été vérifié.",
+  "This item has no Augment Socket.": "Cet objet n'a pas de châsse d'amélioration.",
+  "No empty socket in the entered simulation state. Replacing an installed augment is not modelled.": "Aucune châsse vide dans l'état de simulation saisi. Le remplacement d'une amélioration installée n'est pas modélisé.",
+  "The assumed empty-socket count is inconsistent with the copied socket count.": "Le nombre supposé de châsses vides est incohérent avec le nombre de châsses copiées.",
+  "Under the entered assumptions: consumes one empty socket and one augment. Existing augment effects are preserved. Socket-Bound/character limits were supplied as checked assumptions; Bonded effects and numeric recomputation are not automatically applied.": "Avec les hypothèses saisies : consomme une châsse vide et une amélioration. Les effets des améliorations existantes sont conservés. Les limites Socket-Bound et du personnage sont supposées vérifiées ; les effets Bonded et le recalcul numérique ne sont pas appliqués automatiquement.",
+  "One augment per insertion. Copied S markers do not establish empty slots, installed identities, Socket-Bound state or character-wide limits. Insertion/replacement eligibility and removal of old effects remain conditional. Bonded effects are not included automatically.": "Une amélioration par insertion. Les marqueurs S copiés n'établissent ni les châsses vides, ni les identités installées, ni l'état Socket-Bound, ni les limites du personnage. L'insertion, le remplacement et le retrait des anciens effets restent conditionnels. Les effets Bonded ne sont pas inclus automatiquement.",
+  "One selected currency per use. Random result, tier changes and weights are not predicted. Preview only; the copied item is not changed.": "Une currency choisie par utilisation. Le résultat aléatoire, les changements de palier et les pondérations ne sont pas prédits. Aperçu uniquement ; l'objet copié n'est pas modifié.",
+  "This preview does not permit modifying a Mirrored or Sanctified item.": "Cet aperçu ne permet pas de modifier un objet miroir ou sanctifié.",
+  "Resistance Flux requires an uncorrupted Magic or Rare item.": "Le Flux de résistance nécessite un objet magique ou rare non corrompu.",
+  "Modifier {index}: {from} Resistance → equivalent {to} Resistance": "Modificateur {index} : Résistance à {from} → résistance équivalente à {to}",
+  "Transforms an eligible resistance modifier to {type} Resistance.": "Transforme un modificateur de résistance admissible en résistance à {type}.",
+  "No simple eligible explicit elemental-resistance modifier was recognised. Hybrid, translated and special modifiers are not inferred from matching words.": "Aucun modificateur explicite simple de résistance élémentaire admissible n'a été reconnu. Les modificateurs hybrides, traduits et spéciaux ne sont pas déduits de mots concordants.",
+  "One Flux per use. One eligible modifier is selected randomly. Exact equivalence, duplicate-group eligibility, output range and weights remain unestablished; numeric rolls are not copied blindly (Chaos can have different ranges).": "Un Flux par utilisation. Un modificateur admissible est choisi au hasard. L'équivalence exacte, l'admissibilité des groupes dupliqués, la plage de résultats et les pondérations restent inconnues ; les valeurs ne sont pas copiées aveuglément (le Chaos peut avoir des plages différentes).",
+  "Requires a Corrupted target.": "Nécessite une cible corrompue.",
+  "Wrong target: corrupted Skill Gem versus corrupted equipment/jewel.": "Cible incorrecte : gemme de compétence corrompue ou équipement/joyau corrompu.",
+  "Possible branches: the target is modified unpredictably, or it is destroyed.": "Résultats possibles : la cible est modifiée de façon imprévisible ou détruite.",
+  "Requires a Unique equipment item or jewel.": "Nécessite une pièce d'équipement ou un joyau unique.",
+  "A Corrupted Vaal Unique can replace up to two modifiers; other Uniques become a Corrupted Unique of the same item class.": "Un objet unique vaal corrompu peut remplacer jusqu'à deux modificateurs ; les autres uniques deviennent un unique corrompu de la même classe d'objet.",
+  "Vaal-Unique culture identity is not present in the clipboard model; the applicable branch cannot be established.": "L'identité culturelle de l'unique vaal est absente du modèle du presse-papiers ; le résultat applicable ne peut pas être établi.",
+  "Requires Corrupted Rare Jewellery.": "Nécessite des bijoux rares corrompus.",
+  "Adds a kill-threshold stage. On completion a random modifier is downgraded and other numeric modifier values improve.": "Ajoute une étape avec un seuil d'ennemis tués. Une fois terminée, un modificateur aléatoire perd un palier et les valeurs numériques des autres s'améliorent.",
+  "Existing Siphoner/kill progress is not established; no immediate removal or numeric upgrade is asserted.": "La progression actuelle du Siphoner ou des ennemis tués n'est pas établie ; aucun retrait immédiat ni amélioration numérique n'est affirmé.",
+  "Requires a Corrupted Rare item of this sacrifice currency's target class.": "Nécessite un objet rare corrompu de la classe ciblée par cette currency de sacrifice.",
+  "Upgrades an eligible Corruption Enchantment and removes one random modifier.": "Améliore un enchantement de corruption admissible et retire un modificateur aléatoire.",
+  "Enchantment identity, upgrade ceiling and removable-mod eligibility are not established; this is not an assertion that the copied item can use it.": "L'identité de l'enchantement, le plafond d'amélioration et les modificateurs retirables ne sont pas établis ; rien ne garantit que l'objet copié puisse l'utiliser.",
+  "Requires non-Unique, uncorrupted equipment.": "Nécessite de l'équipement non unique et non corrompu.",
+  "Creates a separate Mirrored copy; the original stays unchanged. The copy cannot use ordinary modification currencies.": "Crée une copie miroir séparée ; l'original reste inchangé. La copie ne peut pas utiliser les currencies de modification ordinaires.",
+  "One Mirror. Installed non-Socket-Bound augments are not copied. Copied socket markers do not establish retained Socket-Bound identities; a complete output item is not fabricated.": "Un Mirror. Les améliorations installées non Socket-Bound ne sont pas copiées. Les marqueurs de châsses copiés n'établissent pas les identités Socket-Bound conservées ; aucun objet de sortie complet n'est inventé.",
+  "An unmodifiable Corrupted item is not a supported Lock target.": "Un objet corrompu non modifiable n'est pas une cible prise en charge pour Lock.",
+  "Enables an in-game preview of the next currency result; any modification removes that ability.": "Permet un aperçu en jeu du prochain résultat d'une currency ; toute modification retire cette capacité.",
+  "One Lock. The game-only future random result and existing Lock state are unavailable from this copy, so this app cannot reveal or calculate that result.": "Un Lock. Le futur résultat aléatoire propre au jeu et l'état actuel de Lock sont absents de cette copie ; l'application ne peut donc ni révéler ni calculer ce résultat.",
+  "Requires equipment containing augments.": "Nécessite de l'équipement contenant des améliorations.",
+  "No Augment Socket on this item.": "Cet objet n'a pas de châsse d'amélioration.",
+  "Destroys the equipment and returns only non-Socket-Bound installed augments.": "Détruit l'équipement et ne restitue que les améliorations installées non Socket-Bound.",
+  "One Extraction Orb. Installed identities/Socket-Bound state are not in the copied S markers, so no recoverable list or value is guessed.": "Un Extraction Orb. Les identités installées et l'état Socket-Bound sont absents des marqueurs S copiés ; aucune liste ni valeur récupérable n'est devinée.",
+  "Requires an identified Soul Core; other Augment types are not inferred to be Soul Cores.": "Nécessite un noyau d'âme identifié ; les autres types d'améliorations ne sont pas supposés être des noyaux d'âme.",
+  "Possible branches: the Soul Core changes unpredictably, or is destroyed.": "Résultats possibles : le noyau d'âme change de façon imprévisible ou est détruit.",
+  "Fire": "Feu",
+  "Cold": "Froid",
+  "Lightning": "Foudre",
+  // Catalyst descriptions from the utility definitions.
+  "Adds quality that enhances Life modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de vie sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Mana modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de mana sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Armour, Evasion and Energy Shield modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de armure, évasion et bouclier d’énergie sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Physical modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de dégâts physiques sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Fire modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de feu sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Cold modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de froid sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Lightning modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de foudre sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Chaos modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de chaos sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Attack modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de attaque sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Caster modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de sorts sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Speed modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de vitesse sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Attribute modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de attributs sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Minion modifiers on a ring or amulet Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de créatures sur une bague ou une amulette. Remplace les autres types de qualité.",
+  "Adds quality that enhances Life modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de vie sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Mana modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de mana sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Armour, Evasion and Energy Shield modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de armure, évasion et bouclier d’énergie sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Physical modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de dégâts physiques sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Fire modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de feu sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Cold modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de froid sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Lightning modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de foudre sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Chaos modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de chaos sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Attack modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de attaque sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Caster modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de sorts sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Speed modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de vitesse sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Attribute modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de attributs sur un joyau. Remplace les autres types de qualité.",
+  "Adds quality that enhances Minion modifiers on a jewel Replaces other quality types": "Ajoute de la qualité améliorant les modificateurs de créatures sur un joyau. Remplace les autres types de qualité.",
+  "Copied sockets: {count}. The current base/unique socket limit is not established; no guaranteed new socket count is asserted. One Artificer's Orb per use.": "Châsses copiées : {count}. La limite actuelle de châsses de la base ou de l'objet unique n'est pas établie ; aucun nouveau nombre de châsses n'est garanti. Un Artificer's Orb par utilisation.",
+  // Augment effect target labels.
+  "Martial Weapon": "Arme martiale",
+  "Caster Weapon": "Arme de sort",
+  "Wand or Staff": "Baguette ou bâton",
+  "Helmets": "Casques",
+  "Body Armours": "Armures de torse",
+  "Gloves": "Gants",
+  "Boots": "Bottes",
+  "Shields": "Boucliers",
+  "Sceptres": "Sceptres",
+  "Wands": "Baguettes",
+  "Staves": "Bâtons",
+  "Quarterstaves": "Bâtons de guerre",
+  "Bows": "Arcs",
+  "Crossbows": "Arbalètes",
+  "Spears": "Lances",
+  "Talismans": "Talismans",
+  "Daggers": "Dagues",
+  "Bucklers": "Bocles",
 };
 
-/** Templates with values, as regular expressions (built once). */
+const DICTIONARIES: Record<Exclude<Language, "en">, Record<string, string>> = { fr: FR, es: ES };
+
+/** Templates with values, as regular expressions (built once): both dictionaries have the same keys. */
 const TEMPLATES = Object.keys(FR)
   .filter((k) => k.includes("{"))
   .map((k) => {
@@ -963,14 +1268,14 @@ const TEMPLATES = Object.keys(FR)
 const fill = (text: string, vars: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
 
-/** French version of one sentence built in code, found through the templates; values are translated too. */
-function matchSentence(sentence: string): string | undefined {
-  if (FR[sentence]) return FR[sentence];
+/** Translation of one sentence built in code, found through the templates; values are translated too. */
+function matchSentence(sentence: string, texts: Record<string, string>): string | undefined {
+  if (texts[sentence]) return texts[sentence];
   for (const { key, names, re } of TEMPLATES) {
     const m = re.exec(sentence);
     if (!m) continue;
-    const vars = Object.fromEntries(names.map((n, i) => [n, FR[m[i + 1]] ?? m[i + 1]]));
-    return fill(FR[key], vars);
+    const vars = Object.fromEntries(names.map((n, i) => [n, texts[m[i + 1]] ?? m[i + 1]]));
+    return fill(texts[key] ?? key, vars);
   }
   return undefined;
 }
@@ -981,20 +1286,21 @@ function matchSentence(sentence: string): string | undefined {
  * sentence by sentence when it matches the dictionary, and kept in English otherwise.
  */
 export function t(english: string, vars?: Record<string, string | number>): string {
-  if (language.value !== "fr") return vars ? fill(english, vars) : english;
-  if (vars) return fill(FR[english] ?? english, vars);
-  const whole = matchSentence(english);
+  if (language.value === "en") return vars ? fill(english, vars) : english;
+  const texts = DICTIONARIES[language.value];
+  if (vars) return fill(texts[english] ?? english, vars);
+  const whole = matchSentence(english, texts);
   if (whole) return whole;
   const sentences = english.split(/(?<=[.!?])\s+/);
   if (sentences.length < 2) return english;
-  return sentences.map((s) => matchSentence(s) ?? s).join(" ");
+  return sentences.map((s) => matchSentence(s, texts) ?? s).join(" ");
 }
 
-/** Game name (currency, omen, essence, bone) in the current language. */
-export const gameName = (english: string) => (language.value === "fr" ? (modData.fr?.names[english] ?? english) : english);
+/** Game name (currency, omen, essence, bone) in the current interface language. */
+export const gameName = (english: string) => (language.value === "en" ? english : ((language.value === "es" ? modData.es : modData.fr)?.names[english] ?? english));
 
-/** Mod text in the current language. */
-export const modText = (english: string) => (language.value === "fr" ? frenchModText(english, modData.fr) : english);
-/** Mod text for an item: in French when the item was copied from a French game, else in the interface language. */
+/** Mod text in the current interface language. */
+export const modText = (english: string) => (language.value === "en" ? english : frenchModText(english, language.value === "es" ? modData.es : modData.fr));
+/** Mod text in the copied item language (French or Spanish), else in the interface language. */
 export const itemModText = (english: string, itemLanguage?: string) =>
-  itemLanguage === "fr" ? frenchModText(english, modData.fr) : modText(english);
+  itemLanguage === "es" ? frenchModText(english, modData.es) : itemLanguage === "fr" ? frenchModText(english, modData.fr) : modText(english);

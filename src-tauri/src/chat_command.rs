@@ -1,8 +1,9 @@
-//! Chat commands (Options → Chat commands): one key types a chat command (/hideout) in the game
-//! and sends it, like Exiled Exchange does.
+//! Chat commands (Options → Chat commands): one key press (/hideout) or one click (/played, the
+//! Wealth panel's button) types a chat command in the game and sends it, like Exiled Exchange does.
+//! The commands are constants of the callers: no window can have other text typed.
 //!
 //! NOT compliant with GGG's rule "one key press = one action in the game": it presses Enter,
-//! pastes the command and presses Enter again. Off by default; the user turns it on, after a
+//! pastes the command and presses Enter again. Off by default, each with its own switch; the user turns it on, after a
 //! warning, at their own risk. The rest of LazyPoe2 keeps to the rule.
 
 use std::thread::sleep;
@@ -43,6 +44,13 @@ pub fn send(command: &str) -> Result<(), String> {
         key(VK_RETURN, false),
         key(VK_RETURN, true),
     ]);
+    // The last check before typing: never into another application.
+    if !crate::win::is_game_focused() {
+        if let Some(previous) = previous {
+            restore_if_owned(sequence, command, &previous);
+        }
+        return Err("the game isn't in front, nothing was typed".into());
+    }
     // All at once, like Exiled Exchange: the game reads them in the same frame or so, and the
     // chat opens and closes before it is drawn. One SendInput call keeps them in order, with no
     // other input in between.

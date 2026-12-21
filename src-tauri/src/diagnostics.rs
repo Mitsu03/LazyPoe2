@@ -66,6 +66,7 @@ pub fn summary(app: &AppHandle) -> String {
             shortcuts.keep_open.label,
             shortcuts.close_overlay.label
         ),
+        format!("Notepad shortcut: {}", shortcut_code(&shortcuts.notepad)),
         format!(
             "Overlay: scale {:.2}, position {}",
             s.overlay.scale,
@@ -96,6 +97,7 @@ pub fn summary(app: &AppHandle) -> String {
                 ("keep open", &alt.keep_open),
                 ("close", &alt.close_overlay),
                 ("show window", &alt.show_window),
+                ("notepad", &alt.notepad),
                 ("hideout", &alt.hideout),
             ]
             .iter()
@@ -113,6 +115,7 @@ pub fn summary(app: &AppHandle) -> String {
             if s.chat_commands { "ON" } else { "off" },
             if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }
         ),
+        format!("Send /played button (against GGG's rules, opt-in): {}", if s.played_command { "ON" } else { "off" }),
         format!("Language: {}", s.language),
     ]
     .join("\n")

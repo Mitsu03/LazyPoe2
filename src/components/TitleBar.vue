@@ -1,16 +1,19 @@
 <script setup lang="ts">
 // Title bar of the main window, which has no system frame (decorations: false).
 // Dragging the bar moves the window; double-clicking it maximises.
-import { closeOptionsWindow } from "../options-window";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { closeOptionsWindow, onOutsideFocus } from "../options-window";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import LanguagePicker from "./LanguagePicker.vue";
 import icon from "../assets/app-icon.png";
 import { t } from "../i18n";
+import { invoke } from "@tauri-apps/api/core";
 
-defineProps<{ optionsOpen?: boolean; helpOpen?: boolean }>();
-const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; closing: [] }>();
+// backOpen: a view without its own title bar button (Wealth, Notepad) is open; the back arrow closes it.
+const props = defineProps<{ optionsOpen?: boolean; helpOpen?: boolean; backOpen?: boolean; playedPending?: boolean }>();
+const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; back: []; closing: []; abandonPlayed: []; pinned: [on: boolean] }>();
 
 const edition = __EDITION__;
 const version = ref("");
@@ -27,11 +30,12 @@ const showWhatsNew = () => window.dispatchEvent(new Event("show-whats-new"));
 const win = () => getCurrentWindow();
 /** Pinned: the window stays above the game (and every other window) until unpinned. */
 const pinned = ref(false);
+watch(pinned, (on) => emit("pinned", on));
 async function togglePin() {
   pinned.value = !pinned.value;
   await win().setAlwaysOnTop(pinned.value);
 }
-const minimize = () => win().minimize();
+const minimize = () => { emit("abandonPlayed"); return win().minimize(); };
 const toggleMaximize = () => win().toggleMaximize();
 // Closing hides the window to the tray (handled in tray.rs): it comes back unpinned.
 async function unpin() {
@@ -45,7 +49,14 @@ async function close() {
 let unlistenGame: UnlistenFn | undefined;
 onMounted(async () => {
   unlistenGame = await listen("outside-focused", () => {
-    close().catch(() => {});
+    // Ignore a queued notification once this webview has already regained focus.
+    if (document.hasFocus()) return;
+    // /played temporarily gives the game focus; preserve Wealth and its result.
+    if (props.playedPending) {
+      invoke("send_played", { windowAction: "hide" }).catch(() => {});
+      return;
+    }
+    onOutsideFocus(pinned.value, close);
   });
 });
 onUnmounted(() => unlistenGame?.());
@@ -54,15 +65,24 @@ onUnmounted(() => unlistenGame?.());
 <template>
   <header class="titlebar" data-tauri-drag-region>
     <img :src="icon" alt="" class="icon" data-tauri-drag-region />
-    <span class="title" data-tauri-drag-region>LazyPoe2<template v-if="release"> - <button
+    <div class="title" data-tauri-drag-region>LazyPoe2<template v-if="release"> - <button
       type="button"
       class="release"
       :class="{ edition }"
       :title="t('What\'s new')"
       :aria-label="t('What\'s new')"
       @click="showWhatsNew"
-    >{{ release }}</button></template></span>
+    >{{ release }}</button></template><LanguagePicker compact /></div>
     <div class="buttons">
+      <button
+        v-if="backOpen"
+        class="back on"
+        :title="t('Back')"
+        :aria-label="t('Back')"
+        @click="$emit('back')"
+      >
+        <svg viewBox="0 0 12 12"><path d="M7.5 2.5 4 6l3.5 3.5" /></svg>
+      </button>
       <button
         class="help"
         :class="{ on: helpOpen }"
@@ -128,7 +148,7 @@ button.release:focus-visible { outline: 1px solid currentColor; outline-offset: 
   padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid #2a251e; user-select: none;
 }
 .icon { width: 1.3rem; height: 1.3rem; }
-.title { flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
+.title { display: flex; align-items: center; gap: .35rem; flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
 .buttons { display: flex; height: 100%; }
 button {
   width: 2.9rem; height: 100%; display: flex; align-items: center; justify-content: center;
@@ -136,7 +156,7 @@ button {
 }
 button:hover { background: #2a251e; color: #e8e2d0; }
 button.close:hover { background: #b3302a; color: #fff; }
-button.gear.on, .help.on { color: #d8b36a; }
+button.gear.on, .help.on, .back.on { color: #d8b36a; }
 button.help svg { stroke-width: 1.6; stroke-linecap: round; }
 button.pin svg { stroke-width: 1.8; }
 button.pin.on { color: #2fd6a6; }

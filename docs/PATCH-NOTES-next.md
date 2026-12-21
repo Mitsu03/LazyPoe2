@@ -1,3 +1,9 @@
+# Next version
+
+- Options open again where they were left: same section, same scroll (the modifier list too), same filters in Item check and Map check. Kept on the PC, also after LazyPoe2 was restarted; not part of the settings file or its export.
+- Item check: each modifier is its own block, its name first, then its marks, then the points of each tier on their own lines. Nothing runs into the next modifier any more, at any window width.
+- Price check: the payment currency is a list always in sight above "Search prices", with "Hide currencies" next to it, instead of a folded line that was easy to miss.
+
 # 0.3.28 fixes
 
 - Named copied gems can use gem-aware trade queries. Runeshape Skill/Support rewards without variant-aware prices show an explicit unavailable quote, including gem-only lists, without using homonymous Rune prices. Thanks Niou7.

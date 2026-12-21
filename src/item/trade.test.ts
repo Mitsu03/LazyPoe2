@@ -341,3 +341,30 @@ describe("rarity filter", () => {
     expect(option(tradeSearch(magic, modData as unknown as ModData, { rarityFilter: "item" }).query)).toBe("magic");
   });
 });
+
+describe("minimum item level", () => {
+  const item = parseItem(`Item Class: Two Hand Swords
+Rarity: Normal
+Greatsword
+--------
+Requires: Level 73, 171 Str, 62 Dex
+--------
+Item Level: 81
+--------
+25% increased Melee Strike Range with this weapon`)!;
+  const query = (options: Partial<TradeOptions>) => (tradeSearch(item, data, options).query as Query).query;
+  it("keeps equip requirements independent and excludes ilvl 79 by its lower bound", () => {
+    const q = query({ minItemLevel: item.itemLevel });
+    expect(q.filters.type_filters.filters.ilvl).toEqual({ min: 81 });
+    expect(79 >= q.filters.type_filters.filters.ilvl.min).toBe(false);
+    expect(q.filters.req_filters).toBeUndefined();
+    expect(query({ minItemLevel: 81, maxRequiredLevel: 73 }).filters.req_filters.filters.lvl).toEqual({ max: 73 });
+    expect(query({ maxRequiredLevel: 73 }).filters.type_filters.filters.ilvl).toBeUndefined();
+    expect(JSON.parse(new URL(tradeUrl({ query: q }, "Standard")).searchParams.get("q")!).query).toEqual(q);
+  });
+  it("omits disabled and invalid minimum levels", () => {
+    for (const minItemLevel of [undefined, NaN, 0, -1, 1.5, 101, Infinity]) {
+      expect(query({ minItemLevel }).filters.type_filters.filters.ilvl).toBeUndefined();
+    }
+  });
+});

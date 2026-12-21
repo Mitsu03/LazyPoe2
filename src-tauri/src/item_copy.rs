@@ -62,7 +62,7 @@ pub fn copy_hovered_item(shortcut_keys: &[u16]) -> Result<String, String> {
 
     // The one read of this key press.
     let text = arboard::Clipboard::new().and_then(|mut c| c.get_text()).map_err(|e| format!("The clipboard couldn't be read ({e})"))?;
-    if text.starts_with("Item Class:") || text.starts_with("Classe d") {
+    if is_item_text(&text) {
         crate::log::line(format!("Mod check: copied in {} ms ({} lines).", started.elapsed().as_millis(), text.lines().count()));
         Ok(text)
     } else {
@@ -138,5 +138,27 @@ pub(crate) fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
                 dwExtraInfo: 0,
             },
         },
+    }
+}
+
+/// Matches only the item-class headers supported by the clipboard parser.
+fn is_item_text(text: &str) -> bool {
+    ["Item Class: ", "Classe d'objet : ", "Classe d’objet : ",
+     "Classe d'objet: ", "Classe d’objet: ", "Clase de objeto: "]
+        .iter().any(|header| text.starts_with(header))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_item_text;
+    #[test]
+    fn accepts_supported_clipboard_headers() {
+        assert!(is_item_text(include_str!("../../src/item/fixtures/rare-dagger-es.txt")));
+        for text in ["Item Class: Daggers", "Classe d'objet : Dagues", "Classe d’objet: Dagues"] {
+            assert!(is_item_text(text));
+        }
+        for text in ["", "Clase de objeto", "Clase de objeto inventado", "Classe de texte", "hello", "Rareza: Raro"] {
+            assert!(!is_item_text(text));
+        }
     }
 }

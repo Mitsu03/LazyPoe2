@@ -40,8 +40,9 @@ export default defineConfig(() => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // Sibling Cezar worktrees contain tsconfig.json files: watching them forces
+      // full page reloads in every beta webview even though this app did not change.
+      ignored: ["**/src-tauri/**", "**/.ai/**", "**/private/**"],
     },
   },
 }));

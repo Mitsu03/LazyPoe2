@@ -7,11 +7,12 @@ import { changesBetween, getSettings, saveSettings, type MapCheck, type Settings
 import { modData } from "../mod-data";
 import { frenchModText } from "../item/french";
 import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../item/map-check";
+import { remembered } from "../options-place";
 import { language, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
-const search = ref("");
-const onlyMarked = ref(false);
+const search = remembered("maps.search", "");
+const onlyMarked = remembered("maps.onlyMarked", false);
 /** Clearing asks for a second click (no browser dialog in this window). */
 const armed = ref<"clear" | null>(null);
 let disarm: number | undefined;
@@ -113,6 +114,11 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
+button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
+button:hover:not(:disabled) { border-color: #8a7c60; }
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
+
 .map-check { margin-top: 1.2rem; }
 h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 h3 { font-size: 0.95rem; color: #c9b27a; margin: 0.6rem 0 0.2rem; }

@@ -81,6 +81,8 @@ pub struct Shortcuts {
     pub screen_read: Binding,
     /// Copies the hovered item and compares it with the user's saved gear. Not set by default.
     pub compare: Binding,
+    /// Opens the local notepad; unassigned by default.
+    pub notepad: Binding,
 }
 
 impl Default for Shortcuts {
@@ -91,6 +93,7 @@ impl Default for Shortcuts {
             keep_open: Binding::key("AltLeft", 0x12, &[], "Alt"),
             close_overlay: Binding::key("Escape", 0x1B, &[], "Escape"),
             show_window: Binding::none(),
+            notepad: Binding::none(),
             trade_search: default_trade_search(),
             trade_site: default_trade_site(),
             hideout: default_hideout(),
@@ -109,6 +112,7 @@ impl Shortcuts {
             keep_open: Binding::none(),
             close_overlay: Binding::none(),
             show_window: Binding::none(),
+            notepad: Binding::none(),
             trade_search: Binding::none(),
             trade_site: Binding::none(),
             hideout: Binding::none(),
@@ -331,12 +335,15 @@ pub struct ItemCheck {
     /// Missing from a saved file: false (not the struct's default), so they're added at the next load.
     #[serde(default)]
     pub tablets_left_out: bool,
+    /// Relics added once; missing saved fields must trigger migration.
+    #[serde(default)]
+    pub relics_left_out: bool,
 }
 
 /// Item types left out of the gear score and of the price check's colours by default: uniques
-/// (hard to scale), charms, flasks and coins (they would always look bad).
+/// (hard to scale), charms, flasks, coins, tablets and relics (they would always look bad).
 fn default_skip() -> Vec<String> {
-    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"].map(String::from).to_vec()
+    ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"].map(String::from).to_vec()
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -371,6 +378,12 @@ impl ItemCheck {
             }
             self.tablets_left_out = true;
         }
+        if !self.relics_left_out {
+            for list in [&mut self.score_skip, &mut self.trade_skip] {
+                if !list.iter().any(|s| s == "Relics") { list.push("Relics".into()); }
+            }
+            self.relics_left_out = true;
+        }
     }
 }
 
@@ -400,6 +413,7 @@ impl Default for ItemCheck {
             weapon_sets: "swap".into(),
             active_set: 1,
             tablets_left_out: true,
+            relics_left_out: true,
         }
     }
 }
@@ -461,13 +475,15 @@ pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "e
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    /// User text, stored locally without interpretation. Never included in diagnostics.
+    pub notepad: Vec<String>,
     pub shortcuts: Shortcuts,
     /// A second key for each shortcut (Options → Shortcuts, "Alternate"); none by default.
     #[serde(default = "Shortcuts::none")]
     pub alt_shortcuts: Shortcuts,
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
-    /// Interface language: "auto" (Windows language), "en" or "fr".
+    /// Interface language: "auto" (Windows language, English or French), "en", "fr" or "es".
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
@@ -496,6 +512,9 @@ pub struct Settings {
     /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
     /// the user turns them on, at their own risk.
     pub chat_commands: bool,
+    /// Wealth's "Send /played" button: a chat command too, with its own switch, so that neither
+    /// turns the other on.
+    pub played_command: bool,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -522,6 +541,7 @@ pub struct SupporterCode {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            notepad: Vec::new(),
             shortcuts: Shortcuts::default(),
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
@@ -542,6 +562,7 @@ impl Default for Settings {
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
             chat_commands: false,
+            played_command: false,
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
@@ -807,6 +828,26 @@ fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn notepad_survives_disk_restart_without_changing_text() {
+        let path = std::env::temp_dir().join(format!("lazypoe2-notepad-{}.json", std::process::id()));
+        let texts = vec!["  /hideout  ".to_string(), r#""toto titi tata "ex" \d+\s"#.to_string(), "é漢字🙂\tend ".to_string()];
+        let mut saved = Settings::default();
+        apply_changes(&mut saved, serde_json::json!({"notepad": texts})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        let loaded = read_settings(&path).unwrap();
+        assert_eq!(loaded.notepad, texts);
+        assert!(!loaded.shortcuts.notepad.is_set());
+        assert!(!loaded.alt_shortcuts.notepad.is_set());
+        apply_changes(&mut saved, serde_json::json!({"notepad": ["edited "]})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        assert_eq!(read_settings(&path).unwrap().notepad, vec!["edited "]);
+        apply_changes(&mut saved, serde_json::json!({"notepad": []})).unwrap();
+        write_settings(&path, &saved).unwrap();
+        assert!(read_settings(&path).unwrap().notepad.is_empty());
+        std::fs::remove_file(path).unwrap();
+    }
+
     /// The DPS and the possible mods are what the overlay is for: shown unless the user hides them.
     #[test]
     fn overlay_shows_every_section_by_default() {
@@ -815,12 +856,42 @@ mod tests {
         assert!(old.overlay.hidden_sections.is_empty());
     }
 
+    /// Both go against GGG's rule: each only by the user's own choice, never through the other.
+    #[test]
+    fn chat_commands_are_off_and_separate() {
+        for (saved, expected) in [
+            ("{}", (false, false)),
+            (r#"{"chatCommands":true}"#, (true, false)),
+            (r#"{"playedCommand":true}"#, (false, true)),
+        ] {
+            let s: Settings = serde_json::from_str(saved).unwrap();
+            assert_eq!((s.chat_commands, s.played_command), expected, "{saved}");
+        }
+        assert!(!Settings::default().played_command);
+    }
+
+    #[test]
+    fn relics_left_out_once() {
+        let fresh = ItemCheck::default();
+        for list in [&fresh.score_skip, &fresh.trade_skip] { assert!(list.iter().any(|s| s == "Relics")); }
+        let mut old: ItemCheck = serde_json::from_str(r#"{"scoreSkip":["Custom"],"tradeSkip":[],"tabletsLeftOut":true}"#).unwrap();
+        old.migrate();
+        assert_eq!(old.score_skip, ["Custom", "Relics"]);
+        assert_eq!(old.trade_skip, ["Relics"]);
+        old.score_skip.retain(|s| s != "Relics");
+        old.trade_skip.clear();
+        let mut saved: ItemCheck = serde_json::from_str(&serde_json::to_string(&old).unwrap()).unwrap();
+        saved.migrate();
+        assert_eq!(saved.score_skip, ["Custom"]);
+        assert!(saved.trade_skip.is_empty());
+    }
+
     #[test]
     fn tablets_left_out_once() {
         let mut check: ItemCheck = serde_json::from_str(r#"{"scoreSkip":["Charms"],"tradeSkip":[]}"#).unwrap();
         check.migrate();
-        assert_eq!(check.score_skip, ["Charms", "Tablets"]);
-        assert_eq!(check.trade_skip, ["Tablets"]);
+        assert_eq!(check.score_skip, ["Charms", "Tablets", "Relics"]);
+        assert_eq!(check.trade_skip, ["Tablets", "Relics"]);
         // Ticked back by the user afterwards: not added again.
         check.trade_skip.clear();
         check.migrate();

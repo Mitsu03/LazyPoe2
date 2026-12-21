@@ -7,7 +7,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VIRTUAL_KEY};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowRect,
+    FindWindowW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowRect, IsIconic,
 };
 use windows::core::w;
 
@@ -35,6 +35,42 @@ pub fn foreground() -> isize {
 /// True when the game window is in front.
 pub fn is_game_focused() -> bool {
     find_game_window().is_some_and(|game| game.0 as isize == foreground())
+}
+
+/// True when the window belongs to the game's program (PathOfExile….exe), not to a folder or a page
+/// with the same title. From Windows' list of programs: the game's process isn't opened.
+pub fn is_game_process(hwnd: HWND) -> bool {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+    let mut pid = 0;
+    let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+    let mut is_game = false;
+    // SAFETY: valid out-pointers, the struct size set as required, and the snapshot closed after use.
+    unsafe {
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let Ok(list) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return false };
+        let mut more = Process32FirstW(list, &mut entry).is_ok();
+        while more {
+            if entry.th32ProcessID == pid {
+                is_game = is_game_program(&String::from_utf16_lossy(&entry.szExeFile));
+                break;
+            }
+            more = Process32NextW(list, &mut entry).is_ok();
+        }
+        let _ = CloseHandle(list);
+    }
+    is_game
+}
+
+fn is_game_program(name: &str) -> bool {
+    name.to_ascii_lowercase().starts_with("pathofexile")
+}
+
+/// True when the game window is minimized; None when the game isn't running.
+pub fn is_game_minimized() -> Option<bool> {
+    // SAFETY: plain Win32 call on a window handle.
+    find_game_window().map(|game| unsafe { IsIconic(game) }.as_bool())
 }
 
 /// The game window's client area, on screen.
@@ -91,4 +127,17 @@ pub fn foreground_is_ours() -> bool {
         GetWindowThreadProcessId(root, Some(&mut pid));
     }
     pid == std::process::id()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn only_the_games_own_programs() {
+        for name in ["PathOfExile.exe", "PathOfExileSteam.exe", "PathOfExile_x64Steam.exe"] {
+            assert!(super::is_game_program(name));
+        }
+        for name in ["explorer.exe", "chrome.exe", "lazy-poe2.exe", ""] {
+            assert!(!super::is_game_program(name));
+        }
+    }
 }

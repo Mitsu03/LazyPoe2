@@ -20,6 +20,8 @@ const features = computed<Feature[]>(() => {
   const s = props.settings;
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
+    { icon: "📝", name: "Notepad", key: keys?.notepad, text: "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device." },
+    { icon: "💰", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
       icon: "🔍",
       name: "Mod check",

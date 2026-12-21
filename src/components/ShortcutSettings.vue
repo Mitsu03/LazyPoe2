@@ -29,6 +29,7 @@ interface ShortcutRow {
 const props = defineProps<{ section?: "chat" }>();
 
 const ROWS: ShortcutRow[] = [
+  { id: "notepad", name: "Notepad", help: "Open saved texts and regex rules. Not set by default.", hold: false, optional: true },
   { id: "modCheck", name: "Mod check", help: "Copies the hovered item and shows the overlay.", hold: false },
   {
     id: "modCheckSticky",

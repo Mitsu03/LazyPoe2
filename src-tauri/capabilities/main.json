@@ -6,6 +6,9 @@
     "main"
   ],
   "permissions": [
+    "allow-wealth-capture",
+    "allow-played-answers",
+    "allow-send-played",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:event:allow-emit",
@@ -38,6 +41,9 @@
           "url": "https://discord.gg/*"
         },
         {
+          "url": "https://www.reddit.com/r/LazyPoe2/"
+        },
+        {
           "url": "https://paypal.me/*"
         },
         {
@@ -45,6 +51,9 @@
         },
         {
           "url": "https://poe.ninja/*"
+        },
+        {
+          "url": "https://poe.re"
         }
       ]
     },

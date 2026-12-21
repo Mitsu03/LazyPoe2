@@ -12,6 +12,10 @@ import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
 import HelpPage from "../components/HelpPage.vue";
+import NotepadPanel from "../components/NotepadPanel.vue";
+import { createPlayedReturn } from "../wealth/played-return";
+import WealthPanel from "../components/WealthPanel.vue";
+import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
@@ -37,6 +41,25 @@ const settings = ref<Settings | null>(null);
 const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
+const wealthOpen = ref(false);
+const playedPending = ref(false);
+const playedReturn = createPlayedReturn(
+  (pending) => { playedPending.value = pending; },
+  () => invoke("send_played", { windowAction: "return" }),
+);
+watch([wealthOpen, optionsOpen, helpOpen], () => playedReturn.cancel(), { flush: "sync" });
+const notepadOpen = ref(false);
+function openNotepad() {
+  openedFrom = null;
+  optionsOpen.value = false;
+  helpOpen.value = false;
+  wealthOpen.value = false;
+  notepadOpen.value = true;
+}
+watch([optionsOpen, helpOpen, wealthOpen], (views) => { if (views.some(Boolean)) notepadOpen.value = false; });
+/** The title bar's pin. */
+const pinned = ref(false);
+watch([optionsOpen, helpOpen], ([options, help]) => { if (options || help) wealthOpen.value = false; });
 watch(optionsOpen, (open) => open && (helpOpen.value = false));
 watch(helpOpen, (open) => open && (optionsOpen.value = false));
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
@@ -89,10 +112,13 @@ let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
 let unlistenHelp: UnlistenFn | undefined;
+let unlistenNotepad: UnlistenFn | undefined;
 let unlistenSearch: UnlistenFn | undefined;
 /** A search for the options, from a line of the overlay (a new object each time, so it runs again). */
 const optionsSearch = ref<{ text: string } | null>(null);
 function dismissMainView() {
+  playedReturn.cancel();
+  notepadOpen.value = false;
   // Clear the return route first: closing must never reopen an overlay.
   openedFrom = null;
   optionsOpen.value = false;
@@ -122,6 +148,7 @@ onMounted(async () => {
       optionsOpen.value = true;
       enterCode.value = false;
     });
+    unlistenNotepad = await listen("open-notepad", openNotepad);
     unlistenSearch = await listen<string>("options-search", ({ payload }) => (optionsSearch.value = { text: payload }));
     unlisten = await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (payload.status === "copied") showItem(payload.text, true);
@@ -132,24 +159,39 @@ onMounted(async () => {
   }
 });
 onUnmounted(() => {
+  playedReturn.cancel();
   unlisten?.();
   unlistenSettings?.();
   unlistenOptions?.();
   unlistenHelp?.();
   unlistenSearch?.();
+  unlistenNotepad?.();
 });
 </script>
 
 <template>
   <div class="window">
   <TitleBar
+    :played-pending="playedPending"
     @closing="dismissMainView"
+    @abandon-played="playedReturn.cancel()"
+    @pinned="(on) => (pinned = on)"
     :options-open="optionsOpen"
     :help-open="helpOpen"
+    :back-open="wealthOpen || notepadOpen"
     @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
     @toggle-help="helpOpen = !helpOpen"
+    @back="wealthOpen = false; notepadOpen = false"
   />
   <main class="container">
+    <!-- Wealth and Notepad are left through the title bar's back arrow, so their buttons only show elsewhere. -->
+    <template v-if="!wealthOpen && !notepadOpen">
+    <button class="wealth-access" @click="wealthOpen = true; optionsOpen = false; helpOpen = false"><svg style="width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2M3 11h18v9H3zM10 11v3h4v-3M12 14v1" /></svg> {{ t("Wealth") }}</button>
+    <button class="wealth-access" @click="openNotepad()"><svg style="width:1em;height:1em;vertical-align:middle;fill:none;stroke:currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5" /></svg> {{ t("Notepad") }}</button>
+    </template>
+    <NotepadPanel v-if="notepadOpen && settings" :settings="settings" @saved="settings = $event" />
+    <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @played-sending="playedReturn.begin()" @played-finished="playedReturn.finish()" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
+    <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
       <button @click="optionsOpen = true">{{ t("Options") }}</button>
@@ -200,14 +242,19 @@ onUnmounted(() => {
     </details>
     <p class="hint data">{{ t("Mod data: RePoE PoE2 {version} ({date})", { version: modDataVersion.version, date: modDataVersion.date }) }}</p>
     </template>
+    </template>
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
   <WhatsNew />
+  <SpanishNote />
   <CrashDialog />
   </div>
 </template>
 
 <style scoped>
+.wealth-access { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .85rem; margin-bottom:.75rem; font:inherit; cursor:pointer; }
+.wealth-access:hover { border-color:#8a7c60; }
+.wealth-access:focus-visible { outline:2px solid #d8b36a; outline-offset:3px; }
 /* The title bar stays put; only the content scrolls. */
 .window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
 .container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }

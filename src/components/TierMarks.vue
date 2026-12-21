@@ -81,7 +81,8 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 </script>
 
 <template>
-  <span ref="root" class="tier-marks" :class="{ wide: perTier }">
+  <span ref="root" class="tier-marks">
+    <span class="controls">
     <span v-for="g in GRADES" :key="g" class="mark" :class="[g, { on: current[g] }]">
       <button type="button" :title="t(TITLES[g])" @click.stop="toggle(g)">{{ ICONS[g] }}</button>
       <input type="text" inputmode="numeric" :value="texts[g][0]" :placeholder="current[g] ? t('all') : 'T'" :title="t('From tier')" @input="edit(g, 0, ($event.target as HTMLInputElement).value)" />
@@ -100,6 +101,7 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
         {{ t("per tier") }}
       </button>
     </span>
+    </span>
     <span v-if="perTier" class="tiers">
       <label v-for="(_, i) in tierTexts" :key="i">
         T{{ i + 1 }}
@@ -110,9 +112,8 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 </template>
 
 <style scoped>
-.tier-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; flex: 0 1 auto; max-width: 100%; }
-/* Each tier's box open: the marks take the whole row, the modifier's text goes under them. */
-.tier-marks.wide { flex-basis: 100%; }
+.tier-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; flex: 0 1 auto; max-width: 100%; }
+.controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
 .score { display: inline-flex; align-items: center; gap: 0.15rem; }
 .score input { width: 3.8em; }
 .score.on input { border-color: #2f6a8a; color: #8fc8e8; }
@@ -121,19 +122,20 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
   cursor: pointer; font: inherit; font-size: 0.8em;
 }
 .per-tier.open { color: #8fc8e8; border-color: #2f6a8a; }
-.tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-basis: 100%; font-size: 0.85em; color: #8a8170; }
-.tiers label { display: inline-flex; align-items: center; gap: 0.15rem; }
-.tiers input { width: 2.4em; }
+/* Always lines of their own, under the marks: a tier's name and its box never part. */
+.tiers { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; flex-basis: 100%; font-size: 0.85em; color: #a59d8a; }
+.tiers label { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+.tiers input { width: 3em; }
 .score input, .tiers input {
   text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
   border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
 }
-.score input::placeholder, .tiers input::placeholder { color: #5a5246; }
+.score input::placeholder, .tiers input::placeholder { color: #8a8170; }
 .mark { display: inline-flex; align-items: center; gap: 0.1rem; }
 .mark button {
-  background: #1e1a15; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
 }
-.mark:not(.on) button { opacity: 0.35; filter: grayscale(1); }
+.mark:not(.on) button { opacity: 0.5; filter: grayscale(1); }
 .mark:not(.on) button:hover { opacity: 0.8; filter: none; }
 .mark.low.on button { color: #ff6b6b; border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
 .mark.fair.on button { color: #f0a65a; border-color: #a8692c; }
@@ -146,5 +148,5 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 .mark.low.on input { border-color: #7a2a30; }
 .mark.fair.on input { border-color: #6e4a26; }
 .mark.good.on input { border-color: #2f5a40; }
-.mark input::placeholder { color: #4a4337; }
+.mark input::placeholder { color: #8a8170; }
 </style>

@@ -1,5 +1,5 @@
 // Renders a LazyPoe2 view for a screenshot, with a fake Tauri backend.
-// URL: /scripts/screenshots/index.html?view=overlay|main&item=<fixture>&lang=en|fr&pick=exalted,chaos&options=1
+// URL: /scripts/screenshots/index.html?view=overlay|main&item=<fixture>&lang=en|fr|es&pick=exalted,chaos&options=1
 // Captured by scripts/screenshots.ps1.
 
 import { createApp, nextTick } from "vue";
@@ -16,6 +16,7 @@ const fixtureText = fixtures[`../../src/item/fixtures/${params.get("item") ?? "r
 const itemText = params.get("fractured") ? fixtureText.replace("{ Prefix Modifier", "{ Fractured Prefix Modifier") : fixtureText;
 
 const settings = {
+  notepad: [],
   shortcuts: {
     // ?modkey=F5: the mod check on a plain key, to show the warning in the options (&modctrl=1: with Ctrl).
     modCheck: params.get("modkey")
@@ -31,6 +32,7 @@ const settings = {
     hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
+    notepad: { code: "", vk: 0, modifiers: [], label: "Not set" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
@@ -52,10 +54,10 @@ const settings = {
     tradeVerdicts: true,
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
     scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
-    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"],
+    scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"],
     weaponSets: (params.get("sets") ?? "swap") as "swap",
     activeSet: Number(params.get("set") ?? 1) as 1,
-    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets"],
+    tradeSkip: params.get("tradeSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"],
   },
   myGear: params.get("gear")
     ? {
@@ -100,8 +102,9 @@ const settings = {
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
   trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "none" },
   chatCommands: params.get("chat") === "1",
+  playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
-    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow"].map((k) => [
+    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad"].map((k) => [
       k,
       k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
     ]),
@@ -215,6 +218,26 @@ mockIPC(
   { shouldMockEvents: true },
 );
 
+// &wealth=1: sample Wealth data (never over existing data), and its panel opened. &played=1: with its button.
+if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
+  const league = "Conquerors of Wraeclast", day = 86_400_000, start = Date.now() - 3 * day;
+  const values = { "Orb of Transmutation": 0.0018, "Chaos Orb": 0.0383, "Exalted Orb": 0.00667, "Divine Orb": 1, "Regal Orb": 0.0021 };
+  const exact = (value: number) => ({ kind: "exact", value });
+  const points = [0, 1, 2, 3].map((i) => ({
+    id: `p${i}`, league, at: start + i * day, tabId: "t1",
+    readings: {
+      t1: { at: start + i * day, counts: {
+        "Orb of Transmutation": exact(204), "Chaos Orb": exact(40 + i * 9), "Exalted Orb": { kind: "approximate", lower: 1200, upperExclusive: 1300 },
+        "Divine Orb": exact(12 + i * 5), "Regal Orb": { kind: "unknown" }, "Orb of Alchemy": exact(31),
+      } },
+    },
+    quote: { fetchedAt: start + i * day, units: { exalted: 0.00667, divine: 1 }, values },
+    played: i ? { at: start + i * day - 5000, seconds: 40_000 + i * 5400 } : null,
+  }));
+  const tabs = ["C", "Gremio"].map((name, i) => ({ id: `t${i + 1}`, name, league }));
+  localStorage.setItem("lazypoe2-wealth-v2", JSON.stringify({ version: 2, tabs, points }));
+}
+
 document.documentElement.classList.add("screenshot", view);
 createApp(App).mount("#app");
 
@@ -245,6 +268,29 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       box.dispatchEvent(new Event("input"));
     }
   }
+  if (params.get("wealth")) (document.querySelector(".wealth-access") as HTMLElement | null)?.click();
+  await wait(100);
+  // &click=<selector>|<selector>: clicks them one after the other.
+  for (const selector of (params.get("click") ?? "").split("|").filter(Boolean)) {
+    (document.querySelector(selector) as HTMLElement | null)?.click();
+    await wait(150);
+  }
+  // &switch=es: picks that language in the options' menu, as a user does.
+  const menu = document.querySelector<HTMLSelectElement>("select.language");
+  if (params.get("switch") && menu) {
+    menu.value = params.get("switch")!;
+    menu.dispatchEvent(new Event("change"));
+  }
   await wait(300);
+  // &overflow=1: lists the texts cut or wider than their box, over the page.
+  if (params.get("overflow")) {
+    const wide = [...document.querySelectorAll<HTMLElement>("#app *")].filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== "visible");
+    const out = [...document.querySelectorAll<HTMLElement>("#app button, #app label, #app h1, #app h2, #app p, #app th, #app select")].filter((el) => el.getBoundingClientRect().right > innerWidth + 1);
+    const report = document.createElement("pre");
+    report.id = "overflow";
+    report.hidden = true;
+    report.textContent = [...wide, ...out].map((el) => `${el.tagName.toLowerCase()}.${el.className} ${el.scrollWidth}/${el.clientWidth} ${(el.textContent ?? "").trim().slice(0, 60)}`).join("\n");
+    document.body.append(report);
+  }
   document.title = "ready";
 })();
