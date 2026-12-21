@@ -25,6 +25,13 @@ const sections = computed<Section[]>(() => {
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
     {
+      icon: "💰", title: "Wealth",
+      steps: [
+        "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.",
+        "Closing, minimizing or leaving Wealth cancels the automatic return. Switching to another application prevents focus being taken: reopen Wealth manually to see the result. A late answer never reopens it or sends another command.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "🔍",
       title: "Mod check",
       key: k?.modCheck,

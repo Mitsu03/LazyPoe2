@@ -17,7 +17,7 @@ import {
 } from "../wealth/history";
 
 const props = defineProps<{ settings: Settings | null; pinned?: boolean }>();
-const emit = defineEmits<{ chatOptions: [] }>();
+const emit = defineEmits<{ chatOptions: []; playedSending: []; playedFinished: [] }>();
 
 const error = ref("");
 const busy = ref(false);
@@ -144,6 +144,7 @@ const played = ref<{ text: string; failed?: boolean } | null>(null);
 async function sendNow() {
   if (sending.value || busy.value) return;
   sending.value = true;
+  emit("playedSending");
   played.value = null;
   try {
     // Only reached from its own button: one click, sent once. The screen isn't read.
@@ -153,6 +154,7 @@ async function sendNow() {
     played.value = { text: e instanceof Error ? e.message : String(e), failed: true };
   } finally {
     sending.value = false;
+    emit("playedFinished");
   }
 }
 

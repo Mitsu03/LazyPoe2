@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use tauri::Manager;
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_RETURN, VK_SPACE};
 use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
@@ -104,6 +105,18 @@ pub async fn played_answers() -> Result<Vec<Answer>, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// A completed manual request may return only from the game, never from another application.
+fn return_from_played(app: tauri::AppHandle) {
+    if win::find_game_window().is_some_and(|game| win::foreground() == game.0 as isize && win::is_game_process(game))
+        && let Some(window) = app.get_webview_window("main")
+    {
+        // No unminimize: minimizing is an explicit choice to leave.
+        if window.is_minimized().unwrap_or(true) { return; }
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 const COMMAND: &str = "/played";
 /// How long the game has to come to the front, and then to answer.
 const FOCUS_WAIT: Duration = Duration::from_millis(1500);
@@ -192,9 +205,27 @@ impl Game for RealGame {
     }
 }
 
-/// "Send /played": no argument, so a window can't have anything else typed.
+/// Window phases of the same manual request. Neither phase sends any game input.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PlayedWindowAction { Hide, Return }
+
+/// Only the default phase sends the constant /played; no caller can supply game text.
+/// The existing IPC also handles temporary dismissal/return without adding window permissions.
 #[tauri::command]
-pub async fn send_played(app: tauri::AppHandle) -> Result<(), String> {
+pub async fn send_played(app: tauri::AppHandle, window_action: Option<PlayedWindowAction>) -> Result<(), String> {
+    if let Some(action) = window_action {
+        match action {
+            PlayedWindowAction::Hide => {
+                // Ignore a queued outside-focus event after the window has already returned.
+                if !win::foreground_is_ours() && let Some(window) = app.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+            }
+            PlayedWindowAction::Return => return_from_played(app),
+        }
+        return Ok(());
+    }
     static SENDING: AtomicBool = AtomicBool::new(false);
     tauri::async_runtime::spawn_blocking(move || {
         let result = send_once(&SENDING, crate::settings::current(&app).played_command, &RealGame);
