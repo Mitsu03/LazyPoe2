@@ -66,7 +66,7 @@ function scoreStyle(l: { item?: ListingItem }) {
   const v = verdictOf(l);
   return v ? { "--verdict": v.color } : {};
 }
-const emit = defineEmits<{ back: []; layout: []; frame: [colours: { grade?: string; score?: string }] }>();
+const emit = defineEmits<{ back: []; layout: []; frame: [colours: { grade?: string; score?: string } | null] }>();
 
 // This item's own gear score and verdict, and its colours for the title bar or border, as in the
 // item view.
@@ -77,7 +77,7 @@ watch(
   (colours) => emit("frame", colours),
   { immediate: true, deep: true },
 );
-onUnmounted(() => emit("frame", {}));
+onUnmounted(() => emit("frame", null));
 
 const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.options }));
 const found = computed(() => tradeRows(props.item, modData));

@@ -29,6 +29,7 @@ import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { DONATE_URL } from "../links";
+import { frameOwner } from "../frame-owner";
 
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>["startResizeDragging"]>[0];
 
@@ -53,6 +54,10 @@ const tierItem = computed(() => screenItem(item.value, lastItem.value, modData))
 const itemText = ref("");
 /** The shown item's colours (most frequent tier mark, gear score verdict), for the title bar or border. */
 const frameColours = ref<{ grade?: string; score?: string }>({});
+/** Only the view that set the colours clears them (the next view sends its own first). */
+const frame = frameOwner((c) => (frameColours.value = c));
+const ITEM_FRAME = Symbol("item");
+const TRADE_FRAME = Symbol("price check");
 /** The colour each spot gets, as the options place them. */
 const frameAt = (spot: "title" | "border") => {
   const ic = settings.value?.itemCheck;
@@ -729,7 +734,7 @@ async function searchTrade() {
       :rules="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.tradeSkip) ? profileRules(settings) : undefined"
       :grade-rules="profileRules(settings)"
       :own-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
-      @frame="(c) => (frameColours = c)"
+      @frame="(c) => frame.set(TRADE_FRAME, c)"
       :score-levels="settings?.itemCheck?.tradeVerdicts !== false ? settings?.itemCheck?.levels : undefined"
       @back="toggleTrade"
       @layout="onLayout"
@@ -750,7 +755,7 @@ async function searchTrade() {
       @save-gear="saveGear"
       :weapon-sets="settings?.itemCheck?.weaponSets"
       :active-set="settings?.itemCheck?.activeSet"
-      @frame="(c) => (frameColours = c)"
+      @frame="(c) => frame.set(ITEM_FRAME, c)"
       @open-option="openOptions"
       @layout="onLayout"
     />
