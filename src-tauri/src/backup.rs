@@ -66,8 +66,9 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
         copy.supporter = None;
     }
     let mut value = serde_json::to_value(&copy).map_err(|e| e.to_string())?;
-    // The notepad is local only, including when exporting all settings.
+    // The notepad (and its screen-note lists) is local only, including when exporting all settings.
     value.as_object_mut().unwrap().remove("notepad");
+    value.as_object_mut().unwrap().remove("noteDetails");
     backup.settings = Some(value);
     Ok(backup)
 }
@@ -91,6 +92,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     let value = backup.settings.clone().ok_or("This file holds no settings.")?;
     let mut next: Settings = serde_json::from_value(value).map_err(|_| "This file's settings can't be read.".to_string())?;
     next.notepad = current.notepad.clone();
+    next.note_details = current.note_details.clone();
     next.last_update_check = current.last_update_check;
     next.last_seen_version = current.last_seen_version.clone();
     // Left out of the file: keep this computer's own.
@@ -267,10 +269,12 @@ mod tests {
 
     #[test]
     fn importing_settings_never_replaces_local_notepad() {
-        let current = Settings { notepad: vec!["  local ".into()], ..Default::default() };
+        let current = Settings { notepad: vec!["  local ".into()], note_details: vec![Default::default()], ..Default::default() };
         let foreign = Settings { notepad: vec!["foreign".into()], ..Default::default() };
         let backup = Backup { kind: "all".into(), settings: Some(serde_json::to_value(foreign).unwrap()), ..Default::default() };
-        assert_eq!(merged(&current, &backup).unwrap().notepad, current.notepad);
+        let next = merged(&current, &backup).unwrap();
+        assert_eq!(next.notepad, current.notepad);
+        assert_eq!(next.note_details, current.note_details);
     }
 
     #[test]

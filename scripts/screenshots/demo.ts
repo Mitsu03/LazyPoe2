@@ -17,6 +17,7 @@ const itemText = params.get("fractured") ? fixtureText.replace("{ Prefix Modifie
 
 const settings = {
   notepad: [],
+  noteDetails: [],
   shortcuts: {
     // ?modkey=F5: the mod check on a plain key, to show the warning in the options (&modctrl=1: with Ctrl).
     modCheck: params.get("modkey")

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppTooltip from "./components/AppTooltip.vue";
+import NoteView from "./views/NoteView.vue";
 import MainView from "./views/MainView.vue";
 import OverlayView from "./views/OverlayView.vue";
 import LabelsView from "./views/LabelsView.vue";
@@ -10,7 +11,8 @@ const isOverlay = view === "overlay";
 </script>
 
 <template>
-  <LabelsView v-if="view === 'labels'" />
+  <NoteView v-if="view === 'note'" />
+  <LabelsView v-else-if="view === 'labels'" />
   <OverlayView v-else-if="isOverlay" />
   <MainView v-else />
   <AppTooltip />

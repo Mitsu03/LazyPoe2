@@ -47,6 +47,7 @@ fn from_overlay(app: &AppHandle) -> serde_json::Value {
 #[tauri::command]
 pub fn back_to_overlay(app: AppHandle, hide_main: bool) {
     if hide_main && let Some(window) = app.get_webview_window(MAIN_LABEL) {
+        crate::note_overlay::lock_all(window.app_handle());
         let _ = window.hide();
     }
     crate::overlay::reopen(&app);
@@ -80,11 +81,15 @@ pub fn create(app: &App) -> tauri::Result<()> {
 
 /// Closing the main window hides it to the tray instead of quitting.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
+    if window.label() == MAIN_LABEL && matches!(event, WindowEvent::Focused(false) | WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed) {
+        crate::note_overlay::lock_all(window.app_handle());
+    }
     if let WindowEvent::CloseRequested { api, .. } = event
         && window.label() == MAIN_LABEL
     {
         api.prevent_close();
         crate::labels::hide_labels(window.app_handle().clone());
+        crate::note_overlay::lock_all(window.app_handle());
         let _ = window.hide();
     }
 }

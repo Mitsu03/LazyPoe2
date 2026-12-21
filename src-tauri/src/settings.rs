@@ -477,6 +477,7 @@ pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "e
 pub struct Settings {
     /// User text, stored locally without interpretation. Never included in diagnostics.
     pub notepad: Vec<String>,
+    pub note_details: Vec<crate::note_overlay::NoteDetails>,
     pub shortcuts: Shortcuts,
     /// A second key for each shortcut (Options → Shortcuts, "Alternate"); none by default.
     #[serde(default = "Shortcuts::none")]
@@ -542,6 +543,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             notepad: Vec::new(),
+            note_details: Vec::new(),
             shortcuts: Shortcuts::default(),
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
@@ -779,11 +781,15 @@ pub(crate) fn persist(app: &AppHandle, settings: &Settings) -> Result<(), String
 }
 
 pub(crate) fn update_with_write(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>, write: impl FnOnce(&Settings) -> Result<(), String>) -> Result<Settings, String> {
+    let previous_notes = current(app);
     let result = app.state::<SettingsState>().update(
         || load(app),
         change,
         write,
         |settings| {
+            if previous_notes.notepad != settings.notepad || previous_notes.note_details != settings.note_details {
+                crate::note_overlay::invalidate(app);
+            }
             let _ = app.emit("settings-changed", settings);
         },
     );

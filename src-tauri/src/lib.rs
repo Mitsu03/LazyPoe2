@@ -10,6 +10,7 @@ mod labels;
 mod log;
 mod ocr;
 mod overlay;
+mod note_overlay;
 mod played;
 mod prices;
 mod settings;
@@ -267,6 +268,8 @@ pub fn run() {
         .manage(settings::SettingsState::default())
         .manage(hotkeys::Registered::default())
         .invoke_handler(tauri::generate_handler![
+            note_overlay::read_note,
+            note_overlay::move_note,
             wealth::wealth_capture,
             played::played_answers,
             played::send_played,
@@ -322,6 +325,7 @@ pub fn run() {
             tray::create(app)?;
             // Loaded here unless a window already asked for them (see SettingsState).
             settings::current(&handle);
+            note_overlay::start(handle.clone());
             hotkeys::start_mouse_hook(handle.clone());
             hot_corner::start(handle.clone());
             let watch = handle.clone();

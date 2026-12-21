@@ -78,6 +78,7 @@ export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
   notepad: string[];
+  noteDetails: import("./note-details").NoteDetails[];
   shortcuts: {
     modCheck: Binding;
     modCheckSticky: Binding;

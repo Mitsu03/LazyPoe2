@@ -24,7 +24,7 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
-    { icon: "📝", title: "Notepad", key: k?.notepad, steps: ["Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
+    { icon: "📝", title: "Notepad", key: k?.notepad, steps: ["Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; drag it while the main menu is focused. Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad; Hide screen note or Delete removes it from the screen.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
       icon: "💰", title: "Wealth",
       steps: [

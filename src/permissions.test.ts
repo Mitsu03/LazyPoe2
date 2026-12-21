@@ -7,6 +7,7 @@ import buildRs from "../src-tauri/build.rs?raw";
 import libRs from "../src-tauri/src/lib.rs?raw";
 import mainCap from "../src-tauri/capabilities/main.json";
 import overlayCap from "../src-tauri/capabilities/overlay.json";
+import notesCap from "../src-tauri/capabilities/notes.json";
 import labelsCap from "../src-tauri/capabilities/labels.json";
 
 const FILES = import.meta.glob<string>(["./**/*.vue", "./**/*.ts", "!./**/*.test.ts"], { query: "?raw", import: "default", eager: true });
@@ -99,6 +100,7 @@ describe("window permissions", () => {
     ["main", "./views/MainView.vue", mainCap],
     ["overlay", "./views/OverlayView.vue", overlayCap],
     ["labels", "./views/LabelsView.vue", labelsCap],
+    ["notes", "./views/NoteView.vue", notesCap],
   ])("%s: exactly what its code calls", (_, view, cap) => {
     expect(allowed(cap)).toEqual(needed([...every, view]));
   });
