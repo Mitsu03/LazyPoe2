@@ -29,3 +29,17 @@
 /* Title bar controls sit on the bar itself, not on the grey field background (hover keeps its feedback). */
 :root[data-theme="amethyst"] .titlebar .buttons button:not(:hover) { background-color:transparent; }
 :root[data-theme="amethyst"] .titlebar .buttons button.close:hover { background-color:#b3302a; }
+
+/* Wider than the artwork (two item columns, a short main window): the art scales to the width,
+   still one copy anchored top right, so its own left edge and frame never show inside the window. */
+@media (min-aspect-ratio: 1672/941) {
+ :root[data-theme="amethyst"] :is(.window, .panel):not(.panel .panel):not(.window .panel) { background-size:cover !important; }
+}
+
+/* The item's colour in the overlay title bar (Options → Item check): a see-through tint, so the
+   arabesque and rune stay visible through it; the colour itself is the same as in Minimal. */
+:root[data-theme="amethyst"] .panel[style*="--head-tint"] .item-head {
+ --tint:color-mix(in srgb, var(--head-tint) 32%, transparent);
+ background:var(--tint);
+ box-shadow:0 0 0 100vmax var(--tint);
+}

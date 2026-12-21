@@ -73,6 +73,17 @@ describe("theme persistence", () => {
   expect(themeCss).toContain(`:root[data-theme="amethyst"] .titlebar .buttons button:not(:hover) { background-color:transparent; }`);
   expect(themeCss).toMatch(/\.titlebar \.buttons button\.close:hover \{ background-color:#b3302a; \}/);
  });
+ it("scales the art to windows wider than it, so its own left edge never shows as a border", () => {
+  // The texture is 1672×941: past that ratio, height-only sizing left a seam inside two-column items.
+  expect(themeCss).toMatch(/@media \(min-aspect-ratio: 1672\/941\) \{\s*:root\[data-theme="amethyst"\] :is\(\.window, \.panel\):not\(\.panel \.panel\):not\(\.window \.panel\) \{ background-size:cover !important; \}/);
+  expect(themeCss.match(/amethyst-rune-texture\.png/g)).toHaveLength(1);
+  expect(themeCss).toMatch(/background-repeat:no-repeat !important/);
+ });
+ it("keeps the item colour in the title bar, see-through so the art stays visible", () => {
+  const rule = /\.panel\[style\*="--head-tint"\] \.item-head \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
+  expect(rule).toMatch(/--tint:color-mix\(in srgb, var\(--head-tint\) 32%, transparent\)/);
+  expect(rule).toMatch(/background:var\(--tint\)/);
+ });
  it("defaults missing and unknown values to Amethyst", () => {
   for (const value of [undefined, null, "", "future", "original", "obsidian"]) expect(normalizeTheme(value)).toBe("amethyst");
  });
