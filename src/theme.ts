@@ -12,7 +12,8 @@ function cache(): Storage | undefined {
   try { return typeof localStorage === "undefined" ? undefined : localStorage; } catch { return undefined; }
 }
 
-function setRootTheme(theme: Theme) {
+/** Shows a theme in this window only, without remembering it. */
+export function setRootTheme(theme: Theme) {
   if (theme === "minimal") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
 }
