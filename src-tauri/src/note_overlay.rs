@@ -1,19 +1,43 @@
 //! Local plain-text note windows. One worker owns creation/removal; no game input synthesis.
 use crate::settings;
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::collections::HashMap;
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, SW_SHOWNOACTIVATE, SetWindowLongPtrW, ShowWindow, WS_EX_NOACTIVATE,
 };
-static GENERATION: AtomicU64 = AtomicU64::new(0);
-pub fn invalidate(app: &AppHandle) {
-    GENERATION.fetch_add(1, Ordering::SeqCst);
-    for (label, w) in app.webview_windows() {
-        if label.starts_with("note-") {
-            let _ = w.destroy();
-        }
+
+/// Where a note window is being dragged (or was just dropped), by window label. While an entry is
+/// there, the periodic refresh keeps the window at that position instead of the saved one, so a
+/// drag is never snapped back; the entry goes once the saved position has caught up.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Moving {
+    x: i32,
+    y: i32,
+    active: bool,
+}
+static MOVING: Mutex<Option<HashMap<String, Moving>>> = Mutex::new(None);
+fn moving(label: &str) -> Option<Moving> {
+    MOVING.lock().ok()?.as_ref()?.get(label).copied()
+}
+fn set_moving(label: &str, value: Option<Moving>) {
+    if let Ok(mut guard) = MOVING.lock() {
+        let map = guard.get_or_insert_with(HashMap::new);
+        match value {
+            Some(m) => map.insert(label.to_string(), m),
+            None => map.remove(label),
+        };
+    }
+}
+/// The position a note window should have: a drag in progress (or one not yet saved) wins over
+/// the saved position; a finished drag is forgotten once the saved position matches it.
+fn target_position(m: Option<Moving>, saved: (i32, i32)) -> ((i32, i32), bool) {
+    match m {
+        Some(m) if m.active || (m.x, m.y) != saved => ((m.x, m.y), false),
+        Some(_) => (saved, true),
+        None => (saved, false),
     }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -86,21 +110,17 @@ impl Default for NoteDetails {
         Self { mode: "text".into(), lines: vec![], appearance: Appearance::default() }
     }
 }
-fn identity(label: &str) -> Result<(u64, usize), String> {
-    let mut parts = label.strip_prefix("note-").ok_or("not a note window")?.split('-');
-    let generation = parts.next().and_then(|v| v.parse().ok()).ok_or("invalid note")?;
-    let index = parts.next().and_then(|v| v.parse().ok()).ok_or("invalid note")?;
-    if parts.next().is_some() {
+/// Note windows are labelled `note-<index in the notepad>`; they live as long as that entry is
+/// shown on screen, and follow content or style changes without being rebuilt.
+fn identity(label: &str) -> Result<usize, String> {
+    let rest = label.strip_prefix("note-").ok_or("not a note window")?;
+    if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_digit()) {
         return Err("invalid note".into());
     }
-    Ok((generation, index))
+    rest.parse().map_err(|_| "invalid note".into())
 }
 fn index(window: &WebviewWindow) -> Result<usize, String> {
-    let (generation, index) = identity(window.label())?;
-    if generation != GENERATION.load(Ordering::SeqCst) {
-        return Err("removed".into());
-    }
-    Ok(index)
+    identity(window.label())
 }
 fn menu_editable(visible: bool, minimized: bool, foreground: bool) -> bool {
     visible && !minimized && foreground
@@ -142,12 +162,24 @@ pub fn read_note(app: AppHandle, window: WebviewWindow) -> Result<serde_json::Va
     Ok(serde_json::json!({"text":text,"details":d,"unlocked":unlocked(&app)}))
 }
 #[tauri::command]
-pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64) -> Result<(), String> {
+/// Moves a note window while it is dragged (`done` false: the window only, nothing saved), then
+/// saves where it was dropped (`done` true). The window itself is never rebuilt.
+pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bool) -> Result<(), String> {
     let i = index(&window)?;
-    if !unlocked(&app) {
+    let label = window.label().to_string();
+    if !unlocked(&app) || !x.is_finite() || !y.is_finite() {
+        // Locked mid-drag (the main window lost focus): back to the saved place.
+        set_moving(&label, None);
         return Err("locked".into());
     }
-    settings::update(&app, |s| {
+    let (px, py) = (x.round() as i32, y.round() as i32);
+    if !done {
+        set_moving(&label, Some(Moving { x: px, y: py, active: true }));
+        return window.set_position(PhysicalPosition::new(px, py)).map_err(|e| e.to_string());
+    }
+    set_moving(&label, Some(Moving { x: px, y: py, active: false }));
+    let (x, y) = (px as f64, py as f64);
+    let saved = settings::update(&app, |s| {
         index(&window)?;
         if !unlocked(&app) {
             return Err("locked".into());
@@ -163,8 +195,11 @@ pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64) -> Resul
         d.appearance.y = y;
         d.appearance.normalize();
         Ok(())
-    })?;
-    Ok(())
+    });
+    if saved.is_err() {
+        set_moving(&label, None);
+    }
+    saved.map(|_| ())
 }
 fn lock(w: &WebviewWindow, editable: bool) -> Result<(), String> {
     // Native whole-window hit testing, including transparent pixels, labels and checkboxes.
@@ -173,8 +208,12 @@ fn lock(w: &WebviewWindow, editable: bool) -> Result<(), String> {
 }
 fn fit(w: &WebviewWindow, a: &Appearance) -> Result<(), String> {
     let monitors = w.available_monitors().map_err(|e| e.to_string())?;
-    let mut x = a.x;
-    let mut y = a.y;
+    let ((tx, ty), caught_up) = target_position(moving(w.label()), (a.x.round() as i32, a.y.round() as i32));
+    if caught_up {
+        set_moving(w.label(), None);
+    }
+    let mut x = tx as f64;
+    let mut y = ty as f64;
     let mut width = a.width;
     let mut height = a.height;
     let contains = |m: &&tauri::Monitor| {
@@ -213,18 +252,15 @@ pub fn lock_all(app: &AppHandle) {
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
         loop {
-            let generation = GENERATION.load(Ordering::SeqCst);
             let s = settings::current(&app);
             let editable = unlocked(&app);
             {
-                if generation != GENERATION.load(Ordering::SeqCst) {
-                    std::thread::sleep(std::time::Duration::from_millis(50));
-                    continue;
-                }
+                // Only a note taken off the screen (hidden or deleted) loses its window.
                 for (label, w) in app.webview_windows() {
-                    if let Some(i) = identity(&label).ok().map(|(_, i)| i)
+                    if let Ok(i) = identity(&label)
                         && (i >= s.notepad.len() || !s.note_details.get(i).is_some_and(|d| d.appearance.pinned))
                     {
+                        set_moving(&label, None);
                         let _ = w.destroy();
                     }
                 }
@@ -235,7 +271,7 @@ pub fn start(app: AppHandle) {
                     }
                     let mut a = d.appearance.clone();
                     a.normalize();
-                    let label = format!("note-{generation}-{i}");
+                    let label = format!("note-{i}");
                     let w = if let Some(w) = app.get_webview_window(&label) {
                         w
                     } else {
@@ -263,10 +299,6 @@ pub fn start(app: AppHandle) {
                         }
                         w
                     };
-                    if generation != GENERATION.load(Ordering::SeqCst) {
-                        let _ = w.destroy();
-                        continue;
-                    }
                     // Fail closed: never show a window unless native hit testing was configured.
                     if fit(&w, &a).and_then(|_| lock(&w, editable && unlocked(&app))).is_err() {
                         let _ = w.hide();
@@ -290,11 +322,27 @@ mod tests {
         assert!(!menu_editable(false, true, false));
     }
     #[test]
-    fn window_identity_rejects_stale_and_malformed_labels() {
-        assert_eq!(identity("note-7-3").unwrap(), (7, 3));
-        assert!(identity("overlay-7-3").is_err());
-        assert!(identity("note-3").is_err());
-        assert!(identity("note-7-3-extra").is_err());
+    fn window_identity_rejects_malformed_labels() {
+        assert_eq!(identity("note-3").unwrap(), 3);
+        assert!(identity("overlay-3").is_err());
+        assert!(identity("note-").is_err());
+        assert!(identity("note-7-3").is_err());
+        assert!(identity("note-+3").is_err());
+    }
+    #[test]
+    fn a_drag_is_never_snapped_back_to_the_saved_place() {
+        let saved = (80, 80);
+        // No drag: the saved place.
+        assert_eq!(target_position(None, saved), (saved, false));
+        // Dragging: the pointer's place, whatever is saved.
+        let dragging = Moving { x: 500, y: 300, active: true };
+        assert_eq!(target_position(Some(dragging), saved), ((500, 300), false));
+        assert_eq!(target_position(Some(dragging), (500, 300)), ((500, 300), false));
+        // Dropped but not saved yet: still the dropped place.
+        let dropped = Moving { active: false, ..dragging };
+        assert_eq!(target_position(Some(dropped), saved), ((500, 300), false));
+        // Saved: the saved place, and the drag is forgotten.
+        assert_eq!(target_position(Some(dropped), (500, 300)), ((500, 300), true));
     }
     #[test]
     fn conservative_old_settings() {

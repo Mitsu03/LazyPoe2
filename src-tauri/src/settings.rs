@@ -781,15 +781,11 @@ pub(crate) fn persist(app: &AppHandle, settings: &Settings) -> Result<(), String
 }
 
 pub(crate) fn update_with_write(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>, write: impl FnOnce(&Settings) -> Result<(), String>) -> Result<Settings, String> {
-    let previous_notes = current(app);
     let result = app.state::<SettingsState>().update(
         || load(app),
         change,
         write,
         |settings| {
-            if previous_notes.notepad != settings.notepad || previous_notes.note_details != settings.note_details {
-                crate::note_overlay::invalidate(app);
-            }
             let _ = app.emit("settings-changed", settings);
         },
     );
