@@ -688,7 +688,8 @@ async function searchTrade() {
       >
         <AppIcon :name="pinned ? 'pin-off' : 'pin'" style="width:18px;height:18px" />
       </button>
-      <button v-if="pinned" class="icon close" :title="t('Close')" @click="hide">
+      <!-- In every view, pinned or not: closes this window only. -->
+      <button class="icon close" :title="t('Close')" :aria-label="t('Close')" @click="hide">
         <AppIcon name="x" style="width:18px;height:18px" />
       </button>
     </div>
@@ -792,7 +793,8 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel { user-select: none; }
 .panel.dragging { cursor: move; }
 .error { color: #e07a5f; margin: 0; padding-right: var(--actions-room, 8.4rem); }
-.tabs { display: flex; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
+/* A narrow overlay: the tabs wrap before the buttons. */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
 .tabs button {
   background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
   padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
@@ -810,9 +812,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel :deep(h2) { padding-right: var(--actions-room, 10.2rem); }
 .panel :deep(.item-head) { padding-right: var(--actions-room, 10.2rem); }
 .panel :deep(.item-head h2) { padding-right: 0; }
+.panel :deep(h2) { overflow-wrap: break-word; }
 /* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
 .actions {
-  position: sticky; top: -0.15rem; z-index: 3; height: 0;
+  /* Above the resize edges: a click on the corner of the last button never starts a resize. */
+  position: sticky; top: -0.15rem; z-index: 11; height: 0;
   margin: -0.15rem -0.3rem 0 0; display: flex; justify-content: flex-end; gap: 0.3rem;
 }
 /* "Support LazyPoe2", bottom left (away from the resize corner), kept at the bottom edge (sticky offsets count from inside the 0.6rem padding). */
@@ -857,13 +861,15 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 }
 .icon {
   display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; padding: 0;
+  /* Smaller only in an overlay narrower than its default width, to leave room for the title. */
+  width: clamp(20px, 5.4vw, 28px); height: clamp(20px, 5.4vw, 28px); padding: 0; flex: none;
   background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
   color: #7d725d; cursor: pointer;
 }
 .icon:hover { border-color: #8a7c60; color: #c9c2ad; }
 .currency-toggle.active, .pin.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
-.close:hover { color: #e07a5f; border-color: #e07a5f; }
+/* Red like the main window's close button, in every theme (the theme colours any hovered button). */
+.actions .icon.close:hover { background: #b3302a; border-color: #b3302a; color: #fff; }
 .resize { position: fixed; z-index: 10; }
 .North, .South { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
 .East, .West { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
