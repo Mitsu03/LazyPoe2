@@ -66,3 +66,16 @@ it("no text is written straight in a template, without t()", () => {
   }
   expect(found.filter((f) => /[A-Za-z]{3}/.test(f.slice(f.indexOf(": ") + 2)) && !same.test(f.slice(f.indexOf(": ") + 2)))).toEqual([]);
 });
+
+// Feature descriptions and help steps reach t() through data, rather than a literal call.
+it("feature descriptions and literal help steps are translated in French and Spanish", () => {
+  const files = import.meta.glob(["./components/HelpGuide.vue", "./components/HelpPage.vue"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = [];
+  for (const source of Object.values(files)) {
+    for (const m of source.matchAll(/text:\s*"((?:\\.|[^"\\])+)"/g)) texts.push(unescape(m[1]!));
+    for (const list of source.matchAll(/steps:\s*\[([\s\S]*?)\]/g))
+      for (const m of list[1]!.matchAll(/"((?:\\.|[^"\\])+)"/g)) texts.push(unescape(m[1]!));
+  }
+  expect(texts.length).toBeGreaterThan(10);
+  expect(missing(texts)).toEqual([]);
+});

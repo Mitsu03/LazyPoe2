@@ -19,6 +19,41 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
 {
+  "version": "0.3.30",
+  "kind": "features",
+  "title": {
+    "en": "Screen notes and Amethyst",
+    "fr": "Notes à l’écran et Améthyste",
+    "es": "Notas en pantalla y Amatista"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.",
+          "fr": "Notes à l’écran : titres, texte, listes et tâches, styles personnalisés, déplacement et redimensionnement lorsque le menu principal a le focus ; les notes verrouillées laissent passer les clics. Double-cliquez sur une note déverrouillée pour la modifier dans le Bloc-notes.",
+          "es": "Notas en pantalla: títulos, texto, listas y tareas, estilos personalizados, movimiento y tamaño con el menú principal enfocado; las notas bloqueadas dejan pasar los clics. Haga doble clic en una nota desbloqueada para editarla en el Bloc de notas."
+        },
+        {
+          "en": "Amethyst and gold is the default theme; Minimal remains available. Windows remember the selected theme from startup, and item title colors extend across the artwork.",
+          "fr": "Améthyste et or devient le thème par défaut ; Minimal reste disponible. Les fenêtres reprennent le thème choisi dès le démarrage et les couleurs des titres couvrent toute la texture.",
+          "es": "Amatista y oro es el tema por defecto; Minimal sigue disponible. Las ventanas recuerdan el tema desde el inicio y los colores de los títulos cubren toda la textura."
+        },
+        {
+          "en": "Optional quit with Path of Exile 2, disabled by default, with a 10-second delay after the game closes.",
+          "fr": "Fermeture facultative avec Path of Exile 2, désactivée par défaut, avec un délai de 10 secondes après la fermeture du jeu.",
+          "es": "Cierre opcional con Path of Exile 2, desactivado por defecto, con una espera de 10 segundos tras cerrar el juego."
+        },
+        {
+          "en": "Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.",
+          "fr": "Les tiers des modificateurs du Puits des âmes restent disponibles lorsque le dernier objet vérifié était un présage ou une devise. Les nouveaux textes sont traduits en français et en espagnol.",
+          "es": "Los niveles de modificadores del Pozo de las Almas siguen disponibles si el último objeto consultado era un presagio o una divisa. Los textos nuevos están traducidos al francés y al español."
+        }
+      ]
+    }
+  ]
+},
+{
   "version": "0.3.29",
   "kind": "features",
   "title": {
