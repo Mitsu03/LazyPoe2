@@ -13,7 +13,7 @@ import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
 import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
-import { screenFamilies } from "../item/screen-families";
+import { hasModPool, screenFamilies, screenItem } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -42,8 +42,13 @@ const RESIZE_EDGES: ResizeDirection[] = [
 ];
 
 const item = ref<ParsedItem | null>(null);
-/** The last item copied (kept when a later copy fails): the screen read gives its tiers. */
+/**
+ * The last item copied that can get modifiers (kept when a later copy fails, or is currency
+ * such as an omen): the screen read gives its tiers.
+ */
 const lastItem = ref<ParsedItem | null>(null);
+/** The item a screen read gives the tiers of: the one shown if it can get modifiers, else the last. */
+const tierItem = computed(() => screenItem(item.value, lastItem.value, modData));
 /** The copied text of the item shown (saved as "my gear" on request). */
 const itemText = ref("");
 /** The shown item's colours (most frequent tier mark, gear score verdict), for the title bar or border. */
@@ -418,7 +423,7 @@ onMounted(async () => {
       screenRead.value = null;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
-        if (item.value) lastItem.value = item.value;
+        if (item.value && hasModPool(item.value, modData)) lastItem.value = item.value;
         itemText.value = payload.text;
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
@@ -525,7 +530,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
 async function showTierLabels(lines: ScreenLine[], session?: number): Promise<boolean> {
   // The item's tooltip may be on screen too: only the lines under its "Well of Souls" note.
   const note = lines.find((l) => /well of souls to reveal|puits des [âa]mes pour r[ée]v[ée]ler/i.test(l.text));
-  const found = matchScreen(lines, screenFamilies(item.value ?? lastItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
+  const found = matchScreen(lines, screenFamilies(tierItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
   if (!found.length) return false;
   const tierCount = (m: (typeof found)[number]) => m.family.allTiers.length || m.family.tiers.length;
   const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = found.map((m) => ({
@@ -694,7 +699,7 @@ async function searchTrade() {
       v-if="screenRead"
       :lines="screenRead.lines"
       :error="screenRead.error"
-      :item="item ?? lastItem"
+      :item="tierItem"
       @back="closeScreenRead"
       @layout="onLayout"
     />
