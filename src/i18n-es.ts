@@ -36,6 +36,10 @@
 // Kept in English, official Spanish name not verified: Forgemark, Bloodforged, Runeshape.
 
 export const ES: Record<string, string> = {
+  "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device.": "Guarde, edite, elimine y copie textos o reglas regex exactamente. Almacenamiento local en este dispositivo.",
+  "Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.": "Abra el Bloc de notas desde la ventana principal o configure su atajo en Opciones → Atajos; no hay tecla asignada por defecto.",
+  "Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.": "Introduzca texto y elija Guardar texto. Editar texto actualiza una entrada; Eliminar la borra. Las entradas guardadas se conservan localmente en este dispositivo.",
+  "Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game.": "Copiar coloca el texto guardado exacto en el portapapeles. Puede preparar reglas regex con poe.re; el Bloc de notas nunca ejecuta regex automáticamente ni envía texto al juego.",
   "Notepad": "Bloc de notas",
   "Open saved texts and regex rules. Not set by default.": "Abrir textos y reglas regex guardados. Sin atajo predeterminado.",
   "Save and copy your regex rules from sites like": "Guarda y copia tus reglas regex de sitios como",

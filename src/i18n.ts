@@ -19,6 +19,10 @@ export function applyLanguage(setting: LanguageSetting | undefined) {
 }
 
 const FR: Record<string, string> = {
+  "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device.": "Sauvegardez, modifiez, supprimez et copiez exactement vos textes ou règles regex. Stockage local sur cet appareil.",
+  "Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.": "Ouvrez le Bloc-notes depuis la fenêtre principale ou configurez son raccourci dans Options → Raccourcis ; aucune touche par défaut.",
+  "Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.": "Saisissez un texte puis choisissez Sauvegarder le texte. Modifier le texte met à jour une entrée ; Supprimer la retire. Les entrées restent sauvegardées localement sur cet appareil.",
+  "Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game.": "Copier place le texte sauvegardé exact dans le presse-papiers. Vous pouvez préparer des règles regex avec poe.re ; le Bloc-notes ne les exécute jamais automatiquement et ne transmet aucun texte au jeu.",
   "Notepad": "Bloc-notes",
   "Open saved texts and regex rules. Not set by default.": "Ouvrir les textes et règles regex sauvegardés. Aucun raccourci par défaut.",
   "Save and copy your regex rules from sites like": "Sauvegardez et copiez vos règles regex depuis des sites comme",

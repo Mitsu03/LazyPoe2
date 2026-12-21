@@ -24,6 +24,7 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
+    { icon: "📝", title: "Notepad", key: k?.notepad, steps: ["Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
       icon: "💰", title: "Wealth",
       steps: [
