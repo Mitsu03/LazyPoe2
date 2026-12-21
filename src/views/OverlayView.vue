@@ -537,14 +537,8 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
     // Read again by itself (Options → Experimental): "OCR ON" with a green dot while it runs.
     live: !!settings.value?.screenReadFollow,
   });
-  // The lines' area, a little wider, to check they're still on screen.
-  const all = [...found, ...unpriced];
-  const left = Math.min(...all.map((m) => m.x)) - 10;
-  const top = Math.min(...all.map((m) => m.y)) - 10;
-  const right = Math.max(...all.map((m) => m.x + m.width)) + 10;
-  const bottom = Math.max(...all.map((m) => m.y + m.height)) + 10;
   try {
-    await invoke("show_labels", { session, labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: [...found.map((m) => m.name), ...unpriced.map(l=>l.text)] });
+    await invoke("show_labels", { session, labels, names: [...found.map((m) => m.name), ...unpriced.map(l=>l.text)] });
     return true;
   } catch {
     // A rejected label session must never fall back to reopening the OCR panel.
@@ -572,12 +566,8 @@ async function showTierLabels(lines: ScreenLine[], session?: number): Promise<bo
   }));
   const first = noteAnchor(found)!;
   labels.push({ x: first.x, y: Math.round(first.y - first.height * 1.4), height: first.height, text: t("Experimental OCR: a line may be missed or misread"), muted: true });
-  const left = Math.min(...found.map((m) => m.x)) - 10;
-  const top = Math.min(...found.map((m) => m.y)) - 10;
-  const right = Math.max(...found.map((m) => m.x + m.width)) + 10;
-  const bottom = Math.max(...found.map((m) => m.y + m.height)) + 10;
   try {
-    await invoke("show_labels", { session, labels, watch: { x: left, y: top, width: right - left, height: bottom - top }, names: found.map((m) => m.text) });
+    await invoke("show_labels", { session, labels, names: found.map((m) => m.text) });
     return true;
   } catch {
     // A rejected label session must never fall back to reopening the OCR panel.

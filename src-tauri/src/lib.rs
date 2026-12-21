@@ -193,6 +193,11 @@ pub fn on_screen_read(app: &AppHandle) {
         debug::line("[ocr] ignored: the game isn't in front");
         return;
     }
+    // Pressed again while the labels are shown: hides them, without a new read.
+    if labels::shown() {
+        labels::hide_labels(app.clone());
+        return;
+    }
     screen_read(app);
 }
 
