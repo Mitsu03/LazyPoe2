@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.32
+
+- A close button (×) is now at the top right of the in-game window in every view: item check, price check, currency exchange, map check and screen reading. It works whether the window is pinned or not, and closes only that window.
+- Notepad: deleting a note now asks for confirmation, so a note is no longer lost by a wrong click.
+- Screen notes stay on the right monitor when you use several.
+- Shortcuts now show and use the letter you really type, on AZERTY, QWERTZ and other keyboards. Your saved shortcuts are converted automatically. "Reset shortcuts" now includes the Notepad one.
+- Prices are never searched in the wrong league: if the current league isn't known yet, LazyPoe2 says so and asks poe.ninja again.
+- Prices and tiers read on screen disappear as soon as you press a key, click or scroll, and after 10 seconds at most. Press the shortcut again to read the page again.
+- Wealth keeps the last 200 readings of each league: a new league no longer erases the history of the others.
+
 ## 0.3.31
 
 - Lucide icons unify interface actions and navigation. Selected crafting currencies keep their green highlight in Amethyst.
