@@ -1,6 +1,7 @@
 mod backup;
 mod chat_command;
 mod crash;
+mod game_exit;
 mod debug;
 mod diagnostics;
 mod hot_corner;

@@ -138,6 +138,7 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
     let mut outside_was_focused = false;
     loop {
         overlay::dismiss_without_game(&app);
+        crate::game_exit::tick(&app, crate::win::find_game_window().is_some());
         let outside_focused = !crate::win::foreground_is_ours();
         if outside_focused && !outside_was_focused {
             let _ = app.emit_to("main", "outside-focused", ());

@@ -114,6 +114,7 @@ const settings = {
   optionsCollapsed: [],
   optionsHidden: [],
   checkUpdates: true,
+  quitWithGame: false,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
   lastSeenVersion: params.get("seen") ?? "0.3.6",

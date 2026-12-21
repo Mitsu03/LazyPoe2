@@ -5,6 +5,10 @@
  * src/i18n-sources.test.ts fails if a text here has gained a translation, or a missing one isn't here.
  */
 export const PENDING_TRANSLATION: readonly string[] = [
+  // Quit with the game (Options → Startup and window)
+  "Quit LazyPoe2 when Path of Exile 2 closes",
+  "After the game has run, LazyPoe2 quits once it stays closed for 10 seconds, so a restart doesn't count.",
+  "To have LazyPoe2 quit with the game, tick Quit LazyPoe2 when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).",
   // Screen notes (Notepad)
   "Hide from screen (stays in Notepad)",
   "Title",

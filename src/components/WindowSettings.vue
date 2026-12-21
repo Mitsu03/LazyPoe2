@@ -24,6 +24,11 @@ async function toggleAutostart() {
   }
 }
 
+async function toggleQuitWithGame() {
+  if (!settings.value) return;
+  settings.value = await saveSettings({ quitWithGame: !settings.value.quitWithGame });
+}
+
 async function update(change: Partial<Settings["hotCorner"]>) {
   if (!settings.value) return;
   settings.value = await saveSettings({ hotCorner: change });
@@ -57,6 +62,13 @@ onUnmounted(() => unlisten?.());
         <span class="name">{{ t("Start with Windows") }}</span>
         <span class="help">{{ t("LazyPoe2 waits in the tray, ready when you start the game.") }}</span>
         <span v-if="devBuild" class="help">{{ t("Development build: set it in the installed LazyPoe2, or this build would start with Windows.") }}</span>
+      </span>
+    </label>
+    <label class="check">
+      <input type="checkbox" :checked="settings.quitWithGame" @change="toggleQuitWithGame" />
+      <span>
+        <span class="name">{{ t("Quit LazyPoe2 when Path of Exile 2 closes") }}</span>
+        <span class="help">{{ t("After the game has run, LazyPoe2 quits once it stays closed for 10 seconds, so a restart doesn't count.") }}</span>
       </span>
     </label>
     <label class="check">

@@ -106,6 +106,7 @@ const sections = computed<Section[]>(() => {
         "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.",
         "The pin keeps it open: then move it and resize it from its edges.",
         "Every shortcut can be changed in Options → Shortcuts, with a key or a mouse button.",
+        "To have LazyPoe2 quit with the game, tick Quit LazyPoe2 when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).",
       ].map((step) => t(step, { keep: keyLabel(k?.keepOpen), close: keyLabel(k?.closeOverlay) })),
     },
   ];

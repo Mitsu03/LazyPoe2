@@ -524,6 +524,8 @@ pub struct Settings {
     pub options_hidden: Vec<String>,
     /// Looks for a new version on GitHub once a day.
     pub check_updates: bool,
+    /// Quits LazyPoe2 once Path of Exile 2, seen running this session, has been closed for a while.
+    pub quit_with_game: bool,
     /// Last update check, in seconds since 1970.
     pub last_update_check: u64,
     /// Name or e-mail used for a donation, and the code received for it (hides the donate button).
@@ -569,6 +571,7 @@ impl Default for Settings {
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
             check_updates: true,
+            quit_with_game: false,
             last_update_check: 0,
             supporter: None,
             last_seen_version: String::new(),
@@ -937,6 +940,7 @@ mod tests {
         assert!(!s.show_chances);
         // Fields added later take their defaults.
         assert!(s.check_updates);
+        assert!(!s.quit_with_game);
         assert!(s.overlay.two_columns);
         assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
     }
