@@ -5,6 +5,12 @@
  * src/i18n-sources.test.ts fails if a text here has gained a translation, or a missing one isn't here.
  */
 export const PENDING_TRANSLATION: readonly string[] = [
+  "Theme",
+  "Original",
+  "Obsidian and gold",
+  "Changes all windows immediately. Screen note styles and item colors stay yours.",
+  "Choose Original or Obsidian and gold in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.",
+
   // Quit with the game (Options → Startup and window)
   "Quit LazyPoe2 when Path of Exile 2 closes",
   "After the game has run, LazyPoe2 quits once it stays closed for 10 seconds, so a restart doesn't count.",

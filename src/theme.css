@@ -1,0 +1,12 @@
+/* All visual changes belong exclusively to the optional theme. */
+:root[data-theme="obsidian"] { color: #e8dfca; background-color: #101112; }
+:root[data-theme="obsidian"] :is(.window, .panel) {
+ background-color: #151617; background-image: url("./assets/obsidian-texture.png"); background-size: cover;
+ border-color: #897343; box-shadow: inset 1px 0 #ae9254, inset 0 1px #5d5035;
+}
+:root[data-theme="obsidian"] :is(button, select, input:not([type="color"]):not([type="checkbox"]), textarea) {
+ background-color: #202122; border-color: #887448; 
+}
+:root[data-theme="obsidian"] button:hover { background-color: #343026; border-color: #c2a66c; }
+:root[data-theme="obsidian"] :is(button, input, select, textarea, a):focus-visible { outline: 2px solid #e2c78d; outline-offset: 2px; }
+

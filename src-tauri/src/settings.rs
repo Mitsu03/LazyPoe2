@@ -475,6 +475,7 @@ pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "e
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    pub theme: String,
     /// User text, stored locally without interpretation. Never included in diagnostics.
     pub notepad: Vec<String>,
     pub note_details: Vec<crate::note_overlay::NoteDetails>,
@@ -544,6 +545,7 @@ pub struct SupporterCode {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            theme: "original".into(),
             notepad: Vec::new(),
             note_details: Vec::new(),
             shortcuts: Shortcuts::default(),
@@ -1097,5 +1099,23 @@ mod options_visibility_tests {
         settings.options_hidden.clear();
         let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
         assert!(restored.options_hidden.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::Settings;
+    #[test]
+    fn theme_defaults_and_round_trips_without_losing_other_settings() {
+        let mut settings: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(settings.theme, "original");
+        settings.theme = "obsidian".into();
+        settings.notepad = vec!["Retain my notes".into()];
+        let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(restored.theme, "obsidian");
+        assert_eq!(restored.notepad, settings.notepad);
+        // Future values remain readable; frontend normalization selects Original.
+        let unknown: Settings = serde_json::from_str(r#"{"theme":"future"}"#).unwrap();
+        assert_eq!(unknown.theme, "future");
     }
 }
