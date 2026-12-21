@@ -213,6 +213,21 @@ export type ShortcutId = keyof Settings["shortcuts"];
 
 export const NO_BINDING: Binding = { code: "", vk: 0, modifiers: [], label: "Not set" };
 
+/** "Reset shortcuts": the defaults of settings.rs. The type asks for every shortcut, a new one included. */
+export const DEFAULT_SHORTCUTS: Settings["shortcuts"] = {
+  modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
+  modCheckSticky: NO_BINDING,
+  screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
+  tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
+  tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
+  compare: NO_BINDING,
+  keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
+  closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
+  showWindow: NO_BINDING,
+  notepad: NO_BINDING,
+  hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
+};
+
 export const getSettings = () => invoke<Settings>("get_settings");
 
 /** Only what changes: objects by field, lists whole, null to remove a key (or empty a setting). */

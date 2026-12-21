@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { applyChanges, bindingFromKey, bindingFromMouse, changesBetween } from "./settings";
+import rust from "../src-tauri/src/settings.rs?raw";
+import shortcutSettings from "./components/ShortcutSettings.vue?raw";
+import { DEFAULT_SHORTCUTS, applyChanges, bindingFromKey, bindingFromMouse, changesBetween } from "./settings";
 
 describe("settings changes", () => {
   const before = { language: "en", overlay: { scale: 1, position: { x: 1, y: 2 } as { x: number; y: number } | null }, hidden: ["a", "b"], gear: { Gloves: "g", Helmets: "h" } as Record<string, string> };
@@ -20,6 +22,15 @@ describe("settings changes", () => {
     const pending = applyChanges<object>({ overlay: { scale: 2 } }, { overlay: { opacity: 0.5 }, textColors: { canRoll: "#fff" } });
     expect(pending).toEqual({ overlay: { scale: 2, opacity: 0.5 }, textColors: { canRoll: "#fff" } });
   });
+});
+
+it("resets and lists every shortcut the app has", () => {
+  const fields = rust.match(/pub struct Shortcuts \{([\s\S]*?)\n\}/)![1]!;
+  const ids = [...fields.matchAll(/pub (\w+): Binding/g)].map((m) => m[1]!.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())).sort();
+  expect(ids).toContain("notepad");
+  expect(Object.keys(DEFAULT_SHORTCUTS).sort()).toEqual(ids);
+  const rows = shortcutSettings.slice(shortcutSettings.indexOf("const ROWS"), shortcutSettings.indexOf("const settings ="));
+  expect([...rows.matchAll(/\bid: "(\w+)"/g)].map((m) => m[1]).sort()).toEqual(ids);
 });
 
 describe("recorded shortcuts", () => {
