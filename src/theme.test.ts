@@ -84,6 +84,20 @@ describe("theme persistence", () => {
   expect(rule).toMatch(/--tint:color-mix\(in srgb, var\(--head-tint\) 32%, transparent\)/);
   expect(rule).toMatch(/background:var\(--tint\)/);
  });
+ it("keeps overlay text and controls inside the artwork's own frame", () => {
+  // Frame of the 1672x941 texture: 14px from the top, 16px from the right and bottom (texture pixels).
+  const panel = /:root\[data-theme="amethyst"\]\.overlay \.panel \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
+  expect(panel).toContain("--art-top:calc(max(100vh, 340px) * 16 / 941)");
+  expect(panel).toContain("--art-side:calc(max(100vh, 340px) * 18 / 941)");
+  expect(panel).toContain("padding:calc(0.6rem + var(--art-top)) calc(0.8rem + var(--art-side)) calc(0.6rem + var(--art-side)) calc(0.8rem + var(--art-left))");
+  // Wider than the art: its left edge and top-left flourish show, scaled to the width.
+  expect(themeCss).toContain(".overlay .panel { --art-top:calc(100vw * 30 / 1672); --art-side:calc(100vw * 18 / 1672); --art-left:calc(100vw * 38 / 1672); }");
+  // The sticky name moves by exactly the extra padding, so it still reaches the window edge.
+  const head = /\.overlay \.panel \.item-head \{([^}]*)\}/.exec(themeCss)?.[1] ?? "";
+  expect(head).toContain("top:calc(-0.6rem - var(--art-top))");
+  expect(head).toContain("margin-top:calc(-0.45rem - var(--art-top))");
+  expect(head).toContain("padding-top:calc(0.45rem + var(--art-top))");
+ });
  it("defaults missing and unknown values to Amethyst", () => {
   for (const value of [undefined, null, "", "future", "original", "obsidian"]) expect(normalizeTheme(value)).toBe("amethyst");
  });
