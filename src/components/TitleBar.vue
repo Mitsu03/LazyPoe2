@@ -1,3 +1,4 @@
+<!-- Lucide icons: ISC / Feather MIT; see public/lucide-LICENSE.txt. -->
 <script setup lang="ts">
 // Title bar of the main window, which has no system frame (decorations: false).
 // Dragging the bar moves the window; double-clicking it maximises.
@@ -128,7 +129,7 @@ onUnmounted(() => unlistenGame?.());
         <svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" /></svg>
       </button>
       <button class="close" :title="t('Close to the tray')" :aria-label="t('Close')" @click="close">
-        <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke-width: 2"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
       </button>
     </div>
   </header>

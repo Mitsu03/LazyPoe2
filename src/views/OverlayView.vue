@@ -1,3 +1,4 @@
+<!-- Lucide icons: ISC / Feather MIT; see public/lucide-LICENSE.txt. -->
 <script setup lang="ts">
 import { OverlayLifetime } from "../overlay-lifetime";
 import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, watch } from "vue";
@@ -674,10 +675,10 @@ async function searchTrade() {
         @click="onMagnifier"
       >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <!-- A magnifying glass -->
-          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="10.5" cy="10.5" r="6" />
-            <path d="M15 15 20.5 20.5" />
+          <!-- Lucide Search; license: /lucide-LICENSE.txt -->
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21 21-4.34-4.34" />
+            <circle cx="11" cy="11" r="8" />
           </g>
         </svg>
       </button>
@@ -712,7 +713,7 @@ async function searchTrade() {
       </button>
       <button v-if="pinned" class="icon close" :title="t('Close')" @click="hide">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M6 6 18 18M18 6 6 18" />
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></g>
         </svg>
       </button>
     </div>
