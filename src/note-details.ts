@@ -44,3 +44,9 @@ export function copyNote(text: string, details: NoteDetails): string {
   if (details.mode === 'text') return text;
   return details.lines.map(line => `${details.mode === 'tasks' ? (line.checked ? '[x]' : '[ ]') : '•'} ${line.priority === 'none' ? '' : `${priorityIcons[line.priority]} `}${line.text}`).join('\n');
 }
+
+/** Creation only: legacy defaults remain unchanged. */
+export function newNoteDetails(): NoteDetails {
+  const d = noteDetails();
+  return { ...d, appearance: { ...d.appearance, background: 0 } };
+}

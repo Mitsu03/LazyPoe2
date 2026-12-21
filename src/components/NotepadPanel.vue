@@ -2,7 +2,7 @@
 import AppIcon from "./AppIcon.vue";
 import { nextTick, onMounted, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { withNoteDefaults, changeNoteMode, copyNote, priorityIcons, cleanTitle, noteLabel, TITLE_MAX, type NoteDetails, type NoteMode } from "../note-details";
+import { newNoteDetails, withNoteDefaults, changeNoteMode, copyNote, priorityIcons, cleanTitle, noteLabel, TITLE_MAX, type NoteDetails, type NoteMode } from "../note-details";
 import { copyNotepadText } from "../notepad";
 import { t } from "../i18n";
 import { saveSettings, type Settings } from "../settings";
@@ -10,6 +10,8 @@ const POE_RE = "https://poe.re";
 const props = defineProps<{ settings: Settings; focusNote?: { index: number; seq: number } }>();
 const emit = defineEmits<{ saved: [settings: Settings] }>();
 const draft = ref("");
+const draftDetails = ref(newNoteDetails());
+
 const editing = ref<number | null>(null);
 const busy = ref(false);
 const status = ref("");
@@ -18,6 +20,7 @@ const rowButtons = ref<HTMLButtonElement[]>([]);
 const items = ref<HTMLLIElement[]>([]);
 const opened = ref<number | null>(null);
 onMounted(() => input.value?.focus());
+function setDraftDetails(value: NoteDetails) { draftDetails.value = value; }
 function details(index:number):NoteDetails { return withNoteDefaults(props.settings.noteDetails?.[index]); }
 function label(index:number) { const l=noteLabel(details(index),index); return l.placeholder ? t("Note {n}",{n:index+1}) : l.text; }
 async function updateDetails(index:number, value:NoteDetails) { const all=props.settings.notepad.map((_,i)=>details(i)); all[index]=value; await persist([...props.settings.notepad],all); }
@@ -34,10 +37,13 @@ async function save() {
   const texts = [...props.settings.notepad];
   if (editing.value === null) texts.push(draft.value);
   else texts[editing.value] = draft.value;
-  if (await persist(texts)) { draft.value = ""; editing.value = null; await nextTick(); input.value?.focus(); }
+  const all = props.settings.notepad.map((_,i)=>details(i));
+  if (editing.value === null) all.push(draftDetails.value);
+  else all[editing.value] = { ...draftDetails.value, appearance: { ...draftDetails.value.appearance, x: details(editing.value).appearance.x, y: details(editing.value).appearance.y } };
+  if (await persist(texts, all)) { draftDetails.value = newNoteDetails(); draft.value = ""; editing.value = null; await nextTick(); input.value?.focus(); }
 }
 function edit(index: number) {
-  editing.value = index; draft.value = props.settings.notepad[index]; status.value = "";
+  draftDetails.value = JSON.parse(JSON.stringify(details(index))); editing.value = index; draft.value = props.settings.notepad[index]; status.value = "";
   nextTick(() => input.value?.focus());
 }
 /** Opens a note for editing (double-click on its screen note): plain text in the editor above, a
@@ -52,7 +58,7 @@ async function openForEditing(index: number) {
   (item?.querySelector<HTMLElement>(".line input:not([type=checkbox])") ?? item?.querySelector<HTMLElement>(".title input"))?.focus();
 }
 watch(() => props.focusNote?.seq, () => { if (props.focusNote) void openForEditing(props.focusNote.index); }, { immediate: true });
-function cancel() { editing.value = null; draft.value = ""; input.value?.focus(); }
+function cancel() { draftDetails.value = newNoteDetails(); editing.value = null; draft.value = ""; input.value?.focus(); }
 async function remove(index: number) {
   if (await persist(props.settings.notepad.filter((_, i) => i !== index), props.settings.notepad.map((_,i)=>details(i)).filter((_,i)=>i!==index))) {
     if (editing.value === index) cancel();
@@ -76,14 +82,38 @@ async function openSite() {
     <p>{{t("Screen notes stay visible. Drag with the main menu focused; otherwise locked and clicks pass through. Edit tasks here.")}}</p>
     <form @submit.prevent="save">
       <label for="notepad-text">{{ t(editing === null ? "New text" : "Edit text") }}</label>
-      <textarea id="notepad-text" ref="input" v-model="draft" :disabled="busy" spellcheck="false" rows="3" />
-      <button :disabled="busy || draft.length === 0">{{ t("Save text") }}</button>
-      <button v-if="editing !== null" type="button" :disabled="busy" @click="cancel">{{ t("Cancel") }}</button>
+      <textarea v-show="draftDetails.mode === 'text'" id="notepad-text" ref="input" v-model="draft" :disabled="busy" spellcheck="false" rows="3" />
+        <div class="title">
+          <label>{{ t("Title") }} <input type="text" :value="draftDetails.title" :maxlength="TITLE_MAX" :placeholder="t('Note {n}',{n:(editing ?? settings.notepad.length)+1})" :disabled="busy" @change="setDraftDetails({...draftDetails,title:cleanTitle(($event.target as HTMLInputElement).value)})" /></label>
+          <label class="check"><input type="checkbox" :checked="draftDetails.showTitle" :disabled="busy" @change="setDraftDetails({...draftDetails,showTitle:($event.target as HTMLInputElement).checked})" /> {{ t("Show title on screen note") }}</label>
+        </div>
+
+        <label>{{ t('Note format') }} <select :value="draftDetails.mode" :disabled="busy" @change="setDraftDetails(changeNoteMode(draft,draftDetails,($event.target as HTMLSelectElement).value as NoteMode))"><option value="text">{{t('Plain text')}}</option><option value="bullets">{{t('Bullet list')}}</option><option value="tasks">{{t('Task list')}}</option></select></label>
+        <div v-if="draftDetails.mode !== 'text'">
+          <div v-for="(line,n) in draftDetails.lines" :key="n" class="line">
+            <input v-if="draftDetails.mode==='tasks'" type="checkbox" :checked="line.checked" :aria-label="t('Completed')" :disabled="busy" @change="setDraftDetails({...draftDetails,lines:draftDetails.lines.map((v,i)=>i===n?{...v,checked:($event.target as HTMLInputElement).checked}:v)})" />
+            <span v-else>•</span>
+            <input :value="line.text" :aria-label="t('List item')" :disabled="busy" @change="setDraftDetails({...draftDetails,lines:draftDetails.lines.map((v,i)=>i===n?{...v,text:($event.target as HTMLInputElement).value}:v)})" />
+            <select :value="line.priority" :aria-label="t('Priority')" :disabled="busy" @change="setDraftDetails({...draftDetails,lines:draftDetails.lines.map((v,i)=>i===n?{...v,priority:($event.target as HTMLSelectElement).value as typeof v.priority}:v)})"><option v-for="(icon,key) in priorityIcons" :key="key" :value="key">{{icon}} {{t(key==='none'?'None':key==='low'?'Low':key==='normal'?'Normal':'High')}}</option></select>
+            <button type="button" :disabled="busy" @click="setDraftDetails({...draftDetails,lines:draftDetails.lines.filter((_,i)=>i!==n)})">{{t('Delete')}}</button>
+          </div>
+          <button type="button" :disabled="busy" @click="setDraftDetails({...draftDetails,lines:[...draftDetails.lines,{text:'',checked:false,priority:'none'}]})">{{t('Add item')}}</button>
+        </div>
+        <button type="button" :disabled="busy" @click="setDraftDetails({...draftDetails,appearance:{...draftDetails.appearance,pinned:!draftDetails.appearance.pinned}})">{{t(draftDetails.appearance.pinned?'Hide screen note':'Show screen note')}}</button>
+        <label>{{t("Background opacity")}} <input type="number" min="0" max="1" step="0.05" :value="draftDetails.appearance.background" :disabled="busy" @change="setDraftDetails({...draftDetails,appearance:{...draftDetails.appearance,background:Number(($event.target as HTMLInputElement).value)}})" /></label>
+        <details><summary>{{t('Screen note style')}}</summary>
+          <label>{{t('Font')}} <select :value="draftDetails.appearance.font" :disabled="busy" @change="setDraftDetails({...draftDetails,appearance:{...draftDetails.appearance,font:($event.target as HTMLSelectElement).value as 'serif'}})"><option value="sans-serif">{{t("Sans serif")}}</option><option value="serif">{{t("Serif")}}</option><option value="monospace">{{t("Monospace")}}</option></select></label>
+          <label v-for="field in (['size','width','height'] as const)" :key="field">{{t(field==='size'?'Font size':field==='width'?'Width':'Height')}} <input type="number" :min="field==='size'?12:field==='width'?160:80" :max="field==='size'?72:field==='width'?1600:1200" :step="1" :value="draftDetails.appearance[field]" :disabled="busy" @change="setDraftDetails({...draftDetails,appearance:{...draftDetails.appearance,[field]:Number(($event.target as HTMLInputElement).value)}})" /></label>
+          <label>{{t('Text color')}} <input type="color" :value="draftDetails.appearance.color" :disabled="busy" @change="setDraftDetails({...draftDetails,appearance:{...draftDetails.appearance,color:($event.target as HTMLInputElement).value}})" /></label>
+        </details>
+      <button :disabled="busy || (draft.length === 0 && !draftDetails.lines.length)">{{ t("Save text") }}</button>
+      <button type="button" :disabled="busy" @click="cancel">{{ t("Cancel") }}</button>
     </form>
     <p role="status" aria-live="polite">{{ t(status) }}</p>
     <p v-if="!settings.notepad.length">{{ t("No saved texts yet.") }}</p>
     <ul>
       <li v-for="(text, index) in settings.notepad" :key="index" :ref="el => { if (el) items[index] = el as HTMLLIElement }" :class="{opened:opened===index}" :aria-label="label(index)">
+        <template v-if="editing !== index">
         <h2 :class="{untitled:!details(index).title.trim()}">{{ label(index) }}</h2>
         <div class="title">
           <label>{{ t("Title") }} <input type="text" :value="details(index).title" :maxlength="TITLE_MAX" :placeholder="t('Note {n}',{n:index+1})" :disabled="busy" @change="updateDetails(index,{...details(index),title:cleanTitle(($event.target as HTMLInputElement).value)})" /></label>
@@ -102,9 +132,10 @@ async function openSite() {
           <button :disabled="busy" @click="updateDetails(index,{...details(index),lines:[...details(index).lines,{text:'',checked:false,priority:'none'}]})">{{t('Add item')}}</button>
         </div>
         <button :disabled="busy" @click="updateDetails(index,{...details(index),appearance:{...details(index).appearance,pinned:!details(index).appearance.pinned}})">{{t(details(index).appearance.pinned?'Hide screen note':'Show screen note')}}</button>
+        <label>{{t("Background opacity")}} <input type="number" min="0" max="1" step="0.05" :value="details(index).appearance.background" :disabled="busy" @change="updateDetails(index,{...details(index),appearance:{...details(index).appearance,background:Number(($event.target as HTMLInputElement).value)}})" /></label>
         <details><summary>{{t('Screen note style')}}</summary>
           <label>{{t('Font')}} <select :value="details(index).appearance.font" :disabled="busy" @change="updateDetails(index,{...details(index),appearance:{...details(index).appearance,font:($event.target as HTMLSelectElement).value as 'serif'}})"><option value="sans-serif">{{t("Sans serif")}}</option><option value="serif">{{t("Serif")}}</option><option value="monospace">{{t("Monospace")}}</option></select></label>
-          <label v-for="field in (['size','width','height','background'] as const)" :key="field">{{t(field==='size'?'Font size':field==='width'?'Width':field==='height'?'Height':'Background opacity')}} <input type="number" :min="field==='background'?0:field==='size'?12:field==='width'?160:80" :max="field==='background'?1:field==='size'?72:field==='width'?1600:1200" :step="field==='background'?0.05:1" :value="details(index).appearance[field]" :disabled="busy" @change="updateDetails(index,{...details(index),appearance:{...details(index).appearance,[field]:Number(($event.target as HTMLInputElement).value)}})" /></label>
+          <label v-for="field in (['size','width','height'] as const)" :key="field">{{t(field==='size'?'Font size':field==='width'?'Width':'Height')}} <input type="number" :min="field==='size'?12:field==='width'?160:80" :max="field==='size'?72:field==='width'?1600:1200" :step="1" :value="details(index).appearance[field]" :disabled="busy" @change="updateDetails(index,{...details(index),appearance:{...details(index).appearance,[field]:Number(($event.target as HTMLInputElement).value)}})" /></label>
           <label>{{t('Text color')}} <input type="color" :value="details(index).appearance.color" :disabled="busy" @change="updateDetails(index,{...details(index),appearance:{...details(index).appearance,color:($event.target as HTMLInputElement).value}})" /></label>
         </details>
         <div class="actions">
@@ -112,6 +143,8 @@ async function openSite() {
           <button v-if="details(index).mode==='text'" type="button" :disabled="busy" @click="edit(index)">{{ t("Edit text") }}</button>
           <button type="button" :disabled="busy" @click="remove(index)">{{ t("Delete") }}</button>
         </div>
+        </template>
+        <p v-else>{{ t("Edit text") }}</p>
       </li>
     </ul>
   </section>
@@ -134,9 +167,9 @@ h2.untitled { color:#a39a86; font-style:italic; }
 .title label:first-child { display:flex; gap:.4rem; align-items:center; flex:1; min-width:12rem; }
 .title label:first-child input { flex:1; min-width:0; }
 .check { display:flex; gap:.35rem; align-items:center; }
-.line { display:flex; gap:.4rem; align-items:center; margin:.4rem 0; }
+.line { flex-wrap:wrap; display:flex; gap:.4rem; align-items:center; margin:.4rem 0; }
 .line input:not([type=checkbox]) { flex:1; min-width:0; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline:2px solid #d8b36a; outline-offset:2px; }
+summary:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline:2px solid #d8b36a; outline-offset:2px; }
 ul { list-style:none; padding:0; }
 li { border:1px solid #3a342a; background:#1b1712; border-radius:4px; padding:.65rem; margin-bottom:.65rem; }
 pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; font:inherit; }

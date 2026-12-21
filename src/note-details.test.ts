@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { noteDetails, changeNoteMode, copyNote, withNoteDefaults, noteLabel, screenTitle, cleanTitle, TITLE_MAX } from './note-details';
+import { newNoteDetails, noteDetails, changeNoteMode, copyNote, withNoteDefaults, noteLabel, screenTitle, cleanTitle, TITLE_MAX } from './note-details';
 describe('note titles', () => {
   it('fills in an empty, hidden title for notes saved before titles existed', () => {
     const old = JSON.parse('{"mode":"tasks","lines":[{"text":"x","checked":true,"priority":"high"}],"appearance":{"pinned":true,"size":30}}');
@@ -45,4 +45,19 @@ describe('note modes', () => {
     expect(copyNote(text, plain)).toBe(text);
     expect(changeNoteMode(text, plain, 'tasks').lines[0].checked).toBe(true);
   });
+});
+
+it('creates transparent independent drafts without changing legacy appearance', () => {
+ const draft = newNoteDetails();
+ expect(draft.appearance.background).toBe(0);
+ expect(draft.appearance.pinned).toBe(false);
+ expect(withNoteDefaults(undefined).appearance.background).toBe(0.8);
+ draft.appearance.background = 0.45;
+ draft.title = 'Route'; draft.showTitle = true;
+ const tasks = changeNoteMode('one\ntwo', draft, 'tasks');
+ tasks.lines[0].checked = true; tasks.lines[0].priority = 'high';
+ const reopened = withNoteDefaults(JSON.parse(JSON.stringify(tasks)));
+ expect(reopened).toEqual(tasks);
+ expect(reopened.appearance.background).toBe(0.45);
+ expect(newNoteDetails().appearance.background).toBe(0);
 });
