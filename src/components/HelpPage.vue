@@ -24,7 +24,8 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
-    { icon: "📝", title: "Notepad", key: k?.notepad, steps: ["Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
+    { icon: "◈", title: "Theme", steps: [t("Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
+    { icon: "📝", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
       icon: "💰", title: "Wealth",
       steps: [
@@ -106,6 +107,7 @@ const sections = computed<Section[]>(() => {
         "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.",
         "The pin keeps it open: then move it and resize it from its edges.",
         "Every shortcut can be changed in Options → Shortcuts, with a key or a mouse button.",
+        "To have LazyPoe2 quit with the game, tick Quit LazyPoe2 when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).",
       ].map((step) => t(step, { keep: keyLabel(k?.keepOpen), close: keyLabel(k?.closeOverlay) })),
     },
   ];

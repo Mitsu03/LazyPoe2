@@ -1,6 +1,11 @@
 /// The app's own commands (the ones of `generate_handler!` in lib.rs). Declared here, a window can
 /// only call those its file in capabilities/ allows; src/permissions.test.ts checks the lists.
 const COMMANDS: &[&str] = &[
+    "read_note",
+    "move_note",
+    "resize_note",
+    "hide_note",
+    "edit_note",
     "wealth_capture",
     "played_answers",
     "send_played",

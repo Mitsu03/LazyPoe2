@@ -77,7 +77,10 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
+  theme: "minimal" | "amethyst";
+  themeMigrated: boolean;
   notepad: string[];
+  noteDetails: import("./note-details").NoteDetails[];
   shortcuts: {
     modCheck: Binding;
     modCheckSticky: Binding;
@@ -190,6 +193,8 @@ export interface Settings {
   optionsHidden?: string[];
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
+  /** Quit LazyPoe2 once Path of Exile 2, seen running this session, has stayed closed for 10 s. */
+  quitWithGame: boolean;
   /** Last update check, in seconds since 1970. */
   lastUpdateCheck: number;
   /** Donor name and code (hides the donate button). */

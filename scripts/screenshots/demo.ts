@@ -17,6 +17,7 @@ const itemText = params.get("fractured") ? fixtureText.replace("{ Prefix Modifie
 
 const settings = {
   notepad: [],
+  noteDetails: [],
   shortcuts: {
     // ?modkey=F5: the mod check on a plain key, to show the warning in the options (&modctrl=1: with Ctrl).
     modCheck: params.get("modkey")
@@ -36,7 +37,9 @@ const settings = {
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
-  overlay: { scale: 1, position: null, opacity: 0.96, hiddenSections: (params.get("hide") ?? "").split(",").filter(Boolean), twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true, strikeRemoved: params.get("strike") !== "0" },
+  overlay: { scale: Number(params.get("scale") ?? 1), position: null, opacity: 0.96, hiddenSections: (params.get("hide") ?? "").split(",").filter(Boolean), twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true, strikeRemoved: params.get("strike") !== "0" },
+  theme: params.get("theme") ?? "amethyst",
+  themeMigrated: true,
   language: params.get("lang") ?? "en",
   showChances: true,
   // &marks=1: a few waystone mods marked, and a second profile.
@@ -113,6 +116,7 @@ const settings = {
   optionsCollapsed: [],
   optionsHidden: [],
   checkUpdates: true,
+  quitWithGame: false,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
   supporter: null,
   lastSeenVersion: params.get("seen") ?? "0.3.6",
@@ -201,6 +205,18 @@ mockIPC(
             ],
           },
         }));
+      // A screen note (view=note): unlocked unless locked=1; moves and resizes are only recorded.
+      case "read_note":
+        return {
+          text: params.get("note") ?? "poison nodes",
+          details: { mode: "text", lines: [], title: "", showTitle: false, appearance: { pinned: true, font: "sans-serif", size: 20, color: "#e8e2d0", background: 0.8, x: 100, y: 200, width: 320, height: 180 } },
+          unlocked: params.get("locked") !== "1",
+        };
+      case "move_note":
+      case "resize_note":
+      case "edit_note":
+        ((window as unknown as { noteCalls?: unknown[] }).noteCalls ??= []).push({ cmd, ...(args as object) });
+        return null;
       case "overlay_max_height":
         return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":

@@ -65,11 +65,18 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
         copy.trade.account = String::new();
         copy.supporter = None;
     }
-    let mut value = serde_json::to_value(&copy).map_err(|e| e.to_string())?;
-    // The notepad is local only, including when exporting all settings.
-    value.as_object_mut().unwrap().remove("notepad");
-    backup.settings = Some(value);
+    backup.settings = Some(exported_settings(&copy)?);
     Ok(backup)
+}
+
+/// The settings as written to a file. The notepad and its screen notes (titles, lists, styles) are
+/// user text local to this device, left out even when exporting every setting.
+fn exported_settings(settings: &Settings) -> Result<serde_json::Value, String> {
+    let mut value = serde_json::to_value(settings).map_err(|e| e.to_string())?;
+    let object = value.as_object_mut().ok_or("settings are not an object")?;
+    object.remove("notepad");
+    object.remove("noteDetails");
+    Ok(value)
 }
 
 /// The settings once a backup is applied over `current`.
@@ -91,6 +98,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     let value = backup.settings.clone().ok_or("This file holds no settings.")?;
     let mut next: Settings = serde_json::from_value(value).map_err(|_| "This file's settings can't be read.".to_string())?;
     next.notepad = current.notepad.clone();
+    next.note_details = current.note_details.clone();
     next.last_update_check = current.last_update_check;
     next.last_seen_version = current.last_seen_version.clone();
     // Left out of the file: keep this computer's own.
@@ -266,11 +274,23 @@ mod tests {
     }
 
     #[test]
+    fn exports_leave_out_note_titles_and_content() {
+        let note = crate::note_overlay::NoteDetails { title: "Secret route".into(), show_title: true, ..Default::default() };
+        let settings = Settings { notepad: vec!["private text".into()], note_details: vec![note], ..Default::default() };
+        let value = exported_settings(&settings).unwrap();
+        let json = value.to_string();
+        assert!(!json.contains("Secret route") && !json.contains("private text"));
+        assert!(value.get("noteDetails").is_none() && value.get("notepad").is_none());
+    }
+
+    #[test]
     fn importing_settings_never_replaces_local_notepad() {
-        let current = Settings { notepad: vec!["  local ".into()], ..Default::default() };
+        let current = Settings { notepad: vec!["  local ".into()], note_details: vec![Default::default()], ..Default::default() };
         let foreign = Settings { notepad: vec!["foreign".into()], ..Default::default() };
         let backup = Backup { kind: "all".into(), settings: Some(serde_json::to_value(foreign).unwrap()), ..Default::default() };
-        assert_eq!(merged(&current, &backup).unwrap().notepad, current.notepad);
+        let next = merged(&current, &backup).unwrap();
+        assert_eq!(next.notepad, current.notepad);
+        assert_eq!(next.note_details, current.note_details);
     }
 
     #[test]

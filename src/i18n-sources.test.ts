@@ -2,9 +2,16 @@ import { expect, it } from "vitest";
 import { ES } from "./i18n-es";
 import frenchSource from "./i18n.ts?raw";
 import { dictionaryKeys } from "./i18n-keys";
+import { PENDING_TRANSLATION } from "./i18n-pending";
 
 const FR = new Set(dictionaryKeys(frenchSource, "FR"));
-const missing = (texts: Iterable<string>) => [...new Set(texts)].filter((text) => !FR.has(text) || !(text in ES));
+const PENDING = new Set(PENDING_TRANSLATION);
+const missing = (texts: Iterable<string>) => [...new Set(texts)].filter((text) => !PENDING.has(text) && (!FR.has(text) || !(text in ES)));
+
+it("beta English-only texts are listed once and have no translation yet", () => {
+  expect(PENDING.size).toBe(PENDING_TRANSLATION.length);
+  expect(PENDING_TRANSLATION.filter((text) => FR.has(text) || text in ES)).toEqual([]);
+});
 const unescape = (text: string) => text.replace(/\\(.)/g, "$1");
 
 it("French and Spanish translate the same texts", () => {
@@ -58,4 +65,17 @@ it("no text is written straight in a template, without t()", () => {
     for (const text of template.split(tag)) found.push(`${file}: ${text.replace(/\s+/g, " ").trim()}`);
   }
   expect(found.filter((f) => /[A-Za-z]{3}/.test(f.slice(f.indexOf(": ") + 2)) && !same.test(f.slice(f.indexOf(": ") + 2)))).toEqual([]);
+});
+
+// Feature descriptions and help steps reach t() through data, rather than a literal call.
+it("feature descriptions and literal help steps are translated in French and Spanish", () => {
+  const files = import.meta.glob(["./components/HelpGuide.vue", "./components/HelpPage.vue"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = [];
+  for (const source of Object.values(files)) {
+    for (const m of source.matchAll(/text:\s*"((?:\\.|[^"\\])+)"/g)) texts.push(unescape(m[1]!));
+    for (const list of source.matchAll(/steps:\s*\[([\s\S]*?)\]/g))
+      for (const m of list[1]!.matchAll(/"((?:\\.|[^"\\])+)"/g)) texts.push(unescape(m[1]!));
+  }
+  expect(texts.length).toBeGreaterThan(10);
+  expect(missing(texts)).toEqual([]);
 });

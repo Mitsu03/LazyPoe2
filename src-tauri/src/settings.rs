@@ -475,8 +475,12 @@ pub const BASIC_CURRENCIES: [&str; 5] = ["transmute", "aug", "regal", "alch", "e
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    pub theme: String,
+    #[serde(default)]
+    pub theme_migrated: bool,
     /// User text, stored locally without interpretation. Never included in diagnostics.
     pub notepad: Vec<String>,
+    pub note_details: Vec<crate::note_overlay::NoteDetails>,
     pub shortcuts: Shortcuts,
     /// A second key for each shortcut (Options → Shortcuts, "Alternate"); none by default.
     #[serde(default = "Shortcuts::none")]
@@ -523,6 +527,8 @@ pub struct Settings {
     pub options_hidden: Vec<String>,
     /// Looks for a new version on GitHub once a day.
     pub check_updates: bool,
+    /// Quits LazyPoe2 once Path of Exile 2, seen running this session, has been closed for a while.
+    pub quit_with_game: bool,
     /// Last update check, in seconds since 1970.
     pub last_update_check: u64,
     /// Name or e-mail used for a donation, and the code received for it (hides the donate button).
@@ -541,7 +547,10 @@ pub struct SupporterCode {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            theme: "amethyst".into(),
+            theme_migrated: true,
             notepad: Vec::new(),
+            note_details: Vec::new(),
             shortcuts: Shortcuts::default(),
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
@@ -567,6 +576,7 @@ impl Default for Settings {
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
             check_updates: true,
+            quit_with_game: false,
             last_update_check: 0,
             supporter: None,
             last_seen_version: String::new(),
@@ -671,6 +681,15 @@ fn weapon_slots(class: &str) -> Option<&'static [&'static str]> {
     }
 }
 
+impl Settings {
+    fn migrate_theme(&mut self) {
+        if !self.theme_migrated || !matches!(self.theme.as_str(), "amethyst" | "minimal") {
+            self.theme = "amethyst".into();
+        }
+        self.theme_migrated = true;
+    }
+}
+
 /// Weapons saved by 0.3.19 and 0.3.20 under their own type ("Daggers", "Daggers #2") move to the
 /// weapon set slots, each to the first free one it can take.
 fn migrate_gear(gear: &mut std::collections::HashMap<String, String>) {
@@ -694,8 +713,11 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
         match fs::read_to_string(path) {
             Ok(text) => {
                 let mut settings: Settings = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
+                let theme_changed = !settings.theme_migrated || !matches!(settings.theme.as_str(), "amethyst" | "minimal");
+                settings.migrate_theme();
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
+                if theme_changed { write_settings(path, &settings)?; }
                 return Ok(settings);
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err("missing".into()),
@@ -935,6 +957,7 @@ mod tests {
         assert!(!s.show_chances);
         // Fields added later take their defaults.
         assert!(s.check_updates);
+        assert!(!s.quit_with_game);
         assert!(s.overlay.two_columns);
         assert_eq!(s.text_colors.can_roll, TextColors::default().can_roll);
     }
@@ -1091,5 +1114,40 @@ mod options_visibility_tests {
         settings.options_hidden.clear();
         let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
         assert!(restored.options_hidden.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod theme_tests {
+    use super::Settings;
+    #[test]
+    fn migration_once_preserves_explicit_minimal_and_other_settings() {
+        for old in ["original", "obsidian", "minimal", "future"] {
+            let mut settings: Settings = serde_json::from_value(serde_json::json!({"theme":old,"notepad":["Keep"]})).unwrap();
+            settings.migrate_theme();
+            assert_eq!(settings.theme, "amethyst");
+            assert!(settings.theme_migrated);
+            settings.theme = "minimal".into();
+            let mut saved: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+            saved.migrate_theme();
+            assert_eq!(saved.theme, "minimal");
+            assert_eq!(saved.notepad, vec!["Keep"]);
+            saved.theme = "invalid".into();
+            saved.migrate_theme();
+            assert_eq!(saved.theme, "amethyst");
+        }
+    }
+    #[test]
+    fn theme_defaults_and_round_trips_without_losing_other_settings() {
+        let mut settings: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(settings.theme, "amethyst");
+        settings.theme = "minimal".into();
+        settings.notepad = vec!["Retain my notes".into()];
+        let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(restored.theme, "minimal");
+        assert_eq!(restored.notepad, settings.notepad);
+        // Future values remain readable; frontend normalization selects Original.
+        let unknown: Settings = serde_json::from_str(r#"{"theme":"future"}"#).unwrap();
+        assert_eq!(unknown.theme, "future");
     }
 }

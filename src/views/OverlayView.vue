@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { OverlayLifetime } from "../overlay-lifetime";
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -13,7 +13,7 @@ import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
 import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
-import { screenFamilies } from "../item/screen-families";
+import { hasModPool, screenFamilies, screenItem } from "../item/screen-families";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -29,6 +29,7 @@ import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { DONATE_URL } from "../links";
+import { frameOwner } from "../frame-owner";
 
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>["startResizeDragging"]>[0];
 
@@ -42,12 +43,21 @@ const RESIZE_EDGES: ResizeDirection[] = [
 ];
 
 const item = ref<ParsedItem | null>(null);
-/** The last item copied (kept when a later copy fails): the screen read gives its tiers. */
+/**
+ * The last item copied that can get modifiers (kept when a later copy fails, or is currency
+ * such as an omen): the screen read gives its tiers.
+ */
 const lastItem = ref<ParsedItem | null>(null);
+/** The item a screen read gives the tiers of: the one shown if it can get modifiers, else the last. */
+const tierItem = computed(() => screenItem(item.value, lastItem.value, modData));
 /** The copied text of the item shown (saved as "my gear" on request). */
 const itemText = ref("");
 /** The shown item's colours (most frequent tier mark, gear score verdict), for the title bar or border. */
 const frameColours = ref<{ grade?: string; score?: string }>({});
+/** Only the view that set the colours clears them (the next view sends its own first). */
+const frame = frameOwner((c) => (frameColours.value = c));
+const ITEM_FRAME = Symbol("item");
+const TRADE_FRAME = Symbol("price check");
 /** The colour each spot gets, as the options place them. */
 const frameAt = (spot: "title" | "border") => {
   const ic = settings.value?.itemCheck;
@@ -108,7 +118,29 @@ const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value && 
 
 const savedScale = () => settings.value?.overlay.scale ?? 1;
 
+/**
+ * Room kept free for the buttons at the top right (their number varies: currencies, price check,
+ * pin, close…), from the content's right edge to the first button, plus a gap. The item's name
+ * and the price check's title wrap before it instead of running under the buttons.
+ */
+const actions = ref<HTMLElement | null>(null);
+const actionsRoom = ref(0);
+const ACTIONS_GAP = 8;
+function measureActions() {
+  const first = actions.value?.firstElementChild;
+  const box = panel.value;
+  if (!first || !box) return;
+  const style = getComputedStyle(box);
+  const contentRight = box.getBoundingClientRect().right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+  const room = Math.ceil(Math.max(0, contentRight - first.getBoundingClientRect().left)) + ACTIONS_GAP;
+  if (room !== actionsRoom.value) actionsRoom.value = room;
+}
+onUpdated(measureActions);
+onMounted(() => { measureActions(); window.addEventListener("resize", measureActions); });
+onUnmounted(() => window.removeEventListener("resize", measureActions));
+
 const panelStyle = computed(() => ({
+  ...(actionsRoom.value ? { "--actions-room": `${actionsRoom.value}px` } : {}),
   width: detached.value ? "100vw" : `${contentWidth() * zoom.value}px`,
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
@@ -418,7 +450,7 @@ onMounted(async () => {
       screenRead.value = null;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
-        if (item.value) lastItem.value = item.value;
+        if (item.value && hasModPool(item.value, modData)) lastItem.value = item.value;
         itemText.value = payload.text;
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
@@ -525,7 +557,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
 async function showTierLabels(lines: ScreenLine[], session?: number): Promise<boolean> {
   // The item's tooltip may be on screen too: only the lines under its "Well of Souls" note.
   const note = lines.find((l) => /well of souls to reveal|puits des [âa]mes pour r[ée]v[ée]ler/i.test(l.text));
-  const found = matchScreen(lines, screenFamilies(item.value ?? lastItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
+  const found = matchScreen(lines, screenFamilies(tierItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
   if (!found.length) return false;
   const tierCount = (m: (typeof found)[number]) => m.family.allTiers.length || m.family.tiers.length;
   const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = found.map((m) => ({
@@ -617,7 +649,7 @@ async function searchTrade() {
     @pointercancel="onPointerUp"
   >
     <span v-if="debugState.recording" class="recording" :title="t('Recording a problem')"></span>
-    <div class="actions">
+    <div ref="actions" class="actions">
       <button
         v-if="item && !tradeMode"
         class="icon currency-toggle"
@@ -694,7 +726,7 @@ async function searchTrade() {
       v-if="screenRead"
       :lines="screenRead.lines"
       :error="screenRead.error"
-      :item="item ?? lastItem"
+      :item="tierItem"
       @back="closeScreenRead"
       @layout="onLayout"
     />
@@ -724,7 +756,7 @@ async function searchTrade() {
       :rules="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.tradeSkip) ? profileRules(settings) : undefined"
       :grade-rules="profileRules(settings)"
       :own-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
-      @frame="(c) => (frameColours = c)"
+      @frame="(c) => frame.set(TRADE_FRAME, c)"
       :score-levels="settings?.itemCheck?.tradeVerdicts !== false ? settings?.itemCheck?.levels : undefined"
       @back="toggleTrade"
       @layout="onLayout"
@@ -745,7 +777,7 @@ async function searchTrade() {
       @save-gear="saveGear"
       :weapon-sets="settings?.itemCheck?.weaponSets"
       :active-set="settings?.itemCheck?.activeSet"
-      @frame="(c) => (frameColours = c)"
+      @frame="(c) => frame.set(ITEM_FRAME, c)"
       @open-option="openOptions"
       @layout="onLayout"
     />
@@ -783,8 +815,8 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel.detached { max-height: none; }
 .panel { user-select: none; }
 .panel.dragging { cursor: move; }
-.error { color: #e07a5f; margin: 0; padding-right: 8.4rem; }
-.tabs { display: flex; gap: 0.3rem; margin: 0 8.4rem 0.5rem 0; }
+.error { color: #e07a5f; margin: 0; padding-right: var(--actions-room, 8.4rem); }
+.tabs { display: flex; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
 .tabs button {
   background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
   padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
@@ -797,7 +829,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   background: #ff4b3e; pointer-events: none; animation: blink 1.2s infinite;
 }
 @keyframes blink { 50% { opacity: 0.25; } }
-.panel :deep(h2) { padding-right: 10.2rem; }
+/* Titles stop before the buttons (measured, see actionsRoom); the item's header as a whole, so its
+   second line (base type, or the price check's league) does too. */
+.panel :deep(h2) { padding-right: var(--actions-room, 10.2rem); }
+.panel :deep(.item-head) { padding-right: var(--actions-room, 10.2rem); }
+.panel :deep(.item-head h2) { padding-right: 0; }
 /* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
 .actions {
   position: sticky; top: -0.15rem; z-index: 3; height: 0;

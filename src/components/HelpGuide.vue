@@ -20,7 +20,8 @@ const features = computed<Feature[]>(() => {
   const s = props.settings;
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
-    { icon: "📝", name: "Notepad", key: keys?.notepad, text: "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device." },
+    { icon: "◈", name: "Theme", noKey: true, text: "Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved." },
+    { icon: "📝", name: "Notepad", key: keys?.notepad, text: "Save plain text, bullets or tasks locally, each with a title. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
     { icon: "💰", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
       icon: "🔍",
