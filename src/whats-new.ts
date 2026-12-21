@@ -19,6 +19,36 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
 {
+  "version": "0.3.31",
+  "kind": "features",
+  "title": {
+    "en": "Clearer icons and note creation",
+    "fr": "Icônes et création de notes améliorées",
+    "es": "Iconos y creación de notas mejorados"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Lucide icons unify interface actions and navigation. Selected crafting currencies keep their green highlight in Amethyst.",
+          "fr": "Les icônes Lucide harmonisent les actions et la navigation. Les devises de fabrication sélectionnées conservent leur surbrillance verte dans Améthyste.",
+          "es": "Los iconos Lucide unifican las acciones y la navegación. Las divisas de fabricación seleccionadas conservan el resaltado verde en Amatista."
+        },
+        {
+          "en": "Choose a note’s title, format, task priorities and screen style before saving. New notes start with transparent backgrounds; opacity remains directly accessible. Cancel discards unsaved changes. Existing notes keep their settings.",
+          "fr": "Choisissez le titre, le format, les priorités des tâches et le style à l’écran avant de sauvegarder une note. Les nouvelles notes ont un fond transparent ; l’opacité reste directement accessible. Annuler abandonne les modifications non sauvegardées. Les notes existantes conservent leurs réglages.",
+          "es": "Elija el título, el formato, las prioridades de las tareas y el estilo en pantalla antes de guardar una nota. Las notas nuevas tienen fondo transparente; la opacidad sigue accesible directamente. Cancelar descarta los cambios sin guardar. Las notas existentes conservan sus ajustes."
+        },
+        {
+          "en": "Updated French and Spanish help for note creation. README screenshots retain their documented simulated-data provenance.",
+          "fr": "Aide à la création de notes mise à jour en français et en espagnol. Les captures du README conservent leur provenance documentée avec des données simulées.",
+          "es": "Ayuda de creación de notas actualizada en francés y español. Las capturas del README conservan su procedencia documentada con datos simulados."
+        }
+      ]
+    }
+  ]
+},
+{
   "version": "0.3.30",
   "kind": "features",
   "title": {

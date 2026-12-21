@@ -178,3 +178,5 @@ Builds made from the public source use a placeholder key for donor codes, so cod
 ## Licence
 
 [GPL-3.0](LICENSE). Path of Exile is a trademark of Grinding Gear Games; LazyPoe2 isn't affiliated with or endorsed by them.
+
+Interface action and navigation icons use [Lucide](https://lucide.dev), licensed under ISC, with inherited Feather icons under MIT. Both notices are included in [public/lucide-LICENSE.txt](public/lucide-LICENSE.txt) and distributed with the frontend.

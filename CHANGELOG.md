@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.31
+
+- Lucide icons unify interface actions and navigation. Selected crafting currencies keep their green highlight in Amethyst.
+- Choose a note’s title, format, task priorities and screen style before saving. New notes start with transparent backgrounds; opacity remains directly accessible. Cancel discards unsaved changes. Existing notes keep their settings.
+- Updated French and Spanish help for note creation. README screenshots retain their documented simulated-data provenance.
+
 ## 0.3.30
 
 - Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.
