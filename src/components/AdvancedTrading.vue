@@ -20,7 +20,7 @@ interface Session {
   results: { id: string; total: number; ids: string[]; fetched: number; own: number; listings: Row[]; query: string; league: string } | null;
   offers: { total: number; list: ExchangeOffer[]; shown: number; query: string; league: string } | null;
 }
-/** The search of each item, and the one without an item, kept while the overlay shows something else. */
+/** The search of each item (found again when it is copied again), and the one without an item, kept while the overlay shows something else. */
 const SESSIONS = new WeakMap<Item, Session>();
 let blank: Session | undefined;
 </script>
@@ -51,6 +51,7 @@ import { errorText } from "../item/listing";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { isOwnAccount, toListing } from "../item/trade-listing";
 import { latestSearch } from "../item/latest-search";
+import { workOf } from "../item/item-work";
 import { aboutTrade, openTrade, packTrade, tradeLabel, type SavedEntry, type TradeForm } from "../item/saved-work";
 import {
   activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeName, exchangeSiteUrl, filterMatches, findNames,
@@ -107,7 +108,7 @@ const itemStart = (): ItemStart =>
   props.item && !market.value ? (props.start ?? startFromItem(props.item, modData, props.options)) : { search: emptySearch(saleType()), hints: {} };
 
 function openSession(): Session {
-  const known = props.item ? SESSIONS.get(props.item) : blank;
+  const known = props.item ? SESSIONS.get(workOf(props.item)) : blank;
   const origin = props.start ? JSON.stringify(props.start.search) : "";
   if (known && (!origin || origin === known.origin)) return known;
   const start = itemStart();
@@ -118,7 +119,7 @@ function openSession(): Session {
   const session: Session = reactive({
     tab: wanted ? "exchange" : "items", search: copy(start.search), exchange, league: "", hints: start.hints, origin, initial: { search: JSON.stringify(start.search), exchange: JSON.stringify(exchange) }, saved: "", results: null, offers: null,
   });
-  if (props.item) SESSIONS.set(props.item, session);
+  if (props.item) SESSIONS.set(workOf(props.item), session);
   else blank = session;
   return session;
 }

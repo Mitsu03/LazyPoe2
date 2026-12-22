@@ -17,17 +17,20 @@ import { prices, valueLabel } from "../prices";
 import type { ParsedItem } from "../item/parser";
 import { craftSessions, currentState, stepsCost } from "../item/craft-simulation";
 import { INSTILLING } from "../item/craft-catalogue";
+import { workOf } from "../item/item-work";
 import { aboutCraft, itemLabel, mainMethod, openCraft, packCraft, type SavedEntry } from "../item/saved-work";
 
 const props = defineProps<{ item: ParsedItem | null; units?: string[]; showChances?: boolean }>();
 const emit = defineEmits<{ layout: []; back: [] }>();
 
-const loaded = shallowRef<ParsedItem | null>(shown.over === props.item ? shown.item : null);
+const over = () => props.item && workOf(props.item);
+const loaded = shallowRef<ParsedItem | null>(shown.over === over() ? shown.item : null);
 function show(item: ParsedItem | null) {
   loaded.value = item;
-  Object.assign(shown, { over: props.item, item });
+  Object.assign(shown, { over: over(), item });
 }
-watch(() => props.item, () => show(null));
+// The same item copied again keeps the saved craft opened over it.
+watch(over, () => show(null));
 const current = computed(() => loaded.value ?? props.item);
 const craft = ref<InstanceType<typeof AdvancedCrafting> | null>(null);
 

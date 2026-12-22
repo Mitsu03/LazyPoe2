@@ -2,6 +2,7 @@
 // is sent to the game. The user says what each random result was: no result, value or chance is
 // invented, and a method whose results aren't known stops the chain and says so.
 
+import type { CraftDraft } from "./saved-work";
 import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } from "./craft-catalogue";
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, isRolled, omenIdle, type CurrencyOutcome } from "./currency";
@@ -49,6 +50,8 @@ export interface CraftSession {
 }
 /** The steps of each item, kept while the overlay shows it (to the price check and back). */
 export const craftSessions = new WeakMap<ParsedItem, CraftSession>();
+/** The step being prepared on each item, kept the same way. */
+export const craftDrafts = new WeakMap<ParsedItem, CraftDraft>();
 export const newSession = (item: ParsedItem): CraftSession => ({ start: { item, assumptions: {}, notes: [] }, steps: [] });
 export const currentState = (session: CraftSession): CraftState => session.steps[session.steps.length - 1]?.state ?? session.start;
 

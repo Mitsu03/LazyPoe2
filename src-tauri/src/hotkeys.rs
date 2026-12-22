@@ -124,7 +124,7 @@ pub fn run_action(app: &AppHandle, action: Action) {
                 }
             });
         }
-        Action::CloseOverlay => overlay::hide(app),
+        Action::CloseOverlay => overlay::hide(app, "its close shortcut"),
         Action::Notepad => {
             crate::tray::show_main_window(app);
             let _ = app.emit_to("main", "open-notepad", ());

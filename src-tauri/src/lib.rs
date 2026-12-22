@@ -11,6 +11,7 @@ mod labels;
 mod log;
 mod ocr;
 mod overlay;
+mod overlay_watch;
 mod note_overlay;
 mod played;
 mod prices;
@@ -128,7 +129,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
         game.left,
         game.top
     ));
-    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade: trade == Trade::Panel || trade == Trade::Site });
+    let anchor = overlay::Anchor { cursor: win::cursor_pos(), game, sticky, trade: trade == Trade::Panel || trade == Trade::Site };
 
     // The copy shortcuts' own keys (the D of Ctrl + D, the V of Alt + V): released before the
     // copy, as Exiled Exchange 2 does, so the game never gets them (D may move the character).
@@ -145,6 +146,10 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
     std::thread::spawn(move || {
         let copied = item_copy::copy_hovered_item(&shortcut_keys);
         drop(busy);
+        // Nothing copied while the overlay is shown: what it shows stays, and so does the way it was opened.
+        if copied.is_ok() || !overlay::is_visible(&app) {
+            overlay::set_anchor(&app, anchor);
+        }
         let shown = match trade {
             Trade::No => None,
             Trade::Panel => Some("panel"),

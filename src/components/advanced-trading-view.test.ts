@@ -249,3 +249,24 @@ it("names are found without an item: a unique, then any item again", async () =>
   expect((await siteQuery(root)).query.name).toBeUndefined();
   close();
 });
+
+it("a search left for the browser or a click in the game is found again when the same item is copied again", async () => {
+  const { rememberItem } = await import("../item/item-work");
+  const copied = () => { const item = readItem(rareGloves)!; rememberItem(item, rareGloves); return item; };
+  const first = open(undefined, { item: copied() });
+  await fresh(first.root);
+  const level = (root: ViewNode) => root.all("div", "filter").find((d) => d.props["data-filter"] === "type_filters.ilvl")!.all("input", "min")[0]!;
+  await enter(level(first.root), "77");
+  await click(button(first.root, "primary"));
+  await flush();
+  expect(first.root.all("section", "results")).toHaveLength(1);
+  first.close();
+
+  const again = open(undefined, { item: copied() });
+  expect(level(again.root).props.value).toBe(77);
+  expect(again.root.all("section", "results")).toHaveLength(1);
+  // Restart from the item is still one click away.
+  await click(button(again.root, "from-item"));
+  expect(again.root.all("section", "results")).toHaveLength(0);
+  again.close();
+});

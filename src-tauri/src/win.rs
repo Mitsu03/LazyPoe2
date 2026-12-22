@@ -94,6 +94,55 @@ pub fn window_rect(hwnd: isize) -> RECT {
     rect
 }
 
+/// The window on screen at this point (0: none).
+pub fn window_at((x, y): (i32, i32)) -> isize {
+    // SAFETY: plain Win32 call.
+    unsafe { windows::Win32::UI::WindowsAndMessaging::WindowFromPoint(POINT { x, y }) }.0 as isize
+}
+
+/// The window a child or an owned window (a list, a dialog) belongs to.
+pub fn root_owner(hwnd: isize) -> isize {
+    use windows::Win32::UI::WindowsAndMessaging::{GA_ROOTOWNER, GetAncestor};
+    // SAFETY: plain Win32 call; an invalid handle gives none.
+    unsafe { GetAncestor(HWND(hwnd as _), GA_ROOTOWNER) }.0 as isize
+}
+
+/// True for a window of LazyPoe2, or of the WebView2 it started (its drop-down lists).
+pub fn is_of_this_app(hwnd: isize) -> bool {
+    use std::collections::HashMap;
+    use std::sync::{LazyLock, Mutex};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+    /// Asked at each pass while the overlay is shown: the list of programs is read once for each.
+    static CHILDREN: LazyLock<Mutex<HashMap<u32, bool>>> = LazyLock::new(Default::default);
+    let mut pid = 0;
+    // SAFETY: valid out-pointer.
+    unsafe { GetWindowThreadProcessId(HWND(hwnd as _), Some(&mut pid)) };
+    let own = std::process::id();
+    pid == own || (pid != 0 && *CHILDREN.lock().unwrap_or_else(|e| e.into_inner()).entry(pid).or_insert_with(|| parent_of(pid) == Some(own)))
+}
+
+/// The program that started this one, from Windows' list of programs.
+fn parent_of(pid: u32) -> Option<u32> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
+    let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+    let mut parent = None;
+    // SAFETY: the struct size set as required, and the snapshot closed after use.
+    unsafe {
+        let list = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+        let mut more = Process32FirstW(list, &mut entry).is_ok();
+        while more {
+            if entry.th32ProcessID == pid {
+                parent = Some(entry.th32ParentProcessID);
+                break;
+            }
+            more = Process32NextW(list, &mut entry).is_ok();
+        }
+        let _ = CloseHandle(list);
+    }
+    parent
+}
+
 pub fn cursor_pos() -> (i32, i32) {
     let mut p = POINT::default();
     // SAFETY: valid out-pointer.
@@ -131,6 +180,14 @@ pub fn foreground_is_ours() -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_program_knows_its_parent() {
+        let mut child = std::process::Command::new("cmd").args(["/c", "pause"]).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null()).spawn().unwrap();
+        assert_eq!(super::parent_of(child.id()), Some(std::process::id()));
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
     #[test]
     fn only_the_games_own_programs() {
         for name in ["PathOfExile.exe", "PathOfExileSteam.exe", "PathOfExile_x64Steam.exe"] {

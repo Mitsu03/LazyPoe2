@@ -40,8 +40,32 @@ describe("overlay close button", () => {
   });
 
   it("closes only the clicked window and forgets it was pinned", () => {
-    expect(overlayRust).toMatch(/pub fn hide_overlay\(app: AppHandle, window: WebviewWindow\) \{\s*if is_current\(&app, &window\) \{\s*hide\(&app\);\s*\} else \{\s*close_left_behind\(&app, &window\);/);
-    expect(overlayRust).toMatch(/pub fn hide\(app: &AppHandle\) \{[\s\S]*?state\.pinned\.store\(false/);
+    expect(overlayRust).toMatch(/pub fn hide_overlay\(app: AppHandle, window: WebviewWindow\) \{\s*if is_current\(&app, &window\) \{\s*hide\(&app, "[^"]+"\);\s*\} else \{\s*close_left_behind\(&app, &window\);/);
+    expect(overlayRust).toMatch(/pub fn hide\(app: &AppHandle, reason: &str\) \{[\s\S]*?state\.pinned\.store\(false/);
     expect(overlayView).toMatch(/"overlay-hidden", \(\{ payload \}\) => \{\s*if \(!forMe\(payload\)\) return;\s*invalidateWindowWork\(\);\s*pinned\.value = false;/);
+  });
+
+  it("is closed by the app alone, never by the page losing the focus", () => {
+    // Every hide() of the page is a button's: the watcher decides the rest (overlay_watch.rs).
+    expect(overlayView).toContain("const onBlur = () => keyboard.settle();");
+    const callers = [...overlayView.matchAll(/^(?:async )?(?:function|const) (\w+)[^\n]*(?:\n(?!\}|(?:async )?(?:function|const) ).*)*?\bhide\(\)/gm)].map((m) => m[1]);
+    expect(new Set(callers)).toEqual(new Set(["openHelp", "openOptions", "closeScreenRead", "leaveAdvanced"]));
+  });
+
+  it("a change of content never opens it again nor starts another watch", () => {
+    expect(overlayView).toMatch(/if \(!detached\.value\) return show\(true, undefined, \{ refit: true, inPlace: true \}\);/);
+    expect(overlayRust).toMatch(/if how\.refit && !already_shown \{\s*return Ok\(\(\)\);/);
+    const refitted = overlayRust.indexOf("return Ok(()); // On screen and watched already.");
+    expect(refitted).toBeGreaterThan(0);
+    expect(refitted).toBeLessThan(overlayRust.indexOf("generation.fetch_add(1, Ordering::SeqCst) + 1"));
+  });
+
+  it("Advanced Trading and Crafting stay wherever the mouse goes, whatever opened them", () => {
+    expect(overlayView.match(/stays: advancedView\.value/g)).toHaveLength(3);
+    expect(overlayRust).toContain("stays: anchor.sticky || state.stays.load(Ordering::SeqCst)");
+  });
+
+  it("says why it closed in the normal log", () => {
+    expect(overlayRust).toContain('crate::log::line(format!("Overlay closed{view}: {reason}."))');
   });
 });

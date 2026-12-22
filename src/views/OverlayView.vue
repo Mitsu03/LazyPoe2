@@ -2,6 +2,8 @@
 <script setup lang="ts">
 import AppIcon from "../components/AppIcon.vue";
 import { OverlayLifetime } from "../overlay-lifetime";
+import { OverlayKeyboard } from "../overlay-keyboard";
+import { rememberItem } from "../item/item-work";
 import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
@@ -200,22 +202,33 @@ let autoResizeUntil = 0;
 const markAutoResize = () => (autoResizeUntil = performance.now() + 600);
 /** Where the app last put the overlay, to tell whether the user's resize moved it. */
 let placedAt: { x: number; y: number } | null = null;
-async function fitWindow(contentWidth: number, contentHeight: number, ticket = lifetime.ticket(), ocrSession?: number) {
+/** refit: only the content changed; inPlace: the window stays where it is. stays: moving the mouse away doesn't close it. */
+interface How { refit?: boolean; inPlace?: boolean }
+/** Being opened, and not placed yet: a change of content that overtakes the opening opens it in its stead. */
+let opening = false;
+async function fitWindow(contentWidth: number, contentHeight: number, how: How, ticket = lifetime.ticket(), ocrSession?: number) {
   if (!lifetime.current(ticket)) return;
   markAutoResize();
-  await invoke("show_overlay", { contentWidth, contentHeight, ocrSession });
+  const asked = opening ? {} : how;
+  opening = false;
+  await invoke("show_overlay", { contentWidth, contentHeight, ocrSession, how: { ...asked, stays: advancedView.value } });
   const pos = await getCurrentWindow().outerPosition();
   placedAt = { x: pos.x, y: pos.y };
 }
 
-/** keepColumns: a refit while the user works in the overlay keeps its width, so what they click stays under the cursor. */
-async function show(keepColumns = false, ocrSession?: number) {
+/**
+ * keepColumns: a refit while the user works in the overlay keeps its width, so what they click stays under the cursor.
+ * how.refit: only for an overlay already on screen (one closed meanwhile isn't opened again).
+ */
+async function show(keepColumns = false, ocrSession?: number, how: How = {}) {
   const ticket = lifetime.open();
   if (!lifetime.current(ticket)) return;
   shown.value = true;
+  if (!how.refit) opening = true;
   if (pinned.value) {
+    opening = false;
     // Pinned: keep the user's position, size and layout (the backend ignores the size).
-    await invoke("show_overlay", { contentWidth: window.innerWidth, contentHeight: window.innerHeight, ocrSession });
+    await invoke("show_overlay", { contentWidth: window.innerWidth, contentHeight: window.innerHeight, ocrSession, how: { ...how, stays: advancedView.value } });
     return;
   }
   detached.value = false;
@@ -232,7 +245,7 @@ async function show(keepColumns = false, ocrSession?: number) {
     await nextTick();
     height = measure();
   }
-  await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight), ticket, ocrSession);
+  await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight), how, ticket, ocrSession);
 }
 
 /** Advanced Crafting and Advanced Trading: two columns side by side, when the screen has the room for it. */
@@ -301,7 +314,10 @@ function startResize(direction: ResizeDirection) {
 
 function invalidateWindowWork() {
   lifetime.close();
-  shown.value = false;
+  shown.value = opening = false;
+  keyboard.closed();
+  // What was typed counts (its change event), and the next click in the box takes the keyboard again.
+  (document.activeElement as HTMLElement | null)?.blur?.();
   window.clearTimeout(saveTimer);
 }
 const hide = () => { invalidateWindowWork(); return invoke("hide_overlay"); };
@@ -343,9 +359,9 @@ function naturalHeight(): number {
  */
 async function onLayout() {
   if (!shown.value || (!item.value && !advancedView.value)) return;
-  if (!detached.value) return show(true);
+  if (!detached.value) return show(true, undefined, { refit: true, inPlace: true });
   markAutoResize();
-  await invoke("fit_overlay_height", { contentHeight: naturalHeight() });
+  await invoke("fit_overlay_height", { contentHeight: naturalHeight(), stays: advancedView.value });
 }
 
 /** A tooltip taller than the window: grow it (down to the game's height), then back. */
@@ -357,44 +373,35 @@ async function onTooltipSpace(event: Event) {
   if (!lifetime.current(ticket)) return;
   const height = Math.min(Math.max(measure(), wanted), maxHeight);
   if (Math.abs(height - window.innerHeight) < 2) return;
-  await fitWindow(window.innerWidth, height, ticket);
+  await fitWindow(window.innerWidth, height, { refit: true }, ticket);
 }
-/**
- * Typing in the overlay (a value in the price check, a tier…): it never takes the keyboard (the
- * game keeps it), except while a box to type in has the focus. Then the game gets it back.
- */
+/** See OverlayKeyboard. A list keeps the keyboard after a box: giving it back would close the list. */
 const TYPED = "input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea";
-let typing = false;
+const LIST = "select";
+const isA = (el: EventTarget | null, kind: string) => !!(el as Element | null)?.matches?.(kind);
+const keyboard = new OverlayKeyboard({
+  send: (on) => { invoke("overlay_keyboard", { on }).catch(() => {}); },
+  inFront: () => document.hasFocus(),
+  inBox: () => isA(document.activeElement, `${TYPED}, ${LIST}`),
+});
 let unlistenReopen: (() => void) | undefined;
-/** Our own giving back of the keyboard makes the window lose the focus: not a click in the game. */
-let releasedAt = 0;
 /** A click in a box to type in: the window isn't active yet, so this comes before any focus. */
 function onPointerDownType(e: PointerEvent) {
-  if (typing || !(e.target as Element | null)?.closest?.(TYPED)) return;
-  typing = true;
-  invoke("overlay_keyboard", { on: true }).catch(() => {});
+  if ((e.target as Element | null)?.closest?.(TYPED)) keyboard.take();
 }
 function onFocusIn(e: FocusEvent) {
-  if (typing || !(e.target as Element | null)?.matches?.(TYPED)) return;
-  typing = true;
-  invoke("overlay_keyboard", { on: true }).catch(() => {});
+  if (isA(e.target, TYPED)) keyboard.take();
 }
-function onFocusOut(e: FocusEvent) {
-  if (!typing || (e.relatedTarget as Element | null)?.matches?.(TYPED)) return;
-  typing = false;
-  releasedAt = performance.now();
-  invoke("overlay_keyboard", { on: false }).catch(() => {});
+const onFocusOut = (e: FocusEvent) => keyboard.leave(isA(e.relatedTarget, `${TYPED}, ${LIST}`));
+/** Chosen in a list after typing: nothing is typed any more. */
+function onListChange(e: Event) {
+  if (keyboard.typing && isA(e.target, LIST)) (e.target as HTMLElement).blur();
 }
-// Clicking back into the game closes the overlay, unless it is pinned.
-const onBlur = () => {
-  if (typing) {
-    // Focus taken by the game while typing (a click in it): the overlay goes back to not taking it.
-    typing = false;
-    invoke("overlay_keyboard", { on: false }).catch(() => {});
-  }
-  if (performance.now() - releasedAt < 500) return;
-  if (!pinned.value) hide();
-};
+const onBlur = () => keyboard.settle();
+/** A box can go from the page with the focus in it (a name picked, a rename done), without a word. */
+const boxes = new MutationObserver(() => {
+  if (keyboard.typing && !isA(document.activeElement, `${TYPED}, ${LIST}`)) keyboard.settle();
+});
 
 async function togglePin() {
   pinned.value = !pinned.value;
@@ -434,6 +441,8 @@ onMounted(async () => {
   listen("reopen-overlay", () => (item.value || advancedView.value) && show(true)).then((u) => (unlistenReopen = u));
   window.addEventListener("pointerdown", onPointerDownType, true);
   window.addEventListener("focusout", onFocusOut);
+  window.addEventListener("change", onListChange);
+  if (panel.value) boxes.observe(panel.value, { childList: true, subtree: true });
   window.addEventListener("resize", onResize);
   window.addEventListener("tooltip-space", onTooltipSpace);
   settings.value = await getSettings();
@@ -488,6 +497,7 @@ onMounted(async () => {
       screenRead.value = null;
       if (payload.status === "copied") {
         item.value = readItem(payload.text);
+        if (item.value) rememberItem(item.value, payload.text);
         if (item.value && hasModPool(item.value, modData)) lastItem.value = item.value;
         itemText.value = payload.text;
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
@@ -506,6 +516,9 @@ onMounted(async () => {
         // Advanced Crafting on it if that is the shortcut pressed.
         if (payload.trade === "craft" && !craftView.value) await toggleCraft();
         if (payload.trade === "advanced" && !tradingView.value) await openTrading(null);
+        return;
+      } else if (advancedView.value && shown.value && !payload.trade) {
+        // Another shortcut over nothing, Advanced Trading or Crafting open without an item: kept too.
         return;
       } else if (payload.trade === "advanced" || payload.trade === "craft") {
         // No item under the cursor: an empty search or the saved crafts, not an error.
@@ -536,6 +549,8 @@ onUnmounted(() => {
   unlistenReopen?.();
   window.removeEventListener("pointerdown", onPointerDownType, true);
   window.removeEventListener("focusout", onFocusOut);
+  window.removeEventListener("change", onListChange);
+  boxes.disconnect();
   window.removeEventListener("resize", onResize);
   window.removeEventListener("tooltip-space", onTooltipSpace);
 });

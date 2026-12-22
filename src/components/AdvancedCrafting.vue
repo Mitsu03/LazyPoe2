@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Advanced Crafting: every crafting method, by family, on a simulated copy of the item shown.
 // It informs and simulates only: nothing here acts in the game.
-import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
 import CraftMethodPlan from "./CraftMethodPlan.vue";
 import InstilPicker from "./InstilPicker.vue";
@@ -16,7 +16,8 @@ import {
   anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, INSTILLING, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
   type CraftFamilyId, type CraftMethod, type MethodStatus, type ModSide, type SimulatedMod,
 } from "../item/craft-catalogue";
-import { activeOmens, craftSessions, currentState, INSTIL_REPLACES, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
+import { activeOmens, craftDrafts, craftSessions, currentState, INSTIL_REPLACES, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
+import { workOf } from "../item/item-work";
 import { INSTILLING_EMOTIONS, localInstilled, type InstilPassive } from "../item/instilling";
 import type { ModFamily, ModTier } from "../item/possible-mods";
 import type { UtilityAssumptions } from "../item/utility-crafting";
@@ -25,21 +26,24 @@ import type { CraftDraft } from "../item/saved-work";
 const props = defineProps<{ item: ParsedItem; units?: string[]; showChances?: boolean; /** The item comes from a saved craft. */ saved?: boolean }>();
 const emit = defineEmits<{ layout: []; back: [] }>();
 
-const session = shallowRef<CraftSession>(craftSessions.get(props.item) ?? newSession(props.item));
+const session = shallowRef<CraftSession>(craftSessions.get(workOf(props.item)) ?? newSession(props.item));
 const omens = ref<string[]>([]);
 const query = ref("");
 const onlyUsable = ref(false);
 const opened = ref<CraftFamilyId[]>([]);
 const chosen = ref<string | null>(null);
 const showRecipes = ref(false);
-watch(() => props.item, (item) => {
-  session.value = craftSessions.get(item) ?? newSession(item);
+// The same item copied again keeps its steps and the one being prepared.
+watch(() => workOf(props.item), (item, before) => {
+  craftDrafts.set(before, draft());
+  session.value = craftSessions.get(item) ?? newSession(props.item);
   omens.value = [];
   chosen.value = null;
+  resume();
 });
 function setSession(next: CraftSession) {
   session.value = next;
-  craftSessions.set(props.item, next);
+  craftSessions.set(workOf(props.item), next);
 }
 
 const state = computed(() => currentState(session.value));
@@ -172,6 +176,17 @@ async function prepare(saved: CraftDraft) {
   restart();
   for (const index of saved.marks) if (!marks.value.includes(index)) await toggleMark(index);
 }
+/** Back to the item after something else was shown: the step being prepared, as it was left. */
+async function resume() {
+  const left = craftDrafts.get(workOf(props.item));
+  if (!left?.method) return;
+  omens.value = [...left.omens];
+  chosen.value = left.method;
+  await nextTick();
+  for (const index of left.marks) if (!marks.value.includes(index)) await toggleMark(index);
+}
+onMounted(resume);
+onBeforeUnmount(() => craftDrafts.set(workOf(props.item), draft()));
 defineExpose({ session, draft, prepare });
 
 // --- Method 1 (experimental): it advises a step, opened here as if it was chosen by hand ---------

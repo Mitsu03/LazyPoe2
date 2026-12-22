@@ -2,6 +2,12 @@
 
 - Screen read at the Well of Souls: the tiers are now those of the item shown on screen, not of the last item you checked (evasion boots got the tiers of a shield). The item is named above the tiers. When it isn't recognised, no doubtful tier is shown: a message says what to do, with your own shortcuts.
 - French and Spanish clients: the tiers of a copied item are matched to its own base, so boots no longer lose the tier list of modifiers that go higher on other items.
+- Advanced Trading and Advanced Crafting no longer close by themselves. Opened from a mod check, they closed as soon as the mouse left them. A click just after the window shrank (an item picked, a list closed), a click in a drop-down list that goes past the window, or a brief change of focus while typing could be taken for a click in the game. The mod check, price check and comparison get the same protection. A click in the game, Alt-Tab, Escape and the close button still close them.
+- The window stays where it is when its content gets shorter or longer, instead of moving under the mouse.
+- Advanced Trading and Advanced Crafting keep what you did on an item when you copy it again: filters, results, steps, and the step being prepared.
+- Another shortcut pressed over nothing no longer replaces an open Advanced Trading or Crafting with an error.
+- The keyboard goes back to the game when a text box disappears (Enter after renaming). An Alt-Tab while typing is no longer pulled back to the game.
+- The log says why the window closed, without anything about your items.
 
 # 0.3.36 (published 23 December 2026)
 

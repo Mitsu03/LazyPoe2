@@ -4,6 +4,7 @@ import { nextTick, type Component } from "vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
 import { click, createViewApp, ViewNode } from "./view-nodes";
 import { craftMethods, CRAFT_FAMILIES } from "../item/craft-catalogue";
+import { rememberItem } from "../item/item-work";
 import { parseItem } from "../item/parser";
 import { modData } from "../mod-data";
 import currency from "../item/fixtures/currency-divine.txt?raw";
@@ -213,4 +214,43 @@ it("Artificer's Orb starts with the usual socket limit, which can be changed eve
   expect(limit().props.value).toBe(1);
   expect(problems).toEqual([]);
   close();
+});
+
+it("the same item copied again keeps its steps and the one being prepared; another item starts afresh", async () => {
+  const mount = (text: string) => {
+    const item = parseItem(text)!;
+    rememberItem(item, text);
+    const root = new ViewNode("root");
+    const app = createViewApp(AdvancedCrafting as Component, { item });
+    app.mount(root);
+    return { root, close: () => app.unmount() };
+  };
+  const method = (root: ViewNode, name: string) => root.all("button", "method").find((b) => b.all("span", "text")[0]!.children[0]!.text.trim() === name)!;
+  const marked = (root: ViewNode) => root.all("button", "mod-pick").filter((b) => b.props["aria-pressed"] === true).length;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  const first = mount(rareGloves);
+  for (const family of first.root.all("button", "family")) await click(family);
+  await click(method(first.root, "Orb of Annulment"));
+  await click(first.root.all("button", "mod-pick")[1]!);
+  expect(marked(first.root)).toBe(1);
+  first.close();
+
+  const other = mount(magicSword);
+  await settle();
+  expect(other.root.all("h3", "name")).toHaveLength(0);
+  other.close();
+
+  const again = mount(rareGloves);
+  await settle();
+  expect(again.root.all("h3", "name")[0]!.text).toContain("Orb of Annulment");
+  expect(marked(again.root)).toBe(1);
+  await click(again.root.all("button", "apply")[0]!);
+  expect(again.root.all("ol", "steps")[0]!.all("li")).toHaveLength(1);
+  again.close();
+
+  const third = mount(rareGloves);
+  await settle();
+  expect(third.root.all("ol", "steps")[0]!.all("li")).toHaveLength(1);
+  third.close();
 });
