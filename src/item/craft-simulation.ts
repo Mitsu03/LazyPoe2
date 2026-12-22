@@ -6,9 +6,9 @@ import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } f
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, omenIdle, type CurrencyOutcome } from "./currency";
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
-import { hiddenSide, isDesecrated, maxAffixes, type ParsedItem } from "./parser";
+import { hiddenSide, isDesecrated, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
-import { maximumQuality, utilityData, type UtilityAssumptions } from "./utility-crafting";
+import { maximumQuality, socketedEffects, takesSockets, utilityData, type UtilityAssumptions } from "./utility-crafting";
 
 /** Marks the texts shown through t(): i18n-sources.test.ts reads them. */
 const say = (text: string) => text;
@@ -55,7 +55,7 @@ export type CraftStage =
   /** Modifiers to mark on the item itself: every prefix and suffix, `blocked` saying why one can't be. */
   | { type: "mods"; title: string; mark: string; removes: boolean; random: boolean; options: { index: number; blocked?: string }[]; chance?: number; multiple?: boolean; removal?: { text: string; vars?: Record<string, number> }; next: (indexes: number[]) => CraftStage }
   | { type: "family"; title: string; vars?: Record<string, number>; prefixes: ModFamily[]; suffixes: ModFamily[]; weighted: boolean; next: (family: ModFamily, tier: ModTier) => CraftStage }
-  | { type: "text"; title: string; options: { text: string; mod?: boolean; side?: ModSide }[]; next: (index: number) => CraftStage }
+  | { type: "text"; title: string; options: { text: string; mod?: boolean; side?: ModSide; blocked?: string }[]; next: (index: number) => CraftStage }
   /** A passive skill to instil, chosen by name or by its emotions. */
   | { type: "instil"; next: (passive: InstilPassive) => CraftStage }
   | { type: "number"; title: string; min: number; max: number; mayCorrupt?: boolean; next: (value: number, corrupted: boolean) => CraftStage }
@@ -253,15 +253,42 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       };
     }
     case "vaal": {
-      const enchants = (outcome.enchants ?? []).flatMap((f) => f.tiers.map((t) => t.text));
+      const corrupted = { ...start, corrupted: true };
+      const entered = [...new Set([...state.notes, say("A result of the Vaal Orb was entered by you: LazyPoe2's data doesn't confirm that it exists.")])];
+      const { emptySockets } = state.assumptions;
+      const results: { text: string; mod?: boolean; then: () => CraftStage }[] = [];
+      // Some Soul Cores say so on the item itself.
+      if (!start.runes.some((line) => /Corrupting will always result in change/i.test(line)))
+        results.push({ text: say("Corrupted, with no other change"), then: () => done(corrupted, [{ text: say("Corrupted, with no other change") }]) });
+      for (const text of (outcome.enchants ?? []).flatMap((f) => f.tiers.map((t) => t.text)))
+        results.push({ text, mod: true, then: () => done({ ...corrupted, enchants: [...start.enchants, text] }, [{ text: say("Corrupted, enchantment added: {mod}"), mod: text.split("\n").join(" / ") }]) });
+      if (takesSockets(ctx.itemClass) && start.augmentSockets !== undefined) {
+        const augmentSockets = start.augmentSockets + 1;
+        results.push({
+          text: say("Entered by you: one more Augment Socket"),
+          then: () => done({ ...corrupted, augmentSockets }, [{ text: say("Corrupted, one more Augment Socket (entered by you).") }, { text: say("Augment Sockets: {n}"), vars: { n: augmentSockets } }], {
+            notes: entered,
+            assumptions: { ...state.assumptions, ...(emptySockets !== undefined ? { emptySockets: emptySockets + 1 } : {}) },
+          }),
+        });
+      }
+      const changeable = start.mods.flatMap((m, index) => (isAffix(m) && !m.qualifier?.includes("Fractured") && !isUnrevealed(m) ? [{ index }] : []));
+      if (changeable.length && (start.rarity === "Magic" || start.rarity === "Rare"))
+        results.push({
+          text: say("Entered by you: modifiers were replaced by others"),
+          then: () => markStage(changeable, { title: say("Click each modifier the Vaal Orb replaced"), mark: say("Replaced"), removes: true, multiple: true }, (indexes) => {
+            const enter = (item: ParsedItem, n: number, log: CraftLog[]): CraftStage =>
+              n > indexes.length
+                ? done({ ...item, corrupted: true }, log, { notes: entered })
+                : addRandom(item, 0, say("New modifier {n} of {total}: which one is it?"), (after, tier) => enter(after, n + 1, [...log, added(tier)]), { vars: { n, total: indexes.length }, weighted: false });
+            return enter(without(start, indexes), 1, [{ text: say("Corrupted, modifiers replaced (entered by you).") }, ...indexes.map((i) => removed(start, i))]);
+          }),
+        });
       return {
         type: "text",
-        title: say("What did the Vaal Orb do? Its other results aren't in LazyPoe2's data."),
-        options: [{ text: say("Corrupted, with no other change") }, ...enchants.map((text) => ({ text, mod: true }))],
-        next: (i) =>
-          i === 0
-            ? done({ ...start, corrupted: true }, [{ text: say("Corrupted, with no other change") }])
-            : done({ ...start, corrupted: true, enchants: [...start.enchants, enchants[i - 1]] }, [{ text: say("Corrupted, enchantment added: {mod}"), mod: enchants[i - 1].split("\n").join(" / ") }]),
+        title: say("What did the Vaal Orb do? LazyPoe2's data only has its enchantments: the other results are yours to enter, and the list may be incomplete."),
+        options: results,
+        next: (i) => results[i]!.then(),
       };
     }
     case "whetstone":
@@ -423,6 +450,43 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     };
   }
 
+  /** The user says which socketed augment goes: the copy shows effects, not the augments behind them. */
+  function replaceAugment(fresh: string[]): CraftStage {
+    const socketed = socketedEffects(start, ctx.itemClass);
+    const shown = (lines: number[]) => lines.map((i) => start.runes[i]!).join("\n");
+    const FIXED = say("Its own text says it can't be replaced.");
+    const swap = (gone: number[], kept?: boolean): CraftStage => {
+      const runes = start.runes.flatMap((line, i) => [...(i === gone[0] ? fresh : []), ...(kept || !gone.includes(i) ? [line] : [])]);
+      return done({ ...start, runes }, [{ text: say("Replaced: {mod}"), mod: gone.map((i) => start.runes[i]).join(" / ") }, { text: say("Socketed: {mod}"), mod: fresh.join(" / ") }], {
+        notes: kept ? [...new Set([...state.notes, say("A socketed effect given by several augments lost one of them: its new value isn't known, the old one is still shown.")])] : state.notes,
+      });
+    };
+    // One socket, one augment: every effect is its own.
+    if (start.augmentSockets === 1) return socketed.some((x) => x.fixed) ? blocked(FIXED) : { type: "confirm", log: [{ text: say("Replaced: {mod}"), mod: start.runes.join(" / ") }], next: () => swap(start.runes.map((_, i) => i)) };
+    const shared = (gone: number[]): CraftStage => ({
+      type: "text",
+      title: say("Does another socketed augment give this effect too?"),
+      options: [{ text: say("No: the effect goes away") }, { text: say("Yes: part of it stays, its value isn't known") }],
+      next: (i) => swap(gone, i === 1),
+    });
+    const more = (gone: number[]): CraftStage => {
+      const rest = socketed.filter((x) => !x.exact && !x.fixed && !gone.includes(x.lines[0]!));
+      if (!rest.length) return shared(gone);
+      return {
+        type: "text",
+        title: say("Did the same augment give another effect?"),
+        options: [{ text: say("No other effect") }, ...rest.map((x) => ({ text: shown(x.lines), mod: true }))],
+        next: (i) => (i === 0 ? shared(gone) : more([...gone, ...rest[i - 1]!.lines].sort((a, b) => a - b))),
+      };
+    };
+    return {
+      type: "text",
+      title: say("Which socketed augment goes? Its effect:"),
+      options: socketed.map((x) => ({ text: shown(x.lines), mod: true, blocked: x.fixed ? FIXED : undefined })),
+      next: (i) => (socketed[i]!.fixed ? blocked(FIXED) : socketed[i]!.exact ? swap(socketed[i]!.lines) : more(socketed[i]!.lines)),
+    };
+  }
+
   function startUtility(): CraftStage {
     const p = status.preview;
     if (!p) return blocked(UNKNOWN_RESULT);
@@ -461,6 +525,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
           assumptions: { ...assumptions, emptySockets: assumptions.emptySockets! - 1 },
         }),
       );
+    if (p.replacesAugment) return replaceAugment(p.effect.split("\n"));
     if (p.outputBase) {
       const recipe = anvilRecipes().find((r) => r.output === p.outputBase && r.input === (ctx.baseName ?? start.baseType) && (r.oreInput || start.rarity !== "Unique" || r.inputUnique === start.name));
       const baseType = start.rarity === "Magic" && ctx.baseName ? start.baseType.replace(ctx.baseName, p.outputBase) : p.outputBase;

@@ -12,12 +12,14 @@ const chosen=ref("Artificer's Orb");
 const socketLimit=ref<number | "">("");
 const emptySockets=ref<number | "">("");
 const restrictionsChecked=ref(false);
+const replaceAugment=ref(false);
 const benchUnlocked=ref(false);
-watch(()=>props.item,()=>{socketLimit.value="";emptySockets.value="";restrictionsChecked.value=false;benchUnlocked.value=false;});
+watch(()=>props.item,()=>{socketLimit.value="";emptySockets.value="";restrictionsChecked.value=false;replaceAugment.value=false;benchUnlocked.value=false;});
 const preview=computed(()=>utilityPreview(props.item,props.itemClass,chosen.value, {
   socketLimit:socketLimit.value === "" ? undefined : Number(socketLimit.value),
   emptySockets:emptySockets.value === "" ? undefined : Number(emptySockets.value),
   augmentRestrictionsChecked:restrictionsChecked.value,
+  replaceAugment:replaceAugment.value,
   benchUnlocked:benchUnlocked.value,
 },props.baseName));
 const cost=computed(()=>{
@@ -47,6 +49,7 @@ const cost=computed(()=>{
       <summary>{{ t("Simulation assumptions — never read from the game") }}</summary>
       <label>{{ t("Socket limit") }} <input v-model.number="socketLimit" type="number" min="0" step="1" /></label>
       <label>{{ t("Empty sockets") }} <input v-model.number="emptySockets" type="number" min="0" step="1" /></label>
+      <label><input v-model="replaceAugment" type="checkbox" /> {{ t("Replace a socketed augment: you say which one goes") }}</label>
       <label><input v-model="restrictionsChecked" type="checkbox" /> {{ t("Assume item restrictions and character-wide augment limits allow this insertion") }}</label>
       <label><input v-model="benchUnlocked" type="checkbox" /> {{ t("Assume the required Anvil recipe is unlocked") }}</label>
       <p>{{ t("These inputs only change the preview. They do not change your item or send an action to the game.") }}</p>

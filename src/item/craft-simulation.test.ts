@@ -364,3 +364,86 @@ it("the running total adds what has a price and names what doesn't", () => {
   expect(stepsCost([], undefined)).toEqual({ total: 0, missing: [] });
   expect(currentState(newSession(gloves)).item).toBe(gloves);
 });
+
+describe("replacing a socketed augment", () => {
+  const two: ParsedItem = { ...gloves, augmentSockets: 2, runes: ["+18% to Fire Resistance", "+75 to maximum Life"] };
+  const assuming = (item: ParsedItem, more = {}): CraftState => ({ ...stateOf(item), assumptions: { emptySockets: 0, augmentRestrictionsChecked: true, replaceAugment: true, ...more } });
+  const RUNE = "Adept Rune";
+  const texts = (stage: CraftStage) => (stage.type === "text" ? stage.options.map((o) => o.text) : [stage.type]);
+  it("is only simulated once asked for, and with something to replace", () => {
+    expect(start(RUNE, assuming(two, { replaceAugment: false }))).toMatchObject({ type: "blocked", reason: expect.stringMatching(/No empty socket/) });
+    expect(start(RUNE, assuming(two, { augmentRestrictionsChecked: false }))).toMatchObject({ type: "blocked" });
+    expect(start(RUNE, assuming({ ...two, runes: [] }))).toMatchObject({ type: "blocked", reason: expect.stringMatching(/No socketed augment/) });
+    expect(start(RUNE, assuming(two, { emptySockets: 2 }))).toMatchObject({ type: "blocked", reason: expect.stringMatching(/No socketed augment/) });
+  });
+  it("the user says which effect goes; the new one takes its place and no socket is used", () => {
+    const stage = start(RUNE, assuming(two));
+    expect(texts(stage)).toEqual(two.runes);
+    const end = finish(stage, (s) => (s.type === "text" && s.title.startsWith("Which") ? 1 : 0));
+    if (end.type !== "done") throw new Error(end.reason);
+    expect(end.state.item.runes).toHaveLength(2);
+    expect(end.state.item.runes[0]).toBe("+18% to Fire Resistance");
+    expect(end.state.assumptions.emptySockets).toBe(0);
+    expect(end.materials).toEqual([{ name: RUNE, count: 1 }]);
+    expect(end.log.map((l) => l.text)).toEqual(["Replaced: {mod}", "Socketed: {mod}"]);
+    // Replaced again: this one was socketed by a step, so what it gives is known.
+    const again = finish(start(RUNE, end.state), (s) => (s.type === "text" && s.title.startsWith("Which") ? 1 : 0));
+    expect(again.type === "done" && again.state.item.runes).toEqual(end.state.item.runes);
+  });
+  it("an effect several augments give stays, with a note", () => {
+    const end = finish(start(RUNE, assuming(two)), (s) => (s.type === "text" && s.title.startsWith("Does") ? 1 : 0));
+    if (end.type !== "done") throw new Error(end.reason);
+    expect(end.state.item.runes).toHaveLength(3);
+    expect(end.state.notes).toEqual([expect.stringMatching(/new value isn't known/)]);
+  });
+  it("one augment may give several effects, and one socket holds one augment", () => {
+    const pick = (s: CraftStage) => (s.type === "text" && s.title.startsWith("Did") ? 1 : 0);
+    const both = finish(start(RUNE, assuming(two)), pick);
+    expect(both.type === "done" && both.state.item.runes).toHaveLength(1);
+    const single = start(RUNE, assuming({ ...two, augmentSockets: 1 }));
+    expect(single.type).toBe("confirm");
+    const end = finish(single);
+    expect(end.type === "done" && end.state.item.runes).toHaveLength(1);
+  });
+  it("an augment whose own text says it can't be replaced stays", () => {
+    const fixed = "1% increased Skill Speed for each Corrupted Item Equipped, Corrupting will always result in change";
+    const stage = start(RUNE, assuming({ ...two, runes: ["+75 to maximum Life", fixed] }));
+    expect(stage.type === "text" && stage.options.map((o) => !!o.blocked)).toEqual([false, true]);
+    expect(stage.type === "text" && stage.next(1)).toMatchObject({ type: "blocked" });
+    expect(start(RUNE, assuming({ ...two, augmentSockets: 1, runes: [fixed] }))).toMatchObject({ type: "blocked" });
+  });
+});
+
+describe("Vaal Orb: results the data doesn't have are the user's", () => {
+  const options = (item: ParsedItem) => {
+    const stage = start("Vaal Orb", stateOf(item));
+    if (stage.type !== "text") throw new Error(stage.type);
+    return stage;
+  };
+  const at = (item: ParsedItem, text: RegExp) => options(item).options.findIndex((o) => text.test(o.text));
+  it("one more socket, only where sockets exist and their number is known", () => {
+    const item = { ...gloves, augmentSockets: 1 };
+    const end = finish(options(item).next(at(item, /one more Augment Socket/)));
+    if (end.type !== "done") throw new Error(end.reason);
+    expect([end.state.item.corrupted, end.state.item.augmentSockets]).toEqual([true, 2]);
+    expect(end.state.notes).toEqual([expect.stringMatching(/entered by you/)]);
+    expect(at({ ...gloves, augmentSockets: undefined }, /Augment Socket/)).toBe(-1);
+    expect(at({ ...gloves, itemClass: "Rings", baseType: "Gold Ring", augmentSockets: 1 }, /Augment Socket/)).toBe(-1);
+  });
+  it("replaced modifiers are marked, then each new one is chosen, without chances", () => {
+    const marks = options(gloves).next(at(gloves, /modifiers were replaced/));
+    if (marks.type !== "mods") throw new Error(marks.type);
+    const first = marks.next([0, 4]);
+    expect(first).toMatchObject({ type: "family", weighted: false, vars: { n: 1, total: 2 } });
+    const end = finish(first);
+    if (end.type !== "done") throw new Error(end.reason);
+    expect(end.state.item.corrupted).toBe(true);
+    expect(end.state.item.mods).toHaveLength(gloves.mods.length);
+    expect(end.state.item.mods[1]).toBe(gloves.mods[1]);
+    expect(gloves.corrupted).toBe(false);
+  });
+  it("\"no change\" isn't offered when a Soul Core says corrupting always changes something", () => {
+    expect(at(gloves, /no other change/)).toBe(0);
+    expect(at({ ...gloves, runes: ["1% increased Skill Speed for each Corrupted Item Equipped, Corrupting will always result in change"] }, /no other change/)).toBe(-1);
+  });
+});

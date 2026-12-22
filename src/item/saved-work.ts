@@ -168,7 +168,7 @@ export function openCraft(data: unknown, version: unknown, modData: ModData): { 
     const given = raw(s.assumptions);
     return {
       item: read.item,
-      assumptions: { ...only(given, ["socketLimit", "emptySockets"], isNumber), ...only(given, ["augmentRestrictionsChecked", "benchUnlocked"], isBoolean) } as UtilityAssumptions,
+      assumptions: { ...only(given, ["socketLimit", "emptySockets"], isNumber), ...only(given, ["augmentRestrictionsChecked", "replaceAugment", "benchUnlocked"], isBoolean) } as UtilityAssumptions,
       notes: texts(s.notes),
       ...(isText(s.stopped) && !LIFTED_STOPS.includes(s.stopped) ? { stopped: s.stopped } : {}),
     };

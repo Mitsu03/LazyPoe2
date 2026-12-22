@@ -4,14 +4,44 @@ import { specialisedPreview } from "./specialised-crafting";
 import runeforging from "../data/runeforging.json";
 import kalguuran from "../data/kalguuran-skills.json";
 
-export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; consumedEmptySocket?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean; materials?:{name:string;count:number}[]; outputBase?:string; nextGrantedSkills?:{name:string;level:number}[] }
+export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; consumedEmptySocket?: boolean; replacesAugment?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean; materials?:{name:string;count:number}[]; outputBase?:string; nextGrantedSkills?:{name:string;level:number}[] }
 /** Explicit local simulation assumptions; never presented as observations from the game. */
-export interface UtilityAssumptions { socketLimit?: number; emptySockets?: number; augmentRestrictionsChecked?: boolean; benchUnlocked?:boolean }
+export interface UtilityAssumptions { socketLimit?: number; emptySockets?: number; augmentRestrictionsChecked?: boolean; replaceAugment?: boolean; benchUnlocked?:boolean }
 export const utilityData = data;
 export const thaumaturgicFluxes=kalguuran.levels.map(level=>`Thaumaturgic Flux (Level ${level})`);
 const armour = ["Body Armour", "Helmet", "Gloves", "Boots", "TowerShield", "Targe", "CrestShield", "Buckler", "Focus"];
 const martial = ["One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "One Hand Mace", "Two Hand Mace", "Claw", "Dagger", "Spear", "Flail", "Warstaff", "Talisman", "Bow", "Crossbow", "TrapTool"];
 const texts = (item: ParsedItem) => item.mods.flatMap(m=>m.lines);
+type Augment = (typeof data.augments)[number];
+const AUGMENT_CLASSES: Record<string,string>={"Helmets":"Helmet","Body Armours":"Body Armour","Sceptres":"Sceptre","Wands":"Wand","Staves":"Staff","Quarterstaves":"Warstaff","Quarterstaff":"Warstaff","Bows":"Bow","Crossbows":"Crossbow","Spears":"Spear","Talismans":"Talisman","Daggers":"Dagger","Bucklers":"Buckler","One Hand Maces":"One Hand Mace","Two Hand Maces":"Two Hand Mace","One Hand Swords":"One Hand Sword","Two Hand Swords":"Two Hand Sword","One Hand Axes":"One Hand Axe","Two Hand Axes":"Two Hand Axe"};
+/** The effects an augment has on this item class, Bonded ones left out. */
+export function augmentEffects(augment: Augment, itemClass: string | undefined): string[] {
+  const matches = (label: string): boolean => label.split(/, | or /).some(part=>{
+    const key=AUGMENT_CLASSES[part]??part;
+    return key==="All Equipment" || key===itemClass || key==="Armour" && armour.includes(itemClass??"") || key==="Shields" && ["TowerShield","Targe","CrestShield","Buckler"].includes(itemClass??"") || key==="Martial Weapon" && martial.includes(itemClass??"") || key==="Caster Weapon" && ["Wand","Staff","Sceptre"].includes(itemClass??"") || key==="Weapon" && [...martial,"Wand","Staff","Sceptre"].includes(itemClass??"");
+  });
+  return augment.effects.filter(e=>!e.bonded && matches(e.text.split(": ")[0])).map(e=>e.text);
+}
+/** The game's own text: "Once socketed it cannot be retrieved or replaced." */
+const irreplaceable = (augment: Augment) => /cannot be retrieved or replaced/.test(augment.directions ?? "");
+/** The item classes an Artificer's Orb adds an Augment Socket to. */
+export const takesSockets = (itemClass: string | undefined) => !!itemClass && [...armour,...martial,"Wand","Staff"].includes(itemClass);
+/** What fills the sockets, as the item's lines show it. `exact`: socketed by a step, so its lines are
+ *  known to be one augment's. A copied line may add several augments up, or be one of several of the same. */
+export interface SocketedEffect { lines: number[]; exact: boolean; fixed: boolean }
+export function socketedEffects(item: ParsedItem, itemClass: string | undefined): SocketedEffect[] {
+  const known = data.augments.map(augment=>({augment,effects:augmentEffects(augment,itemClass)})).filter(x=>x.effects.length);
+  const out: SocketedEffect[] = [];
+  for(let i=0;i<item.runes.length;){
+    // A step writes the whole effect, target included; a copied line has no target.
+    const added = known.filter(x=>x.effects.every((e,n)=>item.runes[i+n]===e)).sort((a,b)=>b.effects.length-a.effects.length);
+    const size = added[0]?.effects.length ?? 1;
+    const same = added.length ? added.filter(x=>x.effects.length===size) : known.filter(x=>x.effects.some(e=>e.slice(e.indexOf(": ")+2)===item.runes[i]));
+    out.push({lines:Array.from({length:size},(_,n)=>i+n), exact:!!added.length, fixed:same.length>0 && same.every(x=>irreplaceable(x.augment))});
+    i+=size;
+  }
+  return out;
+}
 export function maximumQuality(item: ParsedItem): number | undefined {
   if (item.language === "fr") return undefined; // Do not silently ignore a translated cap modifier.
   let cap = 20;
@@ -108,19 +138,18 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
   const augment=data.augments.find(a=>a.name===name);
   if(!augment) return no("No verified crafting definition is available.");
   if(!itemClass || ![...armour,...martial,"Wand","Staff","Sceptre","Ring","Amulet","Belt","Quiver"].includes(itemClass)) return no("Augment insertion requires a known equipment class.");
-  if(assumptions.emptySockets!==undefined && (!Number.isFinite(assumptions.emptySockets) || !Number.isInteger(assumptions.emptySockets) || assumptions.emptySockets<=0)) return no("The assumed empty-socket count must be a finite positive integer.");
-  const aliases: Record<string,string>={"Helmets":"Helmet","Body Armours":"Body Armour","Sceptres":"Sceptre","Wands":"Wand","Staves":"Staff","Quarterstaves":"Warstaff","Quarterstaff":"Warstaff","Bows":"Bow","Crossbows":"Crossbow","Spears":"Spear","Talismans":"Talisman","Daggers":"Dagger","Bucklers":"Buckler","One Hand Maces":"One Hand Mace","Two Hand Maces":"Two Hand Mace","One Hand Swords":"One Hand Sword","Two Hand Swords":"Two Hand Sword","One Hand Axes":"One Hand Axe","Two Hand Axes":"Two Hand Axe"};
-  const matches = (label: string): boolean => label.split(/, | or /).some(part=>{
-    const key=aliases[part]??part;
-    return key==="All Equipment" || key===itemClass || key==="Armour" && armour.includes(itemClass??"") || key==="Shields" && ["TowerShield","Targe","CrestShield","Buckler"].includes(itemClass??"") || key==="Martial Weapon" && martial.includes(itemClass??"") || key==="Caster Weapon" && ["Wand","Staff","Sceptre"].includes(itemClass??"") || key==="Weapon" && [...martial,"Wand","Staff","Sceptre"].includes(itemClass??"");
-  });
-  const effects=augment.effects.filter(e=>!e.bonded && matches(e.text.split(": ")[0]));
+  if(assumptions.emptySockets!==undefined && (!Number.isFinite(assumptions.emptySockets) || !Number.isInteger(assumptions.emptySockets) || assumptions.emptySockets<0)) return no("The empty-socket count must be zero or a whole number above it.");
+  const effects=augmentEffects(augment,itemClass);
   if(!effects.length) return no("No target-specific effect has been verified for this item class.");
   if(item.augmentSockets===0) return no("This item has no Augment Socket.");
-  if(assumptions.emptySockets===0) return no("No empty socket in the entered simulation state. Replacing an installed augment is not modelled.");
-  if(item.augmentSockets!==undefined && assumptions.emptySockets!==undefined && (assumptions.emptySockets<0 || assumptions.emptySockets>item.augmentSockets || !Number.isInteger(assumptions.emptySockets))) return no("The assumed empty-socket count is inconsistent with the copied socket count.");
-  if(assumptions.emptySockets!==undefined && assumptions.emptySockets>0 && assumptions.augmentRestrictionsChecked){
-    return {eligible:true,consumedEmptySocket:true,effect:effects.map(e=>e.text).join("\n"),limit:"Under the entered assumptions: consumes one empty socket and one augment. Existing augment effects are preserved. Socket-Bound/character limits were supplied as checked assumptions; Bonded effects and numeric recomputation are not automatically applied."};
+  if(item.augmentSockets!==undefined && assumptions.emptySockets!==undefined && assumptions.emptySockets>item.augmentSockets) return no("The assumed empty-socket count is inconsistent with the copied socket count.");
+  if(assumptions.replaceAugment){
+    if(!item.runes.length || item.augmentSockets!==undefined && assumptions.emptySockets===item.augmentSockets) return no("No socketed augment to replace: the item shows no augment effect, or all its sockets are said to be empty.");
+    return {eligible:assumptions.augmentRestrictionsChecked ? true : null,replacesAugment:true,effect:effects.join("\n"),limit:"Takes the place of the socketed augment you choose, which is lost. The game's own text says it of most augments: they can't be retrieved, but another one can replace them. A few say they can't be replaced. The copy doesn't say which augments are socketed, nor whether one is Socket-Bound. Whether a Socket-Bound augment can be replaced isn't established."};
   }
-  return {eligible:null,effect:effects.map(e=>e.text).join("\n"),limit:"One augment per insertion. Copied S markers do not establish empty slots, installed identities, Socket-Bound state or character-wide limits. Insertion/replacement eligibility and removal of old effects remain conditional. Bonded effects are not included automatically."};
+  if(assumptions.emptySockets===0) return no("No empty socket, by your assumptions. To put this augment in the place of a socketed one, tick the replacement.");
+  if(assumptions.emptySockets!==undefined && assumptions.augmentRestrictionsChecked){
+    return {eligible:true,consumedEmptySocket:true,effect:effects.join("\n"),limit:"Under the entered assumptions: consumes one empty socket and one augment. Existing augment effects are preserved. Socket-Bound/character limits were supplied as checked assumptions; Bonded effects and numeric recomputation are not automatically applied."};
+  }
+  return {eligible:null,effect:effects.join("\n"),limit:"One augment per insertion. Copied S markers do not establish empty slots, installed identities, Socket-Bound state or character-wide limits. Insertion/replacement eligibility and removal of old effects remain conditional. Bonded effects are not included automatically."};
 }

@@ -204,7 +204,7 @@ const assumed = computed((): Assumption[] => {
   if (!m || !usable(m)) return [];
   if (m.name === "Artificer's Orb") return ["socketLimit", "emptySockets"];
   if (m.engine.by === "runeforging") return ["benchUnlocked"];
-  if (m.engine.by === "utility" && ["runes", "soulcores", "idols", "augments"].includes(m.family)) return ["emptySockets", "augmentRestrictionsChecked"];
+  if (m.engine.by === "utility" && ["runes", "soulcores", "idols", "augments"].includes(m.family)) return ["emptySockets", "replaceAugment", "augmentRestrictionsChecked"];
   return [];
 });
 function assume(changes: UtilityAssumptions) {
@@ -419,7 +419,9 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           <div v-if="assumed.length" class="assumptions">
             <h4>{{ t("Your assumptions: the copied item doesn't say this") }}</h4>
             <label v-if="assumed.includes('socketLimit')">{{ t("Most sockets this item can have") }} <input type="number" min="0" step="1" :value="state.assumptions.socketLimit ?? ''" @change="assume({ socketLimit: numberOf($event) })" /></label>
+            <p v-if="assumed.includes('socketLimit')" class="hint">{{ t("LazyPoe2's data doesn't have this limit for any item class, so nothing is filled in for you.") }}</p>
             <label v-if="assumed.includes('emptySockets')">{{ t("Empty sockets now") }} <input type="number" min="0" step="1" :value="state.assumptions.emptySockets ?? ''" @change="assume({ emptySockets: numberOf($event) })" /></label>
+            <label v-if="assumed.includes('replaceAugment')"><input type="checkbox" :checked="state.assumptions.replaceAugment" @change="assume({ replaceAugment: checkedOf($event) })" /> {{ t("Replace a socketed augment: you say which one goes") }}</label>
             <label v-if="assumed.includes('augmentRestrictionsChecked')"><input type="checkbox" :checked="state.assumptions.augmentRestrictionsChecked" @change="assume({ augmentRestrictionsChecked: checkedOf($event) })" /> {{ t("The item and my character can still use this augment") }}</label>
             <label v-if="assumed.includes('benchUnlocked')"><input type="checkbox" :checked="state.assumptions.benchUnlocked" @change="assume({ benchUnlocked: checkedOf($event) })" /> {{ t("I have unlocked this recipe at the Anvil") }}</label>
           </div>
@@ -461,7 +463,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             </template>
             <template v-else-if="stage.type === 'text'">
               <h4>{{ t(stage.title) }}</h4>
-              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? localInstilled(o.text, itemLanguage) ?? itemModText(o.text, item.language) : t(o.text) }} <span v-if="o.side" class="kind">{{ sideText(o.side, true) }}</span></button>
+              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" :disabled="!!o.blocked" @click="answer(stage.next(i))">{{ o.mod ? localInstilled(o.text, itemLanguage) ?? itemModText(o.text, item.language) : t(o.text) }} <span v-if="o.side" class="kind">{{ sideText(o.side, true) }}</span><span v-if="o.blocked" class="hint">{{ t(o.blocked) }}</span></button>
             </template>
             <InstilPicker v-else-if="stage.type === 'instil'" :item="item" :told="state.notes.includes(INSTIL_REPLACES)" :priced="priced" :price-of="priceOf" :cost-of="costTogether" @pick="pickPassive" @layout="emit('layout')" />
             <template v-else-if="stage.type === 'mods'">
