@@ -9,6 +9,7 @@ import { INSTIL_REPLACES, newSession, startCraft, type CraftState } from "./craf
 import {
   emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, isRavenTouched, localInstilled, otherOrders, readInstilled, searchPassives, withEmotions,
 } from "./instilling";
+import { openCraft, packCraft } from "./saved-work";
 
 const passive = (name: string) => INSTIL_PASSIVES.find((p) => p.name === name)!;
 const amulet = (more = "", rarity = "Rare\nTest Charm") =>
@@ -128,6 +129,31 @@ describe("the simulated step", () => {
       expect(startCraft(method, status, ctx, state)).toEqual({ type: "blocked", reason: status.reason });
     }
   });
+  it("is refused on a Mirrored or Sanctified amulet, copied, made in the simulation or saved, without calling it official", () => {
+    const refusal = "A Mirrored or Sanctified amulet can't be instilled, according to a recent player guide. LazyPoe2 found no official text stating it.";
+    const refused = (state: CraftState) => {
+      const ctx = craftContext(state.item, modData);
+      const status = methodStatus(method, ctx);
+      expect(status).toEqual({ state: "no", reason: refusal });
+      expect(startCraft(method, status, ctx, state)).toEqual({ type: "blocked", reason: refusal });
+    };
+    for (const state of ["Mirrored", "Sanctified"])
+      for (const before of ["", "Allocates Succour (enchant)\n--------\n"]) {
+        const copy = `${amulet(before)}\n--------\n${state}`;
+        refused(start(copy));
+        // Saved with Instilling open, then opened again: its enchantments stay, a new one is refused.
+        const saved = JSON.parse(JSON.stringify(packCraft(newSession(readItem(copy)!), { method: INSTILLING, omens: [], marks: [] })));
+        const opened = openCraft(saved, 1, modData)!.session.start;
+        expect(opened.item.enchants).toHaveLength(before ? 1 : 0);
+        refused(opened);
+        // By an emotion alone: the same reason.
+        expect(statusOf(copy, "Liquid Envy")).toMatchObject({ state: "no", reason: refusal });
+      }
+    const instilled = instil(start(amulet()), "Cataclysm").state;
+    refused({ ...instilled, item: { ...instilled.item, sanctified: true } });
+    // Corrupted too: the reason more guides give.
+    expect(statusOf(`${amulet()}\n--------\nCorrupted\n--------\nMirrored`).reason).toContain("A Corrupted amulet");
+  });
   it("other enchantments stay, and an item that can have more keeps its passives until it is full", () => {
     const item = { ...readItem(amulet())!, enchants: ["(10-15)% increased Rarity of Items found"] };
     item.mods = [{ kind: "unique", tags: [], lines: ["Can have 3 additional Instilled Modifiers"] }];
@@ -144,12 +170,12 @@ describe("the simulated step", () => {
   });
   it("is for amulets and Raven-Touched items; what isn't established is said", () => {
     expect(statusOf(amulet()).state).toBe("yes");
-    for (const state of ["Mirrored", "Sanctified", "Unidentified"]) expect(statusOf(`${amulet()}\n--------\n${state}`)).toMatchObject({ state: "maybe", reason: expect.stringContaining("Not established") });
+    expect(statusOf(`${amulet()}\n--------\nUnidentified`)).toMatchObject({ state: "maybe", reason: expect.stringContaining("Not established") });
     expect(statusOf(rareGloves)).toMatchObject({ state: "no", reason: expect.stringContaining("Only amulets") });
     const helmet = { ...readItem(rareGloves)!, runes: ["Helmets: Raven-Touched"] };
     expect([isRavenTouched(helmet), methodStatus(method, craftContext(helmet, modData)).state]).toEqual([true, "yes"]);
     // The guides only speak of amulets.
-    expect(methodStatus(method, craftContext({ ...helmet, corrupted: true }, modData)).state).toBe("maybe");
+    for (const state of ["corrupted", "mirrored", "sanctified"]) expect(methodStatus(method, craftContext({ ...helmet, [state]: true }, modData)).state).toBe("maybe");
     // An emotion alone: sent to the method.
     expect(statusOf(amulet(), "Liquid Envy").reason).toContain("see Instilling");
     expect(statusOf(`${amulet()}\n--------\nCorrupted`, "Liquid Envy").reason).toContain("A Corrupted amulet can't be instilled");
