@@ -3,7 +3,7 @@ import { canBeRare, isDesecrated, maxAffixes, type ParsedItem } from "./parser";
 import type { AffixKind, EssenceDef, ModFamily, ModTier, PossibleMods } from "./possible-mods";
 
 /** Currency icons from the official CDN (as listed by the public trade API's static data). */
-const CDN = "https://web.poecdn.com/gen/image/";
+export const CDN = "https://web.poecdn.com/gen/image/";
 const ICONS = new Proxy({} as Record<string, string>, { get: (_, name: string) => modData.icons[name] });
 /** Icon of an essence, omen or abyssal bone, by name (built from the trade API's static data). */
 export const iconByName = (name: string, fallback = "Omen of Sinistral Exaltation") =>

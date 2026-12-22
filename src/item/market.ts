@@ -25,8 +25,12 @@ const HAVE = ["exalted", "divine", "chaos"];
 export function exchangeUrl(name: string, data: ModData, league: string, saleType?: string): string | undefined {
   const id = data.exchange?.[name];
   if (!id) return undefined;
-  const q = { exchange: { status: { option: status(saleType) }, have: HAVE, want: [id] } };
-  return `${EXCHANGE_SITE}/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify(q))}`;
+  return exchangeSearchUrl({ status: { option: status(saleType) }, have: HAVE, want: [id] }, league);
+}
+
+/** Address opening an exchange search on the official trade site. */
+export function exchangeSearchUrl(exchange: object, league: string): string {
+  return `${EXCHANGE_SITE}/${encodeURIComponent(league)}?q=${encodeURIComponent(JSON.stringify({ exchange }))}`;
 }
 
 /** The exchange request for an item's sellers, cheapest first (sent by the backend). */
@@ -37,6 +41,8 @@ export function exchangeQuery(id: string, saleType?: string): object {
 /** One seller's offer: `pay` of a currency for `get` of the item, `stock` of it in store. */
 export interface Offer {
   id: string;
+  /** The exchange id of what is sold. */
+  item: string;
   /** For one item, in `currency`. */
   price: number;
   currency: string;
@@ -75,6 +81,7 @@ export function exchangeOffers(answer: { result?: Record<string, any> | any[] })
       const get = Number(o?.item?.amount) || 1;
       return {
         id: `${x.id}-${i}`,
+        item: o?.item?.currency ?? "",
         price: pay / get,
         currency: o?.exchange?.currency ?? "",
         pay,
