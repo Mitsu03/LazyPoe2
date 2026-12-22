@@ -3,13 +3,14 @@
 // https://www.pathofexile.com/api/trade2/data/{filters,stats,items,static}
 //   node scripts/build-trade-data.mjs [folder holding already downloaded filters.json, stats.json…]
 import { readFile, writeFile } from "node:fs/promises";
+import { GGG_USER_AGENT } from "./user-agent.mjs";
 
 const API = "https://www.pathofexile.com/api/trade2/data/";
 const folder = process.argv[2];
 
 async function read(name) {
   if (folder) return JSON.parse(await readFile(`${folder}/${name}.json`, "utf8")).result;
-  const res = await fetch(API + name, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  const res = await fetch(API + name, { headers: { "User-Agent": GGG_USER_AGENT } });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return (await res.json()).result;
 }

@@ -6,6 +6,7 @@
 //   against the recipes, and the French and Spanish names.
 //   node scripts/build-instilling.mjs [folder holding data.json, stats_www.json, stats_fr.json, stats_es.json]
 import { readFile, writeFile } from "node:fs/promises";
+import { GGG_USER_AGENT } from "./user-agent.mjs";
 
 const REPO = "grindinggear/poe2-skilltree-export";
 // To update: the last commit of the repository, its date and its tag.
@@ -17,7 +18,7 @@ const folder = process.argv[2];
 
 async function read(name, url) {
   if (folder) return JSON.parse(await readFile(`${folder}/${name}.json`, "utf8"));
-  const res = await fetch(url, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  const res = await fetch(url, { headers: { "User-Agent": GGG_USER_AGENT } });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return res.json();
 }

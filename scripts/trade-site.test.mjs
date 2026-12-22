@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { announce, loadTradeSite } from "./trade-site.mjs";
+import { GGG_USER_AGENT } from "./user-agent.mjs";
 
 // Simulated answers only: these tests never call the trade site.
 const range = (n, make) => Array.from({ length: n }, (_, i) => make(i));
@@ -68,7 +69,7 @@ describe("trade site reads", () => {
     expect(data.tradeRelics["relic a"]).toBe("sanctum.stat_0");
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(READS.map((n) => `https://www.pathofexile.com/api/trade2/data/${n}`));
     for (const [, init] of fetch.mock.calls) {
-      expect(init.headers).toEqual({ "User-Agent": "LazyPoe2/0.1 (data build script)" });
+      expect(init.headers).toEqual({ "User-Agent": GGG_USER_AGENT });
       expect(init.signal).toBeInstanceOf(AbortSignal);
     }
   });

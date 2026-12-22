@@ -23,6 +23,7 @@
 - Crafting: an Essence, an Alloy or a Liquid Emotion is refused on an item that already has a Crafted modifier, as in the game. Essences weren't refused before. The modifier an Essence or an Alloy adds in the simulation is now marked Crafted, so a second one is refused until the first is removed; crafts already saved are marked too when opened. The rune Astrid's Creativity ("Can have 1 additional Crafted Modifier") raises the limit to two, read on the copied item in English, French and Spanish, or socketed in the simulation. What the game does once that rune is replaced isn't established, and is said so.
 - Crafting: Artificer's Orb starts with the usual socket limit: 2 for body armours and two-handed martial weapons, 1 for one-handed martial weapons, helmets, gloves, boots and shields. It comes from player guides and can be changed, as an Exceptional item may have one more. Nothing is filled in for wands, sceptres, staves, foci, bucklers, targes, talismans and traps, nor when the item already has more; a limit you entered or saved is kept. Its sentence is whole in French and Spanish, no longer half in English.
 - The main window and Options → About now show the notice GGG asks third-party tools for: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
+- Requests to the official trade site now say which version of LazyPoe2 sends them and give its GitHub page as a contact, as close to GGG's format as an unregistered app can be.
 
 # 0.3.35 (published 22 December 2026)
 

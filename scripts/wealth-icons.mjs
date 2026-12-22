@@ -1,9 +1,10 @@
 // Icons of the Currency tab's items, from the official trade API's static data (as build-mod-data.mjs):
 // node scripts/wealth-icons.mjs → src/wealth/icons.json
 import { readFileSync, writeFileSync } from "node:fs";
+import { GGG_USER_AGENT } from "./user-agent.mjs";
 
 const names = Object.values(JSON.parse(readFileSync("src/wealth/currency-layout.json", "utf8")).slots);
-const res = await fetch("https://www.pathofexile.com/api/trade2/data/static", { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+const res = await fetch("https://www.pathofexile.com/api/trade2/data/static", { headers: { "User-Agent": GGG_USER_AGENT } });
 if (!res.ok) throw new Error(`trade static data: HTTP ${res.status}`);
 const entries = (await res.json()).result.flatMap((group) => group.entries);
 const icons = {};

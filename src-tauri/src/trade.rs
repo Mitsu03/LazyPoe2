@@ -118,9 +118,17 @@ fn with_limiter<T>(kind: Kind, f: impl FnOnce(&mut Limiter) -> T) -> T {
     })
 }
 
+/// How LazyPoe2 identifies itself to pathofexile.com (the data scripts: scripts/user-agent.mjs).
+///
+/// GGG's rule (https://www.pathofexile.com/developer/docs, "User Agent") asks for
+/// `OAuth {$clientId}/{$version} (contact: {$contact}) ...`. The `OAuth {$clientId}` part can't be met:
+/// LazyPoe2 has no client id, as GGG doesn't take new applications at the moment, and a made-up one
+/// would be false. If GGG registers the app, the format must become `OAuth {clientId}/…`.
+const USER_AGENT: &str = concat!("LazyPoe2/", env!("CARGO_PKG_VERSION"), " (contact: https://github.com/andyanthoine/LazyPoe2)");
+
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("LazyPoe2/", env!("CARGO_PKG_VERSION"), " (github.com/andyanthoine/LazyPoe2)"))
+        .user_agent(USER_AGENT)
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())
@@ -208,6 +216,33 @@ mod tests {
         // 2 sent of 3: the margin keeps the third for the user's own use of the site.
         assert_eq!(limiter.wait(now + Duration::from_secs(1)), Some(10));
         assert_eq!(limiter.wait(now + Duration::from_secs(11)), None);
+    }
+
+    /// Read from a local server standing for the site: nothing is sent to pathofexile.com.
+    #[test]
+    fn identifies_itself() {
+        use std::io::{Read, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", server.local_addr().unwrap());
+        let received = std::thread::spawn(move || {
+            let (mut stream, _) = server.accept().unwrap();
+            let mut request = Vec::new();
+            let mut chunk = [0; 1024];
+            while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                let read = stream.read(&mut chunk).unwrap();
+                assert!(read > 0, "the request was cut");
+                request.extend_from_slice(&chunk[..read]);
+            }
+            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+            String::from_utf8(request).unwrap()
+        });
+        tauri::async_runtime::block_on(async { client().unwrap().get(url).send().await }).unwrap();
+        let request = received.join().unwrap();
+        let agents: Vec<_> = request.lines().filter_map(|l| l.split_once(": ").filter(|(name, _)| name.eq_ignore_ascii_case("user-agent"))).map(|(_, value)| value).collect();
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(agents, [format!("LazyPoe2/{version} (contact: https://github.com/andyanthoine/LazyPoe2)")]);
+        // No registration with GGG to claim, no browser to pretend to be.
+        assert!(!agents[0].contains("OAuth") && !agents[0].contains("Mozilla"));
     }
 
     #[test]
