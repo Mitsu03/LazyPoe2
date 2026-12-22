@@ -22,9 +22,9 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
   "version": "0.3.37",
   "kind": "fixes",
   "title": {
-    "en": "Right tiers at the Well of Souls",
-    "fr": "Les bons tiers au Puits des âmes",
-    "es": "Los grados correctos en el Pozo de las almas"
+    "en": "Right tiers at the Well of Souls, windows that stay open",
+    "fr": "Les bons tiers au Puits des âmes, des fenêtres qui restent ouvertes",
+    "es": "Los grados correctos en el Pozo de las almas y ventanas que no se cierran"
   },
   "sections": [
     {
@@ -43,6 +43,16 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           "en": "Items copied from a French or Spanish game: the tiers of a modifier are now those of the item's own base.",
           "fr": "Objets copiés depuis un jeu en français ou en espagnol : les tiers d'un modificateur sont maintenant ceux de la base de l'objet.",
           "es": "Objetos copiados desde un juego en francés o en español: los grados de un modificador son ahora los de la base del objeto."
+        },
+        {
+          "en": "Advanced Trading and Advanced Crafting no longer close by themselves when you search, pick something, use a list or move the mouse away. A click in the game, Alt-Tab, the close shortcut and the × still close them. The price check and the mod check are protected too, except that the mod check still closes when you move the mouse away.",
+          "fr": "L'Échange avancé et l'Artisanat avancé ne se ferment plus tout seuls quand vous cherchez, choisissez un élément, utilisez une liste ou éloignez la souris. Un clic dans le jeu, Alt-Tab, le raccourci de fermeture et la croix × les ferment toujours. La recherche de prix et l'analyse des mods sont protégées aussi, mais l'analyse des mods se ferme toujours quand vous éloignez la souris.",
+          "es": "El Comercio avanzado y la Fabricación avanzada ya no se cierran solos cuando busca, elige algo, usa una lista o aleja el ratón. Un clic en el juego, Alt-Tab, el atajo de cierre y la × los siguen cerrando. La consulta de precio y la revisión de mods también están protegidas, pero la revisión de mods se sigue cerrando al alejar el ratón."
+        },
+        {
+          "en": "Copy the same item again, and Advanced Trading and Advanced Crafting show your search, its results and your steps as you left them, until LazyPoe2 restarts.",
+          "fr": "Copiez de nouveau le même objet : l'Échange avancé et l'Artisanat avancé retrouvent votre recherche, ses résultats et vos étapes, jusqu'au redémarrage de LazyPoe2.",
+          "es": "Copie de nuevo el mismo objeto: el Comercio avanzado y la Fabricación avanzada recuperan su búsqueda, sus resultados y sus pasos, hasta que LazyPoe2 se reinicie."
         }
       ]
     }

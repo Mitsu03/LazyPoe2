@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import overlayView from "./views/OverlayView.vue?raw";
+import overlaySource from "./views/OverlayView.vue?raw";
 import titleBar from "./components/TitleBar.vue?raw";
 import overlayRust from "../src-tauri/src/overlay.rs?raw";
+
+const overlayView = overlaySource.replace(/\r/g, "");
 
 // The overlay's × (no component test tooling in this repo: checked on the source).
 describe("overlay close button", () => {
