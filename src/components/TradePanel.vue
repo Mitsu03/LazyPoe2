@@ -6,8 +6,9 @@ import AppIcon from "./AppIcon.vue";
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
-import { listingItem, type ListingItem } from "../item/listing-item";
-import { gradeColourOf, hasScores, itemGrades, itemVerdict, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
+import { isOwnAccount, toListing, type Listing } from "../item/trade-listing";
+import TradeListings from "./TradeListings.vue";
+import { gradeColourOf, itemGrades, itemVerdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
@@ -33,8 +34,9 @@ import {
   startRarity,
   type SearchRarity,
 } from "../item/trade";
+import { startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
 import { debugLog } from "../debug";
-import { age, currencyIcon, currencyName, errorText } from "../item/listing";
+import { currencyName, errorText } from "../item/listing";
 
 const props = defineProps<{
   item: ParsedItem;
@@ -49,28 +51,11 @@ const props = defineProps<{
   /** Verdicts the listings are coloured by (undefined: not coloured). */
   scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
 }>();
-/** A listing's gear score (undefined: no points apply, or the score is off). */
-const scoreOf = (l: { item?: ListingItem }) => (props.rules && l.item ? listingScore(l.item.sections, props.item.itemClass, props.rules) : undefined);
-/** Each line's points of a listing (for the opened item). */
-const linePoints = (l: { item?: ListingItem }) => (props.rules && l.item ? listingLinePoints(l.item.sections, props.item.itemClass, props.rules) : []);
-const showScores = computed(() => !!props.rules && hasScores(props.rules));
-/** A listing's verdict (its colour; the worst one dimmed, the best one highlighted). */
-const verdictOf = (l: { item?: ListingItem }) => {
-  const s = scoreOf(l);
-  return s === undefined || !props.scoreLevels ? undefined : verdict(s, props.scoreLevels);
-};
-function scoreClass(l: { item?: ListingItem }) {
-  const v = verdictOf(l);
-  return v ? { high: v.listing === "highlight", dim: v.listing === "dim" } : {};
-}
-/** The verdict's colour on the score badge and the row. */
-function scoreStyle(l: { item?: ListingItem }) {
-  const v = verdictOf(l);
-  return v ? { "--verdict": v.color } : {};
-}
 const emit = defineEmits<{ back: [];
   /** Advanced Crafting, on the same item. */
-  craft: []; layout: []; frame: [colours: { grade?: string; score?: string } | null] }>();
+  craft: [];
+  /** Advanced Trading, from this search as it is ticked now. */
+  advanced: [start: ItemStart]; layout: []; frame: [colours: { grade?: string; score?: string } | null] }>();
 
 // This item's own gear score and verdict, and its colours for the title bar or border, as in the
 // item view.
@@ -237,41 +222,8 @@ async function search() {
 }
 
 // Prices: the same search, sent from the app (the trade site's public API), cheapest first.
-interface Listing {
-  id: string;
-  amount: number;
-  currency: string;
-  seller: string;
-  /** Full account name ("Name#1234"), for the trade site's seller filter. */
-  account: string;
-  /** Instant Buyout (the trade site's "Travel to Hideout"). */
-  instant?: boolean;
-  hideoutToken?: string;
-  indexed: string;
-  ilvl?: number;
-  corrupted?: boolean;
-  /** The listed item, from the same fetch answer. */
-  item?: ListingItem;
-}
 type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number };
 const results = ref<SearchResults | null>(null);
-/** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
-const loggedIn = ref(false);
-invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
-/** "Name#1234" or "Name": the user's own account, whose listings are left out. */
-const own = computed(() => opts.value.account?.trim().toLowerCase() ?? "");
-const isOwn = (account: string) => {
-  if (!own.value) return false;
-  const a = account.toLowerCase();
-  return own.value.includes("#") ? a === own.value : a.replace(/#\d+$/, "") === own.value;
-};
-const travelled = ref<Record<string, string>>({});
-/** The listings whose item is shown under their row. */
-const opened = ref<Record<string, boolean>>({});
-function toggleItem(l: Listing) {
-  opened.value[l.id] = !opened.value[l.id];
-  nextTick(() => emit("layout"));
-}
 const loading = ref(false);
 const priceError = ref("");
 /** The ticks changed since the prices were searched. */
@@ -291,26 +243,13 @@ async function fetchMore() {
     // Another item's search started meanwhile: this reply is no longer wanted.
     if (results.value !== r) return;
     r.fetched += next.length;
-    const candidates=raw.filter(x=>x && !isOwn(x.listing?.account?.name??""));
+    const candidates=raw.filter(x=>x && !isOwnAccount(x.listing?.account?.name??"", opts.value.account));
     r.unpriced+=candidates.filter(x=>!hasListingPrice(x)).length;
     const filtered=filterListingCurrencies(candidates.filter(hasListingPrice),r.exclusions,x=>x.listing.price.currency);
     r.currencyHidden+=filtered.hidden;
     r.listings.push(
-      ...filtered.kept.map((x) => ({
-        id: x.id,
-        amount: x.listing.price.amount,
-        currency: x.listing.price.currency,
-        seller: (x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
-        account: x.listing?.account?.name ?? "",
-        // Use the immutable context of this result set, not message presence or live settings.
-        instant: instantBuyoutFromSearch(r.query),
-        // Only with the user's login: the ticket the trade site's Travel to Hideout button sends.
-        hideoutToken: x.listing?.hideout_token,
-        indexed: x.listing?.indexed ?? "",
-        ilvl: x.item?.ilvl,
-        corrupted: x.item?.corrupted,
-        item: listingItem(x.item),
-      })),
+      // The immutable context of this result set, not message presence or live settings.
+      ...filtered.kept.map((x) => toListing(x, instantBuyoutFromSearch(r.query))),
     );
   } catch (e) {
     if (results.value === r) priceError.value = errorText(e);
@@ -352,37 +291,6 @@ watch([found, () => props.league], () => {
   searchPrices();
 }, { immediate: true });
 
-/** The search on the trade site (to see the item, or use its Travel to Hideout button). */
-/** Travel to the seller's hideout, as the trade site's button (one click, one request). */
-async function travel(l: Listing) {
-  if (!loggedIn.value || !l.hideoutToken) {
-    priceError.value = loggedIn.value ? "This listing has no travel ticket. Open it on the official trade site." : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check.");
-    nextTick(() => emit("layout"));
-    return;
-  }
-  travelled.value[l.id] = "…";
-  try {
-    await invoke("trade_travel", { token: l.hideoutToken });
-    travelled.value[l.id] = t("Travelling…");
-    // On the way: the overlay steps aside.
-    await invoke("hide_overlay");
-  } catch (e) {
-    travelled.value[l.id] = "";
-    priceError.value = errorText(e);
-  }
-}
-
-/**
- * One listing on the trade site: the trade site can't open a single listing, so the search is
- * opened limited to its seller (their item first, with its Travel to Hideout or whisper button).
- */
-function openListing(l: Listing) {
-  const query = currentQuery() as { query: { filters?: Record<string, any> } };
-  const filters = (query.query.filters ??= {});
-  filters.trade_filters = { filters: { ...filters.trade_filters?.filters, account: { input: l.account } } };
-  openUrl(tradeUrl(query, props.league));
-}
-
 </script>
 
 <template>
@@ -398,6 +306,10 @@ function openListing(l: Listing) {
     <p class="craft-row">
       <button type="button" class="craft-open" @click="emit('craft')"><AppIcon name="hammer" /> {{ t("Advanced Crafting") }}</button>
       <span>{{ t("Every crafting method, simulated on this item.") }}</span>
+    </p>
+    <p class="craft-row">
+      <button type="button" class="craft-open trading-open" @click="emit('advanced', startFromPriceCheck(item, found, picks, currentQuery()))"><AppIcon name="search" /> {{ t("Advanced Trading") }}</button>
+      <span>{{ t("Every filter of the trade site, from this search.") }}</span>
     </p>
     <div class="presets">
       <button :class="{ active: preset === 'similar' }" :title="t('The good tiers, values a bit lowered (Options → Price check)')" @click="apply('similar')">
@@ -544,70 +456,17 @@ function openListing(l: Listing) {
           <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
-        <table v-if="results.listings.length">
-          <template v-for="l in results.listings" :key="l.id">
-          <tr :class="{ open: opened[l.id], ...scoreClass(l) }" :style="scoreStyle(l)">
-            <td v-if="showScores" class="score" :title="verdictOf(l) ? `${t(verdictOf(l)!.label)} · ${t('Gear score of this listing, by your item check points')}` : t('Gear score of this listing, by your item check points')">{{ scoreOf(l) ?? "–" }}</td>
-            <td class="amount">{{ l.amount }}</td>
-            <td class="currency">
-              <img v-if="currencyIcon(l.currency)" :src="currencyIcon(l.currency)" alt="" />{{ currencyName(l.currency) }}
-            </td>
-            <td class="age">{{ age(l.indexed) }}</td>
-            <td class="seller" :title="l.seller">
-              <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
-            </td>
-            <td class="go">
-              <button
-                v-if="l.item"
-                class="see"
-                :class="{ on: opened[l.id] }"
-                :title="t(opened[l.id] ? 'Hide the item' : 'Show the item')"
-                @click="toggleItem(l)"
-              >
-                <AppIcon name="eye" style="width:13px;height:13px" />
-              </button>
-              <span v-if="travelled[l.id]" class="travelled">{{ travelled[l.id] }}</span>
-              <button
-                v-else-if="l.instant"
-                class="hideout"
-                :class="{ off: !loggedIn || !l.hideoutToken }"
-                :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
-                @click="travel(l)"
-              >
-                <AppIcon name="house" style="width:13px;height:13px" />
-              </button>
-              <button
-                :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
-                @click="openListing(l)"
-              >
-                <AppIcon name="external-link" />
-              </button>
-            </td>
-          </tr>
-          <tr v-if="opened[l.id] && l.item" class="item">
-            <td :colspan="showScores ? 6 : 5">
-              <div class="listed">
-                <p class="title">
-                  <span v-if="l.item.name">{{ l.item.name }} · </span>{{ l.item.base }}
-                  <span v-if="l.item.ilvl" class="ilvl">{{ t("ilvl {n}", { n: l.item.ilvl }) }}</span>
-                </p>
-                <p v-for="(p, i) in l.item.properties" :key="'p' + i" class="prop">{{ p }}</p>
-                <p v-if="scoreOf(l) !== undefined" class="listed-score" :style="scoreStyle(l)">
-                  {{ t("Gear score") }} {{ scoreOf(l) }}<template v-if="verdictOf(l)"> · {{ t(verdictOf(l)!.label) }}</template>
-                </p>
-                <div v-for="(s, si) in l.item.sections" :key="s.kind" class="mods" :class="s.kind">
-                  <p v-for="(m, i) in s.lines" :key="i">
-                    <span v-if="m.tier" class="tier">{{ m.tier }}</span>{{ m.text }}
-                    <span v-if="linePoints(l)[si]?.[i] != null" class="pts">+{{ linePoints(l)[si][i] }}</span>
-                  </p>
-                </div>
-                <p v-if="l.item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
-              </div>
-            </td>
-          </tr>
-          </template>
-        </table>
-
+        <TradeListings
+          v-if="results.listings.length"
+          :listings="results.listings"
+          :league="league"
+          :query="currentQuery"
+          :rules="rules"
+          :item-class="item.itemClass"
+          :score-levels="scoreLevels"
+          @layout="emit('layout')"
+          @error="(text) => (priceError = text)"
+        />
       </template>
     </section>
   </section>
@@ -692,45 +551,6 @@ function openListing(l: Listing) {
 .prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
 .prices .stale { color: #d8b36a; }
 .prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
-.prices table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-.prices td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
-.prices .amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
-.prices .currency { white-space: nowrap; }
-.prices .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
-.prices .age { color: #8a8170; white-space: nowrap; }
-.prices .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
-.prices .instant { margin-right: 0.2rem; }
-.prices .go { width: 5rem; text-align: right; white-space: nowrap; }
-.prices .go button { vertical-align: middle; line-height: 1; }
-.prices .go .see { color: #a59e8a; padding: 0.1rem 0.3rem; }
-.prices .go .see.on { color: #e8c477; border-color: #6b5a2e; }
-.prices tr.open td { border-bottom-color: transparent; }
-.prices tr.item td { padding: 0 0.25rem 0.35rem; }
-.listed { background: #15120e; border: 1px solid #3a342a; border-radius: 3px; padding: 0.3rem 0.45rem; }
-.listed p { margin: 0; line-height: 1.35; }
-.listed .title { color: #e8c477; font-weight: 600; }
-.listed .ilvl { margin-left: 0.4rem; color: #8a8170; font-weight: 400; font-size: 0.9em; }
-.listed .prop { color: #a59e8a; font-size: 0.95em; }
-.listed .mods { margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid #2a251e; color: var(--current-mods, #8888ff); }
-.listed .mods.implicit, .listed .mods.enchant, .listed .mods.rune { color: #b9b4ff; }
-.listed .mods.fractured { color: #c8a36a; }
-.listed .mods.desecrated { color: #c58ad8; }
-.listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
-.listed .corrupted { margin-top: 0.2rem; color: #e05a4f; }
-.prices .go button + button { margin-left: 0.2rem; }
-.prices .go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
-.prices .go .hideout.off { opacity: 0.45; }
-.prices .travelled { color: #2fd6a6; font-size: 0.85em; }
-.prices .go button, .prices .more { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 .prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
-td.score {
-  --c: var(--verdict, #8fc8e8);
-  color: var(--c); font-size: 0.85em; font-weight: 700; text-align: center; padding: 0 0.3em;
-  border: 1px solid var(--c); border-radius: 3px; background: color-mix(in srgb, var(--c) 15%, transparent);
-}
-tr.high { background: color-mix(in srgb, var(--verdict) 10%, transparent); }
-tr.dim { opacity: 0.45; }
-.listed-score { margin: 0.1rem 0 0.2rem; color: var(--verdict, #8fc8e8); font-weight: 600; }
-.listed .pts { color: #8fc8e8; font-size: 0.85em; margin-left: 0.4em; }
 .own-score { margin: 0.2rem 0 0.3rem; font-size: 0.95em; }
 </style>

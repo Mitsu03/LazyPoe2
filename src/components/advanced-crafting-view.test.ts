@@ -1,7 +1,8 @@
 // @vitest-environment view
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { createRenderer, nextTick, type Component } from "vue";
+import { type Component } from "vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
+import { click, createViewApp, ViewNode } from "./view-nodes";
 import { craftMethods, CRAFT_FAMILIES } from "../item/craft-catalogue";
 import { parseItem } from "../item/parser";
 import { modData } from "../mod-data";
@@ -18,51 +19,13 @@ vi.hoisted(() => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
 });
 
-// The view itself, on nodes that only keep what is shown and what a click does (no browser here).
-type Listener = (event: object) => void;
-class Node {
-  parent: Node | null = null;
-  children: Node[] = [];
-  props: Record<string, unknown> = {};
-  listeners: Record<string, Listener> = {};
-  value = "";
-  constructor(public tag: string, public own = "") {}
-  addEventListener(name: string, listener: Listener) { this.listeners[name] = listener; }
-  setAttribute() {}
-  getRootNode() { return {}; }
-  get text(): string { return this.own + this.children.map((c) => c.text).join(""); }
-  all(tag: string, cls = ""): Node[] {
-    return this.children.flatMap((c) => [...(c.tag === tag && (!cls || String(c.props.class ?? "").split(" ").includes(cls)) ? [c] : []), ...c.all(tag, cls)]);
-  }
-}
-const detach = (node: Node) => {
-  if (node.parent) node.parent.children = node.parent.children.filter((c) => c !== node);
-  node.parent = null;
-};
-const { createApp } = createRenderer<Node, Node>({
-  createElement: (tag) => new Node(tag),
-  createText: (text) => new Node("#text", text),
-  createComment: () => new Node("#comment"),
-  setText: (node, text) => { node.own = text; },
-  setElementText: (node, text) => { node.children = []; node.own = text; },
-  parentNode: (node) => node.parent,
-  nextSibling: (node) => (node.parent ? (node.parent.children[node.parent.children.indexOf(node) + 1] ?? null) : null),
-  insert: (node, parent, anchor) => {
-    detach(node);
-    node.parent = parent;
-    const at = anchor ? parent.children.indexOf(anchor) : -1;
-    if (at < 0) parent.children.push(node);
-    else parent.children.splice(at, 0, node);
-  },
-  remove: detach,
-  patchProp: (node, key, _before, value) => { node.props[key] = value; },
-});
+// The view itself, without a browser.
 beforeAll(() => { vi.stubGlobal("document", { activeElement: null }); });
 afterAll(() => { vi.unstubAllGlobals(); });
 
 function open(copy: string) {
-  const root = new Node("root");
-  const app = createApp(AdvancedCrafting as Component, { item: parseItem(copy)!, units: ["exalted"], showChances: true });
+  const root = new ViewNode("root");
+  const app = createViewApp(AdvancedCrafting as Component, { item: parseItem(copy)!, units: ["exalted"], showChances: true });
   const problems: string[] = [];
   app.config.warnHandler = (message) => problems.push(message);
   app.config.errorHandler = (error) => problems.push(String(error));
@@ -70,7 +33,6 @@ function open(copy: string) {
   if (problems.length) throw new Error(problems[0]);
   return { root, problems, close: () => app.unmount() };
 }
-const click = async (button: Node) => { (button.props.onClick as Listener)({}); await nextTick(); };
 const names = craftMethods(modData).map((m) => m.name).sort();
 
 it("every crafting method of the catalogue is in the view, one click from its family, and opens", async () => {

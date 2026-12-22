@@ -9,6 +9,8 @@ import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import AdvancedCrafting from "../components/AdvancedCrafting.vue";
+import AdvancedTrading from "../components/AdvancedTrading.vue";
+import type { ItemStart } from "../item/advanced-trade";
 import TradePanel from "../components/TradePanel.vue";
 import ScreenReadView from "../components/ScreenReadView.vue";
 import MapCheckView from "../components/MapCheckView.vue";
@@ -104,6 +106,12 @@ const currencyBar = ref(false);
 const tradeMode = ref(false);
 /** Advanced Crafting shown, over the item or its price check (its shortcut, the hammer, or the price check's button). */
 const craftView = ref(false);
+/** Advanced Trading shown, with an item or without one (its shortcut, or the price check's button). */
+const tradingView = ref(false);
+/** The price check's search, when Advanced Trading was opened from it. */
+const tradingStart = ref<ItemStart | null>(null);
+/** One of the two, over everything else: wider, when the screen has the room for it. */
+const advancedView = computed(() => craftView.value || tradingView.value);
 /** A waystone or tablet: the map check shown (its tab), rather than crafting or price. */
 const mapView = ref(false);
 const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.value?.mapCheck?.enabled !== false);
@@ -133,7 +141,7 @@ const supporter = ref(true);
 const refreshSupporter = async () => (supporter.value = await invoke<boolean>("supporter_status"));
 
 /** Unscaled width of the content: columns, plus the currency bar when open. */
-const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value && !tradeMode.value && !craftView.value ? CURRENCY_BAR_WIDTH : 0);
+const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value && !tradeMode.value && !advancedView.value ? CURRENCY_BAR_WIDTH : 0);
 
 const savedScale = () => settings.value?.overlay.scale ?? 1;
 
@@ -210,13 +218,13 @@ async function show(keepColumns = false, ocrSession?: number) {
   }
   detached.value = false;
   zoom.value = savedScale();
-  if (craftView.value) columns.value = craftColumns();
+  if (advancedView.value) columns.value = advancedColumns();
   else if (!keepColumns) columns.value = 1;
   await nextTick();
   const maxHeight = await invoke<number>("overlay_max_height");
   if (!lifetime.current(ticket)) return;
   let height = measure();
-  if (height > maxHeight && settings.value?.overlay.twoColumns !== false && !tradeMode.value && !craftView.value) {
+  if (height > maxHeight && settings.value?.overlay.twoColumns !== false && !tradeMode.value && !advancedView.value) {
     // Too tall for the game window: prefixes and suffixes side by side.
     columns.value = 2;
     await nextTick();
@@ -225,8 +233,8 @@ async function show(keepColumns = false, ocrSession?: number) {
   await fitWindow(contentWidth() * zoom.value, Math.min(height, maxHeight), ticket, ocrSession);
 }
 
-/** Advanced Crafting: the item beside the methods, when the screen has the room for it. */
-const craftColumns = () => (settings.value?.overlay.twoColumns !== false && COLUMN_WIDTH * 2 * zoom.value <= window.screen.availWidth * 0.75 ? 2 : 1);
+/** Advanced Crafting and Advanced Trading: two columns side by side, when the screen has the room for it. */
+const advancedColumns = () => (settings.value?.overlay.twoColumns !== false && COLUMN_WIDTH * 2 * zoom.value <= window.screen.availWidth * 0.75 ? 2 : 1);
 
 let saveTimer: number | undefined;
 /**
@@ -332,7 +340,7 @@ function naturalHeight(): number {
  * its height follows, as far as the game window allows; its place and width stay the user's.
  */
 async function onLayout() {
-  if (!shown.value || !item.value) return;
+  if (!shown.value || (!item.value && !tradingView.value)) return;
   if (!detached.value) return show(true);
   markAutoResize();
   await invoke("fit_overlay_height", { contentHeight: naturalHeight() });
@@ -340,7 +348,7 @@ async function onLayout() {
 
 /** A tooltip taller than the window: grow it (down to the game's height), then back. */
 async function onTooltipSpace(event: Event) {
-  if (!shown.value || detached.value || !item.value) return;
+  if (!shown.value || detached.value || (!item.value && !tradingView.value)) return;
   const ticket = lifetime.ticket();
   const wanted = (event as CustomEvent<{ height: number }>).detail.height;
   const maxHeight = await invoke<number>("overlay_max_height");
@@ -405,9 +413,9 @@ const forMe = (target?: string | null) => !target || target === myLabel;
 const tradePanel = ref<InstanceType<typeof TradePanel> | null>(null);
 /** Magnifier: opens the price check; once in it, searches the ticked rows on the trade site. */
 async function onMagnifier() {
-  if (craftView.value) {
+  if (advancedView.value) {
     tradeMode.value = true;
-    return leaveCraft();
+    return leaveAdvanced();
   }
   if (tradeMode.value && market.value) return openExchange();
   if (tradeMode.value && tradePanel.value) return tradePanel.value.search();
@@ -421,7 +429,7 @@ onMounted(async () => {
   window.addEventListener("blur", onBlur);
   window.addEventListener("focusin", onFocusIn);
   // Back from the options or help opened with the gear or "?": the same item, as it was.
-  listen("reopen-overlay", () => item.value && show(true)).then((u) => (unlistenReopen = u));
+  listen("reopen-overlay", () => (item.value || tradingView.value) && show(true)).then((u) => (unlistenReopen = u));
   window.addEventListener("pointerdown", onPointerDownType, true);
   window.addEventListener("focusout", onFocusOut);
   window.addEventListener("resize", onResize);
@@ -467,7 +475,7 @@ onMounted(async () => {
       if (revision !== ocrRevision) return;
       screenRead.value = { lines: payload.lines, error: payload.error };
       tradeMode.value = false;
-      craftView.value = false;
+      craftView.value = tradingView.value = false;
       error.value = null;
       show(false, payload.session);
     }),
@@ -483,19 +491,30 @@ onMounted(async () => {
         error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
         tradeMode.value = payload.trade === "panel" && !!item.value && (tradeable.value || !!market.value);
         // A waystone or tablet copied with the mod check: the map check first.
-        mapView.value = isMap.value && payload.trade !== "panel" && payload.trade !== "site" && payload.trade !== "craft";
+        mapView.value = isMap.value && payload.trade !== "panel" && payload.trade !== "site" && payload.trade !== "craft" && payload.trade !== "advanced";
         compareNow.value = payload.trade === "compare";
         craftView.value = payload.trade === "craft" && !!item.value;
+        tradingStart.value = null;
+        tradingView.value = payload.trade === "advanced";
+        if (tradingView.value) error.value = null;
         if (payload.trade === "site" && item.value && tradeable.value) searchTrade();
         if (payload.trade === "site" && market.value) openExchange();
       } else if (item.value && shown.value) {
         // A failed copy while an item is shown (the cursor left the item): keep it, and open
         // Advanced Crafting on it if that is the shortcut pressed.
         if (payload.trade === "craft" && !craftView.value) await toggleCraft();
+        if (payload.trade === "advanced" && !tradingView.value) await openTrading(null);
         return;
+      } else if (payload.trade === "advanced") {
+        // No item under the cursor: an empty search, not an error.
+        item.value = null;
+        craftView.value = tradeMode.value = false;
+        error.value = null;
+        tradingStart.value = null;
+        tradingView.value = true;
       } else {
         item.value = null;
-        craftView.value = false;
+        craftView.value = tradingView.value = false;
         error.value = payload.trade === "craft" ? t("Advanced Crafting needs an item: put the cursor over an item in the game, then press the shortcut again.") : payload.error;
       }
       show();
@@ -617,7 +636,7 @@ async function closeScreenRead() {
 /** The tabs of a waystone or tablet: map check, crafting (the mods view) or price. */
 async function showTab(tab: "map" | "craft" | "price") {
   mapView.value = tab === "map";
-  await leaveCraft();
+  await leaveAdvanced();
   tradeMode.value = tab === "price";
   await nextTick();
   onLayout();
@@ -634,13 +653,28 @@ async function saveMapCheck(check: MapCheck) {
 /** Hammer, or the price check's button: Advanced Crafting instead of what is shown, and back. */
 async function toggleCraft() {
   craftView.value = !craftView.value;
+  tradingView.value = false;
+  await refit();
+}
+/** Advanced Trading, from the price check's search as it is, or from the item. */
+async function openTrading(start: ItemStart | null) {
+  tradingStart.value = start;
+  tradingView.value = true;
+  craftView.value = false;
+  await refit();
+}
+/** Back from either: what was shown before, or nothing when there was no item. */
+async function leaveAdvanced() {
+  if (!advancedView.value) return;
+  craftView.value = tradingView.value = false;
+  if (!item.value) return hide();
+  await refit();
+}
+/** Their width differs from the other views'; pinned, the window stays the user's. */
+async function refit() {
   await nextTick();
-  // Its width differs from the other views'; pinned, the window stays the user's.
   if (detached.value) await onLayout();
   else await show();
-}
-async function leaveCraft() {
-  if (craftView.value) await toggleCraft();
 }
 
 /** Magnifier: the price check instead of the mods, and back. */
@@ -685,7 +719,7 @@ async function searchTrade() {
     <span v-if="debugState.recording" class="recording" :title="t('Recording a problem')"></span>
     <div ref="actions" class="actions">
       <button
-        v-if="item && !tradeMode && !craftView"
+        v-if="item && !tradeMode && !advancedView"
         class="icon currency-toggle"
         :class="{ active: currencyBar }"
         :title="t(currencyBar ? 'Hide currencies' : 'Currencies: see what each one can add')"
@@ -696,9 +730,9 @@ async function searchTrade() {
       <button
         v-if="item && (tradeable || market)"
         class="icon trade"
-        :class="{ active: tradeMode && !craftView }"
-        :title="t(tradeMode && !craftView ? 'Search on the trade site (opens your browser)' : 'Price check: tick what to search on the trade site')"
-        :aria-label="t(tradeMode && !craftView ? 'Search on the trade site (opens your browser)' : 'Price check')"
+        :class="{ active: tradeMode && !advancedView }"
+        :title="t(tradeMode && !advancedView ? 'Search on the trade site (opens your browser)' : 'Price check: tick what to search on the trade site')"
+        :aria-label="t(tradeMode && !advancedView ? 'Search on the trade site (opens your browser)' : 'Price check')"
         @click="onMagnifier"
       >
         <AppIcon name="search" style="width:18px;height:18px" />
@@ -735,9 +769,9 @@ async function searchTrade() {
     </div>
     <p v-if="error" class="error">{{ error }}</p>
     <nav v-if="isMap && !screenRead" class="tabs">
-      <button :class="{ active: mapView && !craftView }" @click="showTab('map')">{{ t("Map check") }}</button>
-      <button :class="{ active: !mapView && !tradeMode && !craftView }" @click="showTab('craft')">{{ t("Crafting") }}</button>
-      <button v-if="tradeable" :class="{ active: !mapView && tradeMode && !craftView }" @click="showTab('price')">{{ t("Price") }}</button>
+      <button :class="{ active: mapView && !advancedView }" @click="showTab('map')">{{ t("Map check") }}</button>
+      <button :class="{ active: !mapView && !tradeMode && !advancedView }" @click="showTab('craft')">{{ t("Crafting") }}</button>
+      <button v-if="tradeable" :class="{ active: !mapView && tradeMode && !advancedView }" @click="showTab('price')">{{ t("Price") }}</button>
     </nav>
     <ScreenReadView
       v-if="screenRead"
@@ -745,6 +779,18 @@ async function searchTrade() {
       :error="screenRead.error"
       :item="tierItem"
       @back="closeScreenRead"
+      @layout="onLayout"
+    />
+    <AdvancedTrading
+      v-else-if="tradingView"
+      :item="item"
+      :start="tradingStart"
+      :options="settings?.trade"
+      :league="league"
+      :back="!item ? t('Close') : tradeMode ? t('Back to the price check') : t('Back to the item')"
+      :rules="item && settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.tradeSkip) ? profileRules(settings) : undefined"
+      :score-levels="settings?.itemCheck?.tradeVerdicts !== false ? settings?.itemCheck?.levels : undefined"
+      @back="leaveAdvanced"
       @layout="onLayout"
     />
     <AdvancedCrafting
@@ -770,6 +816,7 @@ async function searchTrade() {
       :league="league"
       :sellers="tradeMode"
       :options="settings?.trade"
+      @advanced="openTrading(null)"
       @layout="onLayout"
     />
     <TradePanel
@@ -785,6 +832,7 @@ async function searchTrade() {
       :score-levels="settings?.itemCheck?.tradeVerdicts !== false ? settings?.itemCheck?.levels : undefined"
       @back="toggleTrade"
       @craft="toggleCraft"
+      @advanced="openTrading"
       @layout="onLayout"
     />
     <ItemView v-else-if="item" :item="item" :columns="columns" :currency-bar="currencyBar"

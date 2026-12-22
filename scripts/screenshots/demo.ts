@@ -96,6 +96,7 @@ const settings = {
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
     notepad: { code: "", vk: 0, modifiers: [], label: "Not set" },
     advancedCrafting: { code: "", vk: 0, modifiers: [], label: "Not set" },
+    advancedTrading: { code: "", vk: 0, modifiers: [], label: "Not set" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
@@ -169,7 +170,7 @@ const settings = {
   chatCommands: params.get("chat") === "1",
   playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
-    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting"].map((k) => [
+    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
       k,
       k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
     ]),
@@ -325,7 +326,9 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   if (params.get("options")) {
     (document.querySelector(".gear") as HTMLElement | null)?.click();
   } else {
-    await emit("item-copy", { status: "copied", text: itemText, trade: (params.get("trade") as "panel" | null) ?? undefined });
+    // &item=none: the shortcut pressed with no item under the cursor.
+    if (wanted === "none") await emit("item-copy", { status: "failed", error: "No item", trade: params.get("trade") ?? undefined });
+    else await emit("item-copy", { status: "copied", text: itemText, trade: (params.get("trade") as "panel" | null) ?? undefined });
     await wait(200);
     if (view === "overlay") (document.querySelector(".currency-toggle") as HTMLElement | null)?.click();
   }

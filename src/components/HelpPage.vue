@@ -68,6 +68,18 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step)),
     },
     {
+      icon: "search",
+      title: "Advanced Trading",
+      key: k?.advancedTrading,
+      steps: [
+        "Open it with the Advanced Trading button of a price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts. With no item under the cursor, the shortcut opens an empty search.",
+        "Fill the sections as on the trade site, or type in Find a filter or a modifier. The item's own value is beside a filter: click it to search at least that. Active filters are listed at the top: click one to remove it.",
+        "Modifiers go in groups: And, Not, If, Count or a weighted sum. Untick a modifier, a group or a section to keep it without applying it.",
+        "Press Search: 10 listings come, then 10 more on each click, up to the 100 the trade site gives. Bulk exchange searches currency and other items sold in quantity.",
+        "Trade site opens the same search in your browser. Live search and weighted sums only work there, with your login.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "coins",
       title: "Price check",
       key: k?.tradeSearch,

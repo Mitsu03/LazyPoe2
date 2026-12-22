@@ -68,6 +68,7 @@ pub fn summary(app: &AppHandle) -> String {
         ),
         format!("Notepad shortcut: {}", shortcut_code(&shortcuts.notepad)),
         format!("Advanced Crafting shortcut: {}", shortcut_code(&shortcuts.advanced_crafting)),
+        format!("Advanced Trading shortcut: {}", shortcut_code(&shortcuts.advanced_trading)),
         format!(
             "Overlay: scale {:.2}, position {}",
             s.overlay.scale,
@@ -100,6 +101,7 @@ pub fn summary(app: &AppHandle) -> String {
                 ("show window", &alt.show_window),
                 ("notepad", &alt.notepad),
                 ("advanced crafting", &alt.advanced_crafting),
+                ("advanced trading", &alt.advanced_trading),
                 ("hideout", &alt.hideout),
             ]
             .iter()

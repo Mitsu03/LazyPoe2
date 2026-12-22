@@ -76,6 +76,13 @@ const ROWS: ShortcutRow[] = [
     hold: false,
     optional: true,
   },
+  {
+    id: "advancedTrading",
+    name: "Advanced Trading",
+    help: "Copies the hovered item and opens every filter of the trade site, filled from it; with no item under the cursor, an empty search. Nothing is searched until you press Search. Not set by default: the button in the price check does the same.",
+    hold: false,
+    optional: true,
+  },
   { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it, or the mod check key, while moving the mouse away.", hold: true },
   { id: "closeOverlay", name: "Close overlay", help: "Only active while the overlay is shown.", hold: false },
   {

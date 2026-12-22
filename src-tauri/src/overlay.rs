@@ -442,8 +442,8 @@ fn watch_cursor(app: AppHandle, generation: u64, anchor: Anchor, scale: f64) {
             if anchor.trade {
                 vec![if anchor.sticky { &shortcuts.trade_search } else { &shortcuts.trade_site }]
             } else if anchor.sticky {
-                // The compare and Advanced Crafting keys open a sticky overlay too: any may be held.
-                vec![&shortcuts.mod_check_sticky, &shortcuts.compare, &shortcuts.advanced_crafting]
+                // The compare, Advanced Crafting and Advanced Trading keys open a sticky overlay too: any may be held.
+                vec![&shortcuts.mod_check_sticky, &shortcuts.compare, &shortcuts.advanced_crafting, &shortcuts.advanced_trading]
             } else {
                 vec![&shortcuts.mod_check]
             }

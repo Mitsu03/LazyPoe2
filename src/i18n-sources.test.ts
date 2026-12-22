@@ -4,6 +4,7 @@ import frenchSource from "./i18n.ts?raw";
 import { dictionaryKeys } from "./i18n-keys";
 import { PENDING_TRANSLATION } from "./i18n-pending";
 import { CRAFT_FAMILIES } from "./item/craft-catalogue";
+import { TRADE_DATA } from "./item/advanced-trade";
 
 const FR = new Set(dictionaryKeys(frenchSource, "FR"));
 const PENDING = new Set(PENDING_TRANSLATION);
@@ -40,6 +41,19 @@ it("every text of Advanced Crafting is listed", () => {
   const texts: string[] = CRAFT_FAMILIES.map((f) => f.name);
   for (const source of Object.values(files)) for (const m of source.matchAll(/(?<![\w.$])say\(\s*(["'])((?:\\.|(?!\1).)+)\1/g)) texts.push(unescape(m[2]!));
   expect(texts.length).toBeGreaterThan(80);
+  expect(missing(texts)).toEqual([]);
+});
+
+// Advanced Trading: the trade site's own labels and the texts marked by say().
+it("every text of Advanced Trading is listed", () => {
+  const files = import.meta.glob(["./item/advanced-trade.ts", "./components/AdvancedTrading.vue"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = [...TRADE_DATA.statGroups, ...TRADE_DATA.items, ...TRADE_DATA.exchange].map((g) => g.label);
+  for (const g of TRADE_DATA.filters) {
+    if (g.title) texts.push(g.title);
+    for (const f of g.filters) for (const text of [f.text, f.tip, f.input?.placeholder, ...(f.option?.options.map((o) => o.text) ?? [])]) if (text) texts.push(text);
+  }
+  for (const source of Object.values(files)) for (const m of source.matchAll(/(?:(?<![\w.$])say\(\s*|label: )(["'])((?:\\.|(?!\1).)+)\1/g)) texts.push(unescape(m[2]!));
+  expect(texts.length).toBeGreaterThan(200);
   expect(missing(texts)).toEqual([]);
 });
 
