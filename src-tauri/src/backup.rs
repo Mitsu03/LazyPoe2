@@ -24,6 +24,9 @@ pub struct Backup {
     pub settings: Option<serde_json::Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub profiles: Option<Vec<MapProfile>>,
+    /// The saved crafts and trades (saved.rs): added to the ones there, never in their place.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved: Option<serde_json::Value>,
     /// Only when the user chose to keep personal data.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub poesessid: Option<String>,
@@ -38,6 +41,8 @@ pub struct ImportSummary {
     pub profiles: Vec<String>,
     pub login: bool,
     pub account: bool,
+    /// Saved crafts and trades in the file.
+    pub saved: usize,
 }
 
 /// The file picked, waiting for the user's "Apply".
@@ -59,6 +64,7 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
     // Local to this computer: not worth carrying over.
     copy.last_update_check = 0;
     copy.last_seen_version = String::new();
+    backup.saved = Some(crate::saved::export(app, if personal { None } else { Some(&current.trade.account) })?.into());
     if personal {
         backup.poesessid = crate::trade_session::get(app);
     } else {
@@ -121,6 +127,7 @@ pub fn parse(text: &str) -> Result<Backup, String> {
     if backup.kind == "profiles" {
         backup.settings = None;
         backup.poesessid = None;
+        backup.saved = None;
     }
     Ok(backup)
 }
@@ -131,6 +138,11 @@ fn login_to_apply(backup: &Backup) -> Option<&str> {
         return None;
     }
     backup.poesessid.as_deref().filter(|id| id.len() >= 16 && id.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
+/// The saved crafts and trades this backup will add.
+fn saved_to_apply(backup: &Backup) -> Vec<serde_json::Value> {
+    if backup.kind == "all" { crate::saved::importable(backup.saved.as_ref()) } else { Vec::new() }
 }
 
 /// Preview of what applying `backup` over `current` would change.
@@ -152,6 +164,7 @@ pub fn summarize(current: &Settings, backup: &Backup) -> Result<ImportSummary, S
         profiles: profiles.into_iter().map(|p| p.name).collect(),
         login: login_to_apply(backup).is_some(),
         account,
+        saved: saved_to_apply(backup).len(),
     })
 }
 
@@ -195,6 +208,8 @@ pub fn import_apply(app: AppHandle, apply: bool) -> Result<(), String> {
     if !apply {
         return Ok(());
     }
+    // First, as they only add: when it fails, nothing else changes; tried again, nothing comes twice.
+    crate::saved::import(&app, saved_to_apply(&backup))?;
     settings::update_with_write(&app, |s| {
         *s = merged(s, &backup)?;
         Ok(())
@@ -292,6 +307,19 @@ mod tests {
         let next = merged(&current, &backup).unwrap();
         assert_eq!(next.notepad, current.notepad);
         assert_eq!(next.note_details, current.note_details);
+    }
+
+    #[test]
+    fn saved_crafts_and_trades_travel_with_a_full_backup_only() {
+        let settings = serde_json::to_value(Settings::default()).unwrap();
+        let entry = serde_json::json!({ "id": "a", "kind": "craft", "name": "Gloves", "data": {} });
+        let file = |kind: &str, saved: serde_json::Value| serde_json::json!({ "app": "LazyPoe2", "kind": kind, "settings": settings, "saved": saved }).to_string();
+        let count = |text: String| summarize(&Settings::default(), &parse(&text).unwrap()).unwrap().saved;
+        assert_eq!(count(file("all", serde_json::json!([entry, 5, { "id": "b" }]))), 1);
+        assert_eq!(count(file("profiles", serde_json::json!([entry]))), 0);
+        // A file from before them, or a damaged list: the settings still load.
+        assert_eq!(count(serde_json::json!({ "app": "LazyPoe2", "kind": "all", "settings": settings }).to_string()), 0);
+        assert_eq!(count(file("all", serde_json::json!("damaged"))), 0);
     }
 
     #[test]

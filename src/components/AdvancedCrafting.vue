@@ -1,10 +1,3 @@
-<script lang="ts">
-import type { ParsedItem as Item } from "../item/parser";
-import type { CraftSession as Session } from "../item/craft-simulation";
-/** The steps of each item, kept while the overlay shows it (to the price check and back). */
-const SESSIONS = new WeakMap<Item, Session>();
-</script>
-
 <script setup lang="ts">
 // Advanced Crafting: every crafting method, by family, on a simulated copy of the item shown.
 // It informs and simulates only: nothing here acts in the game.
@@ -21,14 +14,15 @@ import {
   anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
   type CraftFamilyId, type CraftMethod, type MethodStatus, type ModSide, type SimulatedMod,
 } from "../item/craft-catalogue";
-import { activeOmens, currentState, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
+import { activeOmens, craftSessions, currentState, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
 import type { ModFamily, ModTier } from "../item/possible-mods";
 import type { UtilityAssumptions } from "../item/utility-crafting";
+import type { CraftDraft } from "../item/saved-work";
 
-const props = defineProps<{ item: ParsedItem; units?: string[]; showChances?: boolean }>();
+const props = defineProps<{ item: ParsedItem; units?: string[]; showChances?: boolean; /** The item comes from a saved craft. */ saved?: boolean }>();
 const emit = defineEmits<{ layout: []; back: [] }>();
 
-const session = shallowRef<CraftSession>(SESSIONS.get(props.item) ?? newSession(props.item));
+const session = shallowRef<CraftSession>(craftSessions.get(props.item) ?? newSession(props.item));
 const omens = ref<string[]>([]);
 const query = ref("");
 const onlyUsable = ref(false);
@@ -36,13 +30,13 @@ const opened = ref<CraftFamilyId[]>([]);
 const chosen = ref<string | null>(null);
 const showRecipes = ref(false);
 watch(() => props.item, (item) => {
-  session.value = SESSIONS.get(item) ?? newSession(item);
+  session.value = craftSessions.get(item) ?? newSession(item);
   omens.value = [];
   chosen.value = null;
 });
 function setSession(next: CraftSession) {
   session.value = next;
-  SESSIONS.set(props.item, next);
+  craftSessions.set(props.item, next);
 }
 
 const state = computed(() => currentState(session.value));
@@ -158,6 +152,17 @@ const amountValid = computed(() => {
 const undo = () => setSession({ ...session.value, steps: session.value.steps.slice(0, -1) });
 const reset = () => setSession(newSession(props.item));
 
+// --- Saving and opening: the step being prepared goes with the session --------------------------
+const draft = (): CraftDraft => ({ method: chosen.value, omens: [...omens.value], marks: [...marks.value] });
+/** The step being prepared when the craft was saved: its method, its omens and its marks. */
+async function prepare(saved: CraftDraft) {
+  omens.value = [...saved.omens];
+  await choose(saved.method);
+  restart();
+  for (const index of saved.marks) if (!marks.value.includes(index)) await toggleMark(index);
+}
+defineExpose({ session, draft, prepare });
+
 const familyLists = computed(() => {
   const s = stage.value;
   if (s?.type !== "family") return [];
@@ -261,7 +266,6 @@ const modGroups = computed(() => {
     { title: "Suffixes", slot: slots.value.suffixes, mods: mods.filter(({ mod }) => mod.kind === "suffix") },
   ].filter((g) => g.mods.length || g.slot?.max);
 });
-const baseLabel = computed(() => item.value.baseLabel ?? gameName(item.value.baseType));
 const targets = computed(() => {
   if (!method.value) return [];
   const { itemClass, baseName } = ctx.value;
@@ -282,12 +286,6 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 
 <template>
   <section class="craft">
-    <header class="item-head">
-      <h2>{{ t("Advanced Crafting") }}</h2>
-      <p class="meta">
-        <template v-if="item.name">{{ item.name }} · </template>{{ baseLabel }} · {{ t(item.rarity) }}<template v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</template>
-      </p>
-    </header>
     <p class="hint">{{ t("A simulation on a copy of the item: nothing is done in the game. You choose the result of each step.") }}</p>
     <p v-if="ctx.blocked" class="warn">{{ t(ctx.blocked) }} {{ t("You can still browse every method below.") }}</p>
     <p v-else-if="ctx.unsure" class="warn">{{ t(ctx.unsure) }}</p>
@@ -295,7 +293,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
     <div class="columns">
       <!-- The simulated item, its steps and their cost. -->
       <div ref="side" class="side">
-        <h3>{{ t(session.steps.length ? "Simulated item" : "Item copied") }}</h3>
+        <h3>{{ t(session.steps.length ? "Simulated item" : saved ? "Item saved" : "Item copied") }}</h3>
         <p class="props">
           <span v-if="item.quality">{{ t("Quality: {n}%", { n: item.quality }) }}</span>
           <span v-if="item.augmentSockets !== undefined">{{ t("Augment Sockets: {n}", { n: item.augmentSockets }) }}</span>
@@ -359,7 +357,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           </p>
           <p class="buttons">
             <button type="button" class="undo" @click="undo">{{ t("Undo last step") }}</button>
-            <button type="button" class="reset" @click="reset">{{ t("Reset to the copied item") }}</button>
+            <button type="button" class="reset" @click="reset">{{ t(saved ? "Reset to the saved item" : "Reset to the copied item") }}</button>
           </p>
         </template>
       </div>
@@ -513,12 +511,10 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 
 <style scoped>
 .craft { container-type: inline-size; color: #c9c2ad; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
 h3 { margin: 0.5rem 0 0.2rem; font-size: 0.95em; color: #e8c477; }
 h4, h5 { margin: 0.45rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #a59d8a; }
 p { margin: 0.2rem 0; font-size: 0.85em; line-height: 1.35; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
-.meta { color: #a59d8a; font-size: 0.8em; }
 .hint { color: #a59d8a; font-size: 0.8em; font-weight: 400; text-transform: none; letter-spacing: 0; }
 .warn { color: #d8b36a; }
 .bad { color: #ff8a7a; }

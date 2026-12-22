@@ -949,11 +949,15 @@ pub(crate) fn update_with_write(app: &AppHandle, change: impl FnOnce(&mut Settin
 static SAVED_ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn write_settings(path: &Path, settings: &Settings) -> Result<(), String> {
+    write_file(path, &serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?)
+}
+
+/// Writes a JSON file of the settings folder, whole or not at all.
+pub(crate) fn write_file(path: &Path, json: &str) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
-    // Write then rename, so a crash mid-write never leaves a truncated settings file.
+    // Write then rename, so a crash mid-write never leaves a truncated file.
     let tmp = path.with_extension("json.tmp");
     fs::write(&tmp, json).map_err(|e| e.to_string())?;
     // An antivirus scanning the new file can hold it a moment: try the rename again.

@@ -57,6 +57,15 @@ it("every text of Advanced Trading is listed", () => {
   expect(missing(texts)).toEqual([]);
 });
 
+it("every text of the saved crafts and trades is listed", () => {
+  const files = import.meta.glob(["./item/saved-work.ts", "./components/SavedList.vue", "../src-tauri/src/saved.rs"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = [];
+  // Marked by say(); in Rust, the errors shown: whole sentences.
+  for (const source of Object.values(files)) for (const m of source.matchAll(/(?:(?<![\w.$])say\(\s*"((?:\\.|[^"\\])+)"|"([A-Z][^"]+\.)"\.into\(\))/g)) texts.push(unescape(m[1] ?? m[2]!));
+  expect(texts.length).toBeGreaterThan(15);
+  expect(missing(texts)).toEqual([]);
+});
+
 it("every message Wealth and Send /played can show has a French and a Spanish version", () => {
   const wealth = import.meta.glob(["./wealth/*.ts", "./components/WealthPanel.vue", "!./**/*.test.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const rust = import.meta.glob(["../src-tauri/src/{wealth,played,chat_command}.rs"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;

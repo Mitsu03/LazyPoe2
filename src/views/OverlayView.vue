@@ -8,7 +8,7 @@ import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api
 import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
-import AdvancedCrafting from "../components/AdvancedCrafting.vue";
+import CraftingView from "../components/CraftingView.vue";
 import AdvancedTrading from "../components/AdvancedTrading.vue";
 import type { ItemStart } from "../item/advanced-trade";
 import TradePanel from "../components/TradePanel.vue";
@@ -104,7 +104,7 @@ const dragging = ref(false);
 const currencyBar = ref(false);
 /** The price check is shown instead of the mods (Alt + F, or the magnifier). */
 const tradeMode = ref(false);
-/** Advanced Crafting shown, over the item or its price check (its shortcut, the hammer, or the price check's button). */
+/** Advanced Crafting shown, with an item or without one (its shortcut, the hammer, or the price check's button). */
 const craftView = ref(false);
 /** Advanced Trading shown, with an item or without one (its shortcut, or the price check's button). */
 const tradingView = ref(false);
@@ -340,7 +340,7 @@ function naturalHeight(): number {
  * its height follows, as far as the game window allows; its place and width stay the user's.
  */
 async function onLayout() {
-  if (!shown.value || (!item.value && !tradingView.value)) return;
+  if (!shown.value || (!item.value && !advancedView.value)) return;
   if (!detached.value) return show(true);
   markAutoResize();
   await invoke("fit_overlay_height", { contentHeight: naturalHeight() });
@@ -348,7 +348,7 @@ async function onLayout() {
 
 /** A tooltip taller than the window: grow it (down to the game's height), then back. */
 async function onTooltipSpace(event: Event) {
-  if (!shown.value || detached.value || (!item.value && !tradingView.value)) return;
+  if (!shown.value || detached.value || (!item.value && !advancedView.value)) return;
   const ticket = lifetime.ticket();
   const wanted = (event as CustomEvent<{ height: number }>).detail.height;
   const maxHeight = await invoke<number>("overlay_max_height");
@@ -429,7 +429,7 @@ onMounted(async () => {
   window.addEventListener("blur", onBlur);
   window.addEventListener("focusin", onFocusIn);
   // Back from the options or help opened with the gear or "?": the same item, as it was.
-  listen("reopen-overlay", () => (item.value || tradingView.value) && show(true)).then((u) => (unlistenReopen = u));
+  listen("reopen-overlay", () => (item.value || advancedView.value) && show(true)).then((u) => (unlistenReopen = u));
   window.addEventListener("pointerdown", onPointerDownType, true);
   window.addEventListener("focusout", onFocusOut);
   window.addEventListener("resize", onResize);
@@ -493,10 +493,10 @@ onMounted(async () => {
         // A waystone or tablet copied with the mod check: the map check first.
         mapView.value = isMap.value && payload.trade !== "panel" && payload.trade !== "site" && payload.trade !== "craft" && payload.trade !== "advanced";
         compareNow.value = payload.trade === "compare";
-        craftView.value = payload.trade === "craft" && !!item.value;
+        craftView.value = payload.trade === "craft";
         tradingStart.value = null;
         tradingView.value = payload.trade === "advanced";
-        if (tradingView.value) error.value = null;
+        if (advancedView.value) error.value = null;
         if (payload.trade === "site" && item.value && tradeable.value) searchTrade();
         if (payload.trade === "site" && market.value) openExchange();
       } else if (item.value && shown.value) {
@@ -505,17 +505,18 @@ onMounted(async () => {
         if (payload.trade === "craft" && !craftView.value) await toggleCraft();
         if (payload.trade === "advanced" && !tradingView.value) await openTrading(null);
         return;
-      } else if (payload.trade === "advanced") {
-        // No item under the cursor: an empty search, not an error.
+      } else if (payload.trade === "advanced" || payload.trade === "craft") {
+        // No item under the cursor: an empty search or the saved crafts, not an error.
         item.value = null;
-        craftView.value = tradeMode.value = false;
+        tradeMode.value = false;
         error.value = null;
         tradingStart.value = null;
-        tradingView.value = true;
+        tradingView.value = payload.trade === "advanced";
+        craftView.value = payload.trade === "craft";
       } else {
         item.value = null;
         craftView.value = tradingView.value = false;
-        error.value = payload.trade === "craft" ? t("Advanced Crafting needs an item: put the cursor over an item in the game, then press the shortcut again.") : payload.error;
+        error.value = payload.error;
       }
       show();
     }),
@@ -793,12 +794,12 @@ async function searchTrade() {
       @back="leaveAdvanced"
       @layout="onLayout"
     />
-    <AdvancedCrafting
-      v-else-if="item && craftView"
+    <CraftingView
+      v-else-if="craftView"
       :item="item"
       :units="settings?.prices?.enabled ? settings.prices.units : []"
       :show-chances="settings?.showChances"
-      @back="toggleCraft"
+      @back="leaveAdvanced"
       @layout="onLayout"
     />
     <MapCheckView

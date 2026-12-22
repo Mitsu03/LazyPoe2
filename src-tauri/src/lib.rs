@@ -14,6 +14,7 @@ mod overlay;
 mod note_overlay;
 mod played;
 mod prices;
+mod saved;
 mod settings;
 mod supporter;
 mod trade;
@@ -330,6 +331,11 @@ pub fn run() {
             backup::export_settings,
             backup::import_pick,
             backup::import_apply,
+            saved::saved_list,
+            saved::saved_get,
+            saved::saved_put,
+            saved::saved_rename,
+            saved::saved_delete,
             settings::get_settings,
             settings::save_settings,
             log::log_message,

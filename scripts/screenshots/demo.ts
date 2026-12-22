@@ -188,6 +188,9 @@ const settings = {
 // The overlay view loads with ?view=overlay, like the real overlay window.
 if (view === "overlay" && !location.search.includes("view=overlay")) history.replaceState(null, "", `?view=overlay&${location.search.slice(1)}`);
 mockWindows(view === "overlay" ? "overlay" : "main");
+interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
+/** The saved crafts and trades, kept while the page is open. */
+let saved: Saved[] = [];
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -196,6 +199,21 @@ mockIPC(
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
         return Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+      case "saved_list":
+        return { entries: saved.filter((e) => e.kind === (args as { kind: string }).kind).map(({ data: _data, ...e }) => e), unreadable: 0, source: "saved" };
+      case "saved_get":
+        return structuredClone(saved.find((e) => e.id === (args as { id: string }).id));
+      case "saved_put": {
+        const { entry } = args as { entry: Saved };
+        saved = [...saved.filter((e) => e.id !== entry.id), JSON.parse(JSON.stringify(entry))];
+        return;
+      }
+      case "saved_rename":
+        saved = saved.map((e) => (e.id === (args as { id: string }).id ? { ...e, name: (args as { name: string }).name } : e));
+        return;
+      case "saved_delete":
+        saved = saved.filter((e) => e.id !== (args as { id: string }).id);
+        return;
       case "price_leagues":
         return [
           { name: "Conquerors of Wraeclast", displayName: "Conquerors of Wraeclast", hardcore: false, indexed: true },

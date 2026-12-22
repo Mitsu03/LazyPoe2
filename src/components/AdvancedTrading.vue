@@ -11,6 +11,10 @@ interface Session {
   /** The league chosen here; "": the one of the options. */
   league: string;
   hints: ItemHints;
+  /** The form as it opened: nothing is lost while it is still that. */
+  initial: { search: string; exchange: string };
+  /** The name of the saved trade opened in it. */
+  saved: string;
   /** The price check's search it started from, to tell when that one changed since. */
   origin: string;
   results: { id: string; total: number; ids: string[]; fetched: number; own: number; listings: Row[]; query: string; league: string } | null;
@@ -33,6 +37,7 @@ import StatPicker from "./StatPicker.vue";
 import ExchangePicker from "./ExchangePicker.vue";
 import TradeListings from "./TradeListings.vue";
 import ExchangeOffers from "./ExchangeOffers.vue";
+import SavedList from "./SavedList.vue";
 import { modData } from "../mod-data";
 import { t } from "../i18n";
 import { debugLog } from "../debug";
@@ -46,6 +51,7 @@ import { errorText } from "../item/listing";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { isOwnAccount, toListing } from "../item/trade-listing";
 import { latestSearch } from "../item/latest-search";
+import { aboutTrade, openTrade, packTrade, tradeLabel, type SavedEntry, type TradeForm } from "../item/saved-work";
 import {
   activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeName, exchangeSiteUrl, filterMatches, findNames,
   findStats, GROUP_TYPES, isWeighted, needsLogin, newGroup, SECTIONS, setFilter, siteUrl, sortChoices, startFromItem, statGroupName, STATUSES, statText,
@@ -66,6 +72,9 @@ const props = defineProps<{
   scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
 }>();
 const emit = defineEmits<{ layout: []; back: [] }>();
+/** Marks a text shown through t(). */
+const say = (text: string) => text;
+const GONE_LEAGUE = say("The league saved with this trade, {league}, is no longer listed: choose another one before you search.");
 const layout = () => nextTick(() => emit("layout"));
 const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 
@@ -107,7 +116,7 @@ function openSession(): Session {
   if (wanted) Object.assign(exchange, { want: [wanted], have: exchange.have.filter((x) => x !== wanted) });
   // A copy: the price check keeps its own.
   const session: Session = reactive({
-    tab: wanted ? "exchange" : "items", search: copy(start.search), exchange, league: "", hints: start.hints, origin, results: null, offers: null,
+    tab: wanted ? "exchange" : "items", search: copy(start.search), exchange, league: "", hints: start.hints, origin, initial: { search: JSON.stringify(start.search), exchange: JSON.stringify(exchange) }, saved: "", results: null, offers: null,
   });
   if (props.item) SESSIONS.set(props.item, session);
   else blank = session;
@@ -135,13 +144,40 @@ watch([() => props.item, () => props.start], () => {
 function reset(fromItem: boolean) {
   forget();
   session.value.search = copy(fromItem ? itemStart().search : emptySearch(saleType()));
+  session.value.initial.search = JSON.stringify(session.value.search);
   session.value.results = null;
+  session.value.saved = "";
   opened.value = startOpen();
 }
 function resetExchange() {
   forget();
   session.value.exchange = emptyExchange(saleType());
+  session.value.initial.exchange = JSON.stringify(session.value.exchange);
   session.value.offers = null;
+  session.value.saved = "";
+}
+
+// --- Saved trades --------------------------------------------------------------------------------
+const form = (): TradeForm => ({ tab: session.value.tab, search: search.value, exchange: exchange.value, league: session.value.league });
+const about = computed(() => aboutTrade(form()));
+const suggested = computed(() => tradeLabel(form()) || t(session.value.tab === "exchange" ? "Bulk exchange" : "Item search"));
+function work(): string {
+  const [now, bulk] = [JSON.stringify(search.value), JSON.stringify(exchange.value)];
+  const { initial } = session.value;
+  return now === initial.search && bulk === initial.exchange ? "" : now + bulk + session.value.league;
+}
+/** Fills the form, and searches nothing. */
+async function openSaved(entry: SavedEntry) {
+  const read = openTrade(entry.data, entry.version, saleType());
+  if (!read) return null;
+  forget();
+  finder.value = "";
+  Object.assign(session.value, read.form, { results: null, offers: null, saved: entry.name });
+  opened.value = startOpen();
+  return [
+    ...read.problems,
+    ...(read.form.league && prices.leagues.length && !prices.leagues.some((l) => l.name === read.form.league) ? [{ text: GONE_LEAGUE, vars: { league: read.form.league } }] : []),
+  ];
 }
 
 // --- League ------------------------------------------------------------------------------------
@@ -332,9 +368,11 @@ watch(
   <section class="trading">
     <header class="item-head">
       <h2>{{ t("Advanced Trading") }}</h2>
-      <p class="meta">{{ item ? t("Started from {item}", { item: item.name ?? item.baseLabel ?? item.baseType }) : t("No item copied: an empty search") }}</p>
+      <p class="meta">{{ session.saved ? t("Saved trade: {name} (league: {league}). Press Search to run it.", { name: session.saved, league: league || t("not known yet") }) : item ? t("Started from {item}", { item: item.name ?? item.baseLabel ?? item.baseType }) : t("No item copied: an empty search") }}</p>
     </header>
     <p class="hint">{{ t("Every filter of the official trade site. Nothing is searched until you press Search; nothing is bought or sent for you.") }}</p>
+
+    <SavedList kind="trade" :suggested="suggested" :about="about" :pack="() => packTrade(form())" :work="work" :open="openSaved" @layout="layout" />
 
     <nav class="tabs">
       <button type="button" class="tab-items" :class="{ active: session.tab === 'items' }" :aria-pressed="session.tab === 'items'" @click="session.tab = 'items'">{{ t("Item search") }}</button>

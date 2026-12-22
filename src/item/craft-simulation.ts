@@ -44,6 +44,8 @@ export interface CraftSession {
   start: CraftState;
   steps: CraftStep[];
 }
+/** The steps of each item, kept while the overlay shows it (to the price check and back). */
+export const craftSessions = new WeakMap<ParsedItem, CraftSession>();
 export const newSession = (item: ParsedItem): CraftSession => ({ start: { item, assumptions: {}, notes: [] }, steps: [] });
 export const currentState = (session: CraftSession): CraftState => session.steps[session.steps.length - 1]?.state ?? session.start;
 

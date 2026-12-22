@@ -64,6 +64,7 @@ const sections = computed<Section[]>(() => {
         "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.",
         "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.",
         "What the steps added or changed on the simulated item is in a brighter blue, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.",
+        "Saved crafts, at the top: Save keeps the item, every step and what you marked, under a name. Open one to go on with it, without copying the item again; its cost follows the current prices. With no item under the cursor, the shortcut opens this list.",
         "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.",
       ].map((step) => t(step)),
     },
@@ -76,6 +77,7 @@ const sections = computed<Section[]>(() => {
         "Fill the sections as on the trade site, or type in Find a filter or a modifier. The item's own value is beside a filter: click it to search at least that. Active filters are listed at the top: click one to remove it.",
         "Modifiers go in groups: And, Not, If, Count or a weighted sum. Untick a modifier, a group or a section to keep it without applying it.",
         "Press Search: 10 listings come, then 10 more on each click, up to the 100 the trade site gives. Bulk exchange searches currency and other items sold in quantity.",
+        "Saved trades, at the top: Save keeps the whole form under a name. Open one to fill the form again; nothing is searched until you press Search. The league is the one of your options, unless you had chosen another one in the form.",
         "Trade site opens the same search in your browser. Live search and weighted sums only work there, with your login.",
       ].map((step) => t(step)),
     },
@@ -110,6 +112,7 @@ const sections = computed<Section[]>(() => {
       steps: [
         "Options → Build profiles: one profile per character, each with its own map marks and tier rules.",
         "Options → Backup: export your settings, or only your profiles to share them with a friend. Your trade login is left out unless you choose otherwise.",
+        "Your saved crafts and trades are exported with the settings. Imported, they are added to the ones already there.",
       ].map((step) => t(step)),
     },
     !!s?.screenRead && {
