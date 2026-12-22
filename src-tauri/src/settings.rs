@@ -626,8 +626,8 @@ pub struct Settings {
     pub item_check: ItemCheck,
     /// The user's own gear, saved by hand from a copy in game (slot → item text), to compare with.
     pub my_gear: std::collections::HashMap<String, String>,
-    /// Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, so off until
-    /// the user turns them on, at their own risk.
+    /// Chat commands (F5 = /hideout): one press sends one command, once. Off until the user
+    /// turns them on.
     pub chat_commands: bool,
     /// Wealth's "Send /played" button: a chat command too, with its own switch, so that neither
     /// turns the other on.
@@ -1008,7 +1008,7 @@ mod tests {
         assert!(old.overlay.hidden_sections.is_empty());
     }
 
-    /// Both go against GGG's rule: each only by the user's own choice, never through the other.
+    /// Each only by the user's own choice, never through the other.
     #[test]
     fn chat_commands_are_off_and_separate() {
         for (saved, expected) in [

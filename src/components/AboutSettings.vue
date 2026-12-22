@@ -139,7 +139,7 @@ async function copyHandle() {
     <h2>{{ t("About") }}</h2>
     <p class="line">
       <strong>LazyPoe2 {{ version }}</strong>
-      <span class="muted">{{ t(" · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs") }}</span>
+      <span class="muted">{{ t(" · free and open source (GPL-3.0) · it reads the clipboard, Client.txt, the screen when you ask for it, and the data of the trade site and poe.ninja") }}</span>
     </p>
     <GggNotice class="line" />
 

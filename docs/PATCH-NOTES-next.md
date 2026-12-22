@@ -1,4 +1,4 @@
-# Next version (not published: only on beta)
+# 0.3.36 (published 23 December 2026)
 
 - New, experimental: Method 1, a guided craft in Advanced Crafting. Choose the modifiers you want and the worst tier you accept: LazyPoe2 reads the item and says the next step, why, its omens, its known cost, its risk, and what to do if it fails. "Open this step" prepares it in the simulation. It follows a players' chart adapted to patch 1.0; nothing is done in the game, and no result is promised.
 - Price check: no kind of item is left out by itself. Corrupted, Mirrored, Sanctified and Fractured all start on "With or without", whatever your item and in every preset, gems included. Choose Yes or No in the lists to filter them (Corrupted only for a gem). Advanced Trading starts the same way and takes your choice; saved trades keep theirs.
@@ -24,6 +24,8 @@
 - Crafting: Artificer's Orb starts with the usual socket limit, from player guides: 2 for body armours and two-handed martial weapons, 1 for one-handed martial weapons, helmets, gloves, boots and shields. You can change it; it is left empty for the other types.
 - The main window and Options → About now show the notice GGG asks third-party tools for: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
 - Requests to the official trade site now say which version of LazyPoe2 sends them and give its GitHub page as a contact, as close to GGG's format as an unregistered app can be.
+- Options → Chat commands no longer says that /hideout and Send /played break GGG's rules: GGG's developer docs count sending a single chat message or command as one action. One press or click sends one command, once. Both stay off by default, each with its own switch.
+- The texts no longer call the trade site's addresses a public API: they aren't in GGG's list of documented APIs.
 - Travel to a seller's hideout is back as an option, **off by default and at your own risk**: a house button in the price check, the exchange sellers and Advanced Trading. GGG hasn't documented this part of its site for other apps, and your account could be sanctioned: a warning says so and must be accepted first, also if you used it in 0.3.34. "More information about this" quotes GGG's rules, with links. One click sends one request; turning it off deletes your login.
 
 # 0.3.35 (published 22 December 2026)

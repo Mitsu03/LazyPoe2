@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.36
+
+- Price searches no longer leave out any item because of its state: Corrupted, Mirrored, Sanctified and Fractured all start on “With or without”, gems included. To filter, choose Yes or No in the lists of the price check or of Advanced Trading, then search again.
+- New and experimental: Method 1, in Advanced Crafting. Choose the modifiers you want, and LazyPoe2 tells you the next step, why, its known cost and what to do if it fails. It follows a players' chart: no result is promised, and nothing is done in the game.
+- Travel to a seller's hideout, removed in 0.3.35, is back as an option, off by default. It uses a part of GGG's site that GGG hasn't documented for other apps, and your account can be sanctioned. Read the warning in Options → Price check before turning it on.
+- Price check: enchantments, instilled passive skills and sockets have their own rows. They are unticked at first: tick one to search for it.
+- The crafting simulation goes further: Fluxes to the end, a socketed augment replaced by another, more Vaal Orb results, and defences and physical damage recalculated after a quality change.
+- Crafting rules corrected: opposite omens can't be active together, an omen that would do nothing is greyed out with the reason, and a step that can't work is refused with the reason. What isn't established is said.
+- Bulk exchange offers are sorted by price in every currency poe.ninja knows. When a poe.ninja category doesn't answer, the other prices still show.
+- Items copied from a French or Spanish game: stack sizes, granted skills and the maximum quality are now read.
+- The options now describe the /hideout and Send /played commands correctly: one press or click sends one command, once. They stay off by default.
+- The main window and Options → About show GGG's notice: “This product isn't affiliated with or endorsed by Grinding Gear Games in any way.”
+
 ## 0.3.35
 
 - The button that took you to a seller's hideout, in the price check, the exchange sellers and Advanced Trading, is removed: GGG's rules don't allow it. Please update.

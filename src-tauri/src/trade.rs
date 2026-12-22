@@ -1,5 +1,6 @@
-//! Price check results from the official trade site's public API (search, then fetch the
-//! cheapest listings). Called from here and not from the webview, which the trade site doesn't
+//! Price check results from the official trade site (search, then fetch the cheapest listings), at
+//! the addresses its own pages use: they aren't in GGG's list of documented APIs.
+//! Called from here and not from the webview, which the trade site doesn't
 //! allow (no CORS). Only on the user's request (opening the price check, or its Search button),
 //! two requests a check, within the limits the trade site sends back in its headers.
 //!

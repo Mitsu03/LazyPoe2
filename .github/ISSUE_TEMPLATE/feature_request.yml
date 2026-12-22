@@ -18,7 +18,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        LazyPoe2 follows GGG's rules: no memory reading, one key press = one action in the game, only the clipboard, Client.txt and public APIs. Ideas outside these rules can't be done.
+        LazyPoe2 never reads the game's memory, and one key press = one action in the game. It works from the clipboard, Client.txt, the screen when you ask for it, the official trade site and poe.ninja. Ideas outside these limits can't be done.
   - type: textarea
     id: extra
     attributes:

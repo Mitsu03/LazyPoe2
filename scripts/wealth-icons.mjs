@@ -1,4 +1,4 @@
-// Icons of the Currency tab's items, from the official trade API's static data (as build-mod-data.mjs):
+// Icons of the Currency tab's items, from the official trade site's static data (as build-mod-data.mjs):
 // node scripts/wealth-icons.mjs → src/wealth/icons.json
 import { readFileSync, writeFileSync } from "node:fs";
 import { GGG_USER_AGENT } from "./user-agent.mjs";

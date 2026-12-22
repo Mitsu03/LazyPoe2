@@ -191,9 +191,9 @@ export interface Settings {
   /** Travel to a seller's hideout: the version of its warning accepted, 0 = off. Changed by travel_turn_on and travel_turn_off only. */
   travelAccepted: number;
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
-  /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
+  /** Chat commands (F5 = /hideout): one press sends one command, once. Off until the user turns them on. */
   chatCommands: boolean;
-  /** Wealth's "Send /played" button: the same warning, its own switch. */
+  /** Wealth's "Send /played" button: a chat command too, with its own switch. */
   playedCommand: boolean;
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];

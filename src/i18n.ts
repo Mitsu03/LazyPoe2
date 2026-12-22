@@ -438,8 +438,8 @@ const FR: Record<string, string> = {
   // ---- Options: about
   About: "À propos",
   "What's new": "Nouveautés",
-  " · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs":
-    " · gratuit et open source (GPL-3.0) · ne lit que le presse-papiers, Client.txt et des API publiques",
+  " · free and open source (GPL-3.0) · it reads the clipboard, Client.txt, the screen when you ask for it, and the data of the trade site and poe.ninja":
+    " · gratuit et open source (GPL-3.0) · lit le presse-papiers, Client.txt, l'écran quand vous le demandez, et les données du site d'échange et de poe.ninja",
   "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.":
     "Ce produit n'est ni affilié à Grinding Gear Games, ni approuvé par eux, de quelque manière que ce soit.",
   "Checking…": "Vérification…",
@@ -862,12 +862,9 @@ const FR: Record<string, string> = {
   "Go to hideout (/hideout)": "Aller au repaire (/hideout)",
   "Types /hideout in the game's chat and sends it. If Exiled Exchange also sends /hideout with this key, keep only one of them.":
     "Écrit /hideout dans le chat du jeu et l'envoie. Si Exiled Exchange envoie aussi /hideout avec cette touche, n'en gardez qu'un.",
-  "GGG's rule: one key press may do only one action in the game.": "Règle de GGG : un appui de touche ne doit faire qu'une seule action dans le jeu.",
-  "A chat command does several: it opens the chat, pastes the command and sends it. That goes against GGG's rules. Use it at your own risk: your account could be sanctioned or banned, and LazyPoe2 can't be held responsible.":
-    "Une commande de chat en fait plusieurs : elle ouvre le chat, colle la commande et l'envoie. C'est contraire aux règles de GGG. Utilisez-la à vos risques : votre compte pourrait être sanctionné ou banni, et LazyPoe2 ne peut pas en être tenu responsable.",
-  "Off by default. Everything else in LazyPoe2 keeps to the rule.": "Désactivé par défaut. Tout le reste de LazyPoe2 respecte la règle.",
-  "Turn on the /hideout shortcut: I understand it's against GGG's rules and at my own risk":
-    "Activer le raccourci /hideout : je comprends que c'est contraire aux règles de GGG et à mes risques",
+  "One key press or one click sends one command, once: LazyPoe2 opens the game's chat, pastes the command and sends it.": "Un appui de touche ou un clic envoie une seule commande, une seule fois : LazyPoe2 ouvre le chat du jeu, colle la commande et l'envoie.",
+  "Both are off by default, each with its own switch.": "Les deux sont désactivées par défaut, chacune avec sa propre case.",
+  "Turn on the /hideout shortcut": "Activer le raccourci /hideout",
   "Used by every check: the currency prices and the price check.": "Utilisée par tous les checks : le prix des currencies et le price check.",
   '{key} is Windows\' own "{action}" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.':
     "{key} est le raccourci « {action} » de Windows : quand le jeu est au premier plan, LazyPoe2 le prendrait au chat du jeu et aux autres outils (Exiled Exchange colle ses commandes de chat, comme /hideout, avec Ctrl + V). Choisissez une autre touche.",
@@ -1172,7 +1169,7 @@ const FR: Record<string, string> = {
   "the game isn't in front, nothing was typed": "le jeu n'est pas au premier plan, rien n'a été tapé",
   "Clipboard is busy": "le presse-papiers est occupé",
   "Could not write the chat command to the clipboard": "impossible d'écrire la commande dans le presse-papiers",
-  "Turn on the Send /played button in Wealth: I understand it's against GGG's rules and at my own risk": "Activer le bouton Envoyer /played de Richesse : je comprends que c'est contraire aux règles de GGG et à mes risques",
+  "Turn on the Send /played button in Wealth": "Activer le bouton Envoyer /played de Richesse",
   "Item level minimum": "Niveau d'objet minimum",
   "For crafting bases, enable Item level minimum to exclude lower-level items.": "Pour les bases d'artisanat, activez Niveau d'objet minimum pour exclure les objets de niveau inférieur.",
   "Enter a whole item level from 1 to 100; no item level filter is applied.": "Entrez un niveau d'objet entier de 1 à 100 ; aucun filtre de niveau n'est appliqué.",

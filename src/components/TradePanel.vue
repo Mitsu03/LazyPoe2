@@ -2,7 +2,7 @@
 import AppIcon from "./AppIcon.vue";
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier. The cheapest listings are
-// searched through the trade site's public API, without a login unless Travel to hideout is on; one click opens the same search in
+// searched on the trade site (addresses GGG doesn't document), without a login unless Travel to hideout is on; one click opens the same search in
 // the browser.
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
@@ -231,7 +231,7 @@ async function search() {
   await openUrl(tradeUrl(query, props.league));
 }
 
-// Prices: the same search, sent from the app (the trade site's public API), cheapest first.
+// Prices: the same search, sent from the app to the trade site, cheapest first.
 type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number };
 const results = ref<SearchResults | null>(null);
 const loading = ref(false);

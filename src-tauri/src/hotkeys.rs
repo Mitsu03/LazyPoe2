@@ -40,7 +40,7 @@ pub enum Action {
     TradeSearch,
     /// Mod check that opens the item's search on the trade site, in the browser.
     TradeSite,
-    /// Chat command /hideout (opt-in, against GGG's one-action rule: see chat_command.rs).
+    /// Chat command /hideout (opt-in: see chat_command.rs).
     Hideout,
     /// Reads the modifiers on screen (OCR); sends nothing to the game.
     ScreenRead,

@@ -80,7 +80,7 @@ function parseBases(groups) {
   return [...bases].sort();
 }
 
-// For "Search on the trade site": stat key (see statKey) -> the official trade API's stat ids.
+// For "Search on the trade site": stat key (see statKey) -> the official trade site's stat ids.
 // A "(Local)" stat (a weapon's or armour's own damage/defence) has its own id. Ids are stored
 // without their "explicit.stat_" / "implicit.stat_" prefix.
 function parseStats(groups) {

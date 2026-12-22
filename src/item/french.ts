@@ -1,6 +1,6 @@
 // French and Spanish game clients: resolve localized bases and mods to canonical English.
 // The FrenchData/resolveFrench names remain for compatibility with existing callers.
-// Texts come from Exiled Exchange 2's data (MIT), built from the game and the official trade API.
+// Texts come from Exiled Exchange 2's data (MIT), built from the game and the official trade site.
 
 import type { ParsedItem } from "./parser";
 import type { ModData, ModDef } from "./possible-mods";

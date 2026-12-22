@@ -283,7 +283,7 @@ const previous = await readFile(OUTPUT, "utf8").then(JSON.parse).catch(() => nul
 const { icons, exchange, tradeBases, trade, tradeRelics } = await loadTradeSite({ previous, wantedIcon });
 
 // ---- French: base names, currency names and stat texts, from Exiled Exchange 2's data
-// (MIT licence, https://github.com/Kvan7/Exiled-Exchange-2), itself built from the game and the trade API.
+// (MIT licence, https://github.com/Kvan7/Exiled-Exchange-2), itself built from the game and the trade site.
 const EE2 = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/fr/";
 
 async function ndjson(name) {

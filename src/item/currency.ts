@@ -2,10 +2,10 @@ import { modData } from "../mod-data";
 import { canBeRare, craftedCount, craftedLimit, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
 import type { AffixKind, EssenceDef, ModFamily, ModTier, PossibleMods } from "./possible-mods";
 
-/** Currency icons from the official CDN (as listed by the public trade API's static data). */
+/** Currency icons from the official CDN (as listed by the trade site's static data). */
 export const CDN = "https://web.poecdn.com/gen/image/";
 const ICONS = new Proxy({} as Record<string, string>, { get: (_, name: string) => modData.icons[name] });
-/** Icon of an essence, omen or abyssal bone, by name (built from the trade API's static data). */
+/** Icon of an essence, omen or abyssal bone, by name (built from the trade site's static data). */
 export const iconByName = (name: string, fallback = "Omen of Sinistral Exaltation") =>
   CDN + (ICONS[name] ?? ICONS[fallback] ?? "");
 
