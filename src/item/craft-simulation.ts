@@ -85,10 +85,10 @@ const TO_REMOVE = say("To be removed");
 /** Said before and after: a deduction, not a rule read somewhere. */
 export const INSTIL_REPLACES = say("Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. LazyPoe2 found no official text stating it.");
 const UNKNOWN_RESULT = say("LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.");
-/** The modifier that allowed one more is gone, not what it allowed. */
 /** Kept as it is: saved crafts have it. */
 export const NOT_RECALCULATED = say("Modifier values aren't recalculated for the new quality.");
 const RECALCULATED = say("Armour, Evasion Rating, Energy Shield and physical damage are recalculated for the new quality from the rounded values copied: they can be off by one. Nothing else is recalculated.");
+/** The modifier that allowed one more is gone, not what it allowed. */
 const OVER_LIMIT = say("The item now has more prefixes or suffixes than it can hold. What the game does then isn't known: the chain stops here.");
 const ASSUMPTIONS = say("This depends on something the copied item doesn't say. Fill in the assumptions under the method to simulate it.");
 

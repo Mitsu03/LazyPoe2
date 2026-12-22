@@ -1,6 +1,6 @@
 // Price check: the item as rows you can tick (its modifiers, the totals the trade site adds up,
 // its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
-// Only a link: the browser runs the search, so LazyPoe2 sends no request to the trade site itself.
+// Here only the search is built: TradePanel.vue sends it (trade_search), or opens it in the browser.
 
 import skillsFr from "../data/granted-skills-fr.json";
 import tradeData from "../data/trade-data.json";

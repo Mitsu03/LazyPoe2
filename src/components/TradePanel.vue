@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import AppIcon from "./AppIcon.vue";
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
-// prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
-// search on the official trade site. LazyPoe2 sends no request to the trade site itself.
+// prefixes, suffixes), each with its lowest value, pre-ticked by tier. The cheapest listings are
+// searched through the trade site's public API, without a login; one click opens the same search in
+// the browser.
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
