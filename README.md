@@ -22,7 +22,15 @@
 
 ## Screenshots
 
-LazyPoe2 0.3.30, rendered by the actual Vue frontend with a simulated backend and generic sample data. These are browser captures of the development build (the title says Beta), not live game captures; prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
+Rendered by the actual Vue frontend with a simulated backend and generic sample data: LazyPoe2 0.3.33 for Advanced Crafting, Advanced Trading and the saved crafts, 0.3.30 for the others (small details have changed since, like the close button). These are browser captures of the development build (the main window's title says Beta), not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
+
+| Advanced Crafting | Saved crafts |
+|:---:|:---:|
+| ![Advanced Crafting: a pair of gloves after one simulated Greater Chaos Orb, with the added modifier in blue, the step, its cost and the omens that change it](docs/advanced-crafting-amethyst.png) | ![Three crafts saved by name, with their steps and cost, and buttons to open, replace, rename or delete them](docs/saved-crafts-amethyst.png) |
+
+| Advanced Trading |
+|:---:|
+| ![Advanced Trading: active filters, filter sections, modifier groups and sample listings, started from a crossbow](docs/advanced-trading-amethyst.png) |
 
 | Amethyst (default) | Minimal (optional) |
 |:---:|:---:|
@@ -72,8 +80,8 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 - 💎 **Essences** — the essences usable on the item and the modifier each one guarantees.
 - 🦴 **Abyssal bones** — the desecrated modifiers (regular and Abyssal, ◆) the Well of Souls can offer for the item, without chances: their weights are not published.
 - 🔮 **Omens** — tick an omen (Sinistral, Dextral, Greater, the Abyssal lords'…) and the lists follow it.
-- 🔨 **Advanced Crafting** — every crafting method in one place, by family (orbs, omens, essences, desecration, reforging, emotions, alloys, fluxes, Runeforging, catalysts, sockets, runes, corruption, gems…), with a search. Each says whether it works on the item and why not. Chain steps on a simulated copy: choose each result, undo, reset, and follow the total cost. Open it with the hammer on an item or in its price check, or give it a shortcut (none by default). It only informs: nothing is crafted in the game, and what isn't known is said, not guessed. Save a craft under a name to open it again later, without the item.
-- 🔎 **Advanced Trading** — the official trade site's whole search in the overlay: type, equipment, requirements, endgame, miscellaneous and trade filters, any modifier of the site in And / Not / If / Count / Weighted groups, open prefixes and suffixes, sort orders, and the bulk exchange. It starts from the copied item or empty, searches only when you press Search, and opens the same search on the trade site. Open it from the price check, or give it a shortcut (none by default). Live search and weighted sums need a login: they run on the trade site itself. Save a search under a name to fill the form with it again.
+- 🔨 **Advanced Crafting** — every crafting method in one place, by family (orbs, omens, essences, desecration, reforging, emotions, alloys, fluxes, Runeforging, catalysts, sockets, runes, corruption, gems…), with a search. Each says whether it works on the item and why not. Chain steps on a simulated copy: choose each result, undo, reset, and follow the total cost. Open it with the hammer on an item or in its price check, or give it a shortcut (none by default). It is a simulation: nothing is crafted in the game, you choose each result yourself, some methods or results can't be simulated, and what isn't known is said, not guessed. Save a craft under a name to open it again later, without the item.
+- 🔎 **Advanced Trading** — the official trade site's whole search in the overlay: type, equipment, requirements, endgame, miscellaneous and trade filters, any modifier of the site in And / Not / If / Count / Weighted groups, open prefixes and suffixes, sort orders, and the bulk exchange. It starts from the copied item or empty, searches only when you press Search, and opens the same search on the trade site. Open it from the price check, or give it a shortcut (none by default). Live search and weighted sums need a login: they run on the trade site itself. Item and modifier names are in English for now, in every language. Save a search under a name to fill the form with it again.
 - 💰 **Currency prices** — a ticked currency shows its price from poe.ninja, in Exalted, Chaos and/or Divine Orbs, for the league you play (the current one by default).
 
 **Maps and builds**
@@ -135,9 +143,9 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 ## FAQ
 
-**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check. They see your IP address, like any visit to these sites. If you add your trade-site login for hideout travel, it is only sent to pathofexile.com. Settings are stored in `%APPDATA%\com.lazypoe2.app`.
+**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. If you add your trade-site login for hideout travel, it is only sent to pathofexile.com. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
 
-**Will the price check get me rate-limited?** Each price check is one search, plus one request per 10 prices. LazyPoe2 follows the trade site's limits and tells you when to wait.
+**Will the price check get me rate-limited?** Each price check or Advanced Trading search is one search, plus one request per 10 prices; a bulk exchange search is a single request. LazyPoe2 follows the trade site's limits and tells you when to wait.
 
 **Are the mod chances exact?** They are the game's spawn weights as published by [poe2db](https://poe2db.tw/), so they are as good as that data. A few mods have no known weight (shown as **?**), and desecrated mods have none at all, so no chance is shown for abyssal bones. For a few item classes (swords, axes, daggers, claws, flails, traps, some shields) poe2db has no weights yet: the chances use the same mods' weights on other items, and the tooltip says so. Flasks, charms and jewels have none. It's marked experimental: turn it off in ⚙ Options → Experimental if you prefer.
 
@@ -147,7 +155,7 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 **Something went wrong, is there a log?** Yes: `lazypoe2.log` in `%LOCALAPPDATA%\com.lazypoe2.app\logs`. It stays on your PC and never grows past about 512 KB. Open it with **Open the log** in the settings. The easiest way to share it: **Copy diagnostic info**, then paste it in a [bug report](../../issues/new). It has your settings and the end of the log, but no donor name or code.
 
-**How do I uninstall it?** From Windows' *Installed apps*, then delete the `%APPDATA%\com.lazypoe2.app` folder if you want your settings gone too.
+**How do I uninstall it?** From Windows' *Installed apps*, then delete the `%APPDATA%\com.lazypoe2.app` folder if you want your settings, saved crafts and saved trades gone too.
 
 ## Feedback, bugs and ideas 💬
 
