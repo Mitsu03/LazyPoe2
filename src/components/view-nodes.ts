@@ -12,6 +12,8 @@ export class ViewNode {
   constructor(public tag: string, public own = "") {}
   addEventListener(name: string, listener: Listener) { this.listeners[name] = listener; }
   setAttribute() {}
+  /** A list's choices, as v-model reads them. */
+  get options() { return this.all("option"); }
   getRootNode() { return {}; }
   get text(): string { return this.own + this.children.map((c) => c.text).join(""); }
   hasClass(cls: string) { return String(this.props.class ?? "").split(" ").includes(cls); }

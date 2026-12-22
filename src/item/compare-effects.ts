@@ -100,7 +100,7 @@ export function compareEffects(here: ParsedItem, mine: ParsedItem, data: ModData
         }, []);
       }),
       ...item.runes.filter((line, i) => !covered.has(`rune${i}`) && !isResistance(line)),
-      ...item.enchants.filter((line) => !isResistance(line)),
+      ...item.enchants.filter((line, i) => !covered.has(`ench${i}`) && !isResistance(line)),
       ...(item.allocations ?? []).filter((_, i) => !covered.has(`alloc${i}`)),
       ...(item.grantedSkills ?? []).filter((_, i) => !covered.has(`skill${i}`)),
     ].map(line => ({ line, num: numeric(line), // Item classes are kept separate conservatively, including local weapon/armour stats.

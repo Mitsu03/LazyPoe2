@@ -6,6 +6,11 @@ Résolus depuis les anciens rapports : parseur gemmes et sockets, 26 catalyseurs
 
 | Mécanisme encore partiel | Limite et comportement |
 |---|---|
+| Divine Orb et modificateur Fractured | Non établi : le texte du Divine Orb dit « Randomises the numeric values of modifiers on an item », celui du Fracturing Orb « locking it in place ». L'app relance aussi les valeurs du modificateur fracturé (comportement laissé tel quel le 22 décembre 2026, aucune source ne tranche). |
+| Necromancy (Sinistral/Dextral), côté demandé plein et l'autre libre | Non établi ; l'app refuse. Texte officiel : « your next Desecration attempt will add only prefix/suffix modifiers », rien sur un côté plein. |
+| Putrefaction | Révélation possible sur l'objet corrompu, un modificateur caché après l'autre. Nombre de modificateurs cachés laissés (« up to 6 ») inconnu : l'usage du présage lui-même reste non simulé. |
+| Limites « +1 Prefix/Suffix Modifier allowed » | Comptées par côté sur un objet rare. Effet sur un objet magique inconnu (1/1 gardé). Modificateur retiré alors que son côté dépasse la limite : suite arrêtée. Chances du Chaos Orb non affichées si ce modificateur peut partir. |
+| Essences parfaites/corrompues, os avec Necromancy sur objet plein | Aucune chance affichée dès qu'un retrait ne laisse pas de place au nouveau modificateur : on ne sait pas si le jeu écarte ces retraits ou refuse. |
 | Alliages/émotions Crafted existant | Remplacement non établi ; arrêt explicite. Diamond/Time-Lost Diamond sans résultats importés, aucune assimilation aux autres joyaux. |
 | Qualité ordinaire/catalyseurs | Cibles/type/plafond, sans gain numérique par usage ni recalcul de stats ; Prism +5 plafonné20 est simulé. Maximum traduit inconnu reste conditionnel. |
 | Sockets/augments | Plafond, sockets libres et limites personnage explicitement supposés puis réinitialisés au nouvel objet ; pas de remplacement d'augment installé ni recalcul final. |

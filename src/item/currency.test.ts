@@ -239,7 +239,7 @@ describe("essences, desecration and omens", () => {
     expect(result.removeChance).toBeUndefined();
     expect(withCtx(asRarity("Magic", 1), "alloy").error).toBe("Needs a Rare item.");
     const fractured = { ...gloves, mods: gloves.mods.map(m => ({ ...m, qualifier: "Fractured" })) };
-    expect(withCtx(fractured, "alloy").error).toMatch(/No modifier to remove/);
+    expect(withCtx(fractured, "alloy").error).toMatch(/none can be removed/);
     const crafted = { ...gloves, mods: gloves.mods.map((m, i) => i === 0 ? { ...m, qualifier: "Crafted" } : m) };
     expect(withCtx(crafted, "alloy").info).toContain("not modelled");
     expect(withCtx(crafted, "alloy").essences).toBeUndefined();

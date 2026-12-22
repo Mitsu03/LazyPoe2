@@ -242,7 +242,7 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
-    const catalyst = /^(?:Quality|Qualit[ée])\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
+    const catalyst = /^(?:Quality|Qualit[ée]|Calidad)\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
     if (catalyst) { item.qualityType = catalyst[1]; item.quality = Number(catalyst[2]); }
     const sockets = /^(?:Sockets|Engarces|Ch[âa]sses)\s*:\s*(.*?)\s*$/.exec(line);
     if (sockets && /^(?:S\s*)*$/.test(sockets[1])) item.augmentSockets = (sockets[1].match(/S/g) ?? []).length;
@@ -327,7 +327,14 @@ export interface AffixSlots {
 
 /** True for a Desecrated modifier, revealed or not. */
 export const isDesecrated = (mod: ParsedMod) =>
-  !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél/i.test(l));
+  !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél|sin revelar/i.test(l));
+/** True for a Desecrated modifier the Well of Souls hasn't revealed yet. */
+export const isUnrevealed = (mod: ParsedMod) =>
+  isDesecrated(mod) && mod.lines.some((l) => /Unrevealed|non révél|sin revelar|^Desecrated (?:Prefix|Suffix)$/i.test(l));
+/** The side of a hidden modifier; its text says it when the copy doesn't. */
+export const hiddenSide = (mod: ParsedMod): "prefix" | "suffix" =>
+  mod.kind === "prefix" || mod.kind === "suffix" ? mod.kind : mod.lines.some((l) => /pr[ée]fixe?|prefijo/i.test(l)) ? "prefix" : "suffix";
+export const isFractured = (mod: ParsedMod) => !!mod.qualifier?.includes("Fractured");
 
 /**
  * Flasks, charms and relics are Normal or Magic only. Tablets too: only an Atlas passive
@@ -337,23 +344,44 @@ export function canBeRare(item: ParsedItem): boolean {
   return !/\b(Flasks?|Charms?|Tablets?|Relics?)$/.test(item.itemClass);
 }
 
-/** Maximum number of prefixes/suffixes for an item, per crafting rules. */
-export function maxAffixes(item: ParsedItem): number {
+/** "+1 Prefix Modifier allowed", "-1 Suffix Modifier allowed", in the game's three languages. */
+const LIMIT_LINES = [
+  /^([+-]?\d+)(?:\([^)]*\))? (prefix|suffix) modifiers? allowed\b/i,
+  /^([+-]?\d+)(?:\([^)]*\))? modificateurs? (préfixe|suffixe) autorisés?(?![\p{L}])/iu,
+  /^([+-]?\d+)(?:\([^)]*\))? modificador(?:es)? de (prefijo|sufijo) permitidos?(?![\p{L}])/iu,
+];
+/** How many more (or fewer) modifiers of a side these lines allow. */
+function limitChange(lines: string[], side: "prefix" | "suffix"): number {
+  let n = 0;
+  for (const line of lines)
+    for (const re of LIMIT_LINES) {
+      const m = re.exec(line);
+      if (m && /^pr/i.test(m[2]) === (side === "prefix")) n += Number(m[1]);
+    }
+  return n;
+}
+/** A modifier that changes how many prefixes or suffixes the item can have. */
+export const changesLimits = (mod: ParsedMod) => (["prefix", "suffix"] as const).some((side) => limitChange(mod.lines, side) !== 0);
+
+/**
+ * Maximum number of prefixes or suffixes for an item, per crafting rules; a Rare item's own
+ * modifiers can change it, each side on its own. On a Magic item, what they do isn't known.
+ */
+export function maxAffixes(item: ParsedItem, side: "prefix" | "suffix"): number {
   switch (item.rarity) {
     case "Magic":
       return 1;
     case "Rare":
-      return item.itemClass.endsWith("Jewel") || item.itemClass === "Jewels" ? 2 : 3;
+      return Math.max(0, (item.itemClass.endsWith("Jewel") || item.itemClass === "Jewels" ? 2 : 3) + limitChange(item.mods.flatMap((m) => m.lines), side));
     default:
       return 0;
   }
 }
 
 export function affixSlots(item: ParsedItem): AffixSlots {
-  const max = maxAffixes(item);
   const count = (kind: ModKind) => item.mods.filter((m) => m.kind === kind).length;
   return {
-    prefixes: { used: count("prefix"), max },
-    suffixes: { used: count("suffix"), max },
+    prefixes: { used: count("prefix"), max: maxAffixes(item, "prefix") },
+    suffixes: { used: count("suffix"), max: maxAffixes(item, "suffix") },
   };
 }

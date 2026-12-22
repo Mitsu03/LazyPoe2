@@ -7,7 +7,7 @@ import { compareEffects, compareTotals, groupEffects } from "../item/compare-eff
 import { gameName, itemModText, language, t } from "../i18n";
 import type { ItemSection } from "../settings";
 import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
-import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "../item/parser";
+import { affixSlots, canBeRare, changesLimits, isFractured, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
 import { TOOLTIP_HIGHLIGHT } from "../tooltip";
 import { gearSlotsFor, inactiveSlot, slotTitle } from "../item/gear-slots";
@@ -33,8 +33,10 @@ import {
   currencyById,
   defaultGrade,
   gradesFor,
+  omenIdle,
   omensFor,
   reforgeIcon,
+  toggledOmens,
   type CombinedFamily,
   type CurrencyContext,
   type GradeDef,
@@ -43,6 +45,7 @@ import {
   type CurrencyOutcome,
   type Grade,
 } from "../item/currency";
+import { clashingMods } from "../item/craft-catalogue";
 import { priceLabel, prices, valueLabel } from "../prices";
 import { defaultScope, gradeColourOf, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
@@ -229,13 +232,14 @@ function priceName(p: { currency: { name: string }; grade: Grade; outcome: Curre
   return p.currency.name;
 }
 const priceOf = (name: string) => (props.priceUnits?.length ? priceLabel(name, props.priceUnits) : "");
-/** The ticked omens that work with this currency on this item. */
-const activeOmens = (p: { currency: { id: CurrencyId } }) => omensFor(p.currency.id, itemClass.value).filter((o) => omens.value.includes(o.name));
+/** The ticked omens that take effect with this currency on this item: the ones it uses up. */
+const activeOmens = (p: { currency: { id: CurrencyId } }) => omensFor(p.currency.id, itemClass.value).filter((o) => omens.value.includes(o.name) && !omenIdle(p.currency.id, o.name, props.item));
 /** Cost of one use: the currency and its ticked omens ("" when a price is unknown). */
 function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade; outcome: CurrencyOutcome }, material?: string): string {
   const values = prices.snapshot?.values;
   if (!values || !props.priceUnits?.length) return "";
-  const parts = [material ?? priceName(p), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
+  // A modifier only left to reveal takes no bone.
+  const parts = [...(p.outcome.hidden ? [] : [material ?? priceName(p)]), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
   return parts.every((v) => v !== undefined && Number.isFinite(v) && v > 0) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
 }
 
@@ -263,6 +267,7 @@ const baseContext = computed<CurrencyContext>(() => ({
   itemClass: itemClass.value,
   fresh: props.item.rarity === "Magic" ? (possibleMods({ ...props.item, mods: [] }, data) ?? undefined) : undefined,
   modLevels: modTiers.value.map((tiers, i) => tiers?.find((t) => t.name === props.item.mods[i].name)?.level),
+  clashing: clashingMods(props.item, data),
 }));
 /** Number of ticked currencies that can add an affix (one icon column each). */
 /** Picked currencies that add a modifier, in the bar's order. */
@@ -343,14 +348,13 @@ const noneApplies = computed(
  * on their own, don't count.
  */
 const showPossibleMods = computed(() => !props.hidden.includes("possible") || (touched.value && selected.value.length > 0));
-const isFractured = (mod: ParsedItem["mods"][number]) => !!mod.qualifier?.includes("Fractured");
 function toggle(id: CurrencyId) {
   touched.value = true;
   if (selected.value.includes(id)) selected.value = selected.value.filter((c) => c !== id);
   else selected.value = props.multiCurrency ? [...selected.value, id] : [id];
 }
 function toggleOmen(name: string) {
-  omens.value = omens.value.includes(name) ? omens.value.filter((o) => o !== name) : [...omens.value, name];
+  omens.value = toggledOmens(omens.value, name);
 }
 const gradeTitle = (g: GradeDef) =>
   g.tip
@@ -489,17 +493,20 @@ const splitChances = computed(
     groups.value.some((g) => showPossible(g) && g.slot.used >= g.slot.max) &&
     groups.value.some((g) => showPossible(g) && g.slot.used < g.slot.max),
 );
+/** Removing a "+1 Prefix Modifier allowed" changes the free slots: a Chaos Orb's chances aren't worked out then. */
+const chaosOdds = (pool: { prefixes: ModFamily[] | null; suffixes: ModFamily[] | null }, only?: ("prefix" | "suffix")[]) =>
+  props.item.mods.some((m) => changesLimits(m) && (m.kind === "prefix" || m.kind === "suffix") && !isFractured(m)) ? null : chaosChances(chaosSides(pool), only);
 const chances = computed(() => {
   if (!props.showChances || adders.value > 1 || adding.value.some((p) => p.currency.id === "desecrate")) return null;
   const listed = groups.value.filter((g) => showPossible(g));
   const one = adding.value[0];
-  if (one?.currency.id === "chaos") return chaosChances(chaosSides(one.outcome));
+  if (one?.currency.id === "chaos") return chaosOdds(one.outcome);
   if (!one && props.item.rarity === "Rare" && possible.value) {
     const free = listed.filter((g) => g.slot.used < g.slot.max).flatMap((g) => g.possible ?? []);
     const full = listed.filter((g) => g.slot.used >= g.slot.max).map((g) => SIDE[g.key]);
     return mergeChances(
       free.length ? familyChances(free) : null,
-      full.length ? chaosChances(chaosSides(possible.value), full) : null,
+      full.length ? chaosOdds(possible.value, full) : null,
     );
   }
   return familyChances(listed.flatMap((g) => g.possible ?? []));
@@ -510,7 +517,7 @@ const chancesBy = computed(() => {
   const families = listedFamilies() as CombinedFamily[];
   return adding.value.map(({ currency: { id }, outcome }) => {
     if (id === "desecrate") return { id, chances: null };
-    if (id === "chaos") return { id, chances: chaosChances(chaosSides(outcome)) };
+    if (id === "chaos") return { id, chances: chaosOdds(outcome) };
     const own = families.filter((f) => f.tiersBy?.[id]?.length).map((f) => ({ ...f, tiers: f.tiersBy[id]! }));
     return { id, chances: familyChances(own) };
   });
@@ -830,9 +837,10 @@ onUnmounted(() => headObserver.disconnect());
           v-for="o in omensFor(p.currency.id, itemClass)"
           :key="o.name"
           class="omen"
-          :class="{ active: omens.includes(o.name) }"
-          :title="`${gameName(o.name)}\n${o.effect}`"
-          @click="toggleOmen(o.name)"
+          :class="{ active: omens.includes(o.name) && !omenIdle(p.currency.id, o.name, item) }"
+          :aria-disabled="!!omenIdle(p.currency.id, o.name, item)"
+          :title="[gameName(o.name), o.effect, t(omenIdle(p.currency.id, o.name, item) ?? '')].filter(Boolean).join('\n')"
+          @click="omenIdle(p.currency.id, o.name, item) || toggleOmen(o.name)"
         >
           <img :src="o.icon" :alt="o.name" />
         </button>
@@ -1162,6 +1170,7 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .omens { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25em; margin-top: 0.3em; }
 .omen { width: 1.8em; height: 1.8em; padding: 0.1em; cursor: pointer; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; }
 .omen img { width: 100%; height: 100%; object-fit: contain; display: block; filter: grayscale(0.7); opacity: 0.7; }
+.omen[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
 .omen.active { border-color: #2fd6a6; background: #10302a; }
 .omen.active img { filter: none; opacity: 1; }
 .active-omens { color: #2fd6a6; }

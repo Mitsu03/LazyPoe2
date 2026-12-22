@@ -62,6 +62,7 @@ const sections = computed<Section[]>(() => {
         "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.",
         "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.",
         "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.",
+        "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.",
         "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.",
         "An amulet: open Instilling, search a passive skill by name or effect, or place three Liquid Emotions in order to see what they give. Its emotions and their total price are shown, then Add this step puts it on the simulated amulet, in the place of the one already there.",
         "What the steps added or changed on the simulated item is in a brighter blue, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.",
@@ -89,6 +90,8 @@ const sections = computed<Section[]>(() => {
       steps: [
         "Hover an item and press {key}: its modifiers show as rows, the best ones already ticked.",
         "Untick a row, move a slider or type a value, then search: the cheapest offers show in the overlay.",
+        "Corrupted, Mirrored, Sanctified, Fractured: the search starts with your item's own state. An ordinary item is compared with others that can still be crafted, Fractured ones included. Change it in the lists.",
+        "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.",
         "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.",
       ].map((step) => t(step, { key: keyLabel(k?.tradeSearch) })),
     },

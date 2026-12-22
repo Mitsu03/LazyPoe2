@@ -10,7 +10,7 @@ import { craftingText } from "../crafting-text";
 import { priceLabel, prices, valueLabel } from "../prices";
 import { affixSlots, type ParsedItem } from "../item/parser";
 import { familyChances, familyKey, formatChance } from "../item/chances";
-import { currencyById, iconByName } from "../item/currency";
+import { currencyById, iconByName, omenIdle, toggledOmens, withOmen } from "../item/currency";
 import {
   anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, INSTILLING, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
   type CraftFamilyId, type CraftMethod, type MethodStatus, type ModSide, type SimulatedMod,
@@ -81,20 +81,25 @@ async function choose(name: string | null) {
 }
 /** From an omen: the method it changes, with the omen active. */
 function useOmen(target: CraftMethod) {
-  omens.value = [...new Set([...omens.value, method.value!.name])];
+  omens.value = withOmen(omens.value, method.value!.name);
   choose(target.name);
 }
 const targetsOfOmen = computed(() => {
   if (method.value?.engine.by !== "omen") return [];
-  const withOmen = craftContext(item.value, modData, [...new Set([...omens.value, method.value.name])], state.value.assumptions);
+  const active = craftContext(item.value, modData, withOmen(omens.value, method.value.name), state.value.assumptions);
   return omenTargets(method.value, modData)
-    .map((m) => ({ method: m, state: methodStatus(m, withOmen).state }))
+    .map((m) => ({ method: m, state: methodStatus(m, active).state }))
     .sort((a, b) => ORDER[a.state] - ORDER[b.state]);
 });
-const availableOmens = computed(() => (method.value ? methodOmens(method.value, ctx.value.itemClass) : []));
+/** The omens of the method, and why one would do nothing on the item as it is. */
+const availableOmens = computed(() => {
+  const engine = method.value?.engine;
+  if (!method.value || (engine?.by !== "currency" && engine?.by !== "guaranteed")) return [];
+  return methodOmens(method.value, ctx.value.itemClass).map((o) => ({ ...o, idle: omenIdle(engine.currency, o.name, item.value) }));
+});
 const omenOn = (name: string) => omens.value.includes(name);
 function toggleOmen(name: string) {
-  omens.value = omenOn(name) ? omens.value.filter((o) => o !== name) : [...omens.value, name];
+  omens.value = toggledOmens(omens.value, name);
 }
 
 // --- The step being simulated -------------------------------------------------------------------
@@ -160,7 +165,8 @@ const reset = () => setSession(newSession(props.item));
 const draft = (): CraftDraft => ({ method: chosen.value, omens: [...omens.value], marks: [...marks.value] });
 /** The step being prepared when the craft was saved: its method, its omens and its marks. */
 async function prepare(saved: CraftDraft) {
-  omens.value = [...saved.omens];
+  // Saved before opposite omens excluded each other: the last one chosen stays.
+  omens.value = saved.omens.reduce(withOmen, []);
   await choose(saved.method);
   restart();
   for (const index of saved.marks) if (!marks.value.includes(index)) await toggleMark(index);
@@ -236,9 +242,9 @@ const total = computed(() => costOf(session.value.steps));
 const useCost = computed(() => {
   const m = method.value;
   if (!m || !usable(m) || m.engine.by === "omen" || m.engine.by === "instilling") return undefined;
-  const own = status.value?.preview?.materials ?? (m.name === RUNEFORGING ? [] : [{ name: m.name, count: 1 }]);
+  const own = status.value?.preview?.materials ?? (m.name === RUNEFORGING || status.value?.outcome?.hidden ? [] : [{ name: m.name, count: 1 }]);
   const materials = [...own, ...activeOmens(m, ctx.value).map((name) => ({ name, count: 1 }))];
-  return materials.length > 1 || own.some((x) => x.count > 1) ? costOf([{ materials }]) : undefined;
+  return materials.length > 1 || own.some((x) => x.count > 1) || (status.value?.outcome?.hidden && materials.length) ? costOf([{ materials }]) : undefined;
 });
 const itemLanguage = computed(() => (item.value.language && item.value.language !== "en" ? item.value.language : language.value));
 /** Lines of a simulated modifier are English: shown in the item's language, like the possible ones. */
@@ -279,7 +285,7 @@ function sideText(side: ModSide, mine: boolean): string {
 /** What the method removes; when only some modifiers leave a valid result, the engine's count doesn't hold. */
 const removalText = computed(() => {
   const outcome = status.value?.outcome;
-  if (!outcome?.removal || (stage.value?.type === "blocked" && outcome.removeChance !== undefined)) return "";
+  if (!outcome?.removal || (stage.value?.type === "blocked" && (outcome.removeChance !== undefined || !!outcome.unfit))) return "";
   return marking.value?.removal ? t(marking.value.removal.text, marking.value.removal.vars) : t(outcome.removal);
 });
 const slots = computed(() => affixSlots(item.value));
@@ -420,9 +426,9 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 
           <div v-if="availableOmens.length">
             <h4>{{ t("Omens that change it") }}</h4>
-            <button v-for="o in availableOmens" :key="o.name" type="button" class="omen" :class="{ active: omenOn(o.name) }" :aria-pressed="omenOn(o.name)" @click="toggleOmen(o.name)">
+            <button v-for="o in availableOmens" :key="o.name" type="button" class="omen" :class="{ active: omenOn(o.name) && !o.idle }" :disabled="!!o.idle" :aria-pressed="omenOn(o.name) && !o.idle" @click="toggleOmen(o.name)">
               <img :src="o.icon" alt="" />
-              <span><strong>{{ gameName(o.name) }}</strong> <span v-if="priced" class="price">{{ priceOf(o.name) || t("no price") }}</span><br />{{ o.effect }}</span>
+              <span><strong>{{ gameName(o.name) }}</strong> <span v-if="priced" class="price">{{ priceOf(o.name) || t("no price") }}</span><br />{{ o.effect }}<span v-if="o.idle" class="warn"><br />{{ t(o.idle) }}</span></span>
             </button>
           </div>
           <p v-if="priced && useCost" class="total">
@@ -622,6 +628,7 @@ input[type="number"] { width: 4.5em; box-sizing: border-box; color: #e8e2d0; }
 .mark.no, .state.no { color: #ff8a7a; }
 .name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; font-size: 1.05em; }
 .omen { display: flex; align-items: center; gap: 0.5em; width: 100%; text-align: left; font-size: 0.8em; padding: 0.2rem 0.4rem; margin-top: 0.2rem; }
+.omen:disabled { cursor: not-allowed; opacity: 0.7; }
 .omen.active { border-color: #2fd6a6; background: #10302a; }
 .omen strong { color: #e8e2d0; }
 .stage { border-top: 1px solid #3a342a; margin-top: 0.5rem; }

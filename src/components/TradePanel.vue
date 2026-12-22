@@ -20,6 +20,7 @@ import { LEAGUE_UNKNOWN } from "../league";
 import type { ParsedItem } from "../item/parser";
 import {
   DEFAULT_TRADE_OPTIONS,
+  ITEM_STATES,
   presetPicks,
   SALE_TYPES,
   UNKNOWN_BASE,
@@ -32,6 +33,8 @@ import {
   type TradeOptions,
   type TradeRow,
   startRarity,
+  startStates,
+  type ItemStates,
   type SearchRarity,
 } from "../item/trade";
 import { startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
@@ -88,6 +91,8 @@ function setLevelLimit(text: string) {
 }
 /** The rarity searched: as the options say at first ("any": every rarity but unique). */
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
+/** Corrupted, Mirrored, Sanctified, Fractured: the item's own state at first, changed by the user. */
+const states = ref<ItemStates>(startStates(props.item));
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -104,6 +109,7 @@ watch(
     useItemLevel.value = false;
     itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
+    states.value = startStates(props.item);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
   },
@@ -123,6 +129,7 @@ const GROUPS: { id: RowGroup; title: string }[] = [
   { id: "prefix", title: "Prefixes" },
   { id: "suffix", title: "Suffixes" },
   { id: "unique", title: "Modifiers" },
+  { id: "enchant", title: "Enchantments" },
   { id: "skill", title: "Granted skills" },
   { id: "rune", title: "Runes" },
 ];
@@ -203,7 +210,7 @@ function toggleExclusions() {
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
 /** An item whose base and kind are unknown, or no league yet: says so, and no search is sent. */
@@ -333,6 +340,16 @@ watch([found, () => props.league], () => {
         <option value="rare">{{ t("Rare") }}</option>
       </select>
     </label>
+    <div v-if="!item.gem" class="states" role="group" :aria-label="t('State of the items searched')" :title="t('Corrupted, Mirrored, Sanctified and Fractured items sell at other prices: the search starts with the state of your item.')">
+      <label v-for="s in ITEM_STATES" :key="s.id" class="check">
+        {{ t(s.label) }}
+        <select v-model="states[s.id]" class="rarity">
+          <option value="any">{{ t("With or without") }}</option>
+          <option value="true">{{ t("Yes") }}</option>
+          <option value="false">{{ t("No") }}</option>
+        </select>
+      </label>
+    </div>
     <label v-if="!item.gem" class="check base">
       <input v-model="useItemLevel" type="checkbox" />
       {{ t("Item level minimum") }}
@@ -488,6 +505,7 @@ watch([found, () => props.league], () => {
 .presets button.all { margin-left: auto; }
 .check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
 .check { display: flex; align-items: center; gap: 0.4rem; color: #c9c2ad; font-size: 0.85em; cursor: pointer; }
+.states { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; }
 .group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #8a7c60; }
 .row { padding: 0.15rem 0.3rem; border-radius: 3px; }
 .row.on { background: #1f2a24; }

@@ -62,7 +62,7 @@ describe("a chain of simulated steps", () => {
       const families = (item.mods as { family?: string }[]).map((m) => m.family);
       expect(item.mods).toHaveLength(4);
       expect(new Set(families).size).toBe(4);
-      expect(affixSlots(item).prefixes.used).toBeLessThanOrEqual(maxAffixes(item));
+      expect(affixSlots(item).prefixes.used).toBeLessThanOrEqual(maxAffixes(item, "prefix"));
     }
   });
   it("Chaos Orb: the new modifier goes on the side left free, of the level asked", () => {

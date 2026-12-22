@@ -116,6 +116,9 @@ export function mainMethod(session: CraftSession): string {
 
 const readMaterials = (x: unknown) => list(x).map(raw).filter((m) => isText(m.name) && isNumber(m.count)).map((m) => ({ name: m.name as string, count: m.count as number }));
 
+/** Why older versions stopped a chain, where this one goes on. */
+const LIFTED_STOPS = ["This modifier changes how many modifiers the item can have, which isn't simulated: the chain stops here."];
+
 const MOD_KINDS = ["prefix", "suffix", "implicit", "unique", "other"];
 function readMod(x: unknown): ParsedMod | undefined {
   const m = raw(x);
@@ -167,7 +170,7 @@ export function openCraft(data: unknown, version: unknown, modData: ModData): { 
       item: read.item,
       assumptions: { ...only(given, ["socketLimit", "emptySockets"], isNumber), ...only(given, ["augmentRestrictionsChecked", "benchUnlocked"], isBoolean) } as UtilityAssumptions,
       notes: texts(s.notes),
-      ...(isText(s.stopped) ? { stopped: s.stopped } : {}),
+      ...(isText(s.stopped) && !LIFTED_STOPS.includes(s.stopped) ? { stopped: s.stopped } : {}),
     };
   }
 

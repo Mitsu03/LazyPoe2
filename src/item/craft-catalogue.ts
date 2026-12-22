@@ -8,10 +8,12 @@ import {
   boneFor,
   CURRENCIES,
   LEGACY_OMENS,
+  omenIdle,
   OMENS_BY_CURRENCY,
   omensFor,
   REFORGE_MATERIALS,
   reforgeSlot,
+  withOmen,
   type CurrencyContext,
   type CurrencyId,
   type CurrencyOutcome,
@@ -239,6 +241,7 @@ export function craftContext(item: ParsedItem, data: ModData, omens: string[] = 
       bloodforged: withoutSimulated(bloodforgedMods(item, data), item, data),
       fresh: item.rarity === "Magic" && !relic ? possibleMods({ ...item, mods: [] }, data) : undefined,
       modLevels: currentModTiers(item, data).map((tiers, i) => tiers?.find((t) => t.name === item.mods[i].name)?.level),
+      clashing: clashingMods(item, data),
     },
   };
 }
@@ -269,6 +272,11 @@ export function modFamilies(item: ParsedItem, data: ModData): (string | undefine
   const base = data.bases[findBaseName(item, data) ?? ""];
   const pool = base ? [...data.mods, ...data.desecrated, ...(data.bloodforged ?? [])].filter((d) => canSpawn(d, base)) : [];
   return (item.mods as SimulatedMod[]).map((m) => (m.kind !== "prefix" && m.kind !== "suffix" ? undefined : (m.family ?? pool.find((d) => d.kind === m.kind && d.name === m.name)?.type)));
+}
+/** The item's modifiers (indexes) that can't stay beside a modifier of a family: read when first asked. */
+export function clashingMods(item: ParsedItem, data: ModData): (type: string) => number[] {
+  let families: (string | undefined)[] | undefined;
+  return (type) => (families ??= modFamilies(item, data)).flatMap((f, i) => (f && familiesClash(f, type, data) ? [i] : []));
 }
 function withoutSimulated<T extends PossibleMods | undefined>(possible: T, item: ParsedItem, data: ModData): T {
   const taken = (item.mods as SimulatedMod[]).flatMap((m) => m.family ?? []);
@@ -320,7 +328,9 @@ export function methodStatus(method: CraftMethod, ctx: CraftContext): MethodStat
   if (engine.by === "omen") {
     const usable = engine.currencies.filter((id) => omensFor(id, ctx.itemClass).some((o) => o.name === method.name));
     if (!usable.length) return no(say("This omen has no effect on this item type."));
-    const omens = [...(ctx.currency.omens ?? []), method.name];
+    const idle = usable.map((id) => omenIdle(id, method.name, item));
+    if (idle.every(Boolean)) return no(idle[0]!);
+    const omens = withOmen(ctx.currency.omens ?? [], method.name);
     const works = omenTargets(method, ctx.data).some((m) => methodStatus(m, { ...ctx, currency: { ...ctx.currency, omens } }).state === "yes");
     return works ? { state: "yes" } : no(say("None of the methods this omen changes can be used on the item as it is now."));
   }
@@ -372,7 +382,7 @@ export type ModSide = "prefix" | "suffix" | "unknown";
 export function freeSlots(ctx: CraftContext, side: ModSide): number | undefined {
   const { item } = ctx;
   if (side === "unknown" || ctx.blocked || ctx.unsure || !["Magic", "Rare"].includes(item.rarity)) return undefined;
-  return Math.max(0, maxAffixes({ ...item, rarity: "Rare" }) - item.mods.filter((m) => m.kind === side).length);
+  return Math.max(0, maxAffixes({ ...item, rarity: "Rare" }, side) - item.mods.filter((m) => m.kind === side).length);
 }
 
 /** What a method works on, when the data names it: read without an item too. */
