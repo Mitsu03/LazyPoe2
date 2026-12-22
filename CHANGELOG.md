@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.33
+
+- Advanced Crafting: every crafting method, sorted by family, with a search. For your item it says what works and why, the possible results, the omens that change them and the price. Open it with the hammer on an item or in its price check.
+- Chain the steps on a copy of the item: click the modifier to remove, choose the result, undo, and see the total cost. It is a simulation: nothing is done in the game, you choose the result yourself, and some methods or results can't be simulated. LazyPoe2 then says so.
+- Advanced Trading: the filters of the official trade site inside the overlay, with groups of modifiers, free prefixes and suffixes, many sort orders and the bulk exchange. It starts from your item or empty, and searches only when you press Search.
+- Live search and weighted sums need your login: they open on the official trade site, with the same search. Item and modifier names in Advanced Trading are in English for now.
+- Save your crafts and your trades under a name, then open them again later, even without the item. You can rename, replace or delete them. They stay on your PC and go with the settings when you export them.
+- Two new shortcuts open Advanced Crafting and Advanced Trading directly. They have no key at first: choose yours in Options → Shortcuts.
+- The Amethyst theme now colours its buttons too.
+- The icons of Mirrors and of Greater and Perfect Orbs show in the prices again.
+
 ## 0.3.32
 
 - A close button (×) is now at the top right of the in-game window in every view: item check, price check, currency exchange, map check and screen reading. It works whether the window is pinned or not, and closes only that window.
