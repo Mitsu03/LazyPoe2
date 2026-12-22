@@ -7,7 +7,7 @@ import uniqueBelt from "./fixtures/unique-belt.txt?raw";
 import { modData, readItem } from "../mod-data";
 import { DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows } from "./trade";
 import {
-  activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeSiteUrl, findNames, findStats, needsLogin, newGroup,
+  activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeSiteUrl, filterMatches, findNames, findStats, needsLogin, newGroup,
   searchFromQuery, setFilter, siteUrl, sortChoices, startFromItem, statText, STATS, TRADE_DATA, type AdvancedSearch,
 } from "./advanced-trade";
 
@@ -51,6 +51,17 @@ describe("the site's lists", () => {
     expect(findNames("headhunter").found[0]).toMatchObject({ name: "Headhunter" });
     expect(findNames("gold ring").found[0]).toMatchObject({ name: "", type: "Gold Ring" });
     expect(findNames("beetlebite legacy").found[0]).toMatchObject({ disc: "legacy" });
+  });
+});
+
+describe("the filter finder", () => {
+  it("answers the English name and the one shown in the player's language", () => {
+    const section = TRADE_DATA.filters.find((s) => s.id === "equipment_filters")!;
+    const evasion = section.filters.find((f) => f.id === "ev")!;
+    const shown = (text: string) => (text === evasion.text ? "Évasion" : text);
+    expect(filterMatches(section, evasion, "évasion", shown)).toBe(true);
+    expect(filterMatches(section, evasion, "evasion", shown)).toBe(true);
+    expect(filterMatches(section, evasion, "armure", shown)).toBe(false);
   });
 });
 

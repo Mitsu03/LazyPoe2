@@ -195,7 +195,7 @@ const finder = ref("");
 const sections = computed(() =>
   SECTIONS.map((s) => {
     const finding = !!finder.value.trim();
-    return { ...s, filters: finding ? s.filters.filter((f) => filterMatches(s, f, finder.value)) : s.filters, unfolded: finding || opened.value.includes(s.id) };
+    return { ...s, filters: finding ? s.filters.filter((f) => filterMatches(s, f, finder.value, t)) : s.filters, unfolded: finding || opened.value.includes(s.id) };
   }).filter((s) => s.filters.length),
 );
 const foundStats = computed(() => findStats(finder.value, "", 8));

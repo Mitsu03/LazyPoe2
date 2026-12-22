@@ -304,11 +304,13 @@ export function findNames(text: string, limit = 30): { found: NameChoice[]; tota
   return { found: [...found].sort((a, b) => rank(a) - rank(b)).slice(0, limit), total: found.length };
 }
 
-/** Whether a filter answers what is typed: its name, its section's, or one of its choices. */
-export function filterMatches(section: TradeFilterGroup, filter: TradeFilterDef, text: string): boolean {
+/** Whether a filter answers what is typed: its name, its section's, or one of its choices, in English or translated. */
+export function filterMatches(section: TradeFilterGroup, filter: TradeFilterDef, text: string, translate: (text: string) => string = (s) => s): boolean {
   const wanted = words(text);
-  const choices = filter.option && !filter.option.options.some((o) => o.text === "Yes") ? filter.option.options.map((o) => o.text).join(" ") : "";
-  return hasAll(`${section.title ?? ""} ${filter.text ?? ""} ${filter.tip ?? ""} ${choices}`.toLowerCase(), wanted);
+  const choices = filter.option && !filter.option.options.some((o) => o.text === "Yes") ? filter.option.options.map((o) => o.text) : [];
+  const said = [section.title, filter.text, filter.tip, ...choices].filter((s): s is string => !!s);
+  // In English and as shown: a French player types the French name they see.
+  return hasAll([...said, ...said.map((s) => translate(s))].join(" ").toLowerCase(), wanted);
 }
 
 // --- What is asked, in one list ----------------------------------------------------------------
