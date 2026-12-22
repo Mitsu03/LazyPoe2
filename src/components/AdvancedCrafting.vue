@@ -636,7 +636,7 @@ button:disabled { cursor: default; }
 .again { margin-top: 0.4rem; }
 .apply + .again { margin-left: 0.4rem; }
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
-.search input[type="search"] { flex: 1 1 14em; min-width: 0; color: #e8e2d0; font-size: 0.9em; }
+.search input[type="search"] { flex: 1 1 24em; min-width: 0; color: #e8e2d0; font-size: 0.9em; }
 label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85em; cursor: pointer; }
 .buttons label { font-size: 1em; }
 input[type="number"] { width: 4.5em; box-sizing: border-box; color: #e8e2d0; }
