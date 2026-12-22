@@ -2048,9 +2048,14 @@ const FR: Record<string, string> = {
 
 const DICTIONARIES: Record<Exclude<Language, "en">, Record<string, string>> = { fr: FR, es: ES };
 
-/** Templates with values, as regular expressions (built once): both dictionaries have the same keys. */
+/**
+ * Templates with values, as regular expressions (built once): both dictionaries have the same keys.
+ * The one with the most fixed text first: "{pay} {currency} for {get}" would take any sentence with "for".
+ */
+const fixedLength = (k: string) => k.replace(/\{\w+\}/g, "").length;
 const TEMPLATES = Object.keys(FR)
   .filter((k) => k.includes("{"))
+  .sort((a, b) => fixedLength(b) - fixedLength(a))
   .map((k) => {
     const names: string[] = [];
     const source = k

@@ -36,6 +36,11 @@ it("translates interpolated values and every line without changing simulation va
   expect(t("Verified transformation: Iron Hat → Great Helmet.")).toBe("Transformación verificada: Iron Hat → Great Helmet.");
   expect(t("Copied sockets: unknown. The current base/unique socket limit is not established; no guaranteed new socket count is asserted. One Artificer's Orb per use.")).not.toMatch(/unknown|not established|per use/);
   expect(craftingText("Gem quality: 10% → 15%.\nSupport Gem Sockets: 2 → 3.")).toBe("Calidad de la gema: 10% → 15%.\nEngarces de gemas de asistencia: 2 → 3.");
+  // Not taken by the shorter "{pay} {currency} for {get}".
+  expect(craftingText("Under the usual limit for this type of item: 0 → 1 Augment Sockets.")).toBe("Con el límite habitual de este tipo de objeto: 0 → 1 engarces de mejoras.");
+  language.value = "fr";
+  expect(craftingText("Under the usual limit for this type of item: 0 → 1 Augment Sockets.")).toBe("Avec la limite habituelle de ce type d'objet : 0 → 1 châsses d'amélioration.");
+  expect(t("150 Exalted Orb for 1 Divine Orb")).toBe("150 Orbe exalté pour 1 Divine Orb");
   expect(component).toContain("t(preview.limit ?? '')");
   expect(component).not.toContain("{{ preview.effect }}");
   expect(component).toContain(':value="name"');
