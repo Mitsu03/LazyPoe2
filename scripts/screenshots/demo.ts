@@ -269,8 +269,6 @@ mockIPC(
             ...EMOTIONS.map((id, i) => ({ id, primaryValue: 0.002 * (i + 1) ** 2 })),
           ],
         };
-      case "trade_login_status":
-        return params.get("login") === "1";
       case "trade_exchange":
         return {
           total: 562,

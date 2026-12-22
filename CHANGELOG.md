@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.35
+
+- The button that took you to a seller's hideout, in the price check, the exchange sellers and Advanced Trading, is removed: GGG's rules don't allow it. Please update.
+- The trade-site login in the options only served that button: it is removed too. The one saved by an older version is deleted from your PC when LazyPoe2 starts.
+
 ## 0.3.34
 
 - Instil an amulet in Advanced Crafting: search a passive skill by name or effect, and see its three Liquid Emotions, their order and the total price. Or place the emotions and see what they give: 960 passive skills, from GGG's own data.

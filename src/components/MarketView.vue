@@ -158,7 +158,7 @@ watch([one, stack, sparkline], layout);
       <p v-if="loading" class="total">{{ t("Searching…") }}</p>
       <template v-else-if="offers">
         <p class="total">{{ t("{n} sellers on the exchange", { n: total.toLocaleString() }) }}</p>
-        <ExchangeOffers v-if="offers.length" :offers="offers" @layout="layout" @error="(text) => (error = text)" />
+        <ExchangeOffers v-if="offers.length" :offers="offers" />
       </template>
     </section>
 

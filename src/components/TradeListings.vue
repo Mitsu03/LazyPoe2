@@ -1,13 +1,12 @@
 <script setup lang="ts">
-// The listings of a trade site search: price, age, seller, the listed item on request, and the
-// site's Travel to Hideout for the user's login. The price check and Advanced Trading show the same.
+// The listings of a trade site search: price, age, seller, the listed item on request, and
+// a link to the trade site. The price check and Advanced Trading show the same.
 import { computed, nextTick, ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
 import { t } from "../i18n";
 import { hasScores, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
-import { age, currencyIcon, currencyName, errorText } from "../item/listing";
+import { age, currencyIcon, currencyName } from "../item/listing";
 import type { ListingItem } from "../item/listing-item";
 import { sellerQuery, type Listing } from "../item/trade-listing";
 import { tradeUrl } from "../item/trade";
@@ -23,7 +22,7 @@ const props = defineProps<{
   /** Verdicts the listings are coloured by (undefined: not coloured). */
   scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
 }>();
-const emit = defineEmits<{ layout: []; error: [text: string] }>();
+const emit = defineEmits<{ layout: [] }>();
 
 /** A listing's gear score (undefined: no points apply, or the score is off). */
 const scoreOf = (l: { item?: ListingItem }) => (props.rules && l.item ? listingScore(l.item.sections, props.itemClass ?? "", props.rules) : undefined);
@@ -45,10 +44,6 @@ function scoreStyle(l: { item?: ListingItem }) {
   return v ? { "--verdict": v.color } : {};
 }
 
-/** The user saved their trade-site login: Instant Buyout prices get a Travel to Hideout button. */
-const loggedIn = ref(false);
-invoke<boolean>("trade_login_status").then((v) => (loggedIn.value = v), () => {});
-const travelled = ref<Record<string, string>>({});
 /** The listings whose item is shown under their row. */
 const opened = ref<Record<string, boolean>>({});
 function toggleItem(l: Listing) {
@@ -56,28 +51,9 @@ function toggleItem(l: Listing) {
   nextTick(() => emit("layout"));
 }
 
-/** Travel to the seller's hideout, as the trade site's button (one click, one request). */
-async function travel(l: Listing) {
-  if (!loggedIn.value || !l.hideoutToken) {
-    emit("error", loggedIn.value ? "This listing has no travel ticket. Open it on the official trade site." : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check."));
-    nextTick(() => emit("layout"));
-    return;
-  }
-  travelled.value[l.id] = "…";
-  try {
-    await invoke("trade_travel", { token: l.hideoutToken });
-    travelled.value[l.id] = t("Travelling…");
-    // On the way: the overlay steps aside.
-    await invoke("hide_overlay");
-  } catch (e) {
-    travelled.value[l.id] = "";
-    emit("error", errorText(e));
-  }
-}
-
 /**
  * One listing on the trade site: the trade site can't open a single listing, so the search is
- * opened limited to its seller (their item first, with its Travel to Hideout or whisper button).
+ * opened limited to its seller (their item first).
  */
 const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), l.account), props.league));
 </script>
@@ -106,18 +82,8 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
         >
           <AppIcon name="eye" style="width:13px;height:13px" />
         </button>
-        <span v-if="travelled[l.id]" class="travelled">{{ travelled[l.id] }}</span>
         <button
-          v-else-if="l.instant"
-          class="hideout"
-          :class="{ off: !loggedIn || !l.hideoutToken }"
-          :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
-          @click="travel(l)"
-        >
-          <AppIcon name="house" style="width:13px;height:13px" />
-        </button>
-        <button
-          :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
+          :title="t('Open on the trade site, to see the item')"
           @click="openListing(l)"
         >
           <AppIcon name="external-link" />
@@ -177,9 +143,6 @@ tr.item td { padding: 0 0.25rem 0.35rem; }
 .listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
 .listed .corrupted { margin-top: 0.2rem; color: #e05a4f; }
 .go button + button { margin-left: 0.2rem; }
-.go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
-.go .hideout.off { opacity: 0.45; }
-.travelled { color: #2fd6a6; font-size: 0.85em; }
 .go button { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 td.score {
   --c: var(--verdict, #8fc8e8);

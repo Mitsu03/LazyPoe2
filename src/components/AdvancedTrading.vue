@@ -524,7 +524,7 @@ watch(
             </p>
             <TradeListings
               v-if="session.results.listings.length" :listings="session.results.listings" :league="session.results.league" :query="query"
-              :rules="item ? rules : undefined" :item-class="item?.itemClass" :score-levels="scoreLevels" @layout="layout" @error="(text) => (error = text)"
+              :rules="item ? rules : undefined" :item-class="item?.itemClass" :score-levels="scoreLevels" @layout="layout"
             />
             <p v-if="!session.results.total" class="hint">{{ t("Nothing on sale matches: remove a filter, or lower a value.") }}</p>
             <div v-if="session.results.fetched < session.results.ids.length" class="more-row">
@@ -564,7 +564,7 @@ watch(
           <section v-if="session.offers" ref="shownResults" class="results">
             <h3>{{ t("Offers") }}</h3>
             <p class="total">{{ t("{n} sellers on the exchange", { n: session.offers.total.toLocaleString() }) }}<span v-if="staleOffers" class="stale"> · {{ t("the search changed: press Search again") }}</span></p>
-            <ExchangeOffers v-if="session.offers.list.length" :offers="sortedOffers.slice(0, session.offers.shown)" :item-name="exchangeName" @layout="layout" @error="(text) => (error = text)" />
+            <ExchangeOffers v-if="session.offers.list.length" :offers="sortedOffers.slice(0, session.offers.shown)" :item-name="exchangeName" />
             <p v-else class="hint">{{ t("No seller matches: ask for less stock, or accept other currencies.") }}</p>
             <button v-if="session.offers.shown < session.offers.list.length" type="button" class="load-more" @click="session.offers.shown += OFFERS_SHOWN">{{ t("Show more ({shown} of {total})", { shown: session.offers.shown, total: session.offers.list.length }) }}</button>
           </section>

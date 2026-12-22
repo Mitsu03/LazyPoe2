@@ -317,10 +317,6 @@ pub fn run() {
             trade::trade_search,
             trade::trade_exchange,
             trade::trade_fetch,
-            trade::trade_travel,
-            trade_session::trade_login_status,
-            trade_session::trade_login_set,
-            trade_session::trade_login_clear,
             prices::price_leagues,
             prices::price_overview,
             tray::open_options,
@@ -357,6 +353,7 @@ pub fn run() {
             log::init(&handle);
             log::line(format!("LazyPoe2 {} started.", handle.package_info().version));
             crash::install(&handle);
+            trade_session::delete_old_login(&handle);
             tray::create(app)?;
             // Loaded here unless a window already asked for them (see SettingsState).
             settings::current(&handle);

@@ -120,7 +120,7 @@ const sections = computed<Section[]>(() => {
       title: "Build profiles and backup",
       steps: [
         "Options → Build profiles: one profile per character, each with its own map marks and tier rules.",
-        "Options → Backup: export your settings, or only your profiles to share them with a friend. Your trade login is left out unless you choose otherwise.",
+        "Options → Backup: export your settings, or only your profiles to share them with a friend. Your account name and supporter code are left out unless you choose otherwise.",
         "Your saved crafts and trades are exported with the settings. Imported, they are added to the ones already there.",
       ].map((step) => t(step)),
     },

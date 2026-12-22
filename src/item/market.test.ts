@@ -113,7 +113,7 @@ describe("exchange sellers", () => {
     expect(exchangeOffers(answer)).toEqual([
       {
         id: "a-0", item: "breach-splinter", price: 0.3, currency: "exalted", pay: 3, get: 10, stock: 61,
-        seller: "No_sleep_again", account: "Soulheal#6397", indexed: "2026-12-15T08:39:01+00:00", hideoutToken: undefined,
+        seller: "No_sleep_again", account: "Soulheal#6397", indexed: "2026-12-15T08:39:01+00:00",
       },
     ]);
   });

@@ -918,10 +918,6 @@ pub fn update(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), 
     update_with_write(app, change, |settings| write_settings(&settings_path(app).ok_or("no config folder")?, settings))
 }
 
-pub(crate) fn persist(app: &AppHandle, settings: &Settings) -> Result<(), String> {
-    write_settings(&settings_path(app).ok_or("no config folder")?, settings)
-}
-
 pub(crate) fn update_with_write(app: &AppHandle, change: impl FnOnce(&mut Settings) -> Result<(), String>, write: impl FnOnce(&Settings) -> Result<(), String>) -> Result<Settings, String> {
     let result = app.state::<SettingsState>().update(
         || load(app),

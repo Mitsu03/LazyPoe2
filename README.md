@@ -105,15 +105,14 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 - ⇄ **Compare with your gear** — copy your own item in game and click **This is my gear**: other items of that slot get a **Compare** button, side by side with yours (gear score, defences, damage, totals). Saved by hand only: reading what your character wears from the game would break GGG's rules.
 - 🧩 **Rules your way** — pick how rules apply: **global** (one rule per modifier for every item), **global with exceptions** (other tiers for some item types, like life on helmets), or **by item type** only. Options → Item check lists every equipment modifier, with where it rolls and a search.
 - 👤 **Build profiles** — one per character: each has its own map marks and item rules, and the overlay can switch between them.
-- 💾 **Backup** — Options → Backup exports your settings to a file and imports them back (another PC, a reinstall), your saved crafts and trades included, or shares only your build profiles with a friend. Your trade-site login, account name and supporter code are left out unless you choose otherwise.
+- 💾 **Backup** — Options → Backup exports your settings to a file and imports them back (another PC, a reinstall), your saved crafts and trades included, or shares only your build profiles with a friend. Your account name and supporter code are left out unless you choose otherwise.
 
 **Price check**
 
 - 🏷️ **Price check** — hover an item and press **Alt + F**: the overlay lists its defences (at 20% quality), weapon DPS, totals (life, resistances, attributes) and modifiers, each with its tier, ticks the best ones, and shows the 10 or 20 cheapest offers from the official trade site. Untick, move a slider or type a min / max, and search again. **Similar**, **Exact**, **Base only**, **Tick all** and **Untick all** in one click; **Trade site ↗** (or **Alt + T**) opens the same search on pathofexile.com.
-- ⚙️ **Search your way** — the listings (Instant Buyout by default), the tiers ticked (T1 to T2, or the item's best ones), totals searched by total, by modifier or both, totals always ticked (defences, resistances, life, attributes, DPS), or everything / nothing ticked at first.
+- ⚙️ **Search your way** — the listings (Instant Buyout by default), the tiers ticked (T1 to T2, or the item's best ones), totals searched by total, by modifier or both, totals always ticked (defences, resistances, life, attributes, DPS), or everything / nothing ticked at first. Your own listings are hidden from the prices once you give your account name in the options.
 - 💎 **Uniques** — the lines whose value was rolled are ticked (or all, or none), with runes and granted skills listed.
 - 🪙 **Currency and stackables** — currency, essences, runes, soul cores, fragments, omens…: **Alt + V** shows the poe.ninja price for one and for the stack, its last 7 days and the volume traded; **Alt + F** also lists the currency exchange's sellers.
-- 🏠 **Travel to the seller's hideout** *(optional)* — add your trade-site login in the options, and the house button next to an offer takes you there. Your own listings are hidden from the prices; the login stays on your PC and is never written to the log.
 
 **Reading the screen** *(experimental, can be turned off)*
 
@@ -156,7 +155,7 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 ## FAQ
 
-**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. If you add your trade-site login for hideout travel, it is only sent to pathofexile.com. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
+**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
 
 **Will the price check get me rate-limited?** Each price check or Advanced Trading search is one search, plus one request per 10 prices; a bulk exchange search is a single request. LazyPoe2 follows the trade site's limits and tells you when to wait.
 

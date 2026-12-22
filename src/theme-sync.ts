@@ -24,8 +24,8 @@ export async function followSettingsTheme(isDisposed: () => boolean): Promise<Re
 }
 
 /**
- * Screen notes may not read the settings nor listen to app events (capabilities/notes.json): the
- * settings hold the trade login, and a note only shows the user's text. They start on the theme the
+ * Screen notes may not read the settings nor listen to app events (capabilities/notes.json): a
+ * note only shows the user's text. They start on the theme the
  * other windows remembered (main.ts) and follow it when another window stores a new one.
  */
 export function followStoredTheme(): Release {
