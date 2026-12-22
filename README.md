@@ -22,15 +22,27 @@
 
 ## Screenshots
 
-Rendered by the actual Vue frontend with a simulated backend and generic sample data: LazyPoe2 0.3.33 for Advanced Crafting, Advanced Trading and the saved crafts, 0.3.30 for the others (small details have changed since, like the close button). These are browser captures of the development build (the main window's title says Beta), not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
+Rendered by the actual Vue frontend with a simulated backend and generic sample data: LazyPoe2 0.3.34 for the modifier to remove, amulet instilling, the saved trades and the bulk exchange, 0.3.33 for the other views of Advanced Crafting and Advanced Trading, 0.3.30 for the others (small details have changed since, like the close button). These are browser captures of the development build (the main window's title says Beta), not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
 
 | Advanced Crafting | Saved crafts |
 |:---:|:---:|
 | ![Advanced Crafting: a pair of gloves after one simulated Greater Chaos Orb, with the added modifier in blue, the step, its cost and the omens that change it](docs/advanced-crafting-amethyst.png) | ![Three crafts saved by name, with their steps and cost, and buttons to open, replace, rename or delete them](docs/saved-crafts-amethyst.png) |
 
+| Advanced Crafting: click the modifier to remove, then pick its replacement |
+|:---:|
+| ![Advanced Crafting on a pair of gloves: a modifier marked To be removed in red, three added ones in blue, three steps with their total cost, and the possible results with their tiers and chances](docs/mark-modifier-amethyst.png) |
+
+| Amulet instilling: a passive skill, its three emotions and their total price |
+|:---:|
+| ![Instilling an amulet: the passive skill Cataclysm found by name, with its three Liquid Emotions in order, the price of each and the total](docs/instilling-amethyst.png) |
+
 | Advanced Trading |
 |:---:|
 | ![Advanced Trading: active filters, filter sections, modifier groups and sample listings, started from a crossbow](docs/advanced-trading-amethyst.png) |
+
+| Saved trades | Bulk exchange |
+|:---:|:---:|
+| ![Three searches saved by name in Advanced Trading, with buttons to open, replace, rename or delete them](docs/saved-trades-amethyst.png) | ![Bulk exchange: what I want, what I have, the options and five sample offers](docs/bulk-exchange-amethyst.png) |
 
 | Amethyst (default) | Minimal (optional) |
 |:---:|:---:|
@@ -65,8 +77,8 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 **Notes, Wealth and appearance**
 
 - **Notepad** — save local text with titles, bullet lists or tasks and per-line priorities. Copy saved content, edit it or delete it; the configurable shortcut is unassigned by default. The [poe.re](https://poe.re) link helps prepare regex; notes never execute regex or send text to the game.
-- **Screen notes** — show a saved note with an optional title, font, size, text colour and background opacity. While the main menu has focus, drag or resize the note by its edges/corner, double-click to edit in Notepad, or use × to hide it. Otherwise notes lock and clicks pass through. Hiding preserves the saved note; Delete erases it.
-- **Wealth** — manually open your Currency tab, select its matching tab in Wealth and click **Refresh** once per read. Local history, sortable quantities and totals use archived prices. Unknown counters and missing prices are excluded and reported; this is a partial fixed-layout reader, not support for every resolution or stash layout. Refresh never sends a game command. Moving currency between tabs can temporarily double-count it until both tabs are refreshed.
+- **Screen notes** — show a saved note with an optional title, font, size, text colour and background opacity. While the main menu has focus, drag or resize the note by its edges/corner, double-click to edit in Notepad, or use × to hide it. Otherwise notes lock and clicks pass through. Hiding preserves the saved note; Delete erases it, after a confirmation. A note stays on its monitor when you use several.
+- **Wealth** — manually open your Currency tab, select its matching tab in Wealth and click **Refresh** once per read. Local history (the last 200 readings of each league), sortable quantities and totals use archived prices. Unknown counters and missing prices are excluded and reported; this is a partial fixed-layout reader, not support for every resolution or stash layout. Refresh never sends a game command. Moving currency between tabs can temporarily double-count it until both tabs are refreshed.
 - **Divines per hour** — uses comparable readings and a recent `/played` answer in Client.txt (English answers currently supported). Type the command yourself, or explicitly enable the separate Send /played option and accept its warning. It returns to Wealth after the answer; Refresh remains a separate click.
 - **Themes** — **Amethyst and gold** is the default; **Minimal** is available under Options → Language and window. The selection persists across windows; note styles and item colours remain configurable.
 
@@ -80,9 +92,10 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 - 💎 **Essences** — the essences usable on the item and the modifier each one guarantees.
 - 🦴 **Abyssal bones** — the desecrated modifiers (regular and Abyssal, ◆) the Well of Souls can offer for the item, without chances: their weights are not published.
 - 🔮 **Omens** — tick an omen (Sinistral, Dextral, Greater, the Abyssal lords'…) and the lists follow it.
-- 🔨 **Advanced Crafting** — every crafting method in one place, by family (orbs, omens, essences, desecration, reforging, emotions, alloys, fluxes, Runeforging, catalysts, sockets, runes, corruption, gems…), with a search. Each says whether it works on the item and why not. Chain steps on a simulated copy: choose each result, undo, reset, and follow the total cost. Open it with the hammer on an item or in its price check, or give it a shortcut (none by default). It is a simulation: nothing is crafted in the game, you choose each result yourself, some methods or results can't be simulated, and what isn't known is said, not guessed. Save a craft under a name to open it again later, without the item.
+- 🔨 **Advanced Crafting** — every crafting method in one place, by family (orbs, omens, essences, desecration, reforging, emotions, alloys, fluxes, Runeforging, catalysts, sockets, runes, corruption, gems…), with a search. Each says whether it works on the item and why not. Chain steps on a simulated copy: click the modifier to remove, choose each result (what was added is in bright blue), undo, reset, and follow the total cost. Open it with the hammer on an item or in its price check, or give it a shortcut (none by default). It is a simulation: nothing is crafted in the game, you choose each result yourself, some methods or results can't be simulated, and what isn't known is said, not guessed. Save a craft under a name to open it again later, without the item.
+- 📿 **Amulet instilling** — in Advanced Crafting, search a passive skill by name or effect and see its three Liquid Emotions, their order and the total price, or place the emotions and see what they give. The 960 recipes come from GGG's own passive tree data. The passive skill already on the amulet is read, then replaced in the simulation; no official text confirms that rule, and LazyPoe2 says so.
 - 🔎 **Advanced Trading** — the official trade site's whole search in the overlay: type, equipment, requirements, endgame, miscellaneous and trade filters, any modifier of the site in And / Not / If / Count / Weighted groups, open prefixes and suffixes, sort orders, and the bulk exchange. It starts from the copied item or empty, searches only when you press Search, and opens the same search on the trade site. Open it from the price check, or give it a shortcut (none by default). Live search and weighted sums need a login: they run on the trade site itself. Item and modifier names are in English for now, in every language. Save a search under a name to fill the form with it again.
-- 💰 **Currency prices** — a ticked currency shows its price from poe.ninja, in Exalted, Chaos and/or Divine Orbs, for the league you play (the current one by default).
+- 💰 **Currency prices** — a ticked currency shows its price from poe.ninja, in Exalted, Chaos and/or Divine Orbs, for the league you play (the current one by default). Prices are never searched in a guessed league.
 
 **Maps and builds**
 
@@ -108,9 +121,9 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 
 **Everything else**
 
-- 📌 **An overlay that stays out of the way** — it never takes the focus (the game's "mute in background" keeps the sound on), closes when you click elsewhere, move away or leave the game, and can be pinned, moved and resized. Its ⚙ button opens the options.
+- 📌 **An overlay that stays out of the way** — it never takes the focus (the game's "mute in background" keeps the sound on), closes when you click elsewhere, move away or leave the game, and can be pinned, moved and resized. Every view has a close button (×). Its ⚙ button opens the options.
 - 🎨 **Make it yours** — text size, background opacity, text colours, and which parts of the overlay are shown.
-- ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers, and each one can have an alternate key.
+- ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers, and each one can have an alternate key. They follow the letter you really type, on AZERTY, QWERTZ and other layouts.
 - 📍 **A pin** keeps the main window above the game, and a **What's new** page shows once after each update.
 - 🧭 Equipment, jewels, flasks, charms, waystones and tablets.
 - 💬 **Tooltips that stay out of the way** — hover a line for every tier and more, in the app's own style, never over the text you're pointing at.
