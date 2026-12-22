@@ -6,6 +6,8 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadSpanish, statKey } from "./build-spanish-data.mjs";
+import { loadTradeSite } from "./trade-site.mjs";
 
 const REPOE_URL = "https://repoe-fork.github.io/poe2";
 const OUTPUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "data", "mod-data.json");
@@ -257,63 +259,6 @@ function warn(message) {
   return [];
 }
 
-// --- Icons ----------------------------------------------------------------------------------
-// From the official trade API's static data (the icons the trade site shows).
-
-const TRADE_STATIC = "https://www.pathofexile.com/api/trade2/data/static";
-const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
-/** Reforging materials (Forgemarks and Bloodvials). */
-const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|Sanguar (Resin|Thread|Oil)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
-
-async function loadTradeStatic() {
-  const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
-  if (!res.ok) throw new Error(`trade static data: HTTP ${res.status}`);
-  return (await res.json()).result;
-}
-const tradeStatic = await loadTradeStatic();
-
-function extractIcons(groups, wanted) {
-  const icons = {};
-  for (const group of groups) {
-    for (const e of group.entries) {
-      if (e.image && wanted(e.text)) icons[e.text] = e.image.replace(/^\/gen\/image\//, "");
-    }
-  }
-  return icons;
-}
-
-// --- Currency exchange ----------------------------------------------------------------------
-// Currency, essences, fragments, soul cores, runes…: the trade site prices them on its exchange,
-// not in the item search. Name -> exchange id ("Lesser Essence of Sorcery" -> "lesser-essence-of-sorcery").
-
-function extractExchange(groups) {
-  const exchange = {};
-  for (const group of groups) {
-    for (const e of group.entries) if (e.id && e.text && e.id !== "sep") exchange[e.text] ??= e.id;
-  }
-  if (Object.keys(exchange).length < 200) throw new Error(`exchange ids look incomplete (${Object.keys(exchange).length})`);
-  return exchange;
-}
-const exchange = extractExchange(tradeStatic);
-
-// --- Trade site bases -------------------------------------------------------------------------
-// The equipment bases the trade site knows, RePoE's included: a new base (Prospero's Coin) can be
-// there before RePoE has it, and the price check needs its exact name.
-const TRADE_ITEMS = "https://www.pathofexile.com/api/trade2/data/items";
-
-async function loadTradeBases() {
-  const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
-  if (!res.ok) throw new Error(`trade items: HTTP ${res.status}`);
-  const bases = new Set();
-  for (const group of (await res.json()).result) {
-    if (!["accessory", "armour", "weapon", "jewel", "flask", "sanctum"].includes(group.id)) continue;
-    for (const e of group.entries) if (!e.name && e.type) bases.add(e.type); // A unique has a name.
-  }
-  if (bases.size < 500) throw new Error(`trade bases look incomplete (${bases.size})`);
-  return [...bases].sort();
-}
-const tradeBases = await loadTradeBases();
-
 // --- Output ---------------------------------------------------------------------------------
 
 const usedDesecrated = desecratedMods.filter((m) => baseList.some((b) => spawnable(m, b)));
@@ -325,21 +270,21 @@ const omens = Object.fromEntries(
     .filter((b) => b.item_class === "Omen" && b.release_state === "released" && b.name?.startsWith("Omen of"))
     .map((b) => [b.name, cleanMarkup(b.properties?.description ?? "").replace(/\s+/g, " ").trim()]),
 );
-const icons = extractIcons(tradeStatic, (name) => ["Blacksmith's Whetstone", "Armourer's Scrap", "Arcanist's Etcher", "Glassblower's Bauble"].includes(name) || name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name));
+
+// --- Trade site: icons, exchange ids, bases, stat ids ----------------------------------------
+// What can't be read there is kept from the previous build (see trade-site.mjs).
+
+const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
+/** Reforging materials (Forgemarks and Bloodvials). */
+const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|Sanguar (Resin|Thread|Oil)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
+const wantedIcon = (name) => ["Blacksmith's Whetstone", "Armourer's Scrap", "Arcanist's Etcher", "Glassblower's Bauble"].includes(name) || name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name);
+
+const previous = await readFile(OUTPUT, "utf8").then(JSON.parse).catch(() => null);
+const { icons, exchange, tradeBases, trade, tradeRelics } = await loadTradeSite({ previous, wantedIcon });
 
 // ---- French: base names, currency names and stat texts, from Exiled Exchange 2's data
 // (MIT licence, https://github.com/Kvan7/Exiled-Exchange-2), itself built from the game and the trade API.
 const EE2 = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/fr/";
-
-/** Stat text with every number or range as "#", for matching across sources. */
-export function statKey(text) {
-  return text
-    .toLowerCase()
-    .replace(/[+-]?\(?\d+(?:[.,]\d+)?(?:\s*[-–—]\s*[+-]?\d+(?:[.,]\d+)?)?\)?(?:\([^)]*\))?/g, "#")
-    .replace(/[+-]#/g, "#")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 async function ndjson(name) {
   const response = await fetch(EE2 + name);
@@ -384,49 +329,6 @@ async function loadFrench() {
   return { bases: frBases, names, toEnglish, toFrench };
 }
 const fr = await loadFrench();
-
-// --- Trade site stat ids -------------------------------------------------------------------
-// For "Search on the trade site": stat key (see statKey) -> the official trade API's stat ids.
-// A "(Local)" stat (a weapon's or armour's own damage/defence) has its own id. Ids are stored
-// without their "explicit.stat_" / "implicit.stat_" prefix.
-
-const TRADE_STATS = "https://www.pathofexile.com/api/trade2/data/stats";
-
-async function loadTradeStats() {
-  const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
-  if (!res.ok) throw new Error(`trade stats: HTTP ${res.status}`);
-  const groups = (await res.json()).result;
-  const trade = {};
-  for (const group of groups) {
-    // "Grants Skill: Level # X" lines (uniques): their own ids, kept whole ("skill.withering_presence").
-    if (group.id === "skill") {
-      for (const e of group.entries) (trade[statKey(e.text)] ??= {}).s ??= e.id;
-      continue;
-    }
-    if (group.id !== "explicit" && group.id !== "implicit") continue;
-    for (const e of group.entries) {
-      const local = / \(local\)$/i.test(e.text);
-      const key = statKey(e.text.replace(/ \(local\)$/i, ""));
-      // Every explicit stat: uniques have lines no craftable modifier has ("Curses you inflict
-      // can affect Hexproof Enemies"), and the price check searches them too.
-      const short = e.id.startsWith(`${group.id}.stat_`) ? e.id.slice(group.id.length + 6) : e.id;
-      const field = (group.id === "explicit" ? "e" : "i") + (local ? "l" : "");
-      trade[key] ??= {};
-      // A few texts have several ids ("#% more Spell Damage": three): the first is the common
-      // one, the others are kept too (a unique's line may be one of them), searched as one.
-      if (trade[key][field] === undefined) trade[key][field] = short;
-      else if (field === "e" && trade[key].e !== short) (trade[key].ex ??= []).push(short);
-    }
-  }
-  if (Object.keys(trade).length < 500) throw new Error(`trade stats look incomplete (${Object.keys(trade).length})`);
-  // Relics have their own group ("sanctum"): the same text as an equipment stat ("#% increased
-  // Movement Speed") is another stat there. Kept apart. "Has X" are a Trial's effects, not a relic's.
-  const relics = {};
-  for (const e of groups.find((g) => g.id === "sanctum")?.entries ?? []) if (e.id.startsWith("sanctum.stat_")) relics[statKey(e.text)] ??= e.id;
-  if (Object.keys(relics).length < 40) throw new Error(`relic stats look incomplete (${Object.keys(relics).length})`);
-  return { trade, relics };
-}
-const { trade, relics: tradeRelics } = await loadTradeStats();
 
 // --- Mod weights ----------------------------------------------------------------------------
 // RePoE's spawn weights are only 0/1 (can roll or not). poe2db shows the real weights, page by
@@ -540,23 +442,14 @@ async function loadWeights() {
   return { source: "poe2db", fetchedAt: new Date().toISOString(), mods: common, pages: overrides, bases: baseToPage, estimated };
 }
 
-async function previousWeights() {
-  try {
-    return JSON.parse(await readFile(OUTPUT, "utf8")).weights ?? null;
-  } catch {
-    return null;
-  }
-}
-
 let weights;
 try {
   weights = await loadWeights();
 } catch (e) {
-  weights = await previousWeights();
+  weights = previous?.weights ?? null;
   console.warn(`Mod weights not updated (${e.message}); ${weights ? "keeping the previous ones" : "none available"}.`);
 }
 
-const { loadSpanish } = await import("./build-spanish-data.mjs");
 const es = await loadSpanish({ bases });
 
 const data = {
