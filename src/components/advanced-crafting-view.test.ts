@@ -161,6 +161,33 @@ it("an enchantment or a skill level a step changes is tagged on the item, not th
   close();
 });
 
+it("a guaranteed modifier shows its side and the free slots, at each step", async () => {
+  const { root, problems, close } = open(rareGloves);
+  const kinds = (cls: string) => root.all("div", cls)[0]!.all("span", "kind").map((x) => x.text);
+  const bad = () => root.all("div", "detail")[0]!.all("p", "bad").map((x) => x.text).join();
+  const show = async (family: string, name: string) => {
+    const back = root.all("button", "all")[0];
+    if (back) await click(back);
+    if (!root.all("button", "method").some((b) => b.text.includes(name))) await click(root.all("button", "family").find((b) => b.text.includes(family))!);
+    await click(root.all("button", "method").find((b) => b.text.includes(name))!);
+  };
+  await show("Essences", "Perfect Essence of Opulence");
+  expect(kinds("targets")[0]).toBe("Suffix, full");
+  // Six modifiers, three of them suffixes: the text counts what can be marked.
+  expect(bad()).not.toMatch(/one of your 6|%/);
+  await click(root.all("button", "mod-pick")[0]!);
+  expect(kinds("stage")).toEqual(["Suffix"]);
+  await show("Basic orbs", "Orb of Annulment");
+  await click(root.all("button", "mod-pick").reverse()[0]!);
+  await click(root.all("button", "apply")[0]!);
+  await show("Essences", "Perfect Essence of Opulence");
+  expect(kinds("targets")[0]).toBe("Suffix, 1 free");
+  await show("Essences", "Essence of Delirium");
+  expect(new Set(kinds("targets"))).toEqual(new Set(["Prefix or suffix: not known"]));
+  expect(problems).toEqual([]);
+  close();
+});
+
 it("a step is added, undone, and nothing changes the copied item", async () => {
   const { root, problems, close } = open(normalFlask);
   await click(root.all("button", "family")[0]!);

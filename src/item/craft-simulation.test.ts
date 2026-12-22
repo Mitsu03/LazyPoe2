@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import magicSword from "./fixtures/magic-sword.txt?raw";
-import { craftContext, craftMethods, methodOmens, methodStatus, type SimulatedMod } from "./craft-catalogue";
+import { craftContext, craftMethods, freeSlots, methodOmens, methodStatus, methodTargets, type SimulatedMod } from "./craft-catalogue";
 import { currentState, newSession, startCraft, stepsCost, unrolled, type CraftStage, type CraftState } from "./craft-simulation";
 import { affixSlots, maxAffixes, parseItem, type ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
@@ -289,6 +289,56 @@ Item Level: 80
     // Rerolled, an added modifier is still one the user added.
     expect(changes(run("Divine Orb", three).state)).toEqual(["Rerolled", "Rerolled", "Added", "Added"]);
     expect(dagger.mods.some((m) => "change" in m)).toBe(false);
+  });
+  describe("Perfect Essence of Battle, a suffix, on the dagger", () => {
+    const suffix = (name: string, line: string) => ({ kind: "suffix" as const, name, tags: [], lines: [line] });
+    const extra = [suffix("of Ease", "9(8-10)% increased Attack Speed"), suffix("of Menace", "12(10-14)% increased Critical Hit Chance")];
+    const full: ParsedItem = { ...dagger, mods: [...dagger.mods, ...extra] };
+    const essence = methods.find((m) => m.name === "Perfect Essence of Battle")!;
+    const step = (item: ParsedItem, omens: string[] = []) => start(essence.name, stateOf(item), omens) as Marks;
+    it("counts the free slots of its side on the item as it is", () => {
+      const sides = methodTargets(essence).map((x) => x.side);
+      expect(new Set(sides)).toEqual(new Set(["suffix"]));
+      expect(freeSlots(craftContext(dagger, data), "suffix")).toBe(2);
+      expect(freeSlots(craftContext(run("Exalted Orb", stateOf(dagger), ["Omen of Dextral Exaltation"]).state.item, data), "suffix")).toBe(1);
+      expect(freeSlots(craftContext(full, data), "suffix")).toBe(0);
+      expect(freeSlots(craftContext(full, data), "prefix")).toBe(1);
+      expect(freeSlots(craftContext(full, data), "unknown")).toBeUndefined();
+      expect(freeSlots(craftContext(normal, data), "suffix")).toBeUndefined();
+    });
+    it("a side with room: any modifier can go, with the engine's count", () => {
+      const marks = step(dagger);
+      expect(marks.options.map((o) => o.blocked)).toEqual([undefined, undefined, undefined]);
+      expect([marks.removal, marks.chance]).toEqual([undefined, 1 / 3]);
+    });
+    it("a full side: only its modifiers can go, without the engine's count or a chance", () => {
+      const marks = step(full);
+      const no = "The result is a suffix and the suffixes are full: removing a prefix makes no room for it.";
+      expect(marks.options.map((o) => o.blocked)).toEqual([no, no, undefined, undefined, undefined]);
+      expect(marks.chance).toBeUndefined();
+      expect(marks.removal).toMatchObject({ text: expect.stringMatching(/^Removes one of the \{n\} modifiers outlined/), vars: { n: 3 } });
+      expect(marks.removal!.text).not.toMatch(/%/);
+      const end = finish(marks.next([3]));
+      expect(end.type === "done" && affixSlots(end.state.item)).toEqual({ prefixes: { used: 2, max: 3 }, suffixes: { used: 3, max: 3 } });
+      expect(end.type === "done" && end.log.map((l) => l.side)).toEqual([undefined, "suffix"]);
+      // The omen that removes a suffix leaves the engine's text true.
+      expect(step(full, ["Omen of Dextral Crystallisation"])).toMatchObject({ removal: undefined, chance: 1 / 3 });
+      // The one that removes a prefix leaves nothing to mark.
+      expect(step(full, ["Omen of Sinistral Crystallisation"])).toEqual({ type: "blocked", reason: no });
+    });
+    it("the same essence again: only the modifier it gave can go", () => {
+      const again = step(run(essence.name, stateOf(dagger)).state.item);
+      const open = again.options.filter((o) => !o.blocked);
+      expect(open).toHaveLength(1);
+      expect(again.options.find((o) => o.blocked)!.blocked).toBe("Another modifier of the same family as the result would stay on the item.");
+      expect([again.random, again.removal?.text]).toEqual([false, "Removes the modifier outlined on the item: removing another one leaves no valid result."]);
+    });
+  });
+  it("a guaranteed modifier's side is the game data's, or said unknown", () => {
+    for (const m of methods)
+      if (m.engine.by === "guaranteed") expect(methodTargets(m).map((x) => x.side)).toEqual(m.engine.essence.targets.map((x) => x.kind ?? "unknown"));
+      else expect(methodTargets(m).every((x) => x.side === undefined)).toBe(true);
+    expect(methods.filter((m) => methodTargets(m).some((x) => x.side === "unknown")).map((m) => m.name).sort()).toEqual(["Celestial Alloy", "Essence of Delirium", "Essence of the Abyss", "Transcendent Alloy"]);
   });
   it("Sanguine Iron on the dagger: the results take the place of the marked modifiers", () => {
     const step = start("Sanguine Iron", stateOf(dagger)) as Marks;

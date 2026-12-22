@@ -17,7 +17,7 @@ import {
   type CurrencyOutcome,
   type Grade,
 } from "./currency";
-import { isSimpleCopy, type ParsedItem } from "./parser";
+import { isSimpleCopy, maxAffixes, type ParsedItem } from "./parser";
 import {
   bloodforgedMods,
   canSpawn,
@@ -349,9 +349,19 @@ export function methodOmens(method: CraftMethod, itemClass?: string) {
   return [];
 }
 
+/** The side of a guaranteed modifier; "unknown" when the game data doesn't say it. */
+export type ModSide = "prefix" | "suffix" | "unknown";
+/** Free slots of the item on a side, when a guaranteed modifier lands: a Magic item becomes Rare
+ *  first. Undefined when the item doesn't say it. */
+export function freeSlots(ctx: CraftContext, side: ModSide): number | undefined {
+  const { item } = ctx;
+  if (side === "unknown" || ctx.blocked || ctx.unsure || !["Magic", "Rare"].includes(item.rarity)) return undefined;
+  return Math.max(0, maxAffixes({ ...item, rarity: "Rare" }) - item.mods.filter((m) => m.kind === side).length);
+}
+
 /** What a method works on, when the data names it: read without an item too. */
-export function methodTargets(method: CraftMethod): { classes: string[]; bases?: string[]; text: string }[] {
-  if (method.engine.by === "guaranteed") return method.engine.essence.targets.map(({ classes, bases, text }) => ({ classes, bases, text }));
+export function methodTargets(method: CraftMethod): { classes: string[]; bases?: string[]; text: string; side?: ModSide }[] {
+  if (method.engine.by === "guaranteed") return method.engine.essence.targets.map(({ classes, bases, text, kind }) => ({ classes, bases, text, side: kind ?? "unknown" }));
   if (method.engine.by === "currency" && method.engine.currency === "reforge") {
     const { grade } = method.engine;
     return Object.entries(REFORGE_MATERIALS).filter(([, m]) => m[grade]?.includes(method.name)).map(([slot]) => ({ classes: [], text: SLOT_NAMES[slot] }));

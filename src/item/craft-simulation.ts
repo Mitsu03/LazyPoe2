@@ -2,7 +2,7 @@
 // is sent to the game. The user says what each random result was: no result, value or chance is
 // invented, and a method whose results aren't known stops the chain and says so.
 
-import type { CraftContext, CraftMethod, MethodStatus, SimulatedMod } from "./craft-catalogue";
+import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } from "./craft-catalogue";
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, type CurrencyOutcome } from "./currency";
 import { isDesecrated, maxAffixes, type ParsedItem } from "./parser";
@@ -27,6 +27,8 @@ export interface CraftLog {
   text: string;
   mod?: string;
   vars?: Record<string, string | number>;
+  /** Side of a guaranteed modifier, shown before it is applied. */
+  side?: ModSide;
 }
 
 export interface CraftStep {
@@ -48,9 +50,9 @@ export const currentState = (session: CraftSession): CraftState => session.steps
 /** What the user has to say next about the step being simulated. */
 export type CraftStage =
   /** Modifiers to mark on the item itself: every prefix and suffix, `blocked` saying why one can't be. */
-  | { type: "mods"; title: string; mark: string; removes: boolean; random: boolean; options: { index: number; blocked?: string }[]; chance?: number; multiple?: boolean; next: (indexes: number[]) => CraftStage }
+  | { type: "mods"; title: string; mark: string; removes: boolean; random: boolean; options: { index: number; blocked?: string }[]; chance?: number; multiple?: boolean; removal?: { text: string; vars?: Record<string, number> }; next: (indexes: number[]) => CraftStage }
   | { type: "family"; title: string; vars?: Record<string, number>; prefixes: ModFamily[]; suffixes: ModFamily[]; weighted: boolean; next: (family: ModFamily, tier: ModTier) => CraftStage }
-  | { type: "text"; title: string; options: { text: string; mod?: boolean }[]; next: (index: number) => CraftStage }
+  | { type: "text"; title: string; options: { text: string; mod?: boolean; side?: ModSide }[]; next: (index: number) => CraftStage }
   | { type: "number"; title: string; min: number; max: number; mayCorrupt?: boolean; next: (value: number, corrupted: boolean) => CraftStage }
   | { type: "confirm"; log?: CraftLog[]; next: () => CraftStage }
   | { type: "blocked"; reason: string }
@@ -141,6 +143,10 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       type: "mods", title: o.title, mark: o.mark, removes: o.removes, multiple: o.multiple, options,
       random: !!o.random && free.length > 1,
       chance: free.length === open.length ? o.chance : undefined,
+      // The engine counts every modifier it can remove: not true once some leave no valid result.
+      removal: !o.removes || free.length === open.length ? undefined
+        : free.length === 1 ? { text: say("Removes the modifier outlined on the item: removing another one leaves no valid result.") }
+        : { text: say("Removes one of the {n} modifiers outlined on the item: removing another one leaves no valid result. The chances in this case aren't established, so none is shown."), vars: { n: free.length } },
       next: (indexes) => {
         const marks = [...new Set(indexes)].sort((a, b) => a - b);
         if (!marks.length || (!o.multiple && marks.length > 1) || marks.some((i) => !free.includes(i))) return blocked(say("Mark the modifier on the item first."));
@@ -340,11 +346,14 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     const qualifier = ["Fractured", "Crafted"].filter((word) => new RegExp(`guaranteed.*\\b${word}\\b`, "s").test(essence.effect)).join(" ") || undefined;
     const magic = start.rarity === "Magic";
     /** The item with the guaranteed modifier, or why it doesn't fit. */
-    const give = (item: ParsedItem, target: (typeof targets)[number], log: CraftLog[]): CraftStage => {
+    const give = (item: ParsedItem, target: (typeof targets)[number], log: CraftLog[], gone?: AffixKind): CraftStage => {
       const families = modFamilies(item, data);
-      if (target.kind && room(item, target.kind) <= 0) return blocked(say("The guaranteed modifier would have no free slot."));
+      if (target.kind && room(item, target.kind) <= 0) return blocked(
+        gone === "prefix" && target.kind === "suffix" ? say("The result is a suffix and the suffixes are full: removing a prefix makes no room for it.")
+        : gone === "suffix" && target.kind === "prefix" ? say("The result is a prefix and the prefixes are full: removing a suffix makes no room for it.")
+        : say("The guaranteed modifier would have no free slot."));
       if (target.type && families.some((type) => type && familiesClash(type, target.type!, data)))
-        return blocked(say("The item already has a modifier of the guaranteed one's family."));
+        return blocked(gone ? say("Another modifier of the same family as the result would stay on the item.") : say("The item already has a modifier of the guaranteed one's family."));
       const mod: SimulatedMod = { kind: target.kind ?? "other", qualifier, tags: [], lines: target.text.split("\n"), family: target.type ?? undefined, change: ADDED_MOD };
       const stopped = !target.kind
         ? say("Whether this modifier is a prefix or a suffix isn't in LazyPoe2's data, so the next steps can't be simulated.")
@@ -352,17 +361,17 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
           ? say("This modifier changes how many modifiers the item can have, which isn't simulated: the chain stops here.")
           : undefined;
       const notes = target.type ? state.notes : [...new Set([...state.notes, say("The family of a guaranteed modifier isn't known: the next lists may still offer a similar one.")])];
-      return done({ ...item, mods: [...item.mods, mod] }, [...log, { text: say("Added: {mod}"), mod: textOf(mod) }], { stopped, notes });
+      return done({ ...item, mods: [...item.mods, mod] }, [...log, { text: say("Added: {mod}"), mod: textOf(mod), side: target.kind ?? "unknown" }], { stopped, notes });
     };
     const use = (target: (typeof targets)[number]): CraftStage =>
       magic
         ? (() => {
             const after = give(upgraded("Rare"), target, []);
-            return after.type === "blocked" ? after : { type: "confirm", next: () => after };
+            return after.type !== "done" ? after : { type: "confirm", log: after.log, next: () => after };
           })()
-        : removeOne(outcome!, (item, index) => give(item, target, [removed(start, index)]));
+        : removeOne(outcome!, (item, index) => give(item, target, [removed(start, index)], start.mods[index].kind as AffixKind));
     if (targets.length === 1) return use(targets[0]);
-    return { type: "text", title: say("Which guaranteed modifier was added?"), options: targets.map((x) => ({ text: x.text, mod: true })), next: (i) => use(targets[i]) };
+    return { type: "text", title: say("Which guaranteed modifier was added?"), options: targets.map((x) => ({ text: x.text, mod: true, side: x.kind ?? "unknown" })), next: (i) => use(targets[i]) };
   }
 
   function startUtility(): CraftStage {

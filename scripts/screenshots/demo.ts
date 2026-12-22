@@ -41,6 +41,25 @@ Item Level: 60
 { Suffix Modifier "of Shining" (Tier: 3) — Attack }
 +10(10-20) to Accuracy Rating
 5% increased Light Radius`,
+  "made-dagger-full": `Item Class: Daggers
+Rarity: Rare
+Viper Stinger
+Charged Dirk
+--------
+Item Level: 60
+--------
+{ Prefix Modifier "Serrated" (Tier: 7) — Damage, Physical, Attack }
+53(50-64)% increased Physical Damage
+{ Prefix Modifier "Champion's" (Tier: 4) — Damage, Physical, Attack }
+53(45-54)% increased Physical Damage
++120(98-123) to Accuracy Rating
+{ Suffix Modifier "of Shining" (Tier: 3) — Attack }
++10(10-20) to Accuracy Rating
+5% increased Light Radius
+{ Suffix Modifier "of Ease" (Tier: 5) — Attack, Speed }
+9(8-10)% increased Attack Speed
+{ Suffix Modifier "of Menace" (Tier: 6) — Attack, Critical }
+12(10-14)% increased Critical Hit Chance`,
   "made-gem": `Item Class: Skill Gems
 Rarity: Gem
 Repulsion

@@ -18,8 +18,8 @@ import { affixSlots, type ParsedItem } from "../item/parser";
 import { familyChances, familyKey, formatChance } from "../item/chances";
 import { currencyById, iconByName } from "../item/currency";
 import {
-  anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
-  type CraftFamilyId, type CraftMethod, type MethodStatus, type SimulatedMod,
+  anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
+  type CraftFamilyId, type CraftMethod, type MethodStatus, type ModSide, type SimulatedMod,
 } from "../item/craft-catalogue";
 import { activeOmens, currentState, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
 import type { ModFamily, ModTier } from "../item/possible-mods";
@@ -236,6 +236,22 @@ const extras = computed(() => {
     ...list(item.value.runes, copied.runes),
   ];
 });
+/** "Suffix", and its free slots when the modifier is for this item, as it is at this step. */
+function sideText(side: ModSide, mine: boolean): string {
+  if (side === "unknown") return t("Prefix or suffix: not known");
+  const free = mine && !state.value.stopped ? freeSlots(ctx.value, side) : undefined;
+  if (free === undefined) return t(side === "prefix" ? "Prefix" : "Suffix");
+  // Two lists of whole texts, not pieces put together: they are translated.
+  if (!free) return t(side === "prefix" ? "Prefix, full" : "Suffix, full");
+  if (item.value.rarity === "Magic") return t(side === "prefix" ? "Prefix, {n} free once Rare" : "Suffix, {n} free once Rare", { n: free });
+  return t(side === "prefix" ? "Prefix, {n} free" : "Suffix, {n} free", { n: free });
+}
+/** What the method removes; when only some modifiers leave a valid result, the engine's count doesn't hold. */
+const removalText = computed(() => {
+  const outcome = status.value?.outcome;
+  if (!outcome?.removal || (stage.value?.type === "blocked" && outcome.removeChance !== undefined)) return "";
+  return marking.value?.removal ? t(marking.value.removal.text, marking.value.removal.vars) : t(outcome.removal);
+});
 const slots = computed(() => affixSlots(item.value));
 const modGroups = computed(() => {
   const mods = item.value.mods.map((mod: SimulatedMod, index) => ({ mod, index }));
@@ -253,6 +269,7 @@ const targets = computed(() => {
     .map((x) => ({
       lines: (x.classes.length ? itemModText(x.text, item.value.language) : craftingText(x.text)).split("\n"),
       mine: !!itemClass && x.classes.includes(itemClass) && (!x.bases || x.bases.includes(baseName ?? "")),
+      side: x.side,
       where: x.bases?.map(gameName).join(", ") ?? x.classes.join(", "),
     }))
     .sort((a, b) => Number(b.mine) - Number(a.mine));
@@ -361,7 +378,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           <p v-if="status.reason">{{ t(status.reason) }}</p>
 
           <template v-if="usable(method)">
-            <p v-if="status.outcome?.removal" class="bad">{{ t(status.outcome.removal) }}</p>
+            <p v-if="removalText" class="bad">{{ removalText }}</p>
             <p v-if="status.outcome?.info">{{ t(status.outcome.info) }}</p>
             <p v-if="status.outcome?.note">{{ t(status.outcome.note) }}</p>
             <p v-if="status.preview?.effect" class="pre">{{ craftingText(status.preview.effect) }}</p>
@@ -400,7 +417,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           <div v-if="stage && stage.type !== 'done'" ref="result" class="stage">
             <p v-if="stage.type === 'blocked'" class="warn">{{ t(stage.reason) }}</p>
             <template v-else-if="stage.type === 'confirm'">
-              <p v-for="(l, i) in stage.log" :key="i">{{ logText(l) }}</p>
+              <p v-for="(l, i) in stage.log" :key="i">{{ logText(l) }} <span v-if="l.side" class="kind">{{ sideText(l.side, false) }}</span></p>
               <button type="button" class="apply" @click="answer(stage.next())">{{ t("Add this step") }}</button>
             </template>
             <template v-else-if="stage.type === 'number'">
@@ -414,7 +431,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             </template>
             <template v-else-if="stage.type === 'text'">
               <h4>{{ t(stage.title) }}</h4>
-              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? itemModText(o.text, item.language) : t(o.text) }}</button>
+              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? itemModText(o.text, item.language) : t(o.text) }} <span v-if="o.side" class="kind">{{ sideText(o.side, true) }}</span></button>
             </template>
             <template v-else-if="stage.type === 'mods'">
               <h4>{{ t(stage.title) }}</h4>
@@ -445,7 +462,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <h4>{{ t("What it gives, by item type") }}</h4>
             <ul class="mods">
               <li v-for="(x, i) in targets" :key="i" :class="{ mine: x.mine }">
-                <span class="lines"><span v-for="(line, j) in x.lines" :key="j">{{ line }}</span><span v-if="x.where" class="hint">{{ x.where }}</span></span>
+                <span class="lines"><span v-for="(line, j) in x.lines" :key="j">{{ line }}</span><span v-if="x.side" class="kind">{{ sideText(x.side, x.mine) }}</span><span v-if="x.where" class="hint">{{ x.where }}</span></span>
               </li>
             </ul>
           </div>
@@ -587,5 +604,8 @@ input[type="number"] { width: 4.5em; box-sizing: border-box; color: #e8e2d0; }
 .families li { border-bottom: 1px solid #241f18; }
 .tiers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2em; flex: 0 1 auto; max-width: 45%; }
 .tiers .tier { padding: 0.05em 0.35em; font-size: 0.85em; }
+/* Side of a guaranteed modifier. */
+.kind, .lines > .kind { display: inline-block; padding: 0 0.35em; border: 1px solid #887448; border-radius: 3px; color: #e8c477; font-size: 0.8em; white-space: nowrap; }
+.lines > .kind { justify-self: start; margin-right: 0.4em; }
 .targets .mine { color: #2fd6a6; }
 </style>
