@@ -8,6 +8,7 @@ import { getSettings, saveSettings, type Settings } from "../settings";
 import { checkForUpdate, installUpdate, updateState } from "../updates";
 import { AUTHOR_HANDLE, DISCORD_URL, REDDIT_URL, DONATE_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
+import GggNotice from "./GggNotice.vue";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
 
 /** Opens the donor code form at once (from the donate bar's "I have a code"). */
@@ -140,6 +141,7 @@ async function copyHandle() {
       <strong>LazyPoe2 {{ version }}</strong>
       <span class="muted">{{ t(" · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs") }}</span>
     </p>
+    <GggNotice class="line" />
 
     <div class="row">
       <button :disabled="updateState.checking" @click="checkForUpdate(true)">

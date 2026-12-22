@@ -333,7 +333,8 @@ mockIPC(
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "supporter_status":
-        return false;
+        // &supporter=1: a donor, without the donate bar.
+        return params.get("supporter") === "1";
       case "plugin:app|version":
         return params.get("version") ?? "0.1.0";
       case "plugin:autostart|is_enabled":

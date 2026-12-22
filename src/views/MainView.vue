@@ -9,6 +9,7 @@ import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import TitleBar from "../components/TitleBar.vue";
 import DonateBar from "../components/DonateBar.vue";
+import GggNotice from "../components/GggNotice.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
@@ -250,6 +251,8 @@ onUnmounted(() => {
     </template>
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
+  <!-- Outside the scrolling content and the donate bar: always visible, for supporters too. -->
+  <GggNotice class="window-notice" />
   <WhatsNew />
   <SpanishNote />
   <CrashDialog />
@@ -263,6 +266,7 @@ onUnmounted(() => {
 /* The title bar stays put; only the content scrolls. */
 .window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
 .container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
+.window-notice { flex: none; padding: 0.25rem 1.5rem 0.35rem; border-top: 1px solid #2a251e; background: #14110e; text-align: center; }
 .hint { color: #a59d8a; margin: 0 0 0.4rem; }
 .recording-banner {
   display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; padding: 0.35rem 0.7rem;

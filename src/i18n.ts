@@ -440,6 +440,8 @@ const FR: Record<string, string> = {
   "What's new": "Nouveautés",
   " · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs":
     " · gratuit et open source (GPL-3.0) · ne lit que le presse-papiers, Client.txt et des API publiques",
+  "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.":
+    "Ce produit n'est ni affilié à Grinding Gear Games, ni approuvé par eux, de quelque manière que ce soit.",
   "Checking…": "Vérification…",
   "Check for updates": "Rechercher des mises à jour",
   "Check once a day": "Vérifier une fois par jour",

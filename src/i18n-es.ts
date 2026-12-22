@@ -711,6 +711,7 @@ export const ES: Record<string, string> = {
   About: "Acerca de",
   "What's new": "Novedades",
   " · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs": " · gratuito y de código abierto (GPL-3.0) · solo lee el portapapeles, Client.txt y las API públicas",
+  "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.": "Este producto no está afiliado a Grinding Gear Games ni respaldado por ellos de ninguna manera.",
   "Checking…": "Comprobando…",
   "Check for updates": "Buscar actualizaciones",
   "Check once a day": "Comprobar una vez al día",
