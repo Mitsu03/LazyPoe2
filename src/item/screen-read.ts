@@ -1,7 +1,7 @@
 /**
- * Screen read: the lines Windows' OCR read on screen, matched to the modifiers the last item
- * checked can get (regular and desecrated), with the tier their values fall in. For what can't
- * be copied, like the Well of Souls' options.
+ * Screen read: the lines Windows' OCR read on screen, matched to the modifiers the item can get
+ * (regular and desecrated), with the tier their values fall in. For what can't be copied, like
+ * the Well of Souls' options.
  */
 import type { ModFamily, ModTier } from "./possible-mods";
 
@@ -96,36 +96,65 @@ export function similarity(a: string, b: string): number {
   return 1 - prev[b.length] / Math.max(a.length, b.length);
 }
 
+/** How many times each character is in a text. */
+export type CharCounts = Map<string, number>;
+export function charCounts(text: string): CharCounts {
+  const counts: CharCounts = new Map();
+  for (const c of text) counts.set(c, (counts.get(c) ?? 0) + 1);
+  return counts;
+}
+/** At most this similarity, from the characters alone: rules most texts out without comparing them. */
+export function similarityBound(a: string, aCounts: CharCounts, b: string, bCounts: CharCounts): number {
+  const longest = Math.max(a.length, b.length);
+  if (!longest || Math.min(a.length, b.length) / longest < 0.5) return longest ? Math.min(a.length, b.length) / longest : 1;
+  let shared = 0;
+  for (const [c, n] of aCounts) shared += Math.min(n, bCounts.get(c) ?? 0);
+  return shared / longest;
+}
+
 const MIN_SCORE = 0.8;
 
 /**
  * The modifiers recognised among the lines read, best match per line, top to bottom. A
- * modifier of several lines (hybrids) needs them one under the other.
+ * modifier of several lines (hybrids) needs them right under each other: two options aren't one.
  */
 export function matchScreen(lines: ScreenLine[], families: ModFamily[]): ScreenMatch[] {
   const read = [...lines]
     .sort((a, b) => a.y - b.y || a.x - b.x)
     .map((l) => ({ line: l, text: cleanOcr(l.text), shape: skeleton(cleanOcr(l.text)) }))
-    .filter((l) => l.shape.replace(/[^a-z]/g, "").length >= 6);
+    .filter((l) => l.shape.replace(/[^a-z]/g, "").length >= 6)
+    .map((l) => ({ ...l, counts: charCounts(l.shape) }));
   // Each family's text shape, line by line (from its best tier).
-  const shapes = families.map((f) => ({ family: f, lines: (f.allTiers[0] ?? f.tiers[0]).text.split("\n").map(skeleton) }));
+  const shapes = families.map((f) => ({ family: f, lines: (f.allTiers[0] ?? f.tiers[0]).text.split("\n").map(skeleton).map((shape) => ({ shape, counts: charCounts(shape) })) }));
 
   const found: ScreenMatch[] = [];
   const used = new Set<number>();
+  /** The line right under this one, in the same column: the next option of a list is further down. */
+  const under = (i: number) => {
+    const { x, y, width, height } = read[i].line;
+    return read.findIndex(
+      ({ line: l }, k) => k > i && !used.has(k) && l.y > y + height / 2 && l.y - y <= 2.5 * Math.max(height, l.height) && l.x < x + width && x < l.x + l.width,
+    );
+  };
   for (let i = 0; i < read.length; i++) {
     if (used.has(i)) continue;
     let best: { family: ModFamily; score: number; count: number } | undefined;
+    const block = [i];
+    for (let next = i; (next = under(next)) >= 0; ) block.push(next);
     for (const s of shapes) {
-      if (i + s.lines.length > read.length) continue;
+      if (s.lines.length > block.length) continue;
+      const enough = MIN_SCORE * s.lines.length - 1e-9;
+      if (s.lines.reduce((sum, l, k) => sum + similarityBound(read[block[k]].shape, read[block[k]].counts, l.shape, l.counts), 0) < enough) continue;
       let total = 0;
-      for (let k = 0; k < s.lines.length; k++) total += similarity(read[i + k].shape, s.lines[k]);
+      for (let k = 0; k < s.lines.length; k++) total += similarity(read[block[k]].shape, s.lines[k].shape);
       const score = total / s.lines.length;
       if (score >= MIN_SCORE && (!best || score > best.score || (score === best.score && s.lines.length > best.count)))
         best = { family: s.family, score, count: s.lines.length };
     }
     if (!best) continue;
-    const parts = read.slice(i, i + best.count);
-    parts.forEach((_, k) => used.add(i + k));
+    const taken = block.slice(0, best.count);
+    const parts = taken.map((k) => read[k]);
+    taken.forEach((k) => used.add(k));
     const text = parts.map((p) => p.text).join("\n");
     const x = Math.min(...parts.map((p) => p.line.x));
     const right = Math.max(...parts.map((p) => p.line.x + p.line.width));
@@ -136,7 +165,7 @@ export function matchScreen(lines: ScreenLine[], families: ModFamily[]): ScreenM
 }
 
 /** The tier whose ranges hold every value read, best tier first. */
-function tierOf(family: ModFamily, read: number[]): Pick<ScreenMatch, "tier" | "rank" | "roll"> {
+export function tierOf(family: ModFamily, read: number[]): Pick<ScreenMatch, "tier" | "rank" | "roll"> {
   const all = family.allTiers.length ? family.allTiers : family.tiers;
   for (let i = 0; i < all.length; i++) {
     const r = ranges(all[i].text);

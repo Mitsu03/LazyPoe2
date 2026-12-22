@@ -17,8 +17,10 @@ import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
-import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
-import { hasModPool, screenFamilies, screenItem } from "../item/screen-families";
+import { inList, matchNames, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { inTooltip, wellNotes } from "../item/screen-base";
+import { hasModPool, readTiers, screenItem } from "../item/screen-families";
+import { screenMessage } from "../screen-message";
 import MarketView from "../components/MarketView.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
@@ -51,10 +53,10 @@ const RESIZE_EDGES: ResizeDirection[] = [
 const item = ref<ParsedItem | null>(null);
 /**
  * The last item copied that can get modifiers (kept when a later copy fails, or is currency
- * such as an omen): the screen read gives its tiers.
+ * such as an omen): the screen read uses it when the item on screen can't be read.
  */
 const lastItem = ref<ParsedItem | null>(null);
-/** The item a screen read gives the tiers of: the one shown if it can get modifiers, else the last. */
+/** The item checked a screen read may be about: the one shown if it can get modifiers, else the last. */
 const tierItem = computed(() => screenItem(item.value, lastItem.value, modData));
 /** The copied text of the item shown (saved as "my gear" on request). */
 const itemText = ref("");
@@ -599,24 +601,35 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
 
 /**
  * Modifiers read on screen (the Well of Souls' options): "T2/5" beside each, over the game, for
- * the last item checked or the base named on screen. False when none was recognised.
+ * the item on screen, named above them. "T?" and what to do when the item isn't known and the
+ * tier depends on it. False when no modifier was recognised.
  */
 async function showTierLabels(lines: ScreenLine[], session?: number): Promise<boolean> {
   // The item's tooltip may be on screen too: only the lines under its "Well of Souls" note.
-  const note = lines.find((l) => /well of souls to reveal|puits des [âa]mes pour r[ée]v[ée]ler/i.test(l.text));
-  const found = matchScreen(lines, screenFamilies(tierItem.value, lines, modData)).filter((m) => m.rank && (!note || m.y > note.y));
+  const notes = wellNotes(lines);
+  const top = Math.min(...notes.map((n) => n.y));
+  const { target, matches } = readTiers(tierItem.value, lines, modData);
+  const found = matches.filter((m) => (m.rank || m.unsure) && (!notes.length || (m.y > top && !notes.some((n) => inTooltip(m, n)))));
   if (!found.length) return false;
-  const tierCount = (m: (typeof found)[number]) => m.family.allTiers.length || m.family.tiers.length;
+  const ranks = found.flatMap((m) => m.rank ?? []);
   const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = found.map((m) => ({
     x: m.x + m.width,
     y: m.y,
     height: m.height,
-    text: `T${m.rank}/${tierCount(m)}${m.roll !== undefined ? ` · ${Math.round(m.roll * 100)}%` : ""}${m.family.abyssal ? " ◆" : ""}`,
-    muted: false,
-    best: found.length > 1 && m.rank === Math.min(...found.map((x) => x.rank!)),
+    text: m.rank ? `T${m.rank}${m.of ? `/${m.of}` : ""}${m.roll !== undefined ? ` · ${Math.round(m.roll * 100)}%` : ""}${m.family.abyssal ? " ◆" : ""}` : "T?",
+    muted: !m.rank,
+    best: ranks.length > 1 && m.rank === Math.min(...ranks),
   }));
   const first = noteAnchor(found)!;
-  labels.push({ x: first.x, y: Math.round(first.y - first.height * 1.4), height: first.height, text: t("Experimental OCR: a line may be missed or misread"), muted: true });
+  const above = (text: string, y: number, muted: boolean) => labels.push({ x: first.x, y: Math.round(y), height: first.height, text, muted });
+  const message = screenMessage(target, found, settings.value);
+  let y = first.y - first.height * 1.4;
+  // What to do comes alone: nothing else to read above the options.
+  if (message?.kind !== "unknown") {
+    above(t("Experimental OCR: a line may be missed or misread"), y, true);
+    y -= Math.max(first.height * 1.2, 26 * (window.devicePixelRatio || 1));
+  }
+  if (message) above(message.text, y, false);
   try {
     await invoke("show_labels", { session, labels, names: found.map((m) => m.text) });
     return true;
@@ -779,6 +792,7 @@ async function searchTrade() {
       :lines="screenRead.lines"
       :error="screenRead.error"
       :item="tierItem"
+      :settings="settings"
       @back="closeScreenRead"
       @layout="onLayout"
     />

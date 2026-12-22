@@ -1,3 +1,8 @@
+# Next version
+
+- Screen read at the Well of Souls: the tiers are now those of the item shown on screen, not of the last item you checked (evasion boots got the tiers of a shield). The item is named above the tiers. When it isn't recognised, no doubtful tier is shown: a message says what to do, with your own shortcuts.
+- French and Spanish clients: the tiers of a copied item are matched to its own base, so boots no longer lose the tier list of modifiers that go higher on other items.
+
 # 0.3.36 (published 23 December 2026)
 
 - New, experimental: Method 1, a guided craft in Advanced Crafting. Choose the modifiers you want and the worst tier you accept: LazyPoe2 reads the item and says the next step, why, its omens, its known cost, its risk, and what to do if it fails. "Open this step" prepares it in the simulation. It follows a players' chart adapted to patch 1.0; nothing is done in the game, and no result is promised.

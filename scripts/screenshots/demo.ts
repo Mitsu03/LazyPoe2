@@ -6,6 +6,7 @@ import { createApp, nextTick } from "vue";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import App from "../../src/App.vue";
+import LabelsView from "../../src/views/LabelsView.vue";
 import { applyChanges } from "../../src/settings";
 import { WINDOW_ANSWERS } from "./window-answers";
 
@@ -349,6 +350,8 @@ mockIPC(
       case "edit_note":
         ((window as unknown as { noteCalls?: unknown[] }).noteCalls ??= []).push({ cmd, ...(args as object) });
         return null;
+      case "show_labels":
+        return emit("labels", args);
       case "overlay_max_height":
         return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":
@@ -401,6 +404,19 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     else await emit("item-copy", { status: "copied", text: itemText, trade: (params.get("trade") as "panel" | null) ?? undefined });
     await wait(200);
     if (view === "overlay") (document.querySelector(".currency-toggle") as HTMLElement | null)?.click();
+  }
+  // &screen=well|options|none: a screen read at the Well of Souls (Cavalry Boots), its labels over
+  // the page: with the item's tooltip, with the options only (item=none: not recognised), with
+  // nothing readable (the panel).
+  const screen = params.get("screen");
+  if (screen) {
+    createApp(LabelsView).mount(document.body.appendChild(document.createElement("div")));
+    await wait(200);
+    const at = (text: string, x: number, y: number, width: number) => ({ text, x, y, width, height: 28 });
+    const tooltip = [at("CAVALRY BOOTS", 1270, 20, 296), at("BOOTS", 1370, 93, 98), at("EVASION RATING: 233", 1246, 138, 345), at("TAKE THIS ITEM TO THE WELL OF SOULS TO REVEAL THE DESECRATED MODIFIER", 797, 570, 1240)];
+    const options = [at("42% INCREASED EVASION RATING", 380, 1003, 532), at("+153 TO EVASION RATING", 444, 1165, 405), at("41% INCREASED EVASION RATING", 380, 1303, 532), at("+98 TO STUN THRESHOLD", 444, 1348, 404)];
+    const lines = screen === "none" ? [at("Inventory", 20, 20, 90)] : [...(screen === "well" ? tooltip : []), ...options];
+    await emit("screen-read", { lines, error: null, window: "overlay", auto: false, session: 1 });
   }
   await nextTick();
   await wait(300);

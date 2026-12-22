@@ -1,26 +1,26 @@
 <script setup lang="ts">
 // Screen read: the modifiers read on screen (Well of Souls' options…), with the tier each one
-// would be on the last item checked.
+// would be on the item on screen.
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { modData } from "../mod-data";
 import { t } from "../i18n";
 import type { ParsedItem } from "../item/parser";
-import { screenFamilies } from "../item/screen-families";
-import { matchScreen, type ScreenLine } from "../item/screen-read";
+import { readTiers } from "../item/screen-families";
+import type { ScreenLine } from "../item/screen-read";
+import { screenMessage } from "../screen-message";
+import type { Settings } from "../settings";
 
-const props = defineProps<{ lines: ScreenLine[]; error?: string | null; item: ParsedItem | null }>();
+const props = defineProps<{ lines: ScreenLine[]; error?: string | null; /** The last item checked. */ item: ParsedItem | null; settings?: Settings | null }>();
 const emit = defineEmits<{ back: []; layout: [] }>();
 
-/**
- * Every family the item can get: regular and desecrated (a bone's options can be either). Item
- * level not applied: the Well of Souls offered a level 65 Kurgal modifier on an ilvl 61 dagger.
- */
-const families = computed(() => screenFamilies(props.item, props.lines, modData));
-const matches = computed(() => matchScreen(props.lines, families.value));
+const read = computed(() => readTiers(props.item, props.lines, modData));
+const matches = computed(() => read.value.matches);
+/** The item checked, when the tiers are its own. */
+const checked = computed(() => read.value.target.item);
+const message = computed(() => screenMessage(read.value.target, matches.value, props.settings));
 const showLines = ref(false);
 
 const pct = (roll?: number) => (roll === undefined ? "" : `${Math.round(roll * 100)}%`);
-const tierCount = (m: (typeof matches.value)[number]) => (m.family.allTiers.length || m.family.tiers.length);
 
 watch([matches, showLines], () => nextTick(() => emit("layout")));
 onMounted(() => nextTick(() => emit("layout")));
@@ -30,34 +30,35 @@ onMounted(() => nextTick(() => emit("layout")));
   <section class="screen-read">
     <h2>{{ t("Read on screen") }}</h2>
     <p class="experimental">{{ t("Experimental OCR: a line may be missed or misread") }}</p>
-    <p v-if="item" class="meta">
-      {{ t("Tiers for your last item checked:") }} <strong>{{ item.name || item.baseType }}</strong
-      ><template v-if="item.name"> · {{ item.baseType }}</template><template v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</template>
+    <p v-if="message" :class="message.kind === 'unknown' ? 'warn' : 'meta'">
+      <strong>{{ message.text }}</strong
+      ><template v-if="message.kind === 'item' && checked?.name"> · {{ checked.name }}</template
+      ><template v-if="message.kind === 'item' && checked?.itemLevel"> · ilvl {{ checked.itemLevel }}</template>
     </p>
-    <p v-else-if="!matches.length" class="warn">{{ t("Check the item first (mod check), so its tiers are known: then read the screen again.") }}</p>
     <p v-if="error" class="error">{{ error }}</p>
 
     <ul v-if="matches.length" class="found">
       <li v-for="(m, i) in matches" :key="i">
         <span class="tier" :class="{ unknown: !m.tier }"
-          >{{ m.rank ? `T${m.rank}` : "T?" }}<span class="of">/{{ tierCount(m) }}</span></span
+          >{{ m.rank ? `T${m.rank}` : "T?" }}<span v-if="m.of" class="of">/{{ m.of }}</span></span
         >
         <span class="body">
           <span class="text" :class="{ abyssal: m.family.abyssal }"
             ><span v-if="m.family.abyssal" class="mark">◆ </span>{{ m.text.replace("\n", " · ") }}</span
           >
           <span class="detail">
-            <template v-if="m.tier">{{ m.tier.text.replace("\n", " · ") }} · {{ t("roll {pct}", { pct: pct(m.roll) }) }}</template>
+            <template v-if="m.tier">{{ m.tier.text.replace("\n", " · ") }}<template v-if="m.roll !== undefined"> · {{ t("roll {pct}", { pct: pct(m.roll) }) }}</template></template>
+            <template v-else-if="m.unsure">{{ t("The tier depends on the item.") }}</template>
             <template v-else>{{ t("The value read fits no tier: it may be misread.") }}</template>
             <template v-if="m.family.lord"> · {{ m.family.lord }}</template>
-            <template v-if="m.tier && !m.family.abyssal && item?.itemLevel && m.tier.level > item.itemLevel">
+            <template v-if="m.tier && !m.family.abyssal && checked?.itemLevel && m.tier.level > checked.itemLevel">
               · {{ t("needs item level {n}", { n: m.tier.level }) }}</template
             >
           </span>
         </span>
       </li>
     </ul>
-    <p v-else-if="item && !error" class="none">
+    <p v-else-if="read.target.base && !error" class="none">
       {{ t("No modifier of this item recognised on screen ({n} lines read).", { n: lines.length }) }}
     </p>
 
@@ -77,7 +78,7 @@ onMounted(() => nextTick(() => emit("layout")));
 h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
 .meta { margin: 0; color: #8a8170; font-size: 0.85em; }
 .meta strong { color: #c9c2ad; font-weight: 600; }
-.warn { margin: 0; color: #d8b36a; font-size: 0.9em; }
+.warn { margin: 0; color: #e8c477; }
 .error { margin: 0; color: #ff8a7a; font-size: 0.9em; }
 .none { margin: 0; color: #a59e8a; font-size: 0.9em; }
 .found { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
