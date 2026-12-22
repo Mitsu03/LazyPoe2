@@ -32,6 +32,8 @@ pub enum Action {
     CloseOverlay,
     ShowWindow,
     Notepad,
+    /// Mod check that opens Advanced Crafting in the overlay (a simulation: nothing is crafted).
+    AdvancedCrafting,
     /// Mod check that shows the price check in the overlay.
     TradeSearch,
     /// Mod check that opens the item's search on the trade site, in the browser.
@@ -78,6 +80,7 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
             active.push((shortcuts.trade_search, Action::TradeSearch));
             active.push((shortcuts.trade_site, Action::TradeSite));
             active.push((shortcuts.compare, Action::Compare));
+            active.push((shortcuts.advanced_crafting, Action::AdvancedCrafting));
             if current.screen_read {
                 active.push((shortcuts.screen_read, Action::ScreenRead));
             }
@@ -107,6 +110,7 @@ pub fn run_action(app: &AppHandle, action: Action) {
         Action::TradeSearch => crate::on_mod_check(app, true, crate::Trade::Panel),
         Action::TradeSite => crate::on_mod_check(app, false, crate::Trade::Site),
         Action::Compare => crate::on_mod_check(app, true, crate::Trade::Compare),
+        Action::AdvancedCrafting => crate::on_mod_check(app, true, crate::Trade::Craft),
         Action::ScreenRead => crate::on_screen_read(app),
         Action::Hideout => {
             debug::line("[chat] /hideout pressed");

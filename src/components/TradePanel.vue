@@ -68,7 +68,9 @@ function scoreStyle(l: { item?: ListingItem }) {
   const v = verdictOf(l);
   return v ? { "--verdict": v.color } : {};
 }
-const emit = defineEmits<{ back: []; layout: []; frame: [colours: { grade?: string; score?: string } | null] }>();
+const emit = defineEmits<{ back: [];
+  /** Advanced Crafting, on the same item. */
+  craft: []; layout: []; frame: [colours: { grade?: string; score?: string } | null] }>();
 
 // This item's own gear score and verdict, and its colours for the title bar or border, as in the
 // item view.
@@ -393,6 +395,10 @@ function openListing(l: Listing) {
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
     </p>
 
+    <p class="craft-row">
+      <button type="button" class="craft-open" @click="emit('craft')"><AppIcon name="hammer" /> {{ t("Advanced Crafting") }}</button>
+      <span>{{ t("Every crafting method, simulated on this item.") }}</span>
+    </p>
     <div class="presets">
       <button :class="{ active: preset === 'similar' }" :title="t('The good tiers, values a bit lowered (Options → Price check)')" @click="apply('similar')">
         {{ t("Similar") }}
@@ -613,9 +619,12 @@ function openListing(l: Listing) {
 .head h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
 .meta { margin: 0.1rem 0 0.2rem; color: #8a8170; font-size: 0.8em; }
 .presets { display: flex; gap: 0.3rem; }
-.presets button, .actions button {
+.presets button, .actions button, .craft-open {
   background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
 }
+.craft-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin: 0.1rem 0 0.2rem; color: #a59d8a; font-size: 0.8em; }
+.craft-row .craft-open { font-size: 1.05em; color: #e8c477; }
+.craft-open:hover, .craft-open:focus-visible { border-color: #d8b36a; }
 .presets button.active { border-color: #2fd6a6; color: #2fd6a6; }
 .presets button.all { margin-left: auto; }
 .check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }

@@ -1,0 +1,530 @@
+<script lang="ts">
+import type { ParsedItem as Item } from "../item/parser";
+import type { CraftSession as Session } from "../item/craft-simulation";
+/** The steps of each item, kept while the overlay shows it (to the price check and back). */
+const SESSIONS = new WeakMap<Item, Session>();
+</script>
+
+<script setup lang="ts">
+// Advanced Crafting: every crafting method, by family, on a simulated copy of the item shown.
+// It informs and simulates only: nothing here acts in the game.
+import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import AppIcon from "./AppIcon.vue";
+import { modData } from "../mod-data";
+import { gameName, itemModText, t } from "../i18n";
+import { craftingText } from "../crafting-text";
+import { priceLabel, prices, valueLabel } from "../prices";
+import { affixSlots, type ParsedItem } from "../item/parser";
+import { familyChances, familyKey, formatChance } from "../item/chances";
+import { currencyById, iconByName } from "../item/currency";
+import {
+  anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
+  type CraftFamilyId, type CraftMethod, type MethodStatus, type SimulatedMod,
+} from "../item/craft-catalogue";
+import { activeOmens, currentState, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
+import type { ModFamily, ModTier } from "../item/possible-mods";
+import type { UtilityAssumptions } from "../item/utility-crafting";
+
+const props = defineProps<{ item: ParsedItem; units?: string[]; showChances?: boolean }>();
+const emit = defineEmits<{ layout: []; back: [] }>();
+
+const session = shallowRef<CraftSession>(SESSIONS.get(props.item) ?? newSession(props.item));
+const omens = ref<string[]>([]);
+const query = ref("");
+const onlyUsable = ref(false);
+const opened = ref<CraftFamilyId[]>([]);
+const chosen = ref<string | null>(null);
+const showRecipes = ref(false);
+watch(() => props.item, (item) => {
+  session.value = SESSIONS.get(item) ?? newSession(item);
+  omens.value = [];
+  chosen.value = null;
+});
+function setSession(next: CraftSession) {
+  session.value = next;
+  SESSIONS.set(props.item, next);
+}
+
+const state = computed(() => currentState(session.value));
+const item = computed(() => state.value.item);
+const ctx = computed(() => craftContext(item.value, modData, omens.value, state.value.assumptions));
+const methods = computed(() => craftMethods(modData));
+const statuses = computed(() => new Map(methods.value.map((m) => [m.name, methodStatus(m, ctx.value)])));
+const statusOf = (m: CraftMethod): MethodStatus => statuses.value.get(m.name)!;
+const usable = (m: CraftMethod) => ["yes", "maybe"].includes(statusOf(m).state);
+const MARKS = { yes: "✓", maybe: "?", no: "✗", info: "i" } as const;
+/** A state in words: the mark alone isn't enough. */
+const stateText = (state: MethodStatus["state"]) =>
+  state === "yes" ? t("Works on this item") : state === "maybe" ? t("May work: depends on something the copy doesn't say") : state === "no" ? t("Doesn't work on this item") : t("Shown for information");
+const ORDER = { yes: 0, maybe: 1, no: 2, info: 3 };
+
+const found = computed(() => searchMethods(methods.value, query.value, gameName).filter((m) => !onlyUsable.value || usable(m)));
+const families = computed(() =>
+  CRAFT_FAMILIES.map((f) => {
+    const list = found.value.filter((m) => m.family === f.id);
+    return { ...f, usable: list.filter(usable).length, methods: [...list].sort((a, b) => ORDER[statusOf(a).state] - ORDER[statusOf(b).state]) };
+  }).filter((f) => f.methods.length),
+);
+const isOpen = (id: CraftFamilyId) => !!query.value.trim() || opened.value.includes(id);
+function toggleFamily(id: CraftFamilyId) {
+  opened.value = opened.value.includes(id) ? opened.value.filter((x) => x !== id) : [...opened.value, id];
+}
+
+const method = computed(() => methods.value.find((m) => m.name === chosen.value));
+const status = computed(() => (method.value ? statusOf(method.value) : undefined));
+const main = ref<HTMLElement | null>(null);
+async function choose(name: string | null) {
+  chosen.value = name;
+  showRecipes.value = false;
+  await nextTick();
+  main.value?.scrollIntoView?.({ block: "nearest" });
+}
+/** From an omen: the method it changes, with the omen active. */
+function useOmen(target: CraftMethod) {
+  omens.value = [...new Set([...omens.value, method.value!.name])];
+  choose(target.name);
+}
+const targetsOfOmen = computed(() => {
+  if (method.value?.engine.by !== "omen") return [];
+  const withOmen = craftContext(item.value, modData, [...new Set([...omens.value, method.value.name])], state.value.assumptions);
+  return omenTargets(method.value, modData)
+    .map((m) => ({ method: m, state: methodStatus(m, withOmen).state }))
+    .sort((a, b) => ORDER[a.state] - ORDER[b.state]);
+});
+const availableOmens = computed(() => (method.value ? methodOmens(method.value, ctx.value.itemClass) : []));
+const omenOn = (name: string) => omens.value.includes(name);
+function toggleOmen(name: string) {
+  omens.value = omenOn(name) ? omens.value.filter((o) => o !== name) : [...omens.value, name];
+}
+
+// --- The step being simulated -------------------------------------------------------------------
+const stage = shallowRef<CraftStage | null>(null);
+/** The user answered at least once: "Start this step again" is offered. */
+const begun = ref(false);
+const picked = ref<number[]>([]);
+const amount = ref<number | "">("");
+const nowCorrupted = ref(false);
+function show(next: CraftStage | null) {
+  picked.value = [];
+  nowCorrupted.value = false;
+  amount.value = next?.type === "number" ? next.min : "";
+  stage.value = next;
+}
+function restart() {
+  begun.value = false;
+  const m = method.value;
+  const s = status.value;
+  show(m && s && usable(m) && m.engine.by !== "omen" ? startCraft(m, s, ctx.value, state.value) : null);
+}
+watch([method, ctx], restart, { immediate: true });
+function answer(next: CraftStage) {
+  if (next.type !== "done") {
+    begun.value = true;
+    return show(next);
+  }
+  const m = method.value!;
+  const spent = activeOmens(m, ctx.value);
+  setSession({ ...session.value, steps: [...session.value.steps, { method: m, omens: spent, materials: next.materials, log: next.log, state: next.state }] });
+  // An omen changes one use only.
+  omens.value = omens.value.filter((o) => !spent.includes(o));
+}
+function togglePicked(index: number) {
+  picked.value = picked.value.includes(index) ? picked.value.filter((i) => i !== index) : [...picked.value, index].sort((a, b) => a - b);
+}
+const amountValid = computed(() => {
+  const s = stage.value;
+  return s?.type === "number" && typeof amount.value === "number" && Number.isInteger(amount.value) && amount.value >= s.min && amount.value <= s.max;
+});
+const undo = () => setSession({ ...session.value, steps: session.value.steps.slice(0, -1) });
+const reset = () => setSession(newSession(props.item));
+
+const familyLists = computed(() => {
+  const s = stage.value;
+  if (s?.type !== "family") return [];
+  const chances = props.showChances && s.weighted ? familyChances([...s.prefixes, ...s.suffixes]) : null;
+  const chance = (f: ModFamily) => {
+    const c = chances?.families.get(familyKey(f));
+    return !chances ? "" : c?.chance === undefined ? "?" : `${c.partial ? "≥ " : ""}${formatChance(c.chance)}`;
+  };
+  return [
+    { title: "Prefixes", rows: s.prefixes },
+    { title: "Suffixes", rows: s.suffixes },
+  ]
+    .filter((g) => g.rows.length)
+    .map((g) => ({ ...g, rows: g.rows.map((family) => ({ family, chance: chance(family) })) }));
+});
+function pickTier(family: ModFamily, tier: ModTier) {
+  if (stage.value?.type === "family") answer(stage.value.next(family, tier));
+}
+
+// --- Assumptions: what the copy doesn't say ------------------------------------------------------
+type Assumption = keyof UtilityAssumptions;
+const assumed = computed((): Assumption[] => {
+  const m = method.value;
+  if (!m || !usable(m)) return [];
+  if (m.name === "Artificer's Orb") return ["socketLimit", "emptySockets"];
+  if (m.engine.by === "runeforging") return ["benchUnlocked"];
+  if (m.engine.by === "utility" && ["runes", "soulcores", "idols", "augments"].includes(m.family)) return ["emptySockets", "augmentRestrictionsChecked"];
+  return [];
+});
+function assume(changes: UtilityAssumptions) {
+  const next = { ...state.value, assumptions: { ...state.value.assumptions, ...changes } };
+  const { steps } = session.value;
+  setSession(steps.length ? { ...session.value, steps: [...steps.slice(0, -1), { ...steps[steps.length - 1], state: next }] } : { ...session.value, start: next });
+}
+const numberOf = (event: Event) => {
+  const { value } = event.target as HTMLInputElement;
+  return value === "" ? undefined : Number(value);
+};
+const checkedOf = (event: Event) => (event.target as HTMLInputElement).checked;
+
+// --- Texts and prices ----------------------------------------------------------------------------
+const priced = computed(() => !!props.units?.length);
+const priceOf = (name: string) => (props.units?.length ? priceLabel(name, props.units) : "");
+const icon = (m: CraftMethod) =>
+  modData.icons[m.name] ? iconByName(m.name) : m.engine.by === "currency" && !["desecrate", "reforge"].includes(m.engine.currency) ? currencyById(m.engine.currency).icon : undefined;
+/** A cost in the chosen unit, and the names it leaves out. */
+function costOf(steps: Parameters<typeof stepsCost>[0]) {
+  const { total, missing } = stepsCost(steps, prices.snapshot?.values);
+  return { total: total > 0 ? valueLabel(total, props.units ?? []) : "", missing };
+}
+const stepCost = (step: { materials: { name: string; count: number }[] }) => {
+  const cost = costOf([step]);
+  return cost.missing.length ? t("price unknown") : cost.total;
+};
+const total = computed(() => costOf(session.value.steps));
+/** One use of several materials, omens included. */
+const useCost = computed(() => {
+  const m = method.value;
+  if (!m || !usable(m) || m.engine.by === "omen") return undefined;
+  const own = status.value?.preview?.materials ?? (m.name === RUNEFORGING ? [] : [{ name: m.name, count: 1 }]);
+  const materials = [...own, ...activeOmens(m, ctx.value).map((name) => ({ name, count: 1 }))];
+  return materials.length > 1 || own.some((x) => x.count > 1) ? costOf([{ materials }]) : undefined;
+});
+/** Lines of a simulated modifier are English: shown in the item's language, like the possible ones. */
+const lineOf = (mod: SimulatedMod, line: string) => ("family" in mod ? itemModText(line, item.value.language) : line);
+const modLine = (english: string) => english.split(" / ").map((part) => itemModText(part, item.value.language)).join(" / ");
+const logText = (l: CraftLog) => t(l.text, { ...l.vars, ...(l.mod ? { mod: modLine(l.mod) } : {}) });
+const modName = (index: number) => {
+  const mod = item.value.mods[index];
+  return mod ? mod.lines.map((l) => lineOf(mod, l)).join(" / ") : "";
+};
+const slots = computed(() => affixSlots(item.value));
+const modGroups = computed(() =>
+  [
+    { title: "", slot: undefined, mods: item.value.mods.filter((m) => m.kind !== "prefix" && m.kind !== "suffix") },
+    { title: "Prefixes", slot: slots.value.prefixes, mods: item.value.mods.filter((m) => m.kind === "prefix") },
+    { title: "Suffixes", slot: slots.value.suffixes, mods: item.value.mods.filter((m) => m.kind === "suffix") },
+  ].filter((g) => g.mods.length || g.slot?.max),
+);
+const baseLabel = computed(() => item.value.baseLabel ?? gameName(item.value.baseType));
+const targets = computed(() => {
+  if (!method.value) return [];
+  const { itemClass, baseName } = ctx.value;
+  return methodTargets(method.value)
+    .map((x) => ({
+      lines: (x.classes.length ? itemModText(x.text, item.value.language) : craftingText(x.text)).split("\n"),
+      mine: !!itemClass && x.classes.includes(itemClass) && (!x.bases || x.bases.includes(baseName ?? "")),
+      where: x.bases?.map(gameName).join(", ") ?? x.classes.join(", "),
+    }))
+    .sort((a, b) => Number(b.mine) - Number(a.mine));
+});
+const recipes = computed(() => (method.value?.engine.by === "runeforging" ? anvilRecipes(method.value.engine.material) : []));
+
+// The overlay's height follows what is shown.
+watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], () => emit("layout"), { flush: "post" });
+</script>
+
+<template>
+  <section class="craft">
+    <header class="item-head">
+      <h2>{{ t("Advanced Crafting") }}</h2>
+      <p class="meta">
+        <template v-if="item.name">{{ item.name }} · </template>{{ baseLabel }} · {{ t(item.rarity) }}<template v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</template>
+      </p>
+    </header>
+    <p class="hint">{{ t("A simulation on a copy of the item: nothing is done in the game. You choose the result of each step.") }}</p>
+    <p v-if="ctx.blocked" class="warn">{{ t(ctx.blocked) }} {{ t("You can still browse every method below.") }}</p>
+    <p v-else-if="ctx.unsure" class="warn">{{ t(ctx.unsure) }}</p>
+
+    <div class="columns">
+      <!-- The simulated item, its steps and their cost. -->
+      <div class="side">
+        <h3>{{ t(session.steps.length ? "Simulated item" : "Item copied") }}</h3>
+        <p class="props">
+          <span v-if="item.quality">{{ t("Quality: {n}%", { n: item.quality }) }}</span>
+          <span v-if="item.augmentSockets !== undefined">{{ t("Augment Sockets: {n}", { n: item.augmentSockets }) }}</span>
+          <span v-if="item.gem?.level">{{ t("Gem level: {n}", { n: item.gem.level }) }}</span>
+          <span v-if="item.gem?.supportSockets">{{ t("Support Gem Sockets: {n}", { n: item.gem.supportSockets }) }}</span>
+          <span v-if="item.corrupted" class="bad">{{ t("Corrupted") }}</span>
+          <span v-if="item.sanctified" class="bad">{{ t("Sanctified") }}</span>
+          <span v-if="item.mirrored" class="bad">{{ t("Mirrored") }}</span>
+        </p>
+        <ul v-if="item.enchants.length || item.runes.length" class="mods">
+          <li v-for="(line, i) in [...item.enchants, ...item.runes]" :key="i" class="extra"><span class="lines">{{ modLine(line) }}</span></li>
+        </ul>
+        <div v-for="g in modGroups" :key="g.title">
+          <h4 v-if="g.title">{{ t(g.title) }} <template v-if="g.slot">{{ g.mods.length }}/{{ g.slot.max }}</template></h4>
+          <ul class="mods">
+            <li v-for="(m, i) in g.mods" :key="i">
+              <span v-if="m.tier" class="tier">T{{ m.tier }}</span>
+              <span class="lines">
+                <span v-for="(line, j) in m.lines" :key="j">{{ lineOf(m, line) }}</span>
+                <span v-if="m.qualifier" class="qualifier">{{ t(m.qualifier) }}</span>
+              </span>
+            </li>
+          </ul>
+        </div>
+        <p v-for="note in state.notes" :key="note" class="hint">{{ t(note) }}</p>
+        <p v-if="state.stopped" class="warn">{{ t(state.stopped) }}</p>
+
+        <h3>{{ t("Steps") }}</h3>
+        <p v-if="!session.steps.length" class="hint">{{ t("None yet: pick a method, then the result you got or want.") }}</p>
+        <ol v-else class="steps">
+          <li v-for="(s, i) in session.steps" :key="i">
+            <strong>{{ [s.method.name, ...s.omens].map(gameName).join(" + ") }}</strong>
+            <span v-if="priced && s.materials.length" class="price"> {{ stepCost(s) }}</span>
+            <span v-for="(l, j) in s.log" :key="j" class="log">{{ logText(l) }}</span>
+          </li>
+        </ol>
+        <template v-if="session.steps.length">
+          <p v-if="priced" class="total">
+            {{ total.total ? t("Total: {price}", { price: total.total }) : t("Total unavailable: one or more prices are missing.") }}
+            <span v-if="total.total && total.missing.length" class="bad">{{ t("without {names}: no price known", { names: total.missing.map(gameName).join(", ") }) }}</span>
+          </p>
+          <p class="buttons">
+            <button type="button" class="undo" @click="undo">{{ t("Undo last step") }}</button>
+            <button type="button" class="reset" @click="reset">{{ t("Reset to the copied item") }}</button>
+          </p>
+        </template>
+      </div>
+
+      <div ref="main" class="main">
+        <!-- One method: what it does, then its result. -->
+        <div v-if="method && status" class="detail">
+          <button type="button" class="all" @click="choose(null)"><AppIcon name="chevron-left" /> {{ t("All methods") }}</button>
+          <h3 class="name">
+            <img v-if="icon(method)" :src="icon(method)" alt="" />{{ gameName(method.name) }}
+            <span v-if="priced && method.name !== RUNEFORGING" class="price">{{ priceOf(method.name) || t("no price") }}</span>
+          </h3>
+          <p v-if="method.effect">{{ t(method.effect) }}</p>
+          <p v-if="method.directions" class="hint">{{ t(method.directions) }}</p>
+          <p class="state" :class="status.state">{{ MARKS[status.state] }} {{ stateText(status.state) }}</p>
+          <p v-if="status.reason">{{ t(status.reason) }}</p>
+
+          <template v-if="usable(method)">
+            <p v-if="status.outcome?.removal" class="bad">{{ t(status.outcome.removal) }}</p>
+            <p v-if="status.outcome?.info">{{ t(status.outcome.info) }}</p>
+            <p v-if="status.outcome?.note">{{ t(status.outcome.note) }}</p>
+            <p v-if="status.preview?.effect" class="pre">{{ craftingText(status.preview.effect) }}</p>
+            <p v-if="status.preview?.limit" class="hint">{{ t(status.preview.limit) }}</p>
+            <p v-if="status.preview?.materials">{{ t("Recipe: {list}", { list: status.preview.materials.map((m) => `${m.count} ${gameName(m.name)}`).join(" + ") }) }}</p>
+          </template>
+
+          <div v-if="assumed.length" class="assumptions">
+            <h4>{{ t("Your assumptions: the copied item doesn't say this") }}</h4>
+            <label v-if="assumed.includes('socketLimit')">{{ t("Most sockets this item can have") }} <input type="number" min="0" step="1" :value="state.assumptions.socketLimit ?? ''" @change="assume({ socketLimit: numberOf($event) })" /></label>
+            <label v-if="assumed.includes('emptySockets')">{{ t("Empty sockets now") }} <input type="number" min="0" step="1" :value="state.assumptions.emptySockets ?? ''" @change="assume({ emptySockets: numberOf($event) })" /></label>
+            <label v-if="assumed.includes('augmentRestrictionsChecked')"><input type="checkbox" :checked="state.assumptions.augmentRestrictionsChecked" @change="assume({ augmentRestrictionsChecked: checkedOf($event) })" /> {{ t("The item and my character can still use this augment") }}</label>
+            <label v-if="assumed.includes('benchUnlocked')"><input type="checkbox" :checked="state.assumptions.benchUnlocked" @change="assume({ benchUnlocked: checkedOf($event) })" /> {{ t("I have unlocked this recipe at the Anvil") }}</label>
+          </div>
+
+          <div v-if="availableOmens.length">
+            <h4>{{ t("Omens that change it") }}</h4>
+            <button v-for="o in availableOmens" :key="o.name" type="button" class="omen" :class="{ active: omenOn(o.name) }" :aria-pressed="omenOn(o.name)" @click="toggleOmen(o.name)">
+              <img :src="o.icon" alt="" />
+              <span><strong>{{ gameName(o.name) }}</strong> <span v-if="priced" class="price">{{ priceOf(o.name) || t("no price") }}</span><br />{{ o.effect }}</span>
+            </button>
+          </div>
+          <p v-if="priced && useCost" class="total">
+            {{ useCost.missing.length ? t("Cost of one use: unknown, no price for {names}", { names: useCost.missing.map(gameName).join(", ") }) : t("Cost of one use: {price}", { price: useCost.total }) }}
+          </p>
+
+          <!-- An omen: the methods it changes. -->
+          <div v-if="targetsOfOmen.length">
+            <h4>{{ t("Use it with") }}</h4>
+            <button v-for="x in targetsOfOmen" :key="x.method.name" type="button" class="choice" @click="useOmen(x.method)">
+              <span class="mark" :class="x.state" :title="stateText(x.state)">{{ MARKS[x.state] }}</span> {{ gameName(x.method.name) }}
+            </button>
+          </div>
+
+          <!-- The result, as the user says it. -->
+          <div v-if="stage && stage.type !== 'done'" class="stage">
+            <p v-if="stage.type === 'blocked'" class="warn">{{ t(stage.reason) }}</p>
+            <button v-else-if="stage.type === 'confirm'" type="button" class="apply" @click="answer(stage.next())">{{ t("Add this step") }}</button>
+            <template v-else-if="stage.type === 'number'">
+              <h4>{{ t(stage.title) }}</h4>
+              <p class="buttons">
+                <input v-model.number="amount" type="number" :min="stage.min" :max="stage.max" step="1" :aria-label="t(stage.title)" />
+                <span class="hint">{{ t("from {min} to {max}", { min: stage.min, max: stage.max }) }}</span>
+                <label v-if="stage.mayCorrupt"><input v-model="nowCorrupted" type="checkbox" /> {{ t("The item became Corrupted") }}</label>
+                <button type="button" class="apply" :disabled="!amountValid" @click="answer(stage.next(Number(amount), nowCorrupted))">{{ t("Add this step") }}</button>
+              </p>
+            </template>
+            <template v-else-if="stage.type === 'text'">
+              <h4>{{ t(stage.title) }}</h4>
+              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? itemModText(o.text, item.language) : t(o.text) }}</button>
+            </template>
+            <template v-else-if="stage.type === 'mods'">
+              <h4>{{ t(stage.title) }} <span v-if="stage.chance !== undefined" class="hint">{{ t("{chance} each", { chance: formatChance(stage.chance) }) }}</span></h4>
+              <template v-for="o in stage.options" :key="o.index">
+                <label v-if="stage.multiple" class="choice"><input type="checkbox" :checked="picked.includes(o.index)" @change="togglePicked(o.index)" /> {{ modName(o.index) }}</label>
+                <button v-else type="button" class="choice" :disabled="!!o.blocked" @click="answer(stage.next([o.index]))">
+                  {{ modName(o.index) }} <span v-if="o.blocked" class="hint">{{ t(o.blocked) }}</span>
+                </button>
+              </template>
+              <button v-if="stage.multiple" type="button" class="apply" :disabled="!picked.length" @click="answer(stage.next(picked))">{{ t("Continue with the marked modifiers ({n})", { n: picked.length }) }}</button>
+            </template>
+            <template v-else>
+              <h4>{{ t(stage.title, stage.vars) }}</h4>
+              <p class="hint">{{ t("Click the tier obtained. T1 is the best.") }}</p>
+              <div v-for="g in familyLists" :key="g.title">
+                <h5>{{ t(g.title) }} ({{ g.rows.length }})</h5>
+                <ul class="families">
+                  <li v-for="r in g.rows" :key="r.family.type">
+                    <span class="lines">
+                      <span v-for="(line, i) in itemModText(r.family.tiers[0].text, item.language).split('\n')" :key="i"><template v-if="r.family.abyssal && !i">◆ </template>{{ line }}</span>
+                      <span v-if="r.chance" class="hint" :title="t('Chance when one modifier is added (experimental, from poe2db\'s weights).')">{{ r.chance }}</span>
+                    </span>
+                    <span class="tiers">
+                      <button v-for="tier in r.family.tiers" :key="tier.tier" type="button" class="tier" :title="`${itemModText(tier.text, item.language)}\n${t('Modifier level {level}', { level: tier.level })}`" @click="pickTier(r.family, tier)">T{{ tier.tier }}</button>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </template>
+            <button v-if="begun" type="button" class="again" @click="restart">{{ t("Start this step again") }}</button>
+          </div>
+
+          <div v-if="targets.length" class="targets">
+            <h4>{{ t("What it gives, by item type") }}</h4>
+            <ul class="mods">
+              <li v-for="(x, i) in targets" :key="i" :class="{ mine: x.mine }">
+                <span class="lines"><span v-for="(line, j) in x.lines" :key="j">{{ line }}</span><span v-if="x.where" class="hint">{{ x.where }}</span></span>
+              </li>
+            </ul>
+          </div>
+          <template v-if="recipes.length">
+            <button type="button" class="family" :aria-expanded="showRecipes" @click="showRecipes = !showRecipes"><AppIcon :name="showRecipes ? 'chevron-down' : 'chevron-right'" /> {{ t("Verified recipes") }} ({{ recipes.length }})</button>
+            <ul v-if="showRecipes" class="mods">
+              <li v-for="(r, i) in recipes" :key="i">
+                <span class="lines">
+                  <span>{{ [r.inputUnique, gameName(r.input)].filter(Boolean).join(" ") }} → {{ r.outputUnique || gameName(r.output) }}</span>
+                  <span class="hint">{{ r.materials.map((m) => `${m.count} ${gameName(m.name)}`).join(" + ") }}</span>
+                </span>
+              </li>
+            </ul>
+          </template>
+        </div>
+
+        <!-- Every method, by family. -->
+        <template v-else>
+          <div class="search">
+            <input v-model="query" type="search" :placeholder="t('Search a method, an effect or a modifier…')" :aria-label="t('Search a method, an effect or a modifier…')" />
+            <label><input v-model="onlyUsable" type="checkbox" /> {{ t("Only what works on this item") }}</label>
+          </div>
+          <p class="hint">{{ t("{n} methods and materials. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work, i for information.", { n: found.length }) }}</p>
+          <p v-if="!found.length" class="warn">{{ t("Nothing matches this search.") }}</p>
+          <div v-for="f in families" :key="f.id">
+            <button type="button" class="family" :aria-expanded="isOpen(f.id)" :disabled="!!query.trim()" @click="toggleFamily(f.id)">
+              <AppIcon :name="isOpen(f.id) ? 'chevron-down' : 'chevron-right'" /> {{ t(f.name) }}
+              <span class="count"><span v-if="f.usable" class="yes">{{ t("{n} usable", { n: f.usable }) }}</span>{{ f.methods.length }}</span>
+            </button>
+            <ul v-if="isOpen(f.id)">
+              <li v-for="m in f.methods" :key="m.name">
+                <button type="button" class="method" :class="{ off: !usable(m) }" @click="choose(m.name)">
+                  <span class="mark" :class="statusOf(m).state" :title="stateText(statusOf(m).state)">{{ MARKS[statusOf(m).state] }}</span>
+                  <img v-if="icon(m)" :src="icon(m)" alt="" loading="lazy" />
+                  <span class="text">{{ gameName(m.name) }}<span v-if="statusOf(m).state === 'no'" class="hint">{{ t(statusOf(m).reason ?? "") }}</span></span>
+                  <span v-if="priced" class="price">{{ priceOf(m.name) }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+          <p class="hint">{{ t("Names from the public economy lists of {date} and the game data {version}. A missing price doesn't mean a method was removed.", { date: CATALOGUE.snapshot, version: CATALOGUE.version }) }}</p>
+        </template>
+      </div>
+    </div>
+    <p class="buttons"><button type="button" @click="emit('back')"><AppIcon name="chevron-left" /> {{ t("Close Advanced Crafting") }}</button></p>
+  </section>
+</template>
+
+<style scoped>
+.craft { container-type: inline-size; color: #c9c2ad; }
+h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
+h3 { margin: 0.5rem 0 0.2rem; font-size: 0.95em; color: #e8c477; }
+h4, h5 { margin: 0.45rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #a59d8a; }
+p { margin: 0.2rem 0; font-size: 0.85em; line-height: 1.35; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+.meta { color: #a59d8a; font-size: 0.8em; }
+.hint { color: #a59d8a; font-size: 0.8em; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.warn { color: #d8b36a; }
+.bad { color: #ff8a7a; }
+.pre { white-space: pre-line; }
+.price { color: #d8b36a; font-size: 0.9em; font-weight: 400; white-space: nowrap; }
+.main { border-top: 1px solid #3a342a; margin-top: 0.5rem; padding-top: 0.3rem; min-width: 0; scroll-margin-top: 4em; }
+/* Wide enough: the item stays beside the methods. */
+@container (min-width: 46em) {
+  .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 1em; }
+  .side { border-right: 1px solid #3a342a; padding-right: 1em; }
+  .main { border-top: none; margin-top: 0; }
+}
+.props { display: flex; flex-wrap: wrap; gap: 0 0.8em; }
+.mods li, .families li { display: flex; align-items: baseline; gap: 0.4em; padding: 0.1rem 0; font-size: 0.88em; line-height: 1.3; }
+.side .mods { color: var(--current-mods, #8888ff); }
+.side .mods .extra { color: #b9b4ff; }
+.lines { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lines > span { display: block; }
+.lines > .qualifier { display: inline-block; font-size: 0.8em; color: #c8a36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.3em; }
+.tier { flex: none; font-size: 0.8em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25em; }
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; padding: 0.2rem 0; border-bottom: 1px solid #2a251e; font-size: 0.85em; }
+.steps li::before { content: counter(step) ". "; color: #a59d8a; }
+.steps .price { margin-left: 0.4em; }
+.steps .log { display: block; color: #a59d8a; padding-left: 1.2em; overflow-wrap: anywhere; }
+.total { color: #e8e2d0; }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.4rem 0; }
+button, input[type="number"], input[type="search"] {
+  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; font: inherit;
+}
+button { cursor: pointer; }
+.all, .again, .apply { font-size: 0.85em; }
+button:hover:not(:disabled) { border-color: #d8b36a; }
+button:focus-visible, input:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
+button:disabled { cursor: default; }
+.apply { background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; margin-top: 0.3rem; }
+.buttons .apply { font-size: 1em; margin-top: 0; }
+.apply:disabled { opacity: 0.5; }
+.again { margin-top: 0.4rem; }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
+.search input[type="search"] { flex: 1 1 14em; min-width: 0; color: #e8e2d0; font-size: 0.9em; }
+label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85em; cursor: pointer; }
+.buttons label { font-size: 1em; }
+input[type="number"] { width: 4.5em; box-sizing: border-box; color: #e8e2d0; }
+.assumptions { border: 1px solid #3a342a; border-radius: 4px; padding: 0 0.5rem 0.4rem; margin: 0.4rem 0; }
+.assumptions label { margin-top: 0.25rem; }
+.family { display: flex; align-items: center; gap: 0.4em; width: 100%; margin-top: 0.25rem; text-align: left; color: #e8e2d0; font-size: 0.9em; }
+.family .count { margin-left: auto; color: #a59d8a; font-size: 0.85em; white-space: nowrap; }
+.family .yes { color: #2fd6a6; margin-right: 0.8em; }
+.method, .choice { display: flex; align-items: center; gap: 0.45em; width: 100%; box-sizing: border-box; text-align: left; font-size: 0.88em; padding: 0.15rem 0.4rem; margin-top: 0.15rem; }
+.method img, .name img, .omen img { width: 1.6em; height: 1.6em; object-fit: contain; flex: none; }
+.method .text { flex: 1; min-width: 0; color: #e8e2d0; }
+.method .text .hint { display: block; }
+.method.off .text { color: #a59d8a; }
+.choice { color: var(--can-roll, #c9c2ad); flex-wrap: wrap; }
+.choice:disabled { opacity: 0.6; }
+label.choice { border: 1px solid #3a342a; border-radius: 4px; flex-wrap: nowrap; }
+.mark { flex: none; width: 1em; text-align: center; font-weight: 700; color: #a59d8a; }
+.mark.yes, .state.yes { color: #2fd6a6; }
+.mark.maybe, .state.maybe { color: #d8b36a; }
+.mark.no, .state.no { color: #ff8a7a; }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; font-size: 1.05em; }
+.omen { display: flex; align-items: center; gap: 0.5em; width: 100%; text-align: left; font-size: 0.8em; padding: 0.2rem 0.4rem; margin-top: 0.2rem; }
+.omen.active { border-color: #2fd6a6; background: #10302a; }
+.omen strong { color: #e8e2d0; }
+.stage { border-top: 1px solid #3a342a; margin-top: 0.5rem; }
+.families li { border-bottom: 1px solid #241f18; }
+.tiers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2em; flex: 0 1 auto; max-width: 45%; }
+.tiers .tier { padding: 0.05em 0.35em; font-size: 0.85em; }
+.targets .mine { color: #2fd6a6; }
+</style>

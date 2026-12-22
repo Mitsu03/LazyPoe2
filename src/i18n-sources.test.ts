@@ -3,6 +3,7 @@ import { ES } from "./i18n-es";
 import frenchSource from "./i18n.ts?raw";
 import { dictionaryKeys } from "./i18n-keys";
 import { PENDING_TRANSLATION } from "./i18n-pending";
+import { CRAFT_FAMILIES } from "./item/craft-catalogue";
 
 const FR = new Set(dictionaryKeys(frenchSource, "FR"));
 const PENDING = new Set(PENDING_TRANSLATION);
@@ -30,6 +31,15 @@ it("every text written in a t() of the interface has a French and a Spanish vers
     }
   }
   expect(texts.length).toBeGreaterThan(400);
+  expect(missing(texts)).toEqual([]);
+});
+
+// Advanced Crafting: reasons, questions and families reach t() through data, marked by say() or listed.
+it("every text of Advanced Crafting is listed", () => {
+  const files = import.meta.glob(["./item/craft-catalogue.ts", "./item/craft-simulation.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = CRAFT_FAMILIES.map((f) => f.name);
+  for (const source of Object.values(files)) for (const m of source.matchAll(/(?<![\w.$])say\(\s*(["'])((?:\\.|(?!\1).)+)\1/g)) texts.push(unescape(m[2]!));
+  expect(texts.length).toBeGreaterThan(80);
   expect(missing(texts)).toEqual([]);
 });
 

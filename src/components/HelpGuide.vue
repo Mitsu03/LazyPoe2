@@ -38,6 +38,12 @@ const features = computed<Feature[]>(() => {
       text: "The item's price on the trade site, with its search editable in the overlay.",
     },
     {
+      icon: "hammer",
+      name: "Advanced Crafting",
+      key: keys?.advancedCrafting,
+      text: "Every crafting method in one place, by family, with a search: what works on the item, why not, and its possible results. Chain steps on a simulated copy with their cost. Open it with the hammer on an item or in its price check, or give it a shortcut. Nothing is crafted in the game.",
+    },
+    {
       icon: "globe",
       name: "Trade site",
       key: keys?.tradeSite,

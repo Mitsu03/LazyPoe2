@@ -55,6 +55,17 @@ const sections = computed<Section[]>(() => {
       ].map((step) => t(step)),
     },
     {
+      icon: "hammer",
+      title: "Advanced Crafting",
+      key: k?.advancedCrafting,
+      steps: [
+        "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.",
+        "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.",
+        "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.",
+        "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "coins",
       title: "Price check",
       key: k?.tradeSearch,

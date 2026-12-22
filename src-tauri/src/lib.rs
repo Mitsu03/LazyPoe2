@@ -32,7 +32,8 @@ use tauri_plugin_global_shortcut::ShortcutState;
 enum ItemCopyEvent {
     /// trade: "panel" (price check in the overlay) or "site" (search opened in the browser).
     Copied { text: String, trade: Option<&'static str>, window: String },
-    Failed { error: String, window: String },
+    /// trade: "craft" when Advanced Crafting was asked for, so the overlay says what to do.
+    Failed { error: String, trade: Option<&'static str>, window: String },
 }
 
 /// Mod check: copies the hovered item (one in-game action) and shows the overlay.
@@ -79,6 +80,8 @@ pub enum Trade {
     Site,
     /// Not a trade: the item compared with the user's saved gear.
     Compare,
+    /// Not a trade: Advanced Crafting, a simulation in the overlay.
+    Craft,
 }
 
 pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
@@ -86,6 +89,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
         Trade::Panel => " (price check)",
         Trade::Site => " (trade site)",
         Trade::Compare => " (compare)",
+        Trade::Craft => " (advanced crafting)",
         Trade::No if sticky => " (stays open)",
         Trade::No => "",
     };
@@ -127,7 +131,7 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
     let current = settings::current(app);
     let shortcut_keys: Vec<u16> = [current.shortcuts, current.alt_shortcuts]
         .iter()
-        .flat_map(|s| [&s.mod_check, &s.mod_check_sticky, &s.trade_search, &s.trade_site, &s.compare])
+        .flat_map(|s| [&s.mod_check, &s.mod_check_sticky, &s.trade_search, &s.trade_site, &s.compare, &s.advanced_crafting])
         .filter(|b| b.is_set() && !b.is_mouse())
         .filter_map(|b| u16::try_from(b.vk).ok())
         .collect();
@@ -137,23 +141,24 @@ pub fn on_mod_check(app: &AppHandle, sticky: bool, trade: Trade) {
     std::thread::spawn(move || {
         let copied = item_copy::copy_hovered_item(&shortcut_keys);
         drop(busy);
+        let shown = match trade {
+            Trade::No => None,
+            Trade::Panel => Some("panel"),
+            Trade::Site => Some("site"),
+            Trade::Compare => Some("compare"),
+            Trade::Craft => Some("craft"),
+        };
         let event = match copied {
             Ok(text) => {
                 debug::line(format!("[copy] item text received:\n{text}"));
-                let trade = match trade {
-                    Trade::No => None,
-                    Trade::Panel => Some("panel"),
-                    Trade::Site => Some("site"),
-                    Trade::Compare => Some("compare"),
-                };
                 // Pinned overlay: shown in another overlay window, if the user wants the pinned one kept.
                 let window = overlay::target_for_new_item(&app);
-                ItemCopyEvent::Copied { text, trade, window }
+                ItemCopyEvent::Copied { text, trade: shown, window }
             }
             Err(error) => {
                 debug::line(format!("[copy] failed: {error}"));
                 log::line(format!("Mod check: {error}"));
-                ItemCopyEvent::Failed { error, window: overlay::current_label(&app) }
+                ItemCopyEvent::Failed { error, trade: shown.filter(|_| trade == Trade::Craft), window: overlay::current_label(&app) }
             }
         };
         let _ = app.emit("item-copy", event);

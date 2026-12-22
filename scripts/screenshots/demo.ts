@@ -11,7 +11,32 @@ import { applyChanges } from "../../src/settings";
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
 const fixtures = import.meta.glob("../../src/item/fixtures/*.txt", { query: "?raw", import: "default", eager: true });
-const fixtureText = fixtures[`../../src/item/fixtures/${params.get("item") ?? "rare-crossbow"}.txt`] as string;
+/** Items no fixture shows: written for the demo, not copied from the game. */
+const MADE: Record<string, string> = {
+  "made-jewel": `Item Class: Jewels
+Rarity: Rare
+Dusk Shard
+Emerald
+--------
+Item Level: 80
+--------
+{ Prefix Modifier "Fletcher's" (Tier: 1) — Damage, Attack }
+12(6-16)% increased Damage with Bows
+{ Suffix Modifier "of Haste" (Tier: 1) — Attack, Speed }
+3(2-4)% increased Attack Speed`,
+  "made-gem": `Item Class: Skill Gems
+Rarity: Gem
+Repulsion
+--------
+Level: 13
+Quality: +5%
+--------
+Sockets: G G G`,
+};
+const wanted = params.get("item") ?? "rare-crossbow";
+const plainText = MADE[wanted] ?? (fixtures[`../../src/item/fixtures/${wanted}.txt`] as string);
+/** &corrupted=1: the same item, Corrupted. */
+const fixtureText = params.get("corrupted") ? `${plainText.trimEnd()}\n--------\nCorrupted` : plainText;
 // &fractured=1: the first prefix is fractured.
 const itemText = params.get("fractured") ? fixtureText.replace("{ Prefix Modifier", "{ Fractured Prefix Modifier") : fixtureText;
 
@@ -34,6 +59,7 @@ const settings = {
     keepOpen: { code: "ShiftLeft", vk: 0x10, modifiers: [], label: "Shift" },
     closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
     notepad: { code: "", vk: 0, modifiers: [], label: "Not set" },
+    advancedCrafting: { code: "", vk: 0, modifiers: [], label: "Not set" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
@@ -107,7 +133,7 @@ const settings = {
   chatCommands: params.get("chat") === "1",
   playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
-    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad"].map((k) => [
+    ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting"].map((k) => [
       k,
       k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
     ]),

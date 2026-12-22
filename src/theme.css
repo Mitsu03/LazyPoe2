@@ -16,8 +16,8 @@
 /* Buttons whose colour carries a meaning (main action, danger, chosen mark) keep their component's
    background and border: their text is chosen for it. Same list in both rules; :where() adds no
    specificity, so nothing else changes. */
-:root[data-theme="amethyst"] :is(button,select,input:not([type="color"]):not([type="checkbox"]),textarea):not(:where(.wealth .refresh, .update-banner button, .recording-banner button, .about .primary, .about .stop, .dialog .accent, .donate-bar .primary, .actions .primary, .corner .on, .wealth .danger, .notepad .danger, .marks .brick.on, .mark.low.on button)) { background-color:#202122; border-color:#887448; }
-:root[data-theme="amethyst"] button:hover:not(:where(.wealth .refresh, .update-banner button, .recording-banner button, .about .primary, .about .stop, .dialog .accent, .donate-bar .primary, .actions .primary, .corner .on, .wealth .danger, .notepad .danger, .marks .brick.on, .mark.low.on button)) { background-color:#343026; border-color:#c2a66c; }
+:root[data-theme="amethyst"] :is(button,select,input:not([type="color"]):not([type="checkbox"]),textarea):not(:where(.wealth .refresh, .update-banner button, .recording-banner button, .about .primary, .about .stop, .dialog .accent, .donate-bar .primary, .actions .primary, .corner .on, .wealth .danger, .notepad .danger, .craft .apply, .marks .brick.on, .mark.low.on button)) { background-color:#202122; border-color:#887448; }
+:root[data-theme="amethyst"] button:hover:not(:where(.wealth .refresh, .update-banner button, .recording-banner button, .about .primary, .about .stop, .dialog .accent, .donate-bar .primary, .actions .primary, .corner .on, .wealth .danger, .notepad .danger, .craft .apply, .marks .brick.on, .mark.low.on button)) { background-color:#343026; border-color:#c2a66c; }
 /* White on this pink is under 3:1. */
 :root[data-theme="amethyst"] .donate-bar button.primary { color:#0f0d0a; }
 :root[data-theme="amethyst"] :is(button,input,select,textarea,a):focus-visible { outline:2px solid #e2c78d; outline-offset:2px; }
@@ -112,7 +112,7 @@
 
 /* Keep crafting selection above the theme's generic field and hover colours.
    Minimal retains the component styles; unavailable artwork and focus outlines are untouched. */
-:root[data-theme="amethyst"] :is(button.currency.active, button.omen.active, .grades button.active, button.currency-toggle.active, button.pin.active):not(:disabled) {
+:root[data-theme="amethyst"] :is(button.currency.active, button.omen.active, .grades button.active, button.currency-toggle.active, button.craft-toggle.active, button.pin.active):not(:disabled) {
  border-color:#2fd6a6;
  background-color:#10302a;
 }

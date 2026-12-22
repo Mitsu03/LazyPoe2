@@ -97,6 +97,8 @@ export interface Settings {
     screenRead: Binding;
     /** Copies the hovered item and compares it with the saved gear; code "" = not set. */
     compare: Binding;
+    /** Copies the hovered item and opens Advanced Crafting on it; code "" = not set. */
+    advancedCrafting: Binding;
     keepOpen: Binding;
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
@@ -221,6 +223,7 @@ export const DEFAULT_SHORTCUTS: Settings["shortcuts"] = {
   tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
   tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
   compare: NO_BINDING,
+  advancedCrafting: NO_BINDING,
   keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
   closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
   showWindow: NO_BINDING,

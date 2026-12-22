@@ -82,6 +82,8 @@ pub struct Shortcuts {
     pub screen_read: Binding,
     /// Copies the hovered item and compares it with the user's saved gear. Not set by default.
     pub compare: Binding,
+    /// Copies the hovered item and opens Advanced Crafting on it. Not set by default.
+    pub advanced_crafting: Binding,
     /// Opens the local notepad; unassigned by default.
     pub notepad: Binding,
 }
@@ -100,18 +102,19 @@ impl Default for Shortcuts {
             hideout: default_hideout(),
             screen_read: default_screen_read(),
             compare: Binding::none(),
+            advanced_crafting: Binding::none(),
         }
     }
 }
 
 impl Shortcuts {
     /// Every shortcut that acts when pressed (all but `keep_open`, held), with its name for the log.
-    fn pressed(&mut self) -> [(&'static str, &mut Binding); 10] {
+    fn pressed(&mut self) -> [(&'static str, &mut Binding); 11] {
         // Every field named: a new shortcut doesn't compile until it is listed here.
-        let Self { mod_check, mod_check_sticky, keep_open: _, close_overlay, show_window, trade_search, trade_site, hideout, screen_read, compare, notepad } = self;
+        let Self { mod_check, mod_check_sticky, keep_open: _, close_overlay, show_window, trade_search, trade_site, hideout, screen_read, compare, advanced_crafting, notepad } = self;
         [
             ("mod check", mod_check), ("mod check (stays open)", mod_check_sticky), ("close overlay", close_overlay), ("open window", show_window),
-            ("price check", trade_search), ("trade site", trade_site), ("hideout", hideout), ("screen read", screen_read), ("compare", compare), ("notepad", notepad),
+            ("price check", trade_search), ("trade site", trade_site), ("hideout", hideout), ("screen read", screen_read), ("compare", compare), ("advanced crafting", advanced_crafting), ("notepad", notepad),
         ]
     }
 
@@ -129,6 +132,7 @@ impl Shortcuts {
             hideout: Binding::none(),
             screen_read: Binding::none(),
             compare: Binding::none(),
+            advanced_crafting: Binding::none(),
         }
     }
 }
@@ -1287,6 +1291,24 @@ mod theme_tests {
 mod shortcut_tests {
     use super::*;
 
+    #[test]
+    fn advanced_crafting_starts_without_a_key_and_old_settings_load_unchanged() {
+        let path = std::env::temp_dir().join(format!("lazypoe2-craft-{}.json", std::process::id()));
+        // A file saved before this shortcut existed.
+        let mut old = serde_json::to_value(Settings { language: "fr".into(), notepad: vec!["Keep".into()], ..Default::default() }).unwrap();
+        for set in ["shortcuts", "altShortcuts"] {
+            assert!(old[set].as_object_mut().unwrap().remove("advancedCrafting").is_some());
+        }
+        fs::write(&path, old.to_string()).unwrap();
+        let mut loaded = read_settings(&path).unwrap();
+        assert!(!loaded.shortcuts.advanced_crafting.is_set() && !loaded.alt_shortcuts.advanced_crafting.is_set());
+        assert_eq!((loaded.language.as_str(), loaded.shortcuts.mod_check.label.as_str(), loaded.notepad.len()), ("fr", "Alt + V", 1));
+        apply_changes(&mut loaded, serde_json::json!({"shortcuts": {"advancedCrafting": bind("KeyG", 0x47, &["Alt"], "Alt + G")}})).unwrap();
+        write_settings(&path, &loaded).unwrap();
+        let again = read_settings(&path).unwrap();
+        assert_eq!((again.shortcuts.advanced_crafting.label.as_str(), again.shortcuts.mod_check.label.as_str()), ("Alt + G", "Alt + V"));
+        std::fs::remove_file(path).unwrap();
+    }
     fn bind(code: &str, vk: u32, modifiers: &[&str], label: &str) -> Binding {
         Binding::key(code, vk, modifiers, label)
     }

@@ -69,6 +69,13 @@ const ROWS: ShortcutRow[] = [
     hold: false,
     optional: true,
   },
+  {
+    id: "advancedCrafting",
+    name: "Advanced Crafting",
+    help: "Copies the hovered item and opens every crafting method on it, simulated: nothing is crafted in the game. Not set by default: the hammer button on the item and the price check does the same.",
+    hold: false,
+    optional: true,
+  },
   { id: "keepOpen", name: "Keep overlay open (hold)", help: "Hold it, or the mod check key, while moving the mouse away.", hold: true },
   { id: "closeOverlay", name: "Close overlay", help: "Only active while the overlay is shown.", hold: false },
   {
