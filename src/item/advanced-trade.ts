@@ -219,6 +219,18 @@ export const SORTS: { key: string; name: string }[] = [
   { key: "price", name: say("Price") },
   { key: "indexed", name: say("Listing date") },
   { key: "ilvl", name: say("Item Level") },
+  { key: "quality", name: say("Item Quality") },
+  { key: "dps", name: say("Damage per Second") },
+  { key: "pdps", name: say("Physical DPS") },
+  { key: "edps", name: say("Elemental DPS") },
+  { key: "aps", name: say("Attacks per Second") },
+  { key: "crit", name: say("Critical Chance") },
+  { key: "ar", name: say("Armour") },
+  { key: "ev", name: say("Evasion") },
+  { key: "es", name: say("Energy Shield") },
+  { key: "lvl", name: say("Required Level") },
+  { key: "gem_level", name: say("Gem Level") },
+  { key: "map_tier", name: say("Waystone Tier") },
 ];
 
 /** The orders for this search: the fixed ones, then its own modifiers and weighted sums. */
