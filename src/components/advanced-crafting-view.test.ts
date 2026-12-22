@@ -1,6 +1,6 @@
 // @vitest-environment view
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { type Component } from "vue";
+import { nextTick, type Component } from "vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
 import { click, createViewApp, ViewNode } from "./view-nodes";
 import { craftMethods, CRAFT_FAMILIES } from "../item/craft-catalogue";
@@ -189,6 +189,28 @@ it("instils an amulet: by effect, by emotions, replaced, then undone", async () 
   expect(root.all("ol", "steps")[0]!.text).toContain("Emotions, in order: Liquid Envy, Concentrated Liquid Suffering, Concentrated Liquid Isolation");
   await click(root.all("button", "undo")[0]!);
   expect(extras()).toEqual([["Allocates Something New", false]]);
+  expect(problems).toEqual([]);
+  close();
+});
+
+it("Artificer's Orb starts with the usual socket limit, which can be changed even when it refuses the orb", async () => {
+  const { root, problems, close } = open(rareGloves.replace(/^Sockets:.*$/m, "Sockets: S "));
+  for (let i = 0; i < CRAFT_FAMILIES.length; i++) await click(root.all("button", "family")[i]!);
+  await click(root.all("button", "method").find((b) => b.all("span", "text")[0]!.children[0]!.text.trim() === "Artificer's Orb")!);
+  const box = () => root.all("div", "assumptions")[0]!;
+  const limit = () => box().all("input")[0]!;
+  const enter = async (value: string) => { (limit().props.onChange as (e: unknown) => void)({ target: { value } }); await nextTick(); };
+  expect(limit().props.value).toBe(1);
+  expect(box().text).toContain("Filled in with the usual limit");
+  expect(root.all("div", "stage")[0]!.all("button", "apply")).toHaveLength(0);
+  await enter("2");
+  expect([limit().props.value, box().text.includes("Filled in")]).toEqual([2, false]);
+  expect(root.all("div", "stage")[0]!.all("button", "apply")).toHaveLength(1);
+  // Too low: refused, and still there to be changed.
+  await enter("0");
+  expect(limit().props.value).toBe(0);
+  await enter("");
+  expect(limit().props.value).toBe(1);
   expect(problems).toEqual([]);
   close();
 });

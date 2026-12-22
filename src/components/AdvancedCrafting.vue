@@ -201,8 +201,9 @@ function pickTier(family: ModFamily, tier: ModTier) {
 type Assumption = keyof UtilityAssumptions;
 const assumed = computed((): Assumption[] => {
   const m = method.value;
+  // A limit entered too low refuses the orb: it can still be changed.
+  if (m?.name === "Artificer's Orb" && (usable(m) || state.value.assumptions.socketLimit !== undefined)) return ["socketLimit", "emptySockets"];
   if (!m || !usable(m)) return [];
-  if (m.name === "Artificer's Orb") return ["socketLimit", "emptySockets"];
   if (m.engine.by === "runeforging") return ["benchUnlocked"];
   if (m.engine.by === "utility" && ["runes", "soulcores", "idols", "augments"].includes(m.family)) return ["emptySockets", "replaceAugment", "augmentRestrictionsChecked"];
   return [];
@@ -427,8 +428,8 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 
           <div v-if="assumed.length" class="assumptions">
             <h4>{{ t("Your assumptions: the copied item doesn't say this") }}</h4>
-            <label v-if="assumed.includes('socketLimit')">{{ t("Most sockets this item can have") }} <input type="number" min="0" step="1" :value="state.assumptions.socketLimit ?? ''" @change="assume({ socketLimit: numberOf($event) })" /></label>
-            <p v-if="assumed.includes('socketLimit')" class="hint">{{ t("LazyPoe2's data doesn't have this limit for any item class, so nothing is filled in for you.") }}</p>
+            <label v-if="assumed.includes('socketLimit')">{{ t("Most sockets this item can have") }} <input type="number" min="0" step="1" :value="ctx.assumptions.socketLimit ?? ''" @change="assume({ socketLimit: numberOf($event) })" /></label>
+            <p v-if="assumed.includes('socketLimit') && (ctx.assumptions.usualLimit || ctx.assumptions.socketLimit === undefined)" class="hint">{{ ctx.assumptions.usualLimit ? t("Filled in with the usual limit for this type of item, from player guides. An Exceptional item may have one more: change it if yours does.") : t("No limit is established for this item, so nothing is filled in: enter it if you know it.") }}</p>
             <label v-if="assumed.includes('emptySockets')">{{ t("Empty sockets now") }} <input type="number" min="0" step="1" :value="state.assumptions.emptySockets ?? ''" @change="assume({ emptySockets: numberOf($event) })" /></label>
             <label v-if="assumed.includes('replaceAugment')"><input type="checkbox" :checked="state.assumptions.replaceAugment" @change="assume({ replaceAugment: checkedOf($event) })" /> {{ t("Replace a socketed augment: you say which one goes") }}</label>
             <label v-if="assumed.includes('augmentRestrictionsChecked')"><input type="checkbox" :checked="state.assumptions.augmentRestrictionsChecked" @change="assume({ augmentRestrictionsChecked: checkedOf($event) })" /> {{ t("The item and my character can still use this augment") }}</label>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { ParsedItem } from "../item/parser";
-import { utilityData, utilityPreview, thaumaturgicFluxes } from "../item/utility-crafting";
+import { utilityData, utilityPreview, thaumaturgicFluxes, withUsualSockets } from "../item/utility-crafting";
+import { modData } from "../mod-data";
 import { priceLabel, prices, valueLabel } from "../prices";
 import { materialsValue } from "../item/crafting-cost";
 import { t, gameName } from "../i18n";
@@ -15,13 +16,16 @@ const restrictionsChecked=ref(false);
 const replaceAugment=ref(false);
 const benchUnlocked=ref(false);
 watch(()=>props.item,()=>{socketLimit.value="";emptySockets.value="";restrictionsChecked.value=false;replaceAugment.value=false;benchUnlocked.value=false;});
-const preview=computed(()=>utilityPreview(props.item,props.itemClass,chosen.value, {
+/** The usual socket limit until one is entered. */
+const assumptions=computed(()=>withUsualSockets({
   socketLimit:socketLimit.value === "" ? undefined : Number(socketLimit.value),
   emptySockets:emptySockets.value === "" ? undefined : Number(emptySockets.value),
   augmentRestrictionsChecked:restrictionsChecked.value,
   replaceAugment:replaceAugment.value,
   benchUnlocked:benchUnlocked.value,
-},props.baseName));
+},props.item,props.baseName ? modData.bases[props.baseName] : undefined));
+const enterLimit=(event:Event)=>{ const {value}=event.target as HTMLInputElement; socketLimit.value=value === "" ? "" : Number(value); };
+const preview=computed(()=>utilityPreview(props.item,props.itemClass,chosen.value,assumptions.value,props.baseName));
 const cost=computed(()=>{
   const materials=preview.value.materials;
   if(materials?.length){
@@ -47,7 +51,8 @@ const cost=computed(()=>{
     </select>
     <details>
       <summary>{{ t("Simulation assumptions — never read from the game") }}</summary>
-      <label>{{ t("Socket limit") }} <input v-model.number="socketLimit" type="number" min="0" step="1" /></label>
+      <label>{{ t("Socket limit") }} <input :value="assumptions.socketLimit ?? ''" type="number" min="0" step="1" @change="enterLimit" /></label>
+      <p v-if="assumptions.usualLimit || assumptions.socketLimit === undefined">{{ assumptions.usualLimit ? t("Filled in with the usual limit for this type of item, from player guides. An Exceptional item may have one more: change it if yours does.") : t("No limit is established for this item, so nothing is filled in: enter it if you know it.") }}</p>
       <label>{{ t("Empty sockets") }} <input v-model.number="emptySockets" type="number" min="0" step="1" /></label>
       <label><input v-model="replaceAugment" type="checkbox" /> {{ t("Replace a socketed augment: you say which one goes") }}</label>
       <label><input v-model="restrictionsChecked" type="checkbox" /> {{ t("Assume item restrictions and character-wide augment limits allow this insertion") }}</label>

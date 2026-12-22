@@ -35,7 +35,7 @@ import {
   type PossibleMods,
 } from "./possible-mods";
 import { SPECIALISED_CURRENCIES } from "./specialised-crafting";
-import { thaumaturgicFluxes, utilityData, utilityPreview, type UtilityAssumptions, type UtilityPreview } from "./utility-crafting";
+import { thaumaturgicFluxes, utilityData, utilityPreview, withUsualSockets, type UtilityAssumptions, type UtilityPreview } from "./utility-crafting";
 
 export interface CatalogueEntry {
   name: string;
@@ -225,7 +225,8 @@ export function craftContext(item: ParsedItem, data: ModData, omens: string[] = 
   // Soul Cores take Core Destabilisers, and the anvil changes ores: the other materials take nothing.
   const material = item.rarity === "Currency" && !/^Soul Core of /.test(item.baseType) && !runeforging.recipes.some((r) => r.oreInput && r.input === item.baseType);
   return {
-    item, data, baseName, itemClass, possible, assumptions,
+    item, data, baseName, itemClass, possible,
+    assumptions: withUsualSockets(assumptions, item, itemClass ? data.bases[baseName!] : undefined),
     blocked: relic ? say("Crafting isn't shown for relics.") : material ? say("This is a material, not an item to craft. Copy a piece of gear, a jewel, a flask, a Waystone, a tablet or a skill gem.") : undefined,
     unsure: item.unidentified && item.rarity !== "Normal"
       ? say("This item is unidentified: identify it and copy it again to simulate its modifiers.")

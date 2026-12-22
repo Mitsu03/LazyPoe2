@@ -172,6 +172,9 @@ describe("a chain of simulated steps", () => {
   it("sockets and augments follow the assumptions entered, never a guess", () => {
     const state = stateOf(gloves);
     expect(start("Artificer's Orb", state)).toMatchObject({ type: "blocked", reason: expect.stringMatching(/assumptions/) });
+    // The usual limit simulates the orb without being written in the state, which is saved: only an entered one is.
+    const free = run("Artificer's Orb", { ...state, item: { ...state.item, augmentSockets: 0 } }).state;
+    expect([free.item.augmentSockets, free.assumptions]).toEqual([1, {}]);
     const assumed = { ...state, assumptions: { socketLimit: 2, emptySockets: 1, augmentRestrictionsChecked: true } };
     const two = run("Artificer's Orb", assumed).state;
     expect([two.item.augmentSockets, two.assumptions.emptySockets]).toEqual([2, 2]);

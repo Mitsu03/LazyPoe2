@@ -6,7 +6,9 @@ import kalguuran from "../data/kalguuran-skills.json";
 
 export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; unknownQualityType?: boolean; consumedEmptySocket?: boolean; replacesAugment?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean; materials?:{name:string;count:number}[]; outputBase?:string; nextGrantedSkills?:{name:string;level:number}[] }
 /** Explicit local simulation assumptions; never presented as observations from the game. */
-export interface UtilityAssumptions { socketLimit?: number; emptySockets?: number; augmentRestrictionsChecked?: boolean; replaceAugment?: boolean; benchUnlocked?:boolean }
+export interface UtilityAssumptions { socketLimit?: number; emptySockets?: number; augmentRestrictionsChecked?: boolean; replaceAugment?: boolean; benchUnlocked?:boolean;
+  /** The limit is the usual one (withUsualSockets), not entered. Never saved. */
+  usualLimit?: boolean }
 export const utilityData = data;
 export const thaumaturgicFluxes=kalguuran.levels.map(level=>`Thaumaturgic Flux (Level ${level})`);
 const armour = ["Body Armour", "Helmet", "Gloves", "Boots", "TowerShield", "Targe", "CrestShield", "Buckler", "Focus"];
@@ -26,6 +28,23 @@ export function augmentEffects(augment: Augment, itemClass: string | undefined):
 const irreplaceable = (augment: Augment) => /cannot be retrieved or replaced/.test(augment.directions ?? "");
 /** The item classes an Artificer's Orb adds an Augment Socket to. */
 export const takesSockets = (itemClass: string | undefined) => !!itemClass && [...armour,...martial,"Wand","Staff"].includes(itemClass);
+/** Augment Sockets an item of this base can usually have. No official text: four guides agree, two on shields
+ *  (docs/crafting-remaining-mechanics.md). They only say one-handed and two-handed: the base's own tags tell
+ *  which. Undefined for what they don't settle: caster weapons, Talisman, Focus, Buckler, Targe; and
+ *  Traps, two-handed by their tags but one-handed in gear-slots.ts. */
+export function usualSockets(base: { itemClass: string; tags?: string[] } | undefined): number | undefined {
+  if (!base) return undefined;
+  if (base.itemClass === "Body Armour") return 2;
+  if (["Helmet", "Gloves", "Boots", "TowerShield", "CrestShield"].includes(base.itemClass)) return 1;
+  if (!martial.includes(base.itemClass) || ["Talisman", "TrapTool"].includes(base.itemClass)) return undefined;
+  return base.tags?.includes("twohand") ? 2 : base.tags?.includes("onehand") ? 1 : undefined;
+}
+/** The assumptions with the usual socket limit, unless one was entered or the item already has more. */
+export function withUsualSockets(assumptions: UtilityAssumptions, item: ParsedItem, base: Parameters<typeof usualSockets>[0]): UtilityAssumptions {
+  const usual = usualSockets(base);
+  if (assumptions.socketLimit !== undefined || usual === undefined || (item.augmentSockets ?? 0) > usual) return assumptions;
+  return { ...assumptions, socketLimit: usual, usualLimit: true };
+}
 /** What fills the sockets, as the item's lines show it. `exact`: socketed by a step, so its lines are
  *  known to be one augment's. A copied line may add several augments up, or be one of several of the same. */
 export interface SocketedEffect { lines: number[]; exact: boolean; fixed: boolean }
@@ -139,6 +158,10 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
     if(!itemClass || ![...armour,...martial,"Wand","Staff"].includes(itemClass)) return no("This item class cannot receive this socket currency.");
     if(texts(item).some(t=>/Bejewelled|cannot (?:have|gain).*Augment Sockets/i.test(t))) return no("This item cannot gain Augment Sockets.");
     if(item.augmentSockets!==undefined && assumptions.socketLimit!==undefined && Number.isInteger(assumptions.socketLimit) && assumptions.socketLimit>=0){
+      // Not a refusal: an Exceptional item may have one more.
+      if(assumptions.usualLimit) return item.augmentSockets>=assumptions.socketLimit
+        ? {eligible:null,effect:"Adds one Augment Socket if the item's socket limit allows it.",limit:"It already has the usual number of Augment Sockets for this type of item, from player guides. An Exceptional item may have one more: change the limit if yours can."}
+        : {eligible:true,nextSockets:item.augmentSockets+1,effect:`Under the usual limit for this type of item: ${item.augmentSockets} → ${item.augmentSockets+1} Augment Sockets.`,limit:"Consumes one Artificer's Orb in the simulation. The limit comes from player guides, not from the game: an Exceptional item may have one more."};
       if(item.augmentSockets>=assumptions.socketLimit) return no("The assumed socket limit is already reached.");
       return {eligible:true,nextSockets:item.augmentSockets+1,effect:`Under the entered socket-limit assumption: ${item.augmentSockets} → ${item.augmentSockets+1} Augment Sockets.`,limit:"Consumes one Artificer's Orb in the simulation. The base/unique limit is a user-entered assumption, not a value read from the game."};
     }
