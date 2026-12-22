@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.37
+
+- At the Well of Souls, the tiers shown on screen are now those of the item you are revealing. They could be those of another kind of item: evasion boots showed the tiers of a shield.
+- The item is named above the tiers. If LazyPoe2 doesn't recognise it, it no longer shows a doubtful tier: a message says what to do, with your own shortcuts.
+- Items copied from a French or Spanish game: the tiers of a modifier are now those of the item's own base.
+
 ## 0.3.36
 
 - Price searches no longer leave out any item because of its state: Corrupted, Mirrored, Sanctified and Fractured all start on “With or without”, gems included. To filter, choose Yes or No in the lists of the price check or of Advanced Trading, then search again.

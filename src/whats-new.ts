@@ -19,6 +19,36 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
 {
+  "version": "0.3.37",
+  "kind": "fixes",
+  "title": {
+    "en": "Right tiers at the Well of Souls",
+    "fr": "Les bons tiers au Puits des âmes",
+    "es": "Los grados correctos en el Pozo de las almas"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "At the Well of Souls, the tiers shown on screen are now those of the item you are revealing. They could be those of another kind of item: evasion boots showed the tiers of a shield.",
+          "fr": "Au Puits des âmes, les tiers affichés à l'écran sont maintenant ceux de l'objet que vous révélez. Ils pouvaient être ceux d'un autre type d'objet : des bottes d'évasion affichaient les tiers d'un bouclier.",
+          "es": "En el Pozo de las almas, los grados que se muestran en pantalla son ahora los del objeto que usted revela. Podían ser los de otro tipo de objeto: unas botas de evasión mostraban los grados de un escudo."
+        },
+        {
+          "en": "The item is named above the tiers. If LazyPoe2 doesn't recognise it, it no longer shows a doubtful tier: a message says what to do, with your own shortcuts.",
+          "fr": "L'objet est nommé au-dessus des tiers. Si LazyPoe2 ne le reconnaît pas, il n'affiche plus de tier douteux : un message dit quoi faire, avec vos propres raccourcis.",
+          "es": "El objeto aparece nombrado encima de los grados. Si LazyPoe2 no lo reconoce, ya no muestra un grado dudoso: un mensaje dice qué hacer, con sus propios atajos."
+        },
+        {
+          "en": "Items copied from a French or Spanish game: the tiers of a modifier are now those of the item's own base.",
+          "fr": "Objets copiés depuis un jeu en français ou en espagnol : les tiers d'un modificateur sont maintenant ceux de la base de l'objet.",
+          "es": "Objetos copiados desde un juego en francés o en español: los grados de un modificador son ahora los de la base del objeto."
+        }
+      ]
+    }
+  ]
+},
+{
   "version": "0.3.36",
   "kind": "features",
   "title": {

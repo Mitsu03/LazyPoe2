@@ -1,4 +1,4 @@
-# Next version
+# 0.3.37 (published 23 December 2026)
 
 - Screen read at the Well of Souls: the tiers are now those of the item shown on screen, not of the last item you checked (evasion boots got the tiers of a shield). The item is named above the tiers. When it isn't recognised, no doubtful tier is shown: a message says what to do, with your own shortcuts.
 - French and Spanish clients: the tiers of a copied item are matched to its own base, so boots no longer lose the tier list of modifiers that go higher on other items.
