@@ -1,16 +1,21 @@
 <script setup lang="ts">
-// The sellers of the trade site's exchange: unit price, stock, age and seller. The currency price view and
-// Advanced Trading show the same.
+// The sellers of the trade site's exchange: unit price, stock, age, seller and, once the user turned it
+// on, the site's Travel to Hideout. The currency price view and Advanced Trading show the same.
+import TravelButton from "./TravelButton.vue";
+import TravelInfo from "./TravelInfo.vue";
 import { t } from "../i18n";
 import { formatPrice } from "../prices";
 import { age, currencyIcon, currencyName } from "../item/listing";
 import type { Offer } from "../item/market";
+import { travelState, watchTravel } from "../travel";
 
 defineProps<{
   offers: Offer[];
   /** The name of what is sold, when the search is for several items. */
   itemName?: (id: string) => string;
 }>();
+const emit = defineEmits<{ layout: []; error: [text: string] }>();
+watchTravel();
 </script>
 
 <template>
@@ -24,8 +29,14 @@ defineProps<{
       <td class="stock" :title="t('In stock')">×{{ o.stock.toLocaleString() }}</td>
       <td class="age">{{ age(o.indexed) }}</td>
       <td class="seller" :title="o.seller">{{ o.seller }}</td>
+      <td v-if="travelState.on" class="go"><TravelButton :ticket="o.hideoutToken" @layout="emit('layout')" @error="(text) => emit('error', text)" /></td>
     </tr>
   </table>
+  <!-- Its risk and its explanation, wherever the button is. -->
+  <template v-if="travelState.on">
+    <p class="risk">⚠ {{ t("The house button travels to the seller's hideout: at your own risk.") }}</p>
+    <TravelInfo @layout="emit('layout')" />
+  </template>
 </template>
 
 <style scoped>
@@ -37,4 +48,6 @@ td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad;
 .stock, .age { color: #8a8170; white-space: nowrap; }
 .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
 .wanted { color: #e8e2d0; }
+.go { width: 2rem; text-align: right; white-space: nowrap; }
+.risk { margin: 0.3rem 0 0; color: #ff8a7a; font-size: 0.8em; }
 </style>

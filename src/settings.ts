@@ -188,6 +188,8 @@ export interface Settings {
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
+  /** Travel to a seller's hideout: the version of its warning accepted, 0 = off. Changed by travel_turn_on and travel_turn_off only. */
+  travelAccepted: number;
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
   chatCommands: boolean;

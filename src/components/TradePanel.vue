@@ -2,7 +2,7 @@
 import AppIcon from "./AppIcon.vue";
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier. The cheapest listings are
-// searched through the trade site's public API, without a login; one click opens the same search in
+// searched through the trade site's public API, without a login unless Travel to hideout is on; one click opens the same search in
 // the browser.
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
@@ -486,6 +486,7 @@ watch([found, () => props.league], () => {
           :item-class="item.itemClass"
           :score-levels="scoreLevels"
           @layout="emit('layout')"
+          @error="(text) => (priceError = text)"
         />
       </template>
     </section>

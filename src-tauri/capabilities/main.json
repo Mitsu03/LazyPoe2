@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The LazyPoe2 window: options, help, updates. The only one that updates, restarts, starts with Windows, exports, imports, and changes the donor code.",
+  "description": "The LazyPoe2 window: options, help, updates. The only one that updates, restarts, starts with Windows, exports, imports, turns travel to hideout on or off, and changes the trade-site login or the donor code.",
   "windows": [
     "main"
   ],
@@ -67,6 +67,13 @@
     "allow-price-leagues",
     "allow-price-overview",
     "allow-trade-exchange",
+    "allow-trade-travel",
+    "allow-travel-status",
+    "allow-travel-turn-on",
+    "allow-travel-turn-off",
+    "allow-travel-sign-in",
+    "allow-travel-sign-out",
+    "allow-hide-overlay",
     "allow-back-to-overlay",
     "allow-diagnostic-info",
     "allow-open-log",

@@ -12,8 +12,10 @@ export interface Listing {
   seller: string;
   /** Full account name ("Name#1234"), for the trade site's seller filter. */
   account: string;
-  /** Instant Buyout. */
+  /** Instant Buyout (the trade site's "Travel to Hideout"). */
   instant?: boolean;
+  /** Only with the user's login: the ticket the trade site's Travel to Hideout button sends. */
+  hideoutToken?: string;
   indexed: string;
   ilvl?: number;
   corrupted?: boolean;
@@ -32,6 +34,7 @@ export function toListing(x: any, instant?: boolean): Listing {
     seller: (x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
     account: x.listing?.account?.name ?? "",
     instant,
+    hideoutToken: x.listing?.hideout_token,
     indexed: x.listing?.indexed ?? "",
     ilvl: x.item?.ilvl,
     corrupted: x.item?.corrupted,

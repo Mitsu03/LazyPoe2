@@ -107,6 +107,16 @@ const sections = computed<Section[]>(() => {
       steps: [t("Hover an item and press {key}: the same search opens on the official trade site, in your browser.", { key: keyLabel(k?.tradeSite) })],
     },
     {
+      icon: "house",
+      title: "Travel to a seller's hideout",
+      steps: [
+        "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.",
+        "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.",
+        "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.",
+        "Turn off, in the same place, removes the buttons and deletes your login from this PC.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "map",
       title: "Map check",
       key: k?.modCheck,

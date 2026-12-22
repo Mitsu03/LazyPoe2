@@ -649,6 +649,9 @@ pub struct Settings {
     /// The version whose "What's new" the user has seen. Empty in settings from before it existed
     /// (so an update shows it); a new install starts at its own version (nothing to show).
     pub last_seen_version: String,
+    /// Travel to a seller's hideout (trade_session.rs): the version of its warning the user accepted,
+    /// 0 = off. Only `travel_turn_on` and `travel_turn_off` change it: not a window's save, nor a backup.
+    pub travel_accepted: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -693,6 +696,7 @@ impl Default for Settings {
             last_update_check: 0,
             supporter: None,
             last_seen_version: String::new(),
+            travel_accepted: 0,
         }
     }
 }
@@ -761,6 +765,8 @@ fn apply_changes(settings: &mut Settings, changes: serde_json::Value) -> Result<
     if next.last_seen_version.is_empty() {
         next.last_seen_version = std::mem::take(&mut settings.last_seen_version);
     }
+    // Only turned on through its warning.
+    next.travel_accepted = settings.travel_accepted;
     *settings = next;
     Ok(())
 }
@@ -884,7 +890,9 @@ pub fn load(app: &AppHandle) -> Settings {
     }
     // An interrupted save leaves its temporary file; then the last good copy.
     for (name, file) in [("settings.json.tmp", path.with_extension("json.tmp")), ("settings.backup.json", backup)] {
-        if let Ok(settings) = read_settings(&file) {
+        if let Ok(mut settings) = read_settings(&file) {
+            // An older copy, maybe from before it was turned off.
+            settings.travel_accepted = 0;
             log::line(format!("Settings restored from {name}."));
             return settings;
         }
@@ -1165,6 +1173,16 @@ mod update_tests {
         assert_eq!(state.get(Settings::default).my_gear.len(), 40);
         assert_eq!(read_settings(&path).unwrap().my_gear.len(), 40);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_window_cannot_turn_travel_on_by_saving_settings() {
+        let mut settings = Settings::default();
+        apply_changes(&mut settings, serde_json::json!({ "travelAccepted": 1, "language": "fr" })).unwrap();
+        assert_eq!((settings.travel_accepted, settings.language.as_str()), (0, "fr"));
+        settings.travel_accepted = 1;
+        apply_changes(&mut settings, serde_json::json!({ "language": "es" })).unwrap();
+        assert_eq!(settings.travel_accepted, 1);
     }
 
     #[test]

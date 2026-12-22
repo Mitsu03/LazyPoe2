@@ -56,6 +56,12 @@ const features = computed<Feature[]>(() => {
       text: "Opens the item's search on the trade site, in your browser.",
     },
     {
+      icon: "house",
+      name: "Travel to a seller's hideout",
+      noKey: true,
+      text: "Optional, off by default, at your own risk: a house button next to the offers. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.",
+    },
+    {
       icon: "map",
       name: "Map check",
       noKey: true,

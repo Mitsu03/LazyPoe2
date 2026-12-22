@@ -1,15 +1,18 @@
 <script setup lang="ts">
-// The listings of a trade site search: price, age, seller, the listed item on request, and
-// a link to the trade site. The price check and Advanced Trading show the same.
+// The listings of a trade site search: price, age, seller, the listed item on request, a link to the
+// trade site and, once the user turned it on, the site's Travel to Hideout. The price check and Advanced Trading show the same.
 import { computed, nextTick, ref } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
+import TravelButton from "./TravelButton.vue";
+import TravelInfo from "./TravelInfo.vue";
 import { t } from "../i18n";
 import { hasScores, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
 import { age, currencyIcon, currencyName } from "../item/listing";
 import type { ListingItem } from "../item/listing-item";
 import { sellerQuery, type Listing } from "../item/trade-listing";
 import { tradeUrl } from "../item/trade";
+import { travelState, watchTravel } from "../travel";
 
 const props = defineProps<{
   listings: Listing[];
@@ -22,7 +25,8 @@ const props = defineProps<{
   /** Verdicts the listings are coloured by (undefined: not coloured). */
   scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
 }>();
-const emit = defineEmits<{ layout: [] }>();
+const emit = defineEmits<{ layout: []; error: [text: string] }>();
+watchTravel();
 
 /** A listing's gear score (undefined: no points apply, or the score is off). */
 const scoreOf = (l: { item?: ListingItem }) => (props.rules && l.item ? listingScore(l.item.sections, props.itemClass ?? "", props.rules) : undefined);
@@ -53,7 +57,7 @@ function toggleItem(l: Listing) {
 
 /**
  * One listing on the trade site: the trade site can't open a single listing, so the search is
- * opened limited to its seller (their item first).
+ * opened limited to its seller (their item first, with its Travel to Hideout or whisper button).
  */
 const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), l.account), props.league));
 </script>
@@ -82,8 +86,9 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
         >
           <AppIcon name="eye" style="width:13px;height:13px" />
         </button>
+        <TravelButton v-if="l.instant" :ticket="l.hideoutToken" @layout="emit('layout')" @error="(text) => emit('error', text)" />
         <button
-          :title="t('Open on the trade site, to see the item')"
+          :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
           @click="openListing(l)"
         >
           <AppIcon name="external-link" />
@@ -114,6 +119,11 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
     </tr>
     </template>
   </table>
+  <!-- Its risk and its explanation, wherever the button is. -->
+  <template v-if="travelState.on && listings.some((l) => l.instant)">
+    <p class="risk">⚠ {{ t("The house button travels to the seller's hideout: at your own risk.") }}</p>
+    <TravelInfo @layout="emit('layout')" />
+  </template>
 </template>
 
 <style scoped>
@@ -125,7 +135,7 @@ td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad;
 .age { color: #8a8170; white-space: nowrap; }
 .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
 .instant { margin-right: 0.2rem; }
-.go { width: 5rem; text-align: right; white-space: nowrap; }
+.go { width: 6.5rem; text-align: right; white-space: nowrap; }
 .go button { vertical-align: middle; line-height: 1; }
 .go .see { color: #a59e8a; padding: 0.1rem 0.3rem; }
 .go .see.on { color: #e8c477; border-color: #6b5a2e; }
@@ -153,4 +163,5 @@ tr.high { background: color-mix(in srgb, var(--verdict) 10%, transparent); }
 tr.dim { opacity: 0.45; }
 .listed-score { margin: 0.1rem 0 0.2rem; color: var(--verdict, #8fc8e8); font-weight: 600; }
 .listed .pts { color: #8fc8e8; font-size: 0.85em; margin-left: 0.4em; }
+.risk { margin: 0.3rem 0 0; color: #ff8a7a; font-size: 0.8em; }
 </style>

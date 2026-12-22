@@ -72,6 +72,8 @@ LazyPoe2 uses clipboard text, screen reading and public services rather than gam
 
 Optional chat commands go beyond the one-action rule and are **off by default**: F5 sends `/hideout`, and Wealth can offer **Send /played**. Both open chat, paste and send a command. Enable them only if you accept that risk.
 
+**Travel to a seller's hideout** is optional and **off by default**: ⚠ use it at your own risk. Its button uses a part of the Path of Exile website that GGG has not documented for other apps, with your own trade-site login (POESESSID). [GGG's rules](https://www.pathofexile.com/developer/docs) forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible. The safest choice is to leave it off and use the button on the official trade site. Options → Price check gives GGG's own words, with links, before you can turn it on.
+
 ## Features
 
 **Notes, Wealth and appearance**
@@ -111,6 +113,7 @@ Optional chat commands go beyond the one-action rule and are **off by default**:
 
 - 🏷️ **Price check** — hover an item and press **Alt + F**: the overlay lists its defences (at 20% quality), weapon DPS, totals (life, resistances, attributes) and modifiers, each with its tier, ticks the best ones, and shows the 10 or 20 cheapest offers from the official trade site. Untick, move a slider or type a min / max, and search again. **Similar**, **Exact**, **Base only**, **Tick all** and **Untick all** in one click; **Trade site ↗** (or **Alt + T**) opens the same search on pathofexile.com.
 - ⚙️ **Search your way** — the listings (Instant Buyout by default), the tiers ticked (T1 to T2, or the item's best ones), totals searched by total, by modifier or both, totals always ticked (defences, resistances, life, attributes, DPS), or everything / nothing ticked at first. Your own listings are hidden from the prices once you give your account name in the options.
+- 🏠 **Travel to a seller's hideout** *(optional, off by default, at your own risk: see [Game interaction and privacy](#game-interaction-and-privacy))* — a house button next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; nothing is sent without your click or tried again by itself, and it stops when the site refuses. Your login is encrypted on your PC, sent only to www.pathofexile.com, never in the logs or the exported files, and deleted when you turn it off or sign out.
 - 💎 **Uniques** — the lines whose value was rolled are ticked (or all, or none), with runes and granted skills listed.
 - 🪙 **Currency and stackables** — currency, essences, runes, soul cores, fragments, omens…: **Alt + V** shows the poe.ninja price for one and for the stack, its last 7 days and the volume traded; **Alt + F** also lists the currency exchange's sellers.
 
@@ -155,7 +158,7 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 ## FAQ
 
-**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
+**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. If you turn on travel to a seller's hideout, your trade-site login is sent to www.pathofexile.com only: with a travel, and with the offers your price checks and searches ask for. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
 
 **Will the price check get me rate-limited?** Each price check or Advanced Trading search is one search, plus one request per 10 prices; a bulk exchange search is a single request. LazyPoe2 follows the trade site's limits and tells you when to wait.
 

@@ -24,6 +24,7 @@
 - Crafting: Artificer's Orb starts with the usual socket limit, from player guides: 2 for body armours and two-handed martial weapons, 1 for one-handed martial weapons, helmets, gloves, boots and shields. You can change it; it is left empty for the other types.
 - The main window and Options → About now show the notice GGG asks third-party tools for: "This product isn't affiliated with or endorsed by Grinding Gear Games in any way."
 - Requests to the official trade site now say which version of LazyPoe2 sends them and give its GitHub page as a contact, as close to GGG's format as an unregistered app can be.
+- Travel to a seller's hideout is back as an option, **off by default and at your own risk**: a house button in the price check, the exchange sellers and Advanced Trading. GGG hasn't documented this part of its site for other apps, and your account could be sanctioned: a warning says so and must be accepted first, also if you used it in 0.3.34. "More information about this" quotes GGG's rules, with links. One click sends one request; turning it off deletes your login.
 
 # 0.3.35 (published 22 December 2026)
 

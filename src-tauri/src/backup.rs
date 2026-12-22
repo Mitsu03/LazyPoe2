@@ -1,7 +1,9 @@
 //! Settings export and import (Options → Backup): every setting, or only the build profiles (to
 //! share map marks and item rules). Personal data — the account name and the supporter code
 //! — is left out unless the user asks for it. Nothing of the file's content is logged.
-//! A file of LazyPoe2 0.3.34 or before may hold a trade-site login: it is ignored.
+//! The trade-site login never goes in a file, whatever the user asks for, nor does "travel to
+//! hideout is on": it is turned on through its warning only. A file of LazyPoe2 0.3.34 or before may
+//! hold a login: it is ignored.
 
 use std::sync::Mutex;
 
@@ -76,6 +78,7 @@ fn exported_settings(settings: &Settings) -> Result<serde_json::Value, String> {
     let object = value.as_object_mut().ok_or("settings are not an object")?;
     object.remove("notepad");
     object.remove("noteDetails");
+    object.remove("travelAccepted");
     Ok(value)
 }
 
@@ -100,6 +103,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     next.migrate_keys();
     next.notepad = current.notepad.clone();
     next.note_details = current.note_details.clone();
+    next.travel_accepted = current.travel_accepted;
     next.last_update_check = current.last_update_check;
     next.last_seen_version = current.last_seen_version.clone();
     // Left out of the file: keep this computer's own.
@@ -301,6 +305,17 @@ mod tests {
         };
         let direct_summary = summarize(&current, &direct).unwrap();
         assert!(!direct_summary.account);
+    }
+
+    /// Neither exported, nor turned on or off by a file.
+    #[test]
+    fn travel_to_hideout_never_goes_through_a_backup() {
+        let on = Settings { travel_accepted: 1, ..Default::default() };
+        assert!(!exported_settings(&on).unwrap().to_string().contains("travel"));
+        let file = |settings: serde_json::Value| Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(settings), ..Default::default() };
+        let forged = file(serde_json::json!({ "travelAccepted": 1 }));
+        assert_eq!(merged(&Settings::default(), &forged).unwrap().travel_accepted, 0);
+        assert_eq!(merged(&on, &file(exported_settings(&Settings::default()).unwrap())).unwrap().travel_accepted, 1);
     }
 
     /// A full backup of 0.3.34, with the trade-site login of that time and the chat command.

@@ -55,6 +55,8 @@ export interface Offer {
   seller: string;
   account: string;
   indexed: string;
+  /** Only with the user's login: the ticket of the trade site's Travel to Hideout button. */
+  hideoutToken?: string;
 }
 
 /** What each exchange currency is worth, from every known price of the offers' league (none of another's). */
@@ -99,6 +101,7 @@ export function exchangeOffers(answer: { result?: Record<string, any> | any[] })
         seller: (x.listing?.account?.lastCharacterName ?? x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
         account: x.listing?.account?.name ?? "",
         indexed: x.listing?.indexed ?? "",
+        hideoutToken: x.listing?.hideout_token ?? o?.item?.hideout_token,
       } satisfies Offer;
     }),
   ).filter((o) => !o.item || o.item !== o.currency);

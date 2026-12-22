@@ -121,7 +121,7 @@ describe("window permissions", () => {
   });
 
   it("only the main window has the sensitive ones", () => {
-    const sensitive = /export|import|unlock|updater|process|autostart/;
+    const sensitive = /export|import|travel-(?:turn|sign)|unlock|updater|process|autostart/;
     expect([...allowed(overlayCap), ...allowed(labelsCap), ...allowed(notesCap)].filter((p) => sensitive.test(p))).toEqual([]);
   });
 

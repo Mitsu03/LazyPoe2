@@ -195,6 +195,7 @@ const settings = {
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
   trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "none" },
   chatCommands: params.get("chat") === "1",
+  travelAccepted: 0,
   playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
@@ -218,6 +219,7 @@ mockWindows(view === "overlay" ? "overlay" : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
+let travel = { on: !!params.get("travel"), login: params.get("travel") === "login" };
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -269,6 +271,23 @@ mockIPC(
             ...EMOTIONS.map((id, i) => ({ id, primaryValue: 0.002 * (i + 1) ** 2 })),
           ],
         };
+      // &travel=on|login: turned on, without or with a (made up) login.
+      case "travel_status":
+        return travel;
+      case "travel_turn_on":
+        travel = { on: true, login: false };
+        return travel;
+      case "travel_turn_off":
+        travel = { on: false, login: false };
+        return travel;
+      case "travel_sign_in":
+      case "travel_sign_out":
+        travel = { on: true, login: cmd === "travel_sign_in" };
+        return travel;
+      case "trade_travel":
+        // &refuse=…: the error of the app.
+        if (params.get("refuse")) throw params.get("refuse");
+        return;
       case "trade_exchange":
         return {
           total: 562,
@@ -278,6 +297,7 @@ mockIPC(
               {
                 id: `x${i}`,
                 listing: {
+                  hideout_token: travel.login ? "demo" : undefined,
                   indexed: new Date(Date.now() - (i + 1) * 33 * 60000).toISOString(),
                   account: { name: `${name}#1234`, lastCharacterName: name },
                   offers: [{ exchange: { currency: "exalted", amount: [148, 149, 150, 152, 155][i] }, item: { currency: "divine", amount: 1, stock: [3, 12, 40, 7, 25][i] } }],
@@ -294,6 +314,7 @@ mockIPC(
           listing: {
             price: { amount: [1, 1, 2, 3, 3, 5, 8, 10, 15, 20][i] ?? 25, currency: i < 7 ? "exalted" : "divine" },
             account: { name: `${["Oswald", "MistyRain", "Kiwi_Bow", "Tarn"][i % 4]}#1234` },
+            hideout_token: travel.login ? "demo" : undefined,
             whisper: i % 3 ? undefined : "@Oswald Hi, I would like to buy…",
             indexed: new Date(Date.now() - (i + 1) * 47 * 60000).toISOString(),
           },
