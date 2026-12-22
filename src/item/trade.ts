@@ -2,10 +2,11 @@
 // its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
 // Only a link: the browser runs the search, so LazyPoe2 sends no request to the trade site itself.
 
+import skillsFr from "../data/granted-skills-fr.json";
 import tradeData from "../data/trade-data.json";
 import { classLabel, statKey } from "./french";
 import { readInstilled } from "./instilling";
-import { isFractured, type Defences, type ParsedItem } from "./parser";
+import { grantedSkill, isFractured, type Defences, type ParsedItem } from "./parser";
 import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possible-mods";
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
@@ -484,7 +485,8 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Keys: the line's place in its own list (compare-effects.ts finds the lines again with them).
   const extra = (prefix: string, group: "skill" | "rune" | "enchant", list: string[] | undefined, kind: "explicit" | "rune" | "enchant") =>
     (list ?? []).forEach((line, l) => {
-      const english = data.es?.toEnglish[statKey(line)] ?? data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
+      const skill = group === "skill" && item.language === "fr" ? skillsFr.skills[grantedSkill(line)?.name.toLowerCase().replace(/’/g, "'") as keyof typeof skillsFr.skills] : undefined;
+      const english = skill ? `grants skill: level # ${skill.toLowerCase()}` : data.es?.toEnglish[statKey(line)] ?? data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
       const { id, sign, alts } = kind === "enchant" ? enchantId(line, english, localStat(english)) : relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) return unknown.push(line);

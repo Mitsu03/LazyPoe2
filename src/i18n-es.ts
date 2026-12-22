@@ -1137,6 +1137,7 @@ export const ES: Record<string, string> = {
   "One catalyst per use.": "Un catalizador por uso.",
   "Other quality types are replaced, not added together.": "Los otros tipos de calidad se reemplazan, no se suman.",
   "Maximum quality is not established for this copy.": "No se ha establecido la calidad máxima de esta copia.",
+  "LazyPoe2 doesn't recognise the copied item's quality type in this language, so it can't tell whether this catalyst adds to it or replaces it: enter the quality you see in the game after it.": "LazyPoe2 no reconoce el tipo de calidad del objeto copiado en este idioma: no puede decir si este catalizador se suma a él o lo reemplaza. Indique la calidad que ve en el juego después de usarlo.",
   "Maximum quality: {quality}%.": "Calidad máxima: {quality}%.",
   "Exact per-use increase and numerical modifier recalculation are not modelled.": "No se simulan el aumento exacto por uso ni el recálculo numérico de los modificadores.",
   "This tablet is already Corrupted.": "Esta tablilla ya está corrupta.",

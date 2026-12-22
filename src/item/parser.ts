@@ -84,6 +84,23 @@ export interface ParsedItem {
   stackSize?: number;
 }
 
+/** "Grants Skill: Level 17 X", as the game and the official trade site write it; in Spanish the level comes last. */
+const SKILL_LINE = /^(?:Grants Skill|Conf[èe]re la comp[ée]tence|Octroie l['’]Aptitude|Otorga la habilidad)\s*:\s*(.+)$/i;
+const SKILL_LEVEL = /^(?:Level|Niveau|Nivel)\s+(\d+)\s+(.+)$/i;
+const SKILL_LEVEL_LAST = /^(.+?) de nivel (\d+)(\s*\([^)]*\))?$/i;
+/** The skill a line grants and its level; `level` undefined when the line has none. */
+export function grantedSkill(line: string): { name: string; level?: number } | undefined {
+  const said = SKILL_LINE.exec(line)?.[1];
+  if (!said) return undefined;
+  const first = SKILL_LEVEL.exec(said);
+  if (first) return { name: first[2]!, level: Number(first[1]) };
+  const last = SKILL_LEVEL_LAST.exec(said);
+  // "(augmented)" stays with the name, as when the level comes first.
+  return last ? { name: last[1]! + (last[3] ?? ""), level: Number(last[2]) } : { name: said };
+}
+/** The same line at another level, in its own language. */
+export const withSkillLevel = (line: string, level: number) => line.replace(/((?:Level|Niveau|Nivel)\s+)\d+/i, `$1${level}`);
+
 export const SECTION_SEPARATOR = "--------";
 
 const MOD_HEADER =
@@ -238,7 +255,7 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
       /^(?:Requires|Requirements|Requiere|N[ée]cessite|Requiert|Pr[ée]requis)\s*:?\s*(?:Level|Niveau|Nivel)\s*:?\s*(\d+)/i.exec(line) ??
       (/^(?:Requirements|Pr[ée]requis|N[ée]cessite)/i.test(section[0]) ? /^(?:Level|Niveau|Nivel)\s*:\s*(\d+)/i.exec(line) : null);
     if (required) item.requiredLevel = Number(required[1]);
-    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
+    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile|Taille de l['’]ensemble|Tamaño de la pila)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
@@ -272,11 +289,11 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
   }
 
   // Sections without modifier headers: granted skills, runes, enchants, or plain (simple copy) mods.
-  const skills = section.filter((l) => /^(?:Grants Skill|Confère la compétence)\s*:/.test(l));
+  const skills = section.filter((l) => grantedSkill(l));
   if (skills.length) item.grantedSkills = [...(item.grantedSkills ?? []), ...skills];
   for(const line of skills){
-    const skill=/^(?:Grants Skill|Confère la compétence)\s*:\s*(?:Level|Niveau|Nivel)\s+(\d+)\s+(.+)$/.exec(line);
-    if(skill) (item.grantedSkillLevels??=[]).push({name:skill[2],level:Number(skill[1])});
+    const skill=grantedSkill(line);
+    if(skill?.level!==undefined) (item.grantedSkillLevels??=[]).push({name:skill.name,level:skill.level});
   }
   if (section.every((l) => l.endsWith(" (rune)"))) {
     item.runes.push(...section.map((l) => stripSuffix(l, " (rune)")));

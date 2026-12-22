@@ -6,7 +6,7 @@ import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } f
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, omenIdle, type CurrencyOutcome } from "./currency";
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
-import { hiddenSide, isDesecrated, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
+import { grantedSkill, hiddenSide, isDesecrated, isUnrevealed, maxAffixes, withSkillLevel, type ParsedItem } from "./parser";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
 import { maximumQuality, socketedEffects, takesSockets, utilityData, type UtilityAssumptions } from "./utility-crafting";
 
@@ -500,7 +500,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     if (p.qualityType) {
       const cap = maximumQuality(start);
       if (cap === undefined) return blocked(say("The maximum quality isn't known for this copy."));
-      return qualityStage(p.replacesQuality ? 1 : Math.min(cap, (start.quality ?? 0) + 1), cap, p.qualityType);
+      return qualityStage(p.replacesQuality || p.unknownQualityType ? 1 : Math.min(cap, (start.quality ?? 0) + 1), cap, p.qualityType);
     }
     if (p.nextSockets !== undefined)
       return confirm(() =>
@@ -516,7 +516,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       return confirm(() =>
         start.gem
           ? done({ ...start, gem: { ...start.gem, level: skills[0].level } }, log)
-          : done({ ...start, grantedSkillLevels: skills, grantedSkills: skills.map((s) => `Grants Skill: Level ${s.level} ${s.name}`) }, log),
+          : done({ ...start, grantedSkillLevels: skills, grantedSkills: (start.grantedSkills ?? []).map((line) => { const to = skills.find((s) => s.name === grantedSkill(line)?.name); return to ? withSkillLevel(line, to.level) : line; }) }, log),
       );
     }
     if (p.consumedEmptySocket)

@@ -4,7 +4,7 @@ import { specialisedPreview } from "./specialised-crafting";
 import runeforging from "../data/runeforging.json";
 import kalguuran from "../data/kalguuran-skills.json";
 
-export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; consumedEmptySocket?: boolean; replacesAugment?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean; materials?:{name:string;count:number}[]; outputBase?:string; nextGrantedSkills?:{name:string;level:number}[] }
+export interface UtilityPreview { eligible: boolean | null; effect: string; limit?: string; nextSockets?: number; qualityType?: string; replacesQuality?: boolean; unknownQualityType?: boolean; consumedEmptySocket?: boolean; replacesAugment?: boolean; nextQuality?: number; qualityRange?: [number,number]; mayCorrupt?: boolean; materials?:{name:string;count:number}[]; outputBase?:string; nextGrantedSkills?:{name:string;level:number}[] }
 /** Explicit local simulation assumptions; never presented as observations from the game. */
 export interface UtilityAssumptions { socketLimit?: number; emptySockets?: number; augmentRestrictionsChecked?: boolean; replaceAugment?: boolean; benchUnlocked?:boolean }
 export const utilityData = data;
@@ -42,14 +42,20 @@ export function socketedEffects(item: ParsedItem, itemClass: string | undefined)
   }
   return out;
 }
+/** The official texts in the game's three languages (the trade site's own lists). */
+const CAP_IS = /^(?:Maximum Quality is|La Qualit[ée] maximale est(?: de)?|La calidad máxima es(?: de)?) (\d+) ?%/i;
+const CAP_MORE = /^\+?(\d+)(?:\([^)]*\))? ?% (?:to Maximum Quality|à la Qualit[ée] maximale|a la calidad máxima)/i;
+const CAP_WORDS = /maximum quality|qualit[ée] max|calidad máx/i;
 export function maximumQuality(item: ParsedItem): number | undefined {
-  if (item.language === "fr") return undefined; // Do not silently ignore a translated cap modifier.
   let cap = 20;
-  for (const text of texts(item)) {
-    const absolute = /^Maximum Quality is (\d+)%/.exec(text);
+  // A socketed effect a step added starts with its target: "One Hand Maces: Maximum Quality is 40%".
+  for (const text of [...texts(item), ...item.runes.map(line=>line.replace(/^[^:]+: /,""))]) {
+    const absolute = CAP_IS.exec(text);
     if (absolute) return Number(absolute[1]);
-    const extra = /^\+(\d+)% to Maximum Quality/.exec(text);
+    const extra = CAP_MORE.exec(text);
     if (extra) cap += Number(extra[1]);
+    // About the cap in words LazyPoe2 doesn't know: not ignored, which would leave 20%.
+    else if (CAP_WORDS.test(text)) return undefined;
   }
   return cap;
 }
@@ -71,7 +77,7 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
     const skills=item.grantedSkillLevels;
     if(!skills?.length)return {eligible:null,effect:"Upgrades the skills granted by an item to Level 20.",limit:"Granted skill identities and levels were not recognised in this copy. One Perfect Flux per use."};
     if(skills.every(s=>s.level>=20))return no("No recognised granted skill is below Level 20.");
-    if(skills.some(s=>s.level>20 || s.name.includes("(augmented)")))return {eligible:null,effect:"Upgrades inherent skills to Level 20.",limit:"The copied levels include an augmented/above-20 value; base and added skill levels cannot be separated safely."};
+    if(skills.some(s=>s.level>20 || /\([^)]*\)$/.test(s.name)))return {eligible:null,effect:"Upgrades inherent skills to Level 20.",limit:"The copied levels include an augmented/above-20 value; base and added skill levels cannot be separated safely."};
     return {eligible:true,nextGrantedSkills:skills.map(s=>({...s,level:20})),effect:skills.map(s=>`${s.name}: Level ${s.level} → 20`).join("\n"),limit:"One Perfect Flux. Skill-specific numeric effects are not recalculated."};
   }
   if(name==="Verisium Runeforging"){
@@ -116,6 +122,9 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
     const current=raw==="defence" ? "defences" : raw;
     const tag = catalyst.tag;
     const cap=maximumQuality(item);
+    // A type LazyPoe2 can't read (another language): what this catalyst does to it isn't known.
+    if(current && !data.catalysts.some(c=>c.tag===current)) return {eligible:true,effect:catalyst.effect,qualityType:tag,unknownQualityType:true,
+      limit:"LazyPoe2 doesn't recognise the copied item's quality type in this language, so it can't tell whether this catalyst adds to it or replaces it: enter the quality you see in the game after it."};
     if(current===tag && cap!==undefined && (item.quality??0)>=cap) return no("This quality type is already at its maximum.");
     return {eligible:true,effect:catalyst.effect,qualityType:tag,replacesQuality:!!current && current!==tag,
       limit:`One catalyst per use. Other quality types are replaced, not added together. ${cap===undefined?"Maximum quality is not established for this copy.":`Maximum quality: ${cap}%.`} Exact per-use increase and numerical modifier recalculation are not modelled.`};
