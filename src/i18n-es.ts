@@ -425,6 +425,8 @@ export const ES: Record<string, string> = {
   "Total unavailable: one or more prices are missing.": "Total no disponible: faltan uno o más precios.",
   "Guaranteed modifiers ({n})": "Modificadores garantizados ({n})",
   "The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.": "El objeto ya tiene un modificador fabricado. Un objeto solo puede tener uno a la vez: el juego se niega.",
+  "The item already has as many Crafted modifiers as it can have, even with the additional one its rune allows.": "El objeto ya tiene tantos modificadores fabricados como puede tener, incluso con el adicional que permite su runa.",
+  "The rune that allowed one more Crafted modifier is gone. What the game does with the extra modifier isn't established: it is kept here.": "La runa que permitía un modificador fabricado más ya no está. No se sabe qué hace el juego con el modificador sobrante: aquí se conserva.",
   "A Crafted modifier is already present.": "Ya hay un modificador fabricado.",
   "This replacement is not modelled; check the game's crafting restrictions.": "Este reemplazo no está modelado; compruebe las restricciones de fabricación del juego.",
   "Improves the quality of a martial weapon": "Mejora la calidad de un arma marcial",

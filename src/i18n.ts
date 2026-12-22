@@ -86,6 +86,8 @@ const FR: Record<string, string> = {
   "Total unavailable: one or more prices are missing.": "Total indisponible : un ou plusieurs prix manquent.",
   "Guaranteed modifiers ({n})": "Modificateurs garantis ({n})",
   "The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.": "L'objet a déjà un modificateur d'artisanat. Un objet ne peut en avoir qu'un à la fois : le jeu refuse.",
+  "The item already has as many Crafted modifiers as it can have, even with the additional one its rune allows.": "L'objet a déjà autant de modificateurs d'artisanat qu'il peut en avoir, même avec celui que sa rune ajoute.",
+  "The rune that allowed one more Crafted modifier is gone. What the game does with the extra modifier isn't established: it is kept here.": "La rune qui permettait un modificateur d'artisanat de plus n'est plus là. Ce que le jeu fait du modificateur en trop n'est pas établi : il est gardé ici.",
   "A Crafted modifier is already present.": "Un modificateur d'artisanat est déjà présent.",
   "This replacement is not modelled; check the game's crafting restrictions.": "Ce remplacement n'est pas modélisé ; vérifiez les restrictions d'artisanat du jeu.",
   "Improves the quality of a martial weapon": "Améliore la qualité d'une arme martiale",

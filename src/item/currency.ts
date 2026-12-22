@@ -1,5 +1,5 @@
 import { modData } from "../mod-data";
-import { canBeRare, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
+import { canBeRare, craftedCount, craftedLimit, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
 import type { AffixKind, EssenceDef, ModFamily, ModTier, PossibleMods } from "./possible-mods";
 
 /** Currency icons from the official CDN (as listed by the public trade API's static data). */
@@ -585,8 +585,10 @@ export function applyCurrency(
       if (id !== "essence" && item.rarity !== "Rare") return fail("Needs a Rare item.");
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return fail("Needs a Magic or Rare item.");
       // GGG, 0.5.0: "items can only have 1 crafted modifier at a time"; the game's message: "This item already has a crafted mod".
-      if (item.mods.some((m) => m.qualifier?.includes("Crafted")))
-        return fail("The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.");
+      if (craftedCount(item) >= craftedLimit(item))
+        return fail(craftedLimit(item) > 1
+          ? "The item already has as many Crafted modifiers as it can have, even with the additional one its rune allows."
+          : "The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.");
       // Lesser to Greater essences turn the Magic item Rare.
       if (!canBeRare(item)) return fail(NOT_RARE);
       const magic = item.rarity === "Magic";

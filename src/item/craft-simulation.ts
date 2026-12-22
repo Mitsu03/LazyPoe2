@@ -6,7 +6,7 @@ import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } f
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, isRolled, omenIdle, type CurrencyOutcome } from "./currency";
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
-import { grantedSkill, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, withSkillLevel, type ParsedItem } from "./parser";
+import { craftedCount, craftedLimit, grantedSkill, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, withSkillLevel, type ParsedItem } from "./parser";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
 import { atQuality, sameLines, withoutValues } from "./quality";
 import { RESISTANCE_FLUXES } from "./specialised-crafting";
@@ -473,8 +473,13 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     const FIXED = say("Its own text says it can't be replaced.");
     const swap = (gone: number[], kept?: boolean): CraftStage => {
       const runes = start.runes.flatMap((line, i) => [...(i === gone[0] ? fresh : []), ...(kept || !gone.includes(i) ? [line] : [])]);
-      return done({ ...start, runes }, [{ text: say("Replaced: {mod}"), mod: gone.map((i) => start.runes[i]).join(" / ") }, { text: say("Socketed: {mod}"), mod: fresh.join(" / ") }], {
-        notes: kept ? [...new Set([...state.notes, say("A socketed effect given by several augments lost one of them: its new value isn't known, the old one is still shown.")])] : state.notes,
+      const item = { ...start, runes };
+      return done(item, [{ text: say("Replaced: {mod}"), mod: gone.map((i) => start.runes[i]).join(" / ") }, { text: say("Socketed: {mod}"), mod: fresh.join(" / ") }], {
+        notes: [...new Set([
+          ...state.notes,
+          ...(kept ? [say("A socketed effect given by several augments lost one of them: its new value isn't known, the old one is still shown.")] : []),
+          ...(craftedCount(item) > craftedLimit(item) ? [say("The rune that allowed one more Crafted modifier is gone. What the game does with the extra modifier isn't established: it is kept here.")] : []),
+        ])],
       });
     };
     // One socket, one augment: every effect is its own.

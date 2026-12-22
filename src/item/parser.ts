@@ -377,6 +377,17 @@ function limitChange(lines: string[], side: "prefix" | "suffix"): number {
     }
   return n;
 }
+/** Astrid's Creativity, in the trade site's own texts; a rune a simulated step socketed starts with its target ("All Equipment: "). */
+const CRAFTED_LINES = [
+  /^(?:All Equipment: )?Can have (\d+)(?:\([^)]*\))? additional Crafted Modifiers?$/i,
+  /^Peut avoir (\d+)(?:\([^)]*\))? Modificateurs? d['’]artisanat supplémentaires?$/i,
+  /^Puede tener (\d+)(?:\([^)]*\))? modificador(?:es)? de fabricación adicional(?:es)?$/i,
+];
+/** Crafted modifiers the item can have: one (GGG, 0.5.0), and what its own lines add. */
+export const craftedLimit = (item: ParsedItem) =>
+  [...item.mods.flatMap((m) => m.lines), ...item.runes, ...item.enchants].reduce((n, line) => n + Number(CRAFTED_LINES.map((re) => re.exec(line)?.[1]).find(Boolean) ?? 0), 1);
+export const craftedCount = (item: ParsedItem) => item.mods.filter((m) => m.qualifier?.includes("Crafted")).length;
+
 /** A modifier that changes how many prefixes or suffixes the item can have. */
 export const changesLimits = (mod: ParsedMod) => (["prefix", "suffix"] as const).some((side) => limitChange(mod.lines, side) !== 0);
 

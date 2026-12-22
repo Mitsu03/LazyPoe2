@@ -5,7 +5,7 @@ import magicSword from "./fixtures/magic-sword.txt?raw";
 import { craftContext, craftMethods, freeSlots, methodOmens, methodStatus, methodTargets, type SimulatedMod } from "./craft-catalogue";
 import { currentState, newSession, startCraft, stepsCost, unrolled, type CraftStage, type CraftState } from "./craft-simulation";
 import { INSTIL_PASSIVES } from "./instilling";
-import { affixSlots, maxAffixes, parseItem, type ParsedItem } from "./parser";
+import { affixSlots, craftedLimit, maxAffixes, parseItem, type ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
 
 const data = modData as unknown as ModData;
@@ -396,6 +396,35 @@ Item Level: 80
       expect(open).toHaveLength(1);
       expect(again.options.find((o) => o.blocked)!.blocked).toBe("Another modifier of the same family as the result would stay on the item.");
       expect([again.random, again.removal?.text]).toEqual([false, "Removes the modifier outlined on the item: removing another one leaves no valid result."]);
+    });
+  });
+  describe("Astrid's Creativity: one more Crafted modifier", () => {
+    const crafted = (item: ParsedItem, n: number): ParsedItem => ({ ...item, mods: item.mods.map((m, i) => (i < n ? { ...m, qualifier: "Crafted" } : m)) });
+    const FULL = "The item already has as many Crafted modifiers as it can have, even with the additional one its rune allows.";
+    it.each([
+      "Can have 1 additional Crafted Modifier", "All Equipment: Can have 1 additional Crafted Modifiers",
+      "Peut avoir 1 Modificateur d'artisanat supplémentaire", "Puede tener 1 modificador de fabricación adicional",
+    ])("read on the item: %s", (line) => {
+      const item = (n: number) => crafted({ ...gloves, runes: [line] }, n);
+      expect(start("Adaptive Alloy", stateOf(item(1))).type).toBe("mods");
+      expect(start("Adaptive Alloy", stateOf(item(2)))).toEqual({ type: "blocked", reason: FULL });
+      expect(start("Adaptive Alloy", stateOf({ ...item(1), runes: ["Peut avoir 1 Modificateur"] })).type).toBe("blocked");
+    });
+    it("reads it from a copied rune line", () => {
+      expect(craftedLimit(gloves)).toBe(1);
+      expect(craftedLimit(parseItem(`${rareGloves.trimEnd()}\n--------\nCan have 1 additional Crafted Modifier (rune)\n`)!)).toBe(2);
+    });
+    it("socketed by a step it counts, and once replaced the extra modifier is kept, said to be unknown", () => {
+      const empty: CraftState = { ...stateOf(crafted({ ...gloves, runes: [], augmentSockets: 1 }, 1)), assumptions: { emptySockets: 1, augmentRestrictionsChecked: true } };
+      expect(start("Adaptive Alloy", empty).type).toBe("blocked");
+      const socketed = run("Astrid's Creativity", empty).state;
+      const two = run("Adaptive Alloy", socketed, [], (s) => (s.type === "mods" ? 1 : 0)).state;
+      expect(two.item.mods.filter((m) => m.qualifier === "Crafted")).toHaveLength(2);
+      expect(start("Adaptive Alloy", two)).toEqual({ type: "blocked", reason: FULL });
+      const after = run("Adept Rune", { ...two, assumptions: { ...two.assumptions, replaceAugment: true } }).state;
+      expect(after.item.mods).toEqual(two.item.mods);
+      expect(after.notes).toContain("The rune that allowed one more Crafted modifier is gone. What the game does with the extra modifier isn't established: it is kept here.");
+      expect(start("Adaptive Alloy", after)).toMatchObject({ type: "blocked", reason: expect.stringContaining("only have one at a time") });
     });
   });
   it("a guaranteed modifier's side is the game data's, or said unknown", () => {
