@@ -59,17 +59,42 @@ it("the simple view: the same rule", async () => {
   close();
 });
 
-it("the price check shows the item's state and searches the one chosen", async () => {
+const lastFilters = () => sent[sent.length - 1].query.filters.misc_filters?.filters;
+const choose = async (select: ViewNode, value: string) => { (select.props["onUpdate:modelValue"] as (v: string) => void)(value); await nextTick(); };
+
+it("the price check starts with every item, in every preset, and keeps the state chosen by hand", async () => {
   const item = { ...parseItem(rareGloves)!, mirrored: true };
   const { root, problems, close } = open(TradePanel as Component, { item, league: "Standard" });
   const selects = root.all("div", "states")[0]!.all("select");
   expect(selects).toHaveLength(4);
   await nextTick();
-  expect(sent[0].query.filters.misc_filters.filters).toEqual({ corrupted: { option: "false" }, mirrored: { option: "true" }, sanctified: { option: "false" } });
-  (selects[1]!.props["onUpdate:modelValue"] as (v: string) => void)("any");
-  await nextTick();
+  expect(lastFilters()).toBeUndefined();
+  const presets = root.all("div", "presets")[0]!.all("button");
+  expect(presets).toHaveLength(5);
+  for (const button of presets) {
+    await click(button);
+    await click(root.all("button", "primary")[0]!);
+    expect([button.text, lastFilters()]).toEqual([button.text, undefined]);
+  }
+  await choose(selects[1]!, "true");
+  await choose(selects[3]!, "false");
+  await click(presets[1]!);
   await click(root.all("button", "primary")[0]!);
-  expect(sent[sent.length - 1].query.filters.misc_filters.filters).toEqual({ corrupted: { option: "false" }, sanctified: { option: "false" } });
+  expect(lastFilters()).toEqual({ mirrored: { option: "true" }, fractured_item: { option: "false" } });
+  expect(problems).toEqual([]);
+  close();
+});
+
+it("a gem: Corrupted ones are in too, and can be filtered by hand", async () => {
+  const gem = parseItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\n--------\nCorrupted")!;
+  const { root, problems, close } = open(TradePanel as Component, { item: gem, league: "Standard" });
+  await nextTick();
+  expect(lastFilters()).toEqual({ gem_level: { min: 13, max: 13 } });
+  const selects = root.all("div", "states")[0]!.all("select");
+  expect(selects).toHaveLength(1);
+  await choose(selects[0]!, "false");
+  await click(root.all("button", "primary")[0]!);
+  expect(lastFilters()).toEqual({ gem_level: { min: 13, max: 13 }, corrupted: { option: "false" } });
   expect(problems).toEqual([]);
   close();
 });

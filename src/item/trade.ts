@@ -6,7 +6,7 @@ import skillsFr from "../data/granted-skills-fr.json";
 import tradeData from "../data/trade-data.json";
 import { classLabel, statKey } from "./french";
 import { readInstilled } from "./instilling";
-import { grantedSkill, isFractured, type Defences, type ParsedItem } from "./parser";
+import { grantedSkill, type Defences, type ParsedItem } from "./parser";
 import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possible-mods";
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
@@ -20,7 +20,7 @@ export interface TradeOptions {
   sameBase: boolean;
   /** Only items of this rarity (not uniques: "any"); set in the panel. */
   rarity?: SearchRarity;
-  /** Corrupted, Mirrored…: with, without, or either; set in the panel (`startStates` at first). */
+  /** Corrupted, Mirrored…: with, without, or either; set in the panel (all "any" at first). */
   states?: ItemStates;
   /** The rarity searched at first: none (every rarity but unique) or the item's own. */
   rarityFilter: RarityFilter;
@@ -70,17 +70,11 @@ export const ITEM_STATES: { id: ItemState; label: string }[] = [
   { id: "sanctified", label: "Sanctified" },
   { id: "fractured_item", label: "Fractured" },
 ];
-/**
- * The states searched at first: the item's own, as they change its price. An item without them is
- * compared with others that can still be modified: no Corrupted, Mirrored or Sanctified one. A
- * Fractured item can still be crafted, so an ordinary item is compared with those too.
- */
-export const startStates = (item: ParsedItem): ItemStates => ({
-  corrupted: item.corrupted ? "true" : "false",
-  mirrored: item.mirrored ? "true" : "false",
-  sanctified: item.sanctified ? "true" : "false",
-  fractured_item: item.mods.some(isFractured) ? "true" : "any",
-});
+/** The states searched at first: no item is left out, whatever the state of the copied one. Only the
+ *  user filters them. */
+export const startStates = (): ItemStates => ({ corrupted: "any", mirrored: "any", sanctified: "any", fractured_item: "any" });
+/** The states a gem can be filtered by. */
+export const GEM_STATES = ITEM_STATES.filter((s) => s.id === "corrupted");
 export type UniqueTicks = "rolled" | "all" | "none";
 export type StartTicks = "settings" | "all" | "none";
 /** Defences (Armour, Evasion, Energy Shield), resistance, life and attribute totals, Total / Physical / Elemental DPS. */
@@ -686,7 +680,7 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
 
 /** The trade site search for the ticked rows. */
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
-  if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType);
+  if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType,options.states?.corrupted);
   const filters: object[] = [];
   /** A stat with a choice ("Allocates …") is asked by its option, not by a value. */
   const statFilter = (target: string, value: object) => {
@@ -711,7 +705,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
   const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
   if (byCategory) typeFilters.category = { option: found.category };
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
-  const states = { ...startStates(item), ...options.states };
+  const states = { ...startStates(), ...options.states };
   const asked = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
   const query: Record<string, unknown> = {
     status: { option: status },

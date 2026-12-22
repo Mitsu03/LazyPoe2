@@ -21,6 +21,7 @@ import { LEAGUE_UNKNOWN } from "../league";
 import type { ParsedItem } from "../item/parser";
 import {
   DEFAULT_TRADE_OPTIONS,
+  GEM_STATES,
   ITEM_STATES,
   presetPicks,
   SALE_TYPES,
@@ -92,8 +93,8 @@ function setLevelLimit(text: string) {
 }
 /** The rarity searched: as the options say at first ("any": every rarity but unique). */
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
-/** Corrupted, Mirrored, Sanctified, Fractured: the item's own state at first, changed by the user. */
-const states = ref<ItemStates>(startStates(props.item));
+/** Corrupted, Mirrored, Sanctified, Fractured: with or without at first, changed by the user. */
+const states = ref<ItemStates>(startStates());
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -110,7 +111,7 @@ watch(
     useItemLevel.value = false;
     itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
-    states.value = startStates(props.item);
+    states.value = startStates();
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
   },
@@ -342,8 +343,8 @@ watch([found, () => props.league], () => {
         <option value="rare">{{ t("Rare") }}</option>
       </select>
     </label>
-    <div v-if="!item.gem" class="states" role="group" :aria-label="t('State of the items searched')" :title="t('Corrupted, Mirrored, Sanctified and Fractured items sell at other prices: the search starts with the state of your item.')">
-      <label v-for="s in ITEM_STATES" :key="s.id" class="check">
+    <div class="states" role="group" :aria-label="t('State of the items searched')" :title="t('The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.')">
+      <label v-for="s in item.gem ? GEM_STATES : ITEM_STATES" :key="s.id" class="check">
         {{ t(s.label) }}
         <select v-model="states[s.id]" class="rarity">
           <option value="any">{{ t("With or without") }}</option>

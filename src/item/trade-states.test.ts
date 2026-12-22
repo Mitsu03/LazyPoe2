@@ -3,12 +3,13 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import distorted from "./fixtures/distorted-amulet.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
-import { activeFilters, SECTIONS, searchFromQuery, startFromItem, startFromPriceCheck, STATS, statText } from "./advanced-trade";
+import { activeFilters, buildQuery, emptyExchange, SECTIONS, searchFromQuery, startFromItem, startFromPriceCheck, STATS, statText } from "./advanced-trade";
 import { compareEffects, compareTotals } from "./compare-effects";
 import { INSTIL_PASSIVES } from "./instilling";
 import { parseItem, type ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { DEFAULT_TRADE_OPTIONS, ITEM_STATES, presetPicks, startStates, tradeQuery, tradeRows, tradeSearch, type TradeOptions } from "./trade";
+import { openTrade, packTrade } from "./saved-work";
+import { DEFAULT_TRADE_OPTIONS, ITEM_STATES, presetPicks, startStates, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeOptions } from "./trade";
 
 const data = modData as unknown as ModData;
 const gloves = parseItem(rareGloves)!;
@@ -19,32 +20,53 @@ const rowsOf = (item: ParsedItem) => tradeRows(item, data).rows.filter((r) => r.
 
 describe("the state of the item searched", () => {
   const no = { option: "false" }, yes = { option: "true" };
-  it("an ordinary item: no Corrupted, Mirrored or Sanctified ones; Fractured ones stay in", () => {
-    expect(misc(gloves)).toEqual({ corrupted: no, mirrored: no, sanctified: no });
+  const fractured = { ...gloves, mods: gloves.mods.map((m, i) => (i ? m : { ...m, qualifier: "Fractured" })) };
+  const gem = parseItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13")!;
+  const inEveryState: ParsedItem[] = [
+    gloves, fractured, { ...gloves, corrupted: true }, { ...gloves, mirrored: true }, { ...gloves, sanctified: true },
+    { ...fractured, corrupted: true, mirrored: true, sanctified: true }, { ...gloves, rarity: "Unique", name: "Test" }, { ...gloves, unidentified: true },
+    gem, { ...gem, corrupted: true },
+  ];
+  const STATE_FILTER = /corrupted|mirrored|sanctified|fractured/;
+  it("no kind of item is left out by itself: query, link and Advanced Trading, whatever the item and the preset", () => {
+    for (const item of inEveryState) {
+      const found = tradeRows(item, data);
+      for (const startTicks of ["settings", "all", "none"] as const)
+        for (const preset of ["similar", "exact", "base"] as const) {
+          const opts = { ...DEFAULT_TRADE_OPTIONS, startTicks, rarityFilter: "item" as const };
+          const picks = presetPicks(found, preset, opts);
+          for (const states of [undefined, startStates()]) {
+            const query = tradeQuery(found, picks, { ...opts, states }, item);
+            expect(JSON.stringify(query)).not.toMatch(STATE_FILTER);
+            expect(decodeURIComponent(tradeUrl(query, "Standard"))).not.toMatch(STATE_FILTER);
+            const { search } = startFromPriceCheck(item, found, picks, query);
+            expect(JSON.stringify([search.filters, buildQuery(search).query.filters])).not.toMatch(STATE_FILTER);
+          }
+        }
+      expect(JSON.stringify(tradeSearch(item, data).query)).not.toMatch(STATE_FILTER);
+      expect(JSON.stringify(startFromItem(item, data).search.filters)).not.toMatch(STATE_FILTER);
+    }
   });
-  it("a special item is compared with others in the same state", () => {
-    expect(misc({ ...gloves, mirrored: true })).toEqual({ corrupted: no, mirrored: yes, sanctified: no });
-    expect(misc({ ...gloves, sanctified: true })).toEqual({ corrupted: no, mirrored: no, sanctified: yes });
-    expect(misc({ ...gloves, corrupted: true })).toEqual({ corrupted: yes, mirrored: no, sanctified: no });
-    const fractured = { ...gloves, mods: gloves.mods.map((m, i) => (i ? m : { ...m, qualifier: "Fractured" })) };
-    expect(misc(fractured)).toEqual({ corrupted: no, mirrored: no, sanctified: no, fractured_item: yes });
-  });
-  it("the user's choice wins, and any asks nothing", () => {
-    expect(misc({ ...gloves, mirrored: true }, { states: { ...startStates({ ...gloves, mirrored: true }), mirrored: "any" } })).toEqual({ corrupted: no, sanctified: no });
+  it("the user's choice is searched as it is, and the others ask nothing", () => {
+    expect(misc({ ...gloves, mirrored: true }, { states: { ...startStates(), mirrored: "false", fractured_item: "true" } })).toEqual({ mirrored: no, fractured_item: yes });
+    expect(misc(gem, { states: { ...startStates(), corrupted: "true" } })).toEqual({ gem_level: { min: 13, max: 13 }, corrupted: yes });
   });
   it("uses filters the site has", () => {
     const ids = SECTIONS.find((s) => s.id === "misc_filters")!.filters.map((f) => f.id);
     for (const s of ITEM_STATES) expect(ids).toContain(s.id);
   });
-  it("Advanced Trading starts with the same ones, from the item and from the price check", () => {
+  it("Advanced Trading takes the user's choice from the price check, and a saved trade keeps it", () => {
     const item = { ...gloves, sanctified: true };
-    expect(startFromItem(item, data).search.filters.misc_filters).toEqual(misc(item));
     const found = tradeRows(item, data);
-    const opts = { ...DEFAULT_TRADE_OPTIONS, states: { ...startStates(item), sanctified: "any" as const } };
+    const opts = { ...DEFAULT_TRADE_OPTIONS, states: { ...startStates(), mirrored: "false" as const, sanctified: "true" as const } };
     const picks = presetPicks(found, "similar", opts);
-    const start = startFromPriceCheck(item, found, picks, tradeQuery(found, picks, opts, item));
-    expect(start.search.filters.misc_filters).toEqual({ corrupted: no, mirrored: no });
-    expect(activeFilters(start.search).map((a) => a.key)).toContain("misc_filters.mirrored");
+    const { search } = startFromPriceCheck(item, found, picks, tradeQuery(found, picks, opts, item));
+    expect(search.filters.misc_filters).toEqual({ mirrored: no, sanctified: yes });
+    expect(activeFilters(search).map((a) => a.key)).toContain("misc_filters.mirrored");
+    const reopened = (s: typeof search) =>
+      openTrade(JSON.parse(JSON.stringify(packTrade({ tab: "items", search: s, exchange: emptyExchange(), league: "" }))), 1, "any")!.form.search.filters.misc_filters ?? {};
+    expect(reopened(search)).toEqual({ mirrored: no, sanctified: yes });
+    expect(reopened(startFromItem(item, data).search)).toEqual({});
   });
 });
 
