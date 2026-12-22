@@ -297,10 +297,13 @@ const SLOT_NAMES: Record<string, string> = {
   weapon: say("Weapons and quivers"), armour: say("Armour pieces"), belt: say("Belts"), amulet: say("Amulets"), ring: say("Rings"), jewel: say("Jewels"),
 };
 
+/** Three guides agree (docs/crafting-remaining-mechanics.md); only about amulets, so other Raven-Touched items stay "maybe". */
+const CORRUPTED_AMULET = say("A Corrupted amulet can't be instilled, according to three player guides. LazyPoe2 found no official text stating it.");
 /** Whether three emotions can instil the item. The game's text names amulets, and Raven-Touched items. */
 function instillingStatus({ item, itemClass }: CraftContext): MethodStatus {
   if (item.gem) return { state: "no", reason: say("This is for equipment, not for gems.") };
   if (itemClass !== "Amulet" && !isRavenTouched(item)) return { state: "no", reason: say("Only amulets can be instilled, and Raven-Touched items: this copy doesn't say it is one.") };
+  if (item.corrupted && itemClass === "Amulet") return { state: "no", reason: CORRUPTED_AMULET };
   if (item.corrupted || item.mirrored || item.sanctified || item.unidentified)
     return { state: "maybe", reason: say("Not established: LazyPoe2 found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.") };
   return { state: "yes" };
@@ -338,6 +341,7 @@ export function methodStatus(method: CraftMethod, ctx: CraftContext): MethodStat
     const outcome = applyCurrency(item, possible, engine.currency, "normal", { ...ctx.currency, essences: [engine.essence] });
     if (!outcome.error) return outcome.essences ? { state: "yes", outcome } : { state: "maybe", outcome };
     const fits = engine.essence.targets.some((t) => t.classes.includes(ctx.itemClass ?? "") && (!t.bases || t.bases.includes(possible.baseName)));
+    if (!fits && INSTILLING_EMOTIONS.includes(method.name) && item.corrupted && ctx.itemClass === "Amulet") return no(CORRUPTED_AMULET, { outcome });
     if (!fits) return no(instillingStatus(ctx).state !== "no" && INSTILLING_EMOTIONS.includes(method.name) ? say("Alone, it only changes jewels. On this item, three emotions instil a passive skill: see Instilling.") : say("It has no modifier for this item type."), { outcome });
     if (!item.corrupted && !item.sanctified && !item.mirrored) {
       const needsMagic = ["lesser", "normal", "greater"].includes(engine.essence.tier);

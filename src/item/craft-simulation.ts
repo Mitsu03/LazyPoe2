@@ -4,9 +4,9 @@
 
 import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } from "./craft-catalogue";
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
-import { applyCurrency, filterByLevel, omenIdle, type CurrencyOutcome } from "./currency";
+import { applyCurrency, filterByLevel, isRolled, omenIdle, type CurrencyOutcome } from "./currency";
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
-import { grantedSkill, hiddenSide, isDesecrated, isUnrevealed, maxAffixes, withSkillLevel, type ParsedItem } from "./parser";
+import { grantedSkill, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, withSkillLevel, type ParsedItem } from "./parser";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
 import { atQuality, sameLines, withoutValues } from "./quality";
 import { RESISTANCE_FLUXES } from "./specialised-crafting";
@@ -244,16 +244,23 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const omens = activeOmens(method, ctx);
       const blessed = omens.includes("Omen of the Blessed");
       const sanctified = !blessed && omens.includes("Omen of Sanctification");
+      // GGG's 0.2.0e notes only speak of the Divine Orb itself: nothing found on Fractured modifiers under these omens.
+      const locked = (m: SimulatedMod) => !blessed && !sanctified && isFractured(m);
+      const rollable = start.mods.filter((m) => m.lines.some(isRolled));
+      const kept: CraftLog[] = rollable.some(locked) ? [{ text: say("Fractured modifiers keep their values.") }] : [];
       const mods = start.mods.map((m) => {
+        if (locked(m)) return m;
         const lines = m.lines.map(unrolled);
         // A modifier without a range keeps its value: nothing changed.
         return (blessed && m.kind !== "implicit") || lines.every((line, i) => line === m.lines[i]) ? m : changed(m, say("Rerolled"), { lines });
       });
       const note = say("Rerolled values are shown as their range: the new values can't be known.");
       const more = sanctified ? say("Values after Sanctification aren't modelled: they may not follow the ranges shown.") : undefined;
+      // Every value it could change is Fractured: the orb is used, as on an item of fixed values, and nothing changes.
+      if (kept.length && rollable.every(locked)) return { type: "confirm", log: kept, next: () => done(start, kept) };
       return {
         type: "confirm",
-        next: () => done({ ...start, mods, sanctified: sanctified || start.sanctified }, [{ text: sanctified ? say("Values rerolled, item Sanctified.") : blessed ? say("Implicit values rerolled.") : say("Values rerolled.") }], {
+        next: () => done({ ...start, mods, sanctified: sanctified || start.sanctified }, [{ text: sanctified ? say("Values rerolled, item Sanctified.") : blessed ? say("Implicit values rerolled.") : say("Values rerolled.") }, ...kept], {
           notes: [...new Set([...state.notes, note, ...(more ? [more] : [])])],
         }),
       };

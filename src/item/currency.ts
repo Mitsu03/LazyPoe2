@@ -423,7 +423,7 @@ export function filterByLevel(families: ModFamily[], minLevel: number): ModFamil
 }
 
 /** "+25(20-30)% to Cold Resistance", or "(20-30)%" once rerolled in a simulation: a value that can change. */
-const isRolled = (line: string) => {
+export const isRolled = (line: string) => {
   const m = /\(([+-]?\d+(?:[.,]\d+)?)-([+-]?\d+(?:[.,]\d+)?)\)/.exec(line);
   return !!m && m[1] !== m[2];
 };
@@ -532,6 +532,9 @@ export function applyCurrency(
       if (omen("the Blessed")) return only("Rerolls only the values of the implicit modifiers.");
       if (omen("Sanctification") && item.rarity === "Rare")
         return only("Sanctifies the item: its modifier values are rerolled and then can't be changed again.");
+      // GGG, 0.2.0e: "Fixed a bug where Divine Orbs were affecting Fractured Modifiers."
+      if (item.mods.some((m) => isFractured(m) && m.lines.some(isRolled)))
+        return only("Rerolls the value of every modifier within its tier range (the range in brackets), except Fractured ones: their values don't change. Tiers don't change.");
       return only("Rerolls the value of every modifier within its tier range (the range in brackets). Tiers don't change.");
     case "annul": {
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return fail("Needs a Magic or Rare item.");

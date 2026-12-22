@@ -118,6 +118,16 @@ describe("the simulated step", () => {
     }
     expect(open(start(amulet("Allocates Succour (enchant)\n--------\n"))).next(passive("Succour")).type).toBe("blocked");
   });
+  it("is refused on a Corrupted amulet, instilled or not, with the reason", () => {
+    for (const before of ["", "Allocates Succour (enchant)\n--------\n"]) {
+      expect(statusOf(amulet(before)).state).toBe("yes");
+      const state = start(`${amulet(before)}\n--------\nCorrupted`);
+      const ctx = craftContext(state.item, modData);
+      const status = methodStatus(method, ctx);
+      expect(status).toEqual({ state: "no", reason: expect.stringContaining("A Corrupted amulet can't be instilled") });
+      expect(startCraft(method, status, ctx, state)).toEqual({ type: "blocked", reason: status.reason });
+    }
+  });
   it("other enchantments stay, and an item that can have more keeps its passives until it is full", () => {
     const item = { ...readItem(amulet())!, enchants: ["(10-15)% increased Rarity of Items found"] };
     item.mods = [{ kind: "unique", tags: [], lines: ["Can have 3 additional Instilled Modifiers"] }];
@@ -134,12 +144,15 @@ describe("the simulated step", () => {
   });
   it("is for amulets and Raven-Touched items; what isn't established is said", () => {
     expect(statusOf(amulet()).state).toBe("yes");
-    expect(statusOf(amulet() + "\n--------\nCorrupted")).toMatchObject({ state: "maybe", reason: expect.stringContaining("Not established") });
+    for (const state of ["Mirrored", "Sanctified", "Unidentified"]) expect(statusOf(`${amulet()}\n--------\n${state}`)).toMatchObject({ state: "maybe", reason: expect.stringContaining("Not established") });
     expect(statusOf(rareGloves)).toMatchObject({ state: "no", reason: expect.stringContaining("Only amulets") });
     const helmet = { ...readItem(rareGloves)!, runes: ["Helmets: Raven-Touched"] };
     expect([isRavenTouched(helmet), methodStatus(method, craftContext(helmet, modData)).state]).toEqual([true, "yes"]);
+    // The guides only speak of amulets.
+    expect(methodStatus(method, craftContext({ ...helmet, corrupted: true }, modData)).state).toBe("maybe");
     // An emotion alone: sent to the method.
     expect(statusOf(amulet(), "Liquid Envy").reason).toContain("see Instilling");
+    expect(statusOf(`${amulet()}\n--------\nCorrupted`, "Liquid Envy").reason).toContain("A Corrupted amulet can't be instilled");
     expect(statusOf(rareGloves, "Liquid Envy").reason).toBe("It has no modifier for this item type.");
   });
 });

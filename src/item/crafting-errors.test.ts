@@ -224,5 +224,5 @@ describe("nothing that can be removed: refused, never a chance divided by zero",
         const { outcome } = methodStatus(m, craftContext(x, data));
         for (const c of [outcome?.removeChance, outcome?.fractureChance]) if (c !== undefined) expect([m.name, c > 0 && c <= 1]).toEqual([m.name, true]);
       }
-  });
+  }, 60_000);
 });

@@ -125,6 +125,33 @@ describe("a chain of simulated steps", () => {
     const essence = methods.find((m) => m.engine.by === "guaranteed" && methodStatus(m, craftContext(magic, data)).state === "yes" && finish(start(m.name, stateOf(magic))).type === "done")!;
     expect(run(essence.name, stateOf(magic)).state.item.rarity).toBe("Rare");
   });
+  it("Divine Orb leaves the values of a Fractured modifier alone, and rerolls the others", () => {
+    const fracture = (...at: number[]): ParsedItem => ({ ...gloves, mods: gloves.mods.map((m, i) => (at.includes(i) ? { ...m, qualifier: "Fractured" } : m)) });
+    const divine = (item: ParsedItem, omens: string[] = []) => run("Divine Orb", stateOf(item), omens);
+    const kept = "Fractured modifiers keep their values.";
+    const info = (item: ParsedItem) => methodStatus(methods.find((m) => m.name === "Divine Orb")!, craftContext(item, data)).outcome!.info;
+    const plain = divine(gloves);
+    const one = divine(fracture(0));
+    expect(one.state.item.mods[0]).toBe(one.state.item.mods.find((m) => m.qualifier === "Fractured"));
+    expect(one.state.item.mods[0]).toEqual({ ...gloves.mods[0], qualifier: "Fractured" });
+    expect(one.state.item.mods.slice(1)).toEqual(plain.state.item.mods.slice(1));
+    expect(plain.log.map((l) => l.text)).toEqual(["Values rerolled."]);
+    expect(one.log.map((l) => l.text)).toEqual(["Values rerolled.", kept]);
+    expect(one.materials).toEqual([{ name: "Divine Orb", count: 1 }]);
+    expect(info(gloves)).not.toContain("Fractured");
+    expect(info(fracture(0))).toContain("except Fractured ones");
+    // Already a range after a first Divine Orb: the second one still rerolls it.
+    expect(run("Divine Orb", one.state).log.map((l) => l.text)).toEqual(["Values rerolled.", kept]);
+    // Nothing left to reroll: used, like on an item of fixed values, and said.
+    const all = fracture(...gloves.mods.keys());
+    const none = divine(all);
+    expect([none.state.item, none.state.notes, none.log.map((l) => l.text), none.materials.length]).toEqual([all, [], [kept], 1]);
+    // Fractured by an earlier step.
+    const later = run("Divine Orb", run("Fracturing Orb", stateOf(gloves)).state).state.item.mods;
+    expect(later.filter((m) => m.qualifier === "Fractured").map((m) => m.lines)).toEqual([gloves.mods[later.findIndex((m) => m.qualifier === "Fractured")]!.lines]);
+    // No source on Sanctification: as before.
+    expect(divine(fracture(0), ["Omen of Sanctification"]).state.item.mods[0].lines).toEqual(plain.state.item.mods[0].lines);
+  });
   it("Divine Orb shows ranges, not invented values, and Vaal Orb ends the crafting", () => {
     expect(unrolled("+36(33-41) to maximum Life")).toBe("+(33-41) to maximum Life");
     expect(unrolled("Leech 5.88(5-5.9)% of Physical Attack Damage as Mana")).toBe("Leech (5-5.9)% of Physical Attack Damage as Mana");

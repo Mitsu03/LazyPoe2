@@ -905,6 +905,8 @@ const FR: Record<string, string> = {
   "Rerolls only the values of the implicit modifiers.": "Relance seulement les valeurs des modificateurs implicites.",
   "Sanctifies the item: its modifier values are rerolled and then can't be changed again.":
     "Sanctifie l'objet : les valeurs de ses modificateurs sont relancées puis ne peuvent plus changer.",
+  "Rerolls the value of every modifier within its tier range (the range in brackets), except Fractured ones: their values don't change. Tiers don't change.":
+    "Relance la valeur de chaque modificateur dans la plage de son tier (entre parenthèses), sauf les modificateurs fracturés : leurs valeurs ne changent pas. Les tiers ne changent pas.",
   "Rerolls the value of every modifier within its tier range (the range in brackets). Tiers don't change.":
     "Relance la valeur de chaque modificateur dans la plage de son tier (entre parenthèses). Les tiers ne changent pas.",
   "Needs a Magic or Rare item.": "Demande un objet magique ou rare.",
@@ -1325,6 +1327,7 @@ const FR: Record<string, string> = {
   "Instilling": "Instillation",
   "Three Liquid Emotions, placed in order, instil an amulet with a passive skill.": "Trois émotions liquides, placées dans l'ordre, instillent un talent passif à une amulette.",
   "Done at the Withered Willow in the game. A passive skill you have already allocated yourself doesn't count a second time.": "Se fait à « The Withered Willow », dans le jeu. Un talent passif que vous avez déjà attribué vous-même ne compte pas une seconde fois.",
+  "A Corrupted amulet can't be instilled, according to three player guides. LazyPoe2 found no official text stating it.": "Une amulette corrompue ne peut pas être instillée, d'après trois guides de joueurs. LazyPoe2 n'a trouvé aucun texte officiel qui le dise.",
   "Only amulets can be instilled, and Raven-Touched items: this copy doesn't say it is one.": "Seules les amulettes et les objets « Raven-Touched » peuvent être instillés : cette copie ne dit pas que c'en est un.",
   "Not established: LazyPoe2 found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.": "Non établi : LazyPoe2 n'a trouvé aucun texte officiel disant si un objet corrompu, reflété, sanctifié ou non identifié peut encore être instillé. La simulation vous laisse essayer : vérifiez dans le jeu avant de dépenser quoi que ce soit.",
   "Alone, it only changes jewels. On this item, three emotions instil a passive skill: see Instilling.": "Seule, elle ne change que les joyaux. Sur cet objet, trois émotions instillent un talent passif : voir Instillation.",
@@ -1540,6 +1543,7 @@ const FR: Record<string, string> = {
   "Used on its own to create or level a gem in the game: it doesn't change the item shown here.": "S'utilise seul pour créer une gemme ou augmenter son niveau dans le jeu : cela ne change pas l'objet affiché ici.",
   "Values after Sanctification aren't modelled: they may not follow the ranges shown.": "Les valeurs après la sanctification ne sont pas modélisées : elles peuvent sortir des fourchettes affichées.",
   "Values rerolled, item Sanctified.": "Valeurs relancées, objet sanctifié.",
+  "Fractured modifiers keep their values.": "Les modificateurs fracturés gardent leurs valeurs.",
   "Values rerolled.": "Valeurs relancées.",
   "Verified recipes": "Recettes vérifiées",
   "Verisium Runeforging": "Verisium Runeforging",
