@@ -30,6 +30,23 @@ Résolus depuis les anciens rapports : parseur gemmes et sockets, 26 catalyseurs
 | Omens hors équipement | Rencontre/marchand/récupération/Waystones hors modèle ; Recombination retirée GGG0.5. Chaotic Waystone/Vision Runes signalés retirés en miroir communautaire1.0, corps officiel1.0 non lisible, pas de confirmation officielle directe revendiquée. |
 | OCR Skill/Support rewards | Pas de cote spécifique ni niveaux/tiers/qualité de chaque ligne ; statut sans cote, jamais zéro. Tooltip séparé non transféré aux lignes. Trade d'une gemme copiée corrigé. |
 
+## Method 1 : aide au craft guidée (expérimentale, 22 décembre 2026)
+
+`src/item/craft-method-goal.ts` (objectif, refus, lecture de l'objet) et `src/item/craft-method.ts` (prochaine action), vue `src/components/CraftMethodPlan.vue`. Aucune règle du jeu n'y est écrite : possibilités, retraits et chances viennent de `applyCurrency` par `methodStatus`. Le plan est recalculé à partir de l'objet seul.
+
+Schéma d'origine (« Crafting Basics », avant la 1.0) adapté : trois modificateurs de remplissage au lieu de deux, étape 4 sautée, fracture à 1 sur 4 ; Regal Orb ajouté ; Whittling avec Chaos Orb seulement ; Divine Orb avant la fracture. Sources : https://www.exiledbench.com/blog/poe2-1-0-crafting-changes (11 décembre 2026), https://insanebuild.gg/blog/path-of-exile-2/poe-2-crafting-changes-1-0 (16 décembre 2026), https://bugfree.gg/guides/poe2-crafting-tricks-1-0 (10 décembre 2026).
+
+| Point | Limite et comportement |
+|---|---|
+| Égalité de niveau avec Omen of Whittling | Non établi. L'app compte un tirage au hasard entre les ex æquo ; le conseil porte la mention « pas confirmé » et n'est donné en premier que si aucun modificateur voulu n'est concerné. |
+| Omen of Whittling avec Sinistral/Dextral Erasure | Non établi. L'app combine les deux textes officiels (plus bas niveau du côté demandé) ; conseil marqué « non confirmé ». |
+| Niveau d'un modificateur uniquement profané | Inconnu du calcul de Whittling (`modLevels`) : jamais accepté comme verrou. |
+| Verrou | T1 au niveau de l'objet, et au moins le niveau minimum des Chaos Orbs utilisés : choix de l'app d'après le schéma, pas une règle du jeu. Sans FINAL MOD, pas de verrou. |
+| Necromancy sur un côté plein | Remplace un modificateur de ce côté, choisi on ne sait comment : le plan ne la conseille que si ce côté a un emplacement libre. |
+| Valeur du Divine Orb | Comparée au maximum de la plage lue dans la copie ; inconnue après un ajout ou un Divine simulé. |
+| Objectif | En mémoire seulement. Repris pour une nouvelle copie de même base et même niveau d'objet, sans certitude que ce soit le même objet (dit dans la vue). Absent des artisanats enregistrés. |
+| Chances | Seulement celles du moteur : retrait et fracture. Pas de chance d'ensemble ni de coût total prévu. |
+
 Les notes officielles 1.0.0 n'ont pas pu être lues (page vide).
 
 Données RePoE1.0.0.5.3 et descriptions publiques, sources détaillées dans les rapports de lots et bilan final. Pas de poids inventés ni action jeu réelle.

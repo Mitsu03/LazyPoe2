@@ -41,7 +41,7 @@ const features = computed<Feature[]>(() => {
       icon: "hammer",
       name: "Advanced Crafting",
       key: keys?.advancedCrafting,
-      text: "Every crafting method in one place, by family, with a search: what works on the item, why not, and its possible results. Chain steps on a simulated copy with their cost. Open it with the hammer on an item or in its price check, or give it a shortcut. Nothing is crafted in the game.",
+      text: "Every crafting method in one place, by family, with a search: what works on the item, why not, and its possible results. Chain steps on a simulated copy with their cost. Method 1, experimental, guides you towards the item you choose. Open it with the hammer on an item or in its price check, or give it a shortcut. Nothing is crafted in the game.",
     },
     {
       icon: "search",

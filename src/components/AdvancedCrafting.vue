@@ -3,6 +3,7 @@
 // It informs and simulates only: nothing here acts in the game.
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import CraftMethodPlan from "./CraftMethodPlan.vue";
 import InstilPicker from "./InstilPicker.vue";
 import { modData } from "../mod-data";
 import { gameName, itemModText, language, t } from "../i18n";
@@ -173,6 +174,21 @@ async function prepare(saved: CraftDraft) {
 }
 defineExpose({ session, draft, prepare });
 
+// --- Method 1 (experimental): it advises a step, opened here as if it was chosen by hand ---------
+const guide = ref<HTMLElement | null>(null);
+/** The step shown was opened from the plan: back to it once added. */
+const guided = ref(false);
+async function openAdvice({ method: name, omens: active }: { method: string; omens: string[] }) {
+  await prepare({ method: name, omens: active, marks: [] });
+  guided.value = true;
+}
+watch(chosen, () => { guided.value = false; });
+watch(() => session.value.steps.length, async (now, before) => {
+  if (!guided.value || now <= before) return;
+  await nextTick();
+  guide.value?.scrollIntoView?.({ block: "nearest" });
+});
+
 const familyLists = computed(() => {
   const s = stage.value;
   if (s?.type !== "family") return [];
@@ -329,6 +345,8 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
     <p class="hint">{{ t("A simulation on a copy of the item: nothing is done in the game. You choose the result of each step.") }}</p>
     <p v-if="ctx.blocked" class="warn">{{ t(ctx.blocked) }} {{ t("You can still browse every method below.") }}</p>
     <p v-else-if="ctx.unsure" class="warn">{{ t(ctx.unsure) }}</p>
+
+    <div ref="guide" class="method-1"><CraftMethodPlan :item="item" :source="props.item" :priced="priced" :cost-of="costTogether" @open="openAdvice" @layout="emit('layout')" /></div>
 
     <div class="columns">
       <!-- The simulated item, its steps and their cost. -->
