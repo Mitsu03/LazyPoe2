@@ -151,6 +151,20 @@ function readItem(x: unknown): { item: ParsedItem; lost: number } | undefined {
   return { item, lost: mods.filter((m) => !m).length };
 }
 
+/** Versions up to 0.3.34 didn't mark the modifier an Essence or an Alloy adds as Crafted: found by its step's own log. */
+function markCrafted(steps: CraftStep[]) {
+  const given = new Set<string>();
+  for (const { method, log, state } of steps) {
+    if (method.engine.by === "guaranteed") for (const l of log) if (l.text === "Added: {mod}" && l.mod) given.add(l.mod);
+    const here = (mod: string) => state.item.mods.filter((m) => "change" in m && m.lines.join(" / ") === mod);
+    for (const mod of given) {
+      const found = here(mod);
+      if (!found.length) given.delete(mod);
+      for (const m of found) if (!m.qualifier?.includes("Crafted")) m.qualifier = [m.qualifier, "Crafted"].filter(Boolean).join(" ");
+    }
+  }
+}
+
 /** Opens a saved craft; undefined when no item can be read from it. */
 export function openCraft(data: unknown, version: unknown, modData: ModData): { session: CraftSession; draft: CraftDraft; problems: Problem[] } | undefined {
   const source = raw(data);
@@ -203,6 +217,7 @@ export function openCraft(data: unknown, version: unknown, modData: ModData): { 
   }
   // Older versions kept the copy's defences and damage beside changed modifiers or another quality.
   for (const { state } of steps) if (!sameLines(start.item, state.item) || state.notes.includes(NOT_RECALCULATED)) state.item = withoutValues(state.item);
+  markCrafted(steps);
   if (lost) problems.push({ text: say("{n} modifiers of the item can't be read: they are left out."), vars: { n: lost } });
   if (unknown.size) problems.push({ text: say("No longer among LazyPoe2's methods: {names}. The steps already done with them are kept as saved."), vars: { names: [...unknown].join(", ") } });
 

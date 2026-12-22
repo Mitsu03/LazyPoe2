@@ -133,6 +133,19 @@ describe("a chain of simulated steps", () => {
     const essence = methods.find((m) => m.engine.by === "guaranteed" && methodStatus(m, craftContext(magic, data)).state === "yes" && finish(start(m.name, stateOf(magic))).type === "done")!;
     expect(run(essence.name, stateOf(magic)).state.item.rarity).toBe("Rare");
   });
+  it("every guaranteed modifier is Crafted, and Essence of the Breach's is Fractured too", () => {
+    const magic = parseItem(magicSword)!;
+    const seen = new Set<string>();
+    for (const item of [gloves, magic, { ...gloves, itemClass: "Rings", baseType: "Gold Ring" }])
+      for (const m of methods) {
+        if (m.engine.by !== "guaranteed" || methodStatus(m, craftContext(item, data)).state !== "yes") continue;
+        const end = finish(start(m.name, stateOf(item)));
+        if (end.type !== "done") continue;
+        seen.add(m.engine.essence.tier + m.engine.currency);
+        expect([m.name, end.state.item.mods.flatMap((x) => x.qualifier ?? [])]).toEqual([m.name, [m.name === "Essence of the Breach" ? "Fractured Crafted" : "Crafted"]]);
+      }
+    expect([...seen].sort()).toEqual(expect.arrayContaining(["corruptedalloy", "greateressence", "lesseressence", "normalessence", "perfectessence"]));
+  });
   it("Divine Orb leaves the values of a Fractured modifier alone, and rerolls the others", () => {
     const fracture = (...at: number[]): ParsedItem => ({ ...gloves, mods: gloves.mods.map((m, i) => (at.includes(i) ? { ...m, qualifier: "Fractured" } : m)) });
     const divine = (item: ParsedItem, omens: string[] = []) => run("Divine Orb", stateOf(item), omens);
@@ -366,8 +379,19 @@ Item Level: 80
       // The one that removes a prefix leaves nothing to mark.
       expect(step(full, ["Omen of Sinistral Crystallisation"])).toEqual({ type: "blocked", reason: no });
     });
+    it("its modifier is Crafted: a second Essence or an Alloy is refused until it goes", () => {
+      const { state } = run(essence.name, stateOf(dagger));
+      const at = state.item.mods.findIndex((m) => m.qualifier === "Crafted");
+      expect(state.item.mods.filter((m) => m.qualifier)).toHaveLength(1);
+      const others = methods.filter((m) => m.engine.by === "guaranteed" && m.engine.currency !== "emotion" && methodStatus(m, craftContext(dagger, data)).state === "yes").map((m) => m.name);
+      expect(others.length).toBeGreaterThan(3);
+      for (const name of others) expect([name, start(name, state)]).toEqual([name, { type: "blocked", reason: expect.stringContaining("already has a Crafted modifier") }]);
+      const { state: free } = finish((start("Orb of Annulment", state) as Marks).next([at])) as Extract<CraftStage, { type: "done" }>;
+      expect(start(essence.name, free).type).toBe("mods");
+    });
     it("the same essence again: only the modifier it gave can go", () => {
-      const again = step(run(essence.name, stateOf(dagger)).state.item);
+      const item = run(essence.name, stateOf(dagger)).state.item;
+      const again = step({ ...item, mods: item.mods.map((m) => ({ ...m, qualifier: undefined })) });
       const open = again.options.filter((o) => !o.blocked);
       expect(open).toHaveLength(1);
       expect(again.options.find((o) => o.blocked)!.blocked).toBe("Another modifier of the same family as the result would stay on the item.");

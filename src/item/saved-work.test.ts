@@ -53,6 +53,16 @@ describe("saved crafts", () => {
     expect(mainMethod(newSession(session.start.item))).toBe("");
   });
 
+  it("a craft saved before Essence modifiers were Crafted opens with them marked, and nothing else", () => {
+    const session = ["Chaos Orb", "Adaptive Alloy", "Divine Orb"].reduce((s, name) => step(s, name), newSession(readItem(gloves)!));
+    const old = disk(packCraft(session, NO_DRAFT));
+    for (const s of old.steps) for (const m of s.state.item.mods) delete m.qualifier;
+    const back = openCraft(old, 1, modData)!;
+    expect(back.problems).toEqual([]);
+    expect(back.session.steps.map((s) => s.state.item.mods.filter((m) => m.qualifier === "Crafted").length)).toEqual([0, 1, 1]);
+    expect(disk(back.session)).toEqual(disk(session));
+  });
+
   // Written by the code of 0.3.33 itself: an instilled amulet, three steps.
   it("a craft saved with 0.3.33 opens whole, and can be instilled", () => {
     const entry = readEntry(disk(from033))!;

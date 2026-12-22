@@ -406,7 +406,8 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
   function startGuaranteed(essence: Extract<CraftMethod["engine"], { by: "guaranteed" }>["essence"]): CraftStage {
     if (!outcome!.essences) return blocked(outcome!.info ?? UNKNOWN_RESULT);
     const targets = essence.targets.filter((x) => x.classes.includes(ctx.itemClass ?? "") && (!x.bases || x.bases.includes(ctx.possible?.baseName ?? "")));
-    const qualifier = ["Fractured", "Crafted"].filter((word) => new RegExp(`guaranteed.*\\b${word}\\b`, "s").test(essence.effect)).join(" ") || undefined;
+    // Every guaranteed modifier is a Crafted one, though few item texts say so (GGG's 0.5.0 notes for Alloys, Maxroll's 1.0 guide for Essences).
+    const qualifier = /guaranteed.*\bFractured\b/s.test(essence.effect) ? "Fractured Crafted" : "Crafted";
     const magic = start.rarity === "Magic";
     /** The item with the guaranteed modifier, or why it doesn't fit. */
     const give = (item: ParsedItem, target: (typeof targets)[number], log: CraftLog[], gone?: AffixKind): CraftStage => {
