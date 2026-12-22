@@ -236,7 +236,8 @@ describe("always ticked rows", () => {
       const picks = presetPicks(found, preset, { ...OPTIONS, alwaysTick: ["defences"], startTicks });
       return found.rows.filter((r) => picks[r.key].checked).length;
     };
-    expect(start("all")).toBe(found.rows.length);
+    // Sockets are only ticked by hand.
+    expect(start("all")).toBe(found.rows.filter((r) => r.group !== "socket").length);
     expect(start("none")).toBe(0);
     expect(start("all", "base")).toBe(0);
   });

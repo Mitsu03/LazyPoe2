@@ -171,7 +171,7 @@ const COPIED_CATEGORIES = new Map(Object.entries(CATEGORIES).map(([cls, category
 /** Shown instead of searching for an item whose base and kind are both unknown. */
 export const UNKNOWN_BASE = "LazyPoe2 doesn't know this item's base type, so no search was sent.";
 
-export type RowGroup = "weapon" | "defence" | "total" | "implicit" | "prefix" | "suffix" | "unique" | "enchant" | "skill" | "rune";
+export type RowGroup = "weapon" | "defence" | "total" | "socket" | "implicit" | "prefix" | "suffix" | "unique" | "enchant" | "skill" | "rune";
 
 /** One thing the search can ask for. */
 export interface TradeRow {
@@ -594,6 +594,13 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     rows.push(row);
   }
 
+  // The copy counts the sockets without saying which hold a Socket-Bound augment: only the site's
+  // total counts those, so both filters are offered with the same number.
+  if (item.augmentSockets) {
+    for (const [id, label] of [["total_augment_sockets", "Total Augment Sockets"], ["rune_sockets", "Augmentable Sockets"]] as const)
+      rows.push({ key: `s-${id}`, group: "socket", label, target: { kind: "equipment", id }, value: item.augmentSockets });
+  }
+
   rows.push(...modRows);
   return { rows, unknown, base, resolved, searchable: resolved || !!category || !!item.gem, category, unique };
 }
@@ -661,6 +668,8 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       if (options.startTicks === "all") checked = true;
       if (options.startTicks === "none") checked = false;
     }
+    // Sockets: always up to the user, whatever the preset and the options tick.
+    if (r.group === "socket") checked = false;
     if (r.flag) {
       picks[r.key] = { checked };
       continue;

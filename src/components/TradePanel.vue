@@ -125,6 +125,7 @@ const GROUPS: { id: RowGroup; title: string }[] = [
   { id: "weapon", title: "Weapon" },
   { id: "defence", title: "Defences" },
   { id: "total", title: "Totals" },
+  { id: "socket", title: "Sockets" },
   { id: "implicit", title: "Implicit" },
   { id: "prefix", title: "Prefixes" },
   { id: "suffix", title: "Suffixes" },
@@ -159,7 +160,7 @@ function rowTitle(r: TradeRow): string {
 }
 
 /** A total or a defence shows its value; a modifier line already has it. */
-const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total";
+const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total" || r.group === "socket";
 const shownValue = (r: TradeRow) => (Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
 
 /** Slider bounds: the tier's roll range, or half the value up to the value. */
@@ -170,7 +171,7 @@ function bounds(r: TradeRow): [number, number] | null {
   if (r.range) return [Math.min(r.range[0], r.value, min), Math.max(r.range[1], r.value)];
   return [Math.min(Math.floor(r.value / 2), min), Math.ceil(r.value)];
 }
-const step = (r: TradeRow) => (Math.abs(r.value) < 10 ? 0.1 : 1);
+const step = (r: TradeRow) => (r.group === "socket" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1);
 
 function toggle(r: TradeRow) {
   const p = picks.value[r.key];
@@ -427,6 +428,7 @@ watch([found, () => props.league], () => {
           :style="{ '--fill': fill(r) }"
           @input="setBound(r, 'min', ($event.target as HTMLInputElement).value)"
         />
+        <p v-if="r.target.id === 'total_augment_sockets'" class="counted">{{ t("Includes sockets with Socket-Bound Augments") }}</p>
         <p v-if="r.partOf?.length && !picks[r.key]?.checked" class="counted">{{ countedIn(r) }}</p>
       </div>
     </div>
