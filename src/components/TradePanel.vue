@@ -465,7 +465,6 @@ watch([found, () => props.league], () => {
           :item-class="item.itemClass"
           :score-levels="scoreLevels"
           @layout="emit('layout')"
-          @error="(text) => (priceError = text)"
         />
       </template>
     </section>

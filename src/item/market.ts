@@ -52,8 +52,6 @@ export interface Offer {
   seller: string;
   account: string;
   indexed: string;
-  /** Only with the user's login: the ticket of the trade site's Travel to Hideout button. */
-  hideoutToken?: string;
 }
 
 /** Sort the returned offers by unit cost in one common currency. Unknown rates stay last. */
@@ -90,7 +88,6 @@ export function exchangeOffers(answer: { result?: Record<string, any> | any[] })
         seller: (x.listing?.account?.lastCharacterName ?? x.listing?.account?.name ?? "").replace(/#\d+$/, ""),
         account: x.listing?.account?.name ?? "",
         indexed: x.listing?.indexed ?? "",
-        hideoutToken: x.listing?.hideout_token ?? o?.item?.hideout_token,
       } satisfies Offer;
     }),
   );

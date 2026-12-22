@@ -121,11 +121,11 @@ describe("window permissions", () => {
   });
 
   it("only the main window has the sensitive ones", () => {
-    const sensitive = /export|import|trade-login-(?:set|clear)|unlock|updater|process|autostart/;
+    const sensitive = /export|import|unlock|updater|process|autostart/;
     expect([...allowed(overlayCap), ...allowed(labelsCap), ...allowed(notesCap)].filter((p) => sensitive.test(p))).toEqual([]);
   });
 
-  it("screen notes never read the settings (they hold the trade login) nor app events", () => {
+  it("screen notes never read the settings nor app events", () => {
     expect(allowed(notesCap).filter((p) => /settings|core:event/.test(p))).toEqual([]);
     expect(notesCap.windows).toEqual(["note-*"]);
   });
