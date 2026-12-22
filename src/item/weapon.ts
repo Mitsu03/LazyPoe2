@@ -28,6 +28,8 @@ const LINES = {
   attacksPerSecond: new RegExp(String.raw`^(?:Attacks per Second|Ataques por segundo|Attaques par seconde) ?: (${NUMBER})`, "i"),
 };
 
+export const PHYSICAL_LINE = LINES.physical;
+
 const ELEMENT_LINES: Record<Element, RegExp> = {
   fire: /^(?:Fire Damage|Daño de fuego|D[ée]g[âa]ts de feu) ?:/i,
   cold: /^(?:Cold Damage|Daño de frío|D[ée]g[âa]ts de froid) ?:/i,

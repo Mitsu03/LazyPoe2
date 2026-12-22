@@ -65,6 +65,8 @@ const sections = computed<Section[]>(() => {
         "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.",
         "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.",
         "An amulet: open Instilling, search a passive skill by name or effect, or place three Liquid Emotions in order to see what they give. Its emotions and their total price are shown, then Add this step puts it on the simulated amulet, in the place of the one already there.",
+        "Some results are yours to enter, and say so: which socketed augment is replaced, what a Vaal Orb did that LazyPoe2's data doesn't have, the tier a resistance Flux gave.",
+        "After a quality change, Armour, Evasion Rating, Energy Shield and physical damage are recalculated, as long as no modifier changed before it.",
         "What the steps added or changed on the simulated item is in a brighter blue, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.",
         "Saved crafts, at the top: Save keeps the item, every step and what you marked, under a name. Open one to go on with it, without copying the item again; its cost follows the current prices. With no item under the cursor, the shortcut opens this list.",
         "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.",
@@ -92,7 +94,9 @@ const sections = computed<Section[]>(() => {
         "Untick a row, move a slider or type a value, then search: the cheapest offers show in the overlay.",
         "Corrupted, Mirrored, Sanctified, Fractured: the search starts with your item's own state. An ordinary item is compared with others that can still be crafted, Fractured ones included. Change it in the lists.",
         "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.",
+        "The item's sockets have their own rows too, unticked at first. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't.",
         "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.",
+        "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.",
       ].map((step) => t(step, { key: keyLabel(k?.tradeSearch) })),
     },
     {

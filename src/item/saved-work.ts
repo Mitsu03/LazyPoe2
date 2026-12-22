@@ -4,6 +4,8 @@
 // can still be used opens, and each thing left out or changed is said.
 
 import { craftContext, craftMethods, type CraftMethod } from "./craft-catalogue";
+import { NOT_RECALCULATED } from "./craft-simulation";
+import { sameLines, withoutValues } from "./quality";
 import type { CraftLog, CraftSession, CraftState, CraftStep } from "./craft-simulation";
 import type { ParsedItem, ParsedMod } from "./parser";
 import type { ModData } from "./possible-mods";
@@ -199,6 +201,8 @@ export function openCraft(data: unknown, version: unknown, modData: ModData): { 
     const log = list(s.log).map(raw).filter((l) => isText(l.text)).map((l) => ({ ...only(l, ["mod", "side"], isText), ...(isRaw(l.vars) ? { vars: l.vars } : {}), text: l.text }) as CraftLog);
     steps.push({ method: known.get(s.method) ?? gone, omens, materials: readMaterials(s.materials), log, state });
   }
+  // Older versions kept the copy's defences and damage beside changed modifiers or another quality.
+  for (const { state } of steps) if (!sameLines(start.item, state.item) || state.notes.includes(NOT_RECALCULATED)) state.item = withoutValues(state.item);
   if (lost) problems.push({ text: say("{n} modifiers of the item can't be read: they are left out."), vars: { n: lost } });
   if (unknown.size) problems.push({ text: say("No longer among LazyPoe2's methods: {names}. The steps already done with them are kept as saved."), vars: { names: [...unknown].join(", ") } });
 

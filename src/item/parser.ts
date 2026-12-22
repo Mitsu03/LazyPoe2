@@ -29,7 +29,7 @@ export interface Defences {
 }
 
 /** Defence lines of the properties section, English or French. */
-const DEFENCE_LINES: [keyof Defences, RegExp][] = [
+export const DEFENCE_LINES: [keyof Defences, RegExp][] = [
   ["armour", /^(?:Armour|Armadura|Armure) ?: (\d+)/],
   ["evasion", /^(?:Evasion Rating|Índice de evasión|Score d['’][ée]vasion|[ÉE]vasion) ?: (\d+)/],
   ["energyShield", /^(?:Energy Shield|Escudo de energía|Bouclier d['’][ée]nergie) ?: (\d+)/],

@@ -8,6 +8,8 @@ import { applyCurrency, filterByLevel, omenIdle, type CurrencyOutcome } from "./
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
 import { grantedSkill, hiddenSide, isDesecrated, isUnrevealed, maxAffixes, withSkillLevel, type ParsedItem } from "./parser";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
+import { atQuality, sameLines, withoutValues } from "./quality";
+import { RESISTANCE_FLUXES } from "./specialised-crafting";
 import { maximumQuality, socketedEffects, takesSockets, utilityData, type UtilityAssumptions } from "./utility-crafting";
 
 /** Marks the texts shown through t(): i18n-sources.test.ts reads them. */
@@ -84,6 +86,9 @@ const TO_REMOVE = say("To be removed");
 export const INSTIL_REPLACES = say("Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. LazyPoe2 found no official text stating it.");
 const UNKNOWN_RESULT = say("LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.");
 /** The modifier that allowed one more is gone, not what it allowed. */
+/** Kept as it is: saved crafts have it. */
+export const NOT_RECALCULATED = say("Modifier values aren't recalculated for the new quality.");
+const RECALCULATED = say("Armour, Evasion Rating, Energy Shield and physical damage are recalculated for the new quality from the rounded values copied: they can be off by one. Nothing else is recalculated.");
 const OVER_LIMIT = say("The item now has more prefixes or suffixes than it can hold. What the game does then isn't known: the chain stops here.");
 const ASSUMPTIONS = say("This depends on something the copied item doesn't say. Fill in the assumptions under the method to simulate it.");
 
@@ -106,7 +111,8 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
   if (status.state === "no" || status.state === "info") return blocked(status.reason ?? UNKNOWN_RESULT);
   const { data } = ctx;
   const start = ctx.item;
-  const done = (item: ParsedItem, log: CraftLog[], more: Partial<CraftState> & { count?: number } = {}): CraftStage => {
+  const done = (result: ParsedItem, log: CraftLog[], more: Partial<CraftState> & { count?: number } = {}): CraftStage => {
+    const item = sameLines(start, result) ? result : withoutValues(result);
     const { count, ...changes } = more;
     if (!changes.stopped && item.rarity === "Rare" && (room(item, "prefix") < 0 || room(item, "suffix") < 0)) changes.stopped = OVER_LIMIT;
     return { type: "done", state: { ...state, ...changes, item }, log, materials: used(method, status, ctx, count) };
@@ -356,8 +362,10 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         const quality = Math.min(max, Math.max(min, Math.round(value)));
         const log: CraftLog[] = [{ text: say("Quality: {from}% → {to}%"), vars: { from: start.quality ?? 0, to: quality } }];
         if (corrupted && mayCorrupt) log.push({ text: say("The item became Corrupted.") });
-        return done({ ...start, quality, qualityType: type ?? start.qualityType, corrupted: start.corrupted || (!!mayCorrupt && corrupted) }, log, {
-          notes: [...new Set([...state.notes, say("Modifier values aren't recalculated for the new quality.")])],
+        // Values an earlier step left behind aren't a base to start from.
+        const recalculated = type || state.notes.includes(NOT_RECALCULATED) ? undefined : atQuality(start, quality);
+        return done({ ...(recalculated ?? start), quality, qualityType: type ?? start.qualityType, corrupted: start.corrupted || (!!mayCorrupt && corrupted) }, log, {
+          notes: [...new Set([...state.notes, recalculated ? RECALCULATED : NOT_RECALCULATED])],
         });
       },
     };
@@ -487,9 +495,34 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     };
   }
 
+  /** The user marks the resistance that changed and picks its new tier: which one the game calls equivalent isn't known. */
+  function resistanceFlux(target: string): CraftStage {
+    if (ctx.unsure) return blocked(ctx.unsure);
+    const type = `${target}Resistance`;
+    const families = modFamilies(start, data);
+    const already = families.some((f) => f && familiesClash(f, type, data));
+    const open = families.flatMap((f, index) =>
+      f && f !== type && /^(?:Fire|Cold|Lightning)Resistance$/.test(f) && !start.mods[index]!.qualifier?.includes("Fractured")
+        ? [{ index, blocked: already ? say("The item already has a modifier of the resistance this Flux gives. What it does then isn't established.") : undefined }]
+        : []);
+    if (!open.length) return blocked(say("No resistance modifier this Flux can transform was recognised on the item."));
+    return markStage(open, { title: say("Click the resistance the Flux transformed"), mark: say("To be transformed"), removes: true, random: true }, ([index]) => {
+      const mod = start.mods[index!]!;
+      const item = without(start, [index!]);
+      const family = [...(again(item).possible?.suffixes ?? []), ...(again(item).possible?.prefixes ?? [])].find((f) => f.type === type && f.kind === mod.kind);
+      // Every tier: whether the item level limits a Flux isn't known either.
+      return familyStage(say("Which modifier is it now? The tier the game counts as equivalent isn't established: choose the one you got."), family?.kind === "prefix" ? [{ ...family, tiers: family.allTiers }] : null, family?.kind === "suffix" ? [{ ...family, tiers: family.allTiers }] : null, (f, tier) =>
+        done(withFamily(item, f, tier, mod.qualifier), [{ text: say("Transformed: {mod}"), mod: `${textOf(mod)} → ${tier.text}` }], {
+          notes: [...new Set([...state.notes, say("The result of a resistance Flux is the tier you chose: LazyPoe2 doesn't know which one the game counts as equivalent.")])],
+        }), { weighted: false });
+    });
+  }
+
   function startUtility(): CraftStage {
     const p = status.preview;
     if (!p) return blocked(UNKNOWN_RESULT);
+    const flux = RESISTANCE_FLUXES[method.name];
+    if (flux) return resistanceFlux(flux);
     const { assumptions } = state;
     const isAugment = utilityData.augments.some((a) => a.name === method.name);
     if (p.eligible !== true) return blocked(isAugment || method.name === "Artificer's Orb" || (method.engine.by === "runeforging" && p.outputBase) ? ASSUMPTIONS : UNKNOWN_RESULT);

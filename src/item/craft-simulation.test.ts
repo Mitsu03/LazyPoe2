@@ -236,7 +236,7 @@ Item Level: 80
     // What rerolls everything has nothing to choose.
     expect([...rerollAll]).toEqual(["Orb of Alchemy"]);
     const kinds = new Set(methods.filter((m) => covered.has(m.name)).map((m) => (m.engine.by === "currency" ? `${m.engine.currency}` : m.engine.by === "guaranteed" ? m.engine.essence.category ?? "essence" : m.engine.by)));
-    expect([...kinds].sort()).toEqual(["alloy", "annul", "chaos", "desecrate", "emotion", "essence", "fracture", "reforge"]);
+    expect([...kinds].sort()).toEqual(["alloy", "annul", "chaos", "desecrate", "emotion", "essence", "fracture", "reforge", "utility"]);
   }, 60_000);
   it("every method the engine says removes modifiers asks for a mark, or doesn't go on", () => {
     for (const item of Object.values(items)) {

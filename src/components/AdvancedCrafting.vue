@@ -288,6 +288,14 @@ const removalText = computed(() => {
   if (!outcome?.removal || (stage.value?.type === "blocked" && (outcome.removeChance !== undefined || !!outcome.unfit))) return "";
   return marking.value?.removal ? t(marking.value.removal.text, marking.value.removal.vars) : t(outcome.removal);
 });
+/** Defences and physical damage: the copy's, or recalculated for a new quality; none once a modifier changed. */
+const values = computed(() => {
+  const { defences: d, weapon } = item.value;
+  const rows: [string, string | number | undefined][] = [
+    ["Armour", d?.armour], ["Evasion Rating", d?.evasion], ["Energy Shield", d?.energyShield], ["Physical Damage", weapon?.physical?.join("-")],
+  ];
+  return rows.filter(([, value]) => value !== undefined);
+});
 const slots = computed(() => affixSlots(item.value));
 const modGroups = computed(() => {
   const mods = item.value.mods.map((mod: SimulatedMod, index) => ({ mod, index }));
@@ -327,6 +335,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
         <h3>{{ t(session.steps.length ? "Simulated item" : saved ? "Item saved" : "Item copied") }}</h3>
         <p class="props">
           <span v-if="item.quality">{{ t("Quality: {n}%", { n: item.quality }) }}</span>
+          <span v-for="[label, value] in values" :key="label">{{ t(label) }} {{ value }}</span>
           <span v-if="item.augmentSockets !== undefined">{{ t("Augment Sockets: {n}", { n: item.augmentSockets }) }}</span>
           <span v-if="item.gem?.level">{{ t("Gem level: {n}", { n: item.gem.level }) }}</span>
           <span v-if="item.gem?.supportSockets">{{ t("Support Gem Sockets: {n}", { n: item.gem.supportSockets }) }}</span>

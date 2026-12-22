@@ -249,6 +249,8 @@ mockIPC(
           { name: "Early Access", displayName: "Early Access", hardcore: false, indexed: false },
         ];
       case "price_overview":
+        // &missing=Runes,Idols: these poe.ninja categories don't answer.
+        if (params.get("missing")?.split(",").includes((args as { category: string }).category)) throw new Error("no answer");
         // Prices in divines (sample values).
         return {
           items: [
