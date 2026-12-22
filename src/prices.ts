@@ -30,10 +30,18 @@ const CATEGORY_PAGES: Record<string, string> = {
   Runes: "runes", Ritual: "omens", Expedition: "expedition", Delirium: "liquid-emotions",
   Breach: "breach-catalyst", Verisium: "verisium",
 };
+/** What each category holds, as shown (t()). */
+export const CATEGORY_NAMES: Record<string, string> = {
+  Currency: "Currency", Fragments: "Fragments", Abyss: "Abyssal Bones", UncutGems: "Uncut Gems", LineageSupportGems: "Lineage Support Gems",
+  Essences: "Essences", SoulCores: "Soul Cores", Idols: "Idols", Runes: "Runes", Ritual: "Omens", Expedition: "Expedition",
+  Delirium: "Liquid Emotions", Breach: "Catalysts", Verisium: "Verisium", Forgemarks: "Forgemarks",
+};
 const MAX_AGE = 60 * 60 * 1000;
 const STORAGE_KEY = "lazypoe2-prices";
 
 interface Overview {
+  /** The rates, repeated in every category: how many of each for one of the primary currency. */
+  core?: { primary?: string; rates?: Record<string, number> };
   items?: { id: string; name: string; detailsId?: string }[];
   lines?: {
     id: string;
@@ -51,6 +59,10 @@ interface Snapshot {
   units: Partial<Record<PriceUnit, number>>;
   /** How many categories it was fetched from: fewer than now, it is fetched again. */
   categories?: number;
+  /** The categories that never arrived: their items have no price here, which isn't a price of zero. */
+  missing?: string[];
+  /** The league's primary currency, all values are in ("divine"). */
+  primary?: string;
   /** By name: the last 7 days (change in % each day, from the first known one) and the trade volume an hour. */
   trends?: Record<string, Trend>;
   /** The league in poe.ninja's page addresses. */
@@ -68,10 +80,11 @@ export interface Trend {
   volume?: number;
 }
 
-export const prices = reactive<{ snapshot: Snapshot | null; leagues: PriceLeague[]; error: string }>({
+export const prices = reactive<{ snapshot: Snapshot | null; leagues: PriceLeague[]; error: string; /** Categories the last refresh didn't get. */ failed: string[] }>({
   snapshot: loadSnapshot(),
   leagues: [],
   error: "",
+  failed: [],
 });
 
 function loadSnapshot(): Snapshot | null {
@@ -91,7 +104,7 @@ window.addEventListener("storage", (e) => {
 /** Prices another window saved more recently than ours. */
 function adoptNewer() {
   const stored = loadSnapshot();
-  if (stored && (!prices.snapshot || stored.fetchedAt > prices.snapshot.fetchedAt)) prices.snapshot = stored;
+  if (stored && (!prices.snapshot || stored.fetchedAt > prices.snapshot.fetchedAt || (stored.league === prices.snapshot.league && stored.fetchedAt === prices.snapshot.fetchedAt && (stored.categories ?? 0) > (prices.snapshot.categories ?? 0)))) prices.snapshot = stored;
 }
 
 export async function loadLeagues(): Promise<PriceLeague[]> {
@@ -114,68 +127,173 @@ export async function resolveLeague(league: string): Promise<string> {
   return name;
 }
 
+/** After a failed refresh, how long before asking again: longer each time it fails, an hour at most. */
+const RETRY_DELAYS = [2, 5, 15, 30, 60].map((minutes) => minutes * 60 * 1000);
+const RETRY_KEY = "lazypoe2-prices-retry";
+/** The failed refresh waiting for its next try, shared by the app's windows and kept between launches. */
+interface Retry {
+  league: string;
+  fails: number;
+  at: number;
+}
+function loadRetry(league: string): Retry | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(RETRY_KEY) ?? "null");
+    return r?.league === league && Number.isFinite(r.fails) && Number.isFinite(r.at) ? r : null;
+  } catch {
+    return null;
+  }
+}
+const retryDelay = (fails: number) => RETRY_DELAYS[Math.min(fails, RETRY_DELAYS.length) - 1] ?? RETRY_DELAYS[0]!;
+const saveRetry = (league: string, fails: number) =>
+  localStorage.setItem(RETRY_KEY, JSON.stringify({ league, fails, at: Date.now() + retryDelay(fails) } satisfies Retry));
+
+let asked: Settings["prices"] | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** Tries again on its own once the delay is over, with the settings of that moment. */
+function retryIn(ms: number) {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    timer = undefined;
+    void refreshPrices(asked);
+  }, ms + 1000);
+}
+/** The league itself couldn't be found: nothing to attach a retry to but this window. */
+let noLeague = { fails: 0, at: 0 };
+
+/** What the categories received say, in the league's primary currency. */
+function readOverviews(overviews: (Overview & { page?: string })[]): Pick<Snapshot, "values" | "units" | "primary"> & Required<Pick<Snapshot, "trends" | "pages">> {
+  const pages: Record<string, string> = {};
+  const values: Record<string, number> = {};
+  const trends: Record<string, Trend> = {};
+  const byId: Record<string, number> = {};
+  for (const o of overviews) {
+    const names = new Map((o.items ?? []).map((i) => [i.id, i.name]));
+    for (const i of o.items ?? []) if (o.page && i.detailsId) pages[i.name] ??= `${o.page}/${i.detailsId}`;
+    for (const line of o.lines ?? []) {
+      if (!Number.isFinite(line.primaryValue) || line.primaryValue <= 0) continue;
+      byId[line.id] ??= line.primaryValue;
+      const name = names.get(line.id);
+      if (name) values[name] = line.primaryValue;
+      if (name && line.sparkline)
+        trends[name] = { change: line.sparkline.totalChange ?? 0, days: line.sparkline.data ?? [], volume: line.volumePrimaryValue };
+    }
+  }
+  // Every category repeats the rates: they do without the Currency one. "268 Exalted Orbs for one."
+  const core = overviews.find((o) => o.core?.primary)?.core;
+  const units: Snapshot["units"] = {};
+  for (const u of PRICE_UNITS) {
+    const rate = core?.rates?.[u.id];
+    const value = byId[u.id] ?? (core?.primary === u.id ? 1 : rate && Number.isFinite(rate) && rate > 0 ? 1 / rate : undefined);
+    if (value) units[u.id] = value;
+  }
+  return { values, units, trends, pages, primary: core?.primary };
+}
+
 let loading: Promise<void> | null = null;
 let loadingKey: string | null = null;
 let generation = 0;
-/** Fetches the prices if they are missing, older than an hour or for another league (or now: force). */
+/**
+ * Fetches the prices if they are missing, older than an hour or for another league (or now: force).
+ * What arrived is kept when a category fails, and that category alone is asked for again later. An
+ * incomplete answer never takes the place of complete prices of the same league.
+ */
 export function refreshPrices(settings: Settings["prices"] | undefined, force = false): Promise<void> {
+  asked = settings;
   if (!settings?.enabled) return Promise.resolve();
   const key = settings.league ?? "";
   if (loading && loadingKey === key) return loading;
   const mine = ++generation;
   loadingKey = key;
   loading = (async () => {
+    let league = "";
+    let fails = 0;
     try {
       adoptNewer();
-      const league = await resolveLeague(settings.league ?? "");
+      if (!force && noLeague.at > Date.now()) return;
+      league = await resolveLeague(settings.league ?? "");
+      noLeague = { fails: 0, at: 0 };
       if (mine !== generation) return;
-      const s = prices.snapshot;
       // Never show quotes from the previous league while this league is loading.
-      if (s && s.league !== league) {
+      if (prices.snapshot && prices.snapshot.league !== league) {
         prices.snapshot = null;
         localStorage.removeItem(STORAGE_KEY);
       }
-      if (!force && s && s.league === league && s.categories === CATEGORIES.length && s.trends && s.pages && Date.now() - s.fetchedAt < MAX_AGE) return;
+      const s = prices.snapshot;
+      const fresh = !!s && Date.now() - s.fetchedAt < MAX_AGE;
+      const complete = !!s && s.categories === CATEGORIES.length && !!s.trends && !!s.pages;
+      if (!force && complete && fresh) {
+        prices.failed = [];
+        prices.error = "";
+        return;
+      }
+      const retry = loadRetry(league);
+      fails = retry?.fails ?? 0;
+      if (retry && !force) {
+        if (retry.at > Date.now()) {
+          if (!timer) retryIn(retry.at - Date.now());
+          return;
+        }
+        // Taken by this window: another one doesn't send the same requests meanwhile.
+        saveRetry(league, fails);
+      }
+      // Recent but incomplete: only what is missing.
+      const partial = !!s && !complete && !!s.missing?.length;
+      const wanted = partial && fresh && !force ? CATEGORIES.filter((c) => s.missing!.includes(c)) : CATEGORIES;
       const failures: string[] = [];
-      const overviews = await Promise.all(
-        CATEGORIES.map((category, index) =>
-          invoke<Overview>("price_overview", { league, category }).catch((e) => {
-            debugLog(`prices: ${category} of ${league} failed: ${e}`);
-            failures.push(category);
-            return {} as Overview;
-          }).then((o) => ({ ...o, page: CATEGORY_PAGES[CATEGORIES[index]] })),
+      const answers = await Promise.all(
+        wanted.map((category) =>
+          invoke<Overview>("price_overview", { league, category }).then(
+            (o) => [{ ...o, page: CATEGORY_PAGES[category] }],
+            (e) => {
+              debugLog(`prices: ${category} of ${league} failed: ${e}`);
+              failures.push(category);
+              return [];
+            },
+          ),
         ),
       );
-      // Keep the last complete same-league snapshot, including its original age.
-      if (failures.length) throw new Error(`Incomplete prices for ${league}: ${failures.sort().join(", ")}`);
-      const pages: Record<string, string> = {};
-      const values: Record<string, number> = {};
-      const trends: Record<string, Trend> = {};
-      const byId: Record<string, number> = {};
-      for (const o of overviews) {
-        const names = new Map((o.items ?? []).map((i) => [i.id, i.name]));
-        for (const i of o.items ?? []) if (o.page && i.detailsId) pages[i.name] ??= `${o.page}/${i.detailsId}`;
-        for (const line of o.lines ?? []) {
-          if (!Number.isFinite(line.primaryValue) || line.primaryValue <= 0) continue;
-          byId[line.id] ??= line.primaryValue;
-          const name = names.get(line.id);
-          if (name) values[name] = line.primaryValue;
-          if (name && line.sparkline)
-            trends[name] = { change: line.sparkline.totalChange ?? 0, days: line.sparkline.data ?? [], volume: line.volumePrimaryValue };
-        }
-      }
-      if (!Object.keys(values).length) throw new Error("no prices for this league");
-      const units: Snapshot["units"] = {};
-      for (const u of PRICE_UNITS) if (byId[u.id]) units[u.id] = byId[u.id];
-      const leagueUrl = (await loadLeagues().catch(() => [] as PriceLeague[])).find((l) => l.name === league)?.url;
+      const leagueUrl = (await loadLeagues().catch(() => [] as PriceLeague[])).find((l) => l.name === league)?.url ?? s?.leagueUrl;
       if (mine !== generation) return;
-      prices.snapshot = { league, fetchedAt: Date.now(), values, units, categories: CATEGORIES.length, trends, leagueUrl, pages };
-      prices.error = "";
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
-      debugLog(`prices: ${Object.keys(values).length} prices of ${league} fetched (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
+      failures.sort();
+      const got = readOverviews(answers.flat());
+      if (!failures.length && !Object.keys(got.values).length && wanted === CATEGORIES) throw new Error("no prices for this league");
+      const now = Date.now();
+      // Completed or added to: the prices already there keep their age, the oldest one's.
+      const merged = partial && (wanted !== CATEGORIES || failures.length > 0);
+      const mixed = merged && !!s.primary && !!got.primary && s.primary !== got.primary;
+      const missing = merged ? CATEGORIES.filter((c) => s.missing!.includes(c) && (failures.includes(c) || !wanted.includes(c))) : [...failures];
+      const keep = mixed || (failures.length > 0 && ((!!s && !partial) || !Object.keys(got.values).length));
+      if (!keep)
+        prices.snapshot = {
+          league, leagueUrl,
+          fetchedAt: merged ? s.fetchedAt : now,
+          ...(merged
+            ? { values: { ...s.values, ...got.values }, units: { ...s.units, ...got.units }, trends: { ...s.trends, ...got.trends }, pages: { ...s.pages, ...got.pages }, primary: got.primary ?? s.primary }
+            : got),
+          categories: CATEGORIES.length - missing.length,
+          ...(missing.length ? { missing } : {}),
+        };
+      if (!keep) localStorage.setItem(STORAGE_KEY, JSON.stringify(prices.snapshot));
+      prices.failed = failures;
+      prices.error = failures.length ? `Incomplete prices for ${league}: ${failures.join(", ")}` : "";
+      if (failures.length || mixed) {
+        saveRetry(league, fails + 1);
+        retryIn(retryDelay(fails + 1));
+      } else {
+        clearTimeout(timer);
+        timer = undefined;
+        localStorage.removeItem(RETRY_KEY);
+      }
+      const units = prices.snapshot?.units ?? {};
+      debugLog(`prices: ${Object.keys(got.values).length} prices of ${league} fetched, ${failures.length} categories missing (1 div = ${units.divine ? (units.divine / (units.exalted ?? 1)).toFixed(1) : "?"} ex)`);
     } catch (e) {
       if (mine !== generation) return;
+      prices.failed = [];
       prices.error = String(e);
+      if (league) saveRetry(league, fails + 1);
+      else noLeague = { fails: noLeague.fails + 1, at: Date.now() + retryDelay(noLeague.fails + 1) };
+      retryIn(retryDelay(league ? fails + 1 : noLeague.fails));
       debugLog(`prices: failed: ${e}`);
     } finally {
       if (mine === generation) {

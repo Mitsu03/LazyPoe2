@@ -158,7 +158,8 @@ describe("the bulk exchange", () => {
   it("asks for what is chosen, and only the options set", () => {
     const x = emptyExchange("online");
     x.want = ["divine"];
-    expect(buildExchangeQuery(x)).toEqual({ query: { status: { option: "online" }, have: ["exalted", "divine", "chaos"], want: ["divine"] }, sort: { have: "asc" }, engine: "new" });
+    // The one item wanted never pays for itself.
+    expect(buildExchangeQuery(x)).toEqual({ query: { status: { option: "online" }, have: ["exalted", "chaos"], want: ["divine"] }, sort: { have: "asc" }, engine: "new" });
     Object.assign(x, { have: ["exalted"], minimum: 5, fulfillable: true, account: " Name#1234 ", collapse: true });
     expect(buildExchangeQuery(x).query).toEqual({ status: { option: "online" }, have: ["exalted"], want: ["divine"], minimum: 5, fulfillable: true, account: "Name#1234", collapse: true });
     expect(fromUrl(exchangeSiteUrl(x, "Standard")).exchange).toEqual(buildExchangeQuery(x).query);

@@ -46,7 +46,7 @@ import { loadLeagues, prices } from "../prices";
 import type { ParsedItem } from "../item/parser";
 import type { ItemRules } from "../item/item-rules";
 import { SALE_TYPES, type TradeOptions } from "../item/trade";
-import { exchangeOffers, marketName, sortOffers } from "../item/market";
+import { exchangeOffers, exchangeRates, marketName, payingWith, sortOffers } from "../item/market";
 import { errorText } from "../item/listing";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { isOwnAccount, toListing } from "../item/trade-listing";
@@ -327,24 +327,37 @@ async function showResults() {
 // --- Bulk exchange -----------------------------------------------------------------------------
 const OFFERS_SHOWN = 20;
 const staleOffers = computed(() => !!session.value.offers && (session.value.offers.query !== JSON.stringify(buildExchangeQuery(exchange.value)) || session.value.offers.league !== league.value));
+/** Several items wanted: each one's offers together, cheapest first; sorted again when prices arrive after them. */
+const sortedOffers = computed(() => {
+  const o = session.value.offers;
+  if (!o) return [];
+  const rates = exchangeRates(prices.snapshot, o.league, modData);
+  return [...new Set(o.list.map((x) => x.item))].flatMap((id) => sortOffers(o.list.filter((x) => x.item === id), rates));
+});
+/** The one item wanted, also chosen to pay with: left out of the search. */
+const leftOut = computed(() => exchange.value.have.length !== payingWith(exchange.value.have, exchange.value.want).length);
+/** Nothing else to pay with: an empty list would ask for any currency. */
+function selfPaid(): boolean {
+  if (!leftOut.value || exchange.value.have.length > 1) return false;
+  error.value = t("An item can't pay for itself: choose another currency under What I have, or none for any currency.");
+  return true;
+}
 async function searchExchange() {
   if (noLeague()) return;
   if (!exchange.value.want.length) {
     error.value = t("Choose at least one item under What I want.");
     return layout();
   }
+  if (selfPaid()) return layout();
   const own = session.value;
   const sent = buildExchangeQuery(exchange.value);
   const where = league.value;
   await run(
     () => invoke<{ total?: number; result?: Record<string, unknown> }>("trade_exchange", { league: where, query: sent }),
     async (answer) => {
-      const rates = prices.snapshot?.league === where ? prices.snapshot.units : {};
-      const all = exchangeOffers(answer).filter((o) => !!sent.query.account || !isOwnAccount(o.account, props.options?.account));
-      // Several items wanted: each one's offers together, cheapest first.
-      const items = [...new Set(all.map((o) => o.item))];
+      const list = exchangeOffers(answer).filter((o) => !!sent.query.account || !isOwnAccount(o.account, props.options?.account));
       own.offers = {
-        total: answer.total ?? 0, list: items.flatMap((id) => sortOffers(all.filter((o) => o.item === id), rates)), shown: OFFERS_SHOWN,
+        total: answer.total ?? 0, list, shown: OFFERS_SHOWN,
         query: JSON.stringify(sent), league: where,
       };
     },
@@ -352,7 +365,7 @@ async function searchExchange() {
   );
   showResults();
 }
-const openExchangeSite = () => { if (!noLeague()) openUrl(exchangeSiteUrl(exchange.value, league.value)); };
+const openExchangeSite = () => { if (!noLeague() && !selfPaid()) openUrl(exchangeSiteUrl(exchange.value, league.value)); };
 
 // The window follows the content when something folds, appears or goes away, not on each value typed.
 watch(
@@ -537,6 +550,7 @@ watch(
           <ExchangePicker class="want" :title="t('What I want')" :chosen="exchange.want" @change="(ids) => (exchange.want = ids)" @layout="layout" />
           <ExchangePicker class="have" :title="t('What I have')" :chosen="exchange.have" @change="(ids) => (exchange.have = ids)" @layout="layout" />
           <p v-if="!exchange.have.length" class="hint">{{ t("With nothing here, sellers asking for any currency are shown.") }}</p>
+          <p v-else-if="leftOut" class="hint">{{ t("{name} is what you want: it is left out of what you pay with.", { name: exchangeName(exchange.want[0]!) }) }}</p>
         </div>
         <div class="right">
           <h3>{{ t("Exchange options") }}</h3>
@@ -550,7 +564,7 @@ watch(
           <section v-if="session.offers" ref="shownResults" class="results">
             <h3>{{ t("Offers") }}</h3>
             <p class="total">{{ t("{n} sellers on the exchange", { n: session.offers.total.toLocaleString() }) }}<span v-if="staleOffers" class="stale"> · {{ t("the search changed: press Search again") }}</span></p>
-            <ExchangeOffers v-if="session.offers.list.length" :offers="session.offers.list.slice(0, session.offers.shown)" :item-name="exchangeName" @layout="layout" @error="(text) => (error = text)" />
+            <ExchangeOffers v-if="session.offers.list.length" :offers="sortedOffers.slice(0, session.offers.shown)" :item-name="exchangeName" @layout="layout" @error="(text) => (error = text)" />
             <p v-else class="hint">{{ t("No seller matches: ask for less stock, or accept other currencies.") }}</p>
             <button v-if="session.offers.shown < session.offers.list.length" type="button" class="load-more" @click="session.offers.shown += OFFERS_SHOWN">{{ t("Show more ({shown} of {total})", { shown: session.offers.shown, total: session.offers.list.length }) }}</button>
           </section>

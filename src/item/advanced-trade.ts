@@ -10,7 +10,7 @@ import {
   DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows, tradeUrl,
   type Picks, type TradeOptions, type TradeRows,
 } from "./trade";
-import { exchangeSearchUrl } from "./market";
+import { exchangeSearchUrl, payingWith } from "./market";
 import { CDN } from "./currency";
 
 /** Marks a text the view translates with t(), for the translation tests. */
@@ -414,7 +414,7 @@ export const exchangeIcon = (id: string) => (EXCHANGE_ITEMS.get(id)?.[2] ? CDN +
 
 export function exchangeFilters(x: ExchangeSearch): Record<string, unknown> {
   return {
-    status: { option: x.status }, have: x.have, want: x.want,
+    status: { option: x.status }, have: payingWith(x.have, x.want), want: x.want,
     ...(x.minimum ? { minimum: x.minimum } : {}),
     ...(x.fulfillable ? { fulfillable: true } : {}),
     ...(x.account.trim() ? { account: x.account.trim() } : {}),

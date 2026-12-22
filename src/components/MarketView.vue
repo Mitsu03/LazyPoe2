@@ -7,12 +7,12 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ParsedItem } from "../item/parser";
-import { exchangeOffers, exchangeQuery, exchangeUrl, sortOffers, type Offer } from "../item/market";
+import { exchangeOffers, exchangeQuery, exchangeRates, exchangeUrl, sortOffers, type Offer } from "../item/market";
 import ExchangeOffers from "./ExchangeOffers.vue";
 import { errorText } from "../item/listing";
 import { isOwnAccount } from "../item/trade-listing";
 import { LEAGUE_UNKNOWN } from "../league";
-import { ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
+import { CATEGORY_NAMES, ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
 import { modData } from "../mod-data";
 import type { TradeOptions } from "../item/trade";
 import { t } from "../i18n";
@@ -35,6 +35,8 @@ const layout = () => nextTick(() => emit("layout"));
 const ninjaPage = computed(() => ninjaUrl(props.name));
 const units = computed(() => (props.units?.length ? props.units : ["exalted", "divine"]));
 const one = computed(() => priceLabel(props.name, units.value));
+/** The categories that didn't arrive: the item may be in one of them. */
+const missing = computed(() => (prices.snapshot ? (prices.snapshot.missing ?? []) : prices.failed).map((c) => t(CATEGORY_NAMES[c] ?? c)).join(", "));
 const stack = computed(() => (props.item.stackSize && props.item.stackSize > 1 ? priceLabel(props.name, units.value, props.item.stackSize) : ""));
 const exchange = computed(() => props.league && exchangeUrl(props.name, modData, props.league, props.options?.saleType));
 
@@ -59,7 +61,9 @@ const change = computed(() => {
 const volume = computed(() => (trend.value?.volume ? valueLabel(trend.value.volume, units.value) : ""));
 
 // --- Sellers (the trade site's exchange) -------------------------------------------------------
-const offers = ref<Offer[] | null>(null);
+/** As answered: sorted below, again when prices arrive after them. */
+const received = ref<{ list: Offer[]; league: string } | null>(null);
+const offers = computed(() => received.value && sortOffers(received.value.list, exchangeRates(prices.snapshot, received.value.league, modData)).slice(0, props.options?.listings === 20 ? 20 : 10));
 const total = ref(0);
 const loading = ref(false);
 const error = ref("");
@@ -76,15 +80,15 @@ async function loadSellers() {
   }
   loading.value = true;
   error.value = "";
+  const league = props.league;
   try {
     const answer = await invoke<{ total?: number; result?: Record<string, unknown> }>("trade_exchange", {
-      league: props.league,
+      league,
       query: exchangeQuery(id, props.options?.saleType),
     });
     if (mine !== sellerGeneration) return;
     total.value = answer.total ?? 0;
-    const wanted = props.options?.listings === 20 ? 20 : 10;
-    offers.value = sortOffers(exchangeOffers(answer).filter((o) => !isOwnAccount(o.account, props.options?.account)), prices.snapshot?.league === props.league ? prices.snapshot.units : {}).slice(0, wanted);
+    received.value = { list: exchangeOffers(answer).filter((o) => !isOwnAccount(o.account, props.options?.account)), league };
   } catch (e) {
     if (mine !== sellerGeneration) return;
     error.value = errorText(e);
@@ -101,7 +105,7 @@ watch(
   ([sellers]) => {
     sellerGeneration++;
     loading.value = false;
-    offers.value = null;
+    received.value = null;
     total.value = 0;
     error.value = "";
     if (sellers) loadSellers();
@@ -144,7 +148,10 @@ watch([one, stack, sparkline], layout);
         <template v-else>{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }}</template>
       </p>
     </template>
-    <p v-else class="source">{{ prices.error ? prices.error : t("No poe.ninja price for this item yet.") }}</p>
+    <p v-else class="source">
+      {{ prices.error && !prices.failed.length ? prices.error : t("No poe.ninja price for this item yet.") }}
+      <template v-if="missing">{{ t("Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.", { list: missing }) }}</template>
+    </p>
 
     <section v-if="sellers" class="prices">
       <p v-if="error" class="error">{{ error }}</p>

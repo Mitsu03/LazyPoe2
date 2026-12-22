@@ -2,6 +2,7 @@
 // poe.ninja and traded on the trade site's exchange (the item search doesn't list them).
 import type { ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
+import { SALE_TYPES } from "./trade";
 
 const EXCHANGE_SITE = "https://www.pathofexile.com/trade2/exchange/poe2";
 
@@ -16,16 +17,18 @@ export function marketName(item: ParsedItem, data: ModData, prices: Record<strin
   return names.find((n) => n in prices || !!data.exchange?.[n]);
 }
 
-/** The exchange's sellers: Instant Buyout ones when the price check is set to it, else anyone online. */
-const status = (saleType?: string) => (saleType === "securable" ? "securable" : "online");
+/** The exchange's sellers: it takes every listing type of the price check, under the same ids. */
+const status = (saleType?: string) => (SALE_TYPES.some((s) => s.id === saleType) ? saleType! : "online");
 /** What a buyer pays with on the exchange. */
 const HAVE = ["exalted", "divine", "chaos"];
+/** What pays for the items wanted: one wanted alone never pays for itself. */
+export const payingWith = (have: string[], want: string[]) => (want.length === 1 ? have.filter((id) => id !== want[0]) : have);
 
 /** The trade site's exchange for an item, in a league, or undefined when it has no exchange id. */
 export function exchangeUrl(name: string, data: ModData, league: string, saleType?: string): string | undefined {
   const id = data.exchange?.[name];
   if (!id) return undefined;
-  return exchangeSearchUrl({ status: { option: status(saleType) }, have: HAVE, want: [id] }, league);
+  return exchangeSearchUrl({ status: { option: status(saleType) }, have: payingWith(HAVE, [id]), want: [id] }, league);
 }
 
 /** Address opening an exchange search on the official trade site. */
@@ -35,7 +38,7 @@ export function exchangeSearchUrl(exchange: object, league: string): string {
 
 /** The exchange request for an item's sellers, cheapest first (sent by the backend). */
 export function exchangeQuery(id: string, saleType?: string): object {
-  return { query: { status: { option: status(saleType) }, have: HAVE, want: [id] }, sort: { have: "asc" }, engine: "new" };
+  return { query: { status: { option: status(saleType) }, have: payingWith(HAVE, [id]), want: [id] }, sort: { have: "asc" }, engine: "new" };
 }
 
 /** One seller's offer: `pay` of a currency for `get` of the item, `stock` of it in store. */
@@ -54,6 +57,14 @@ export interface Offer {
   indexed: string;
   /** Only with the user's login: the ticket of the trade site's Travel to Hideout button. */
   hideoutToken?: string;
+}
+
+/** What each exchange currency is worth, from every known price of the offers' league (none of another's). */
+export function exchangeRates(snapshot: { league: string; values: Record<string, number>; units: Partial<Record<string, number>> } | null | undefined, league: string, data: ModData): Record<string, number | undefined> {
+  if (!snapshot || snapshot.league !== league) return {};
+  const rates: Record<string, number | undefined> = {};
+  for (const [name, id] of Object.entries(data.exchange ?? {})) if (snapshot.values[name] !== undefined) rates[id] = snapshot.values[name];
+  return { ...rates, ...snapshot.units };
 }
 
 /** Sort the returned offers by unit cost in one common currency. Unknown rates stay last. */
@@ -93,5 +104,5 @@ export function exchangeOffers(answer: { result?: Record<string, any> | any[] })
         hideoutToken: x.listing?.hideout_token ?? o?.item?.hideout_token,
       } satisfies Offer;
     }),
-  );
+  ).filter((o) => !o.item || o.item !== o.currency);
 }

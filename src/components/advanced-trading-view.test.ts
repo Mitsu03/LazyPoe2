@@ -211,6 +211,34 @@ it("the bulk exchange opens on a copied currency, with every option of the site"
   close();
 });
 
+it("offers are sorted again when prices arrive after them, in any currency with a known price", async () => {
+  const { prices } = await import("../prices");
+  const offer = (id: string, currency: string, amount: number) => ({ id, listing: { account: { name: `${id}#1` }, offers: [{ exchange: { currency, amount }, item: { currency: "divine", amount: 1, stock: 9 } }] } });
+  calls.invoke.mockImplementation(async (command: string) => (command === "trade_exchange" ? { total: 2, result: { a: offer("Dear", "annul", 1), b: offer("Cheap", "exalted", 5) } } : []));
+  const { root, close } = open(currency);
+  await click(button(root, "clear"));
+  const pick = async (list: string, name: string) => {
+    const box = root.all("section", list)[0]!;
+    await enter(box.all("input")[0]!, name);
+    await click(box.all("button", "pick")[0]!);
+  };
+  await pick("want", "divine orb");
+  await click(button(root, "primary"));
+  await flush();
+  const order = () => { const { text } = root.all("table", "offers")[0]!; return text.indexOf("Cheap") < text.indexOf("Dear"); };
+  prices.snapshot = { league: "Other", fetchedAt: 1, values: { "Orb of Annulment": 0.1 }, units: { exalted: 0.01 } };
+  await flush();
+  const other = order();
+  prices.snapshot = { league: "Standard", fetchedAt: 1, values: { "Orb of Annulment": 0.1 }, units: { exalted: 0.01 } };
+  await flush();
+  expect([other, order()]).toEqual([false, true]);
+  prices.snapshot = { league: "Standard", fetchedAt: 1, values: { "Orb of Annulment": 0.001 }, units: { exalted: 0.01 } };
+  await flush();
+  expect(order()).toBe(false);
+  prices.snapshot = null;
+  close();
+});
+
 it("names are found without an item: a unique, then any item again", async () => {
   const { root, close } = open();
   await fresh(root);

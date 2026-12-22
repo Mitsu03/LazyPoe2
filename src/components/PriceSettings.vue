@@ -3,7 +3,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { prices, PRICE_UNITS, refreshPrices, type PriceUnit } from "../prices";
+import { CATEGORY_NAMES, prices, PRICE_UNITS, refreshPrices, type PriceUnit } from "../prices";
 import { gameName, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
@@ -36,6 +36,10 @@ const updated = computed(() => {
   return s ? new Date(s.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 });
 
+const names = (categories: string[]) => categories.map((c) => t(CATEGORY_NAMES[c] ?? c)).join(", ");
+/** What the last refresh didn't get, when complete earlier prices stay in its place. */
+const kept = computed(() => (prices.snapshot && !prices.snapshot.missing?.length ? prices.failed : []));
+
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   settings.value = await getSettings();
@@ -64,9 +68,12 @@ onUnmounted(() => unlisten?.());
         {{ refreshing ? t("Refreshing…") : t("Refresh prices now") }}
       </button>
       <p class="help">
-        <template v-if="prices.error">{{ t("Couldn't get the prices:") }} {{ prices.error }}</template>
+        <template v-if="prices.error && !prices.failed.length">{{ t("Couldn't get the prices:") }} {{ prices.error }}</template>
         <template v-else-if="prices.snapshot">{{ t("Prices of {league}, updated at {time}. Refreshed every hour.", { league: prices.snapshot.league, time: updated }) }}</template>
+        <template v-else-if="prices.failed.length">{{ t("poe.ninja didn't answer. LazyPoe2 asks again later.") }}</template>
       </p>
+      <p v-if="prices.snapshot?.missing?.length" class="help missing">{{ t("Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.", { list: names(prices.snapshot.missing) }) }}</p>
+      <p v-else-if="kept.length" class="help missing">{{ t("The last refresh was incomplete ({list}): the earlier prices stay. LazyPoe2 asks again later.", { list: names(kept) }) }}</p>
     </template>
   </section>
 </template>

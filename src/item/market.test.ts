@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { exchangeOffers, exchangeQuery, exchangeUrl, marketName, sortOffers, type Offer } from "./market";
+import { exchangeOffers, exchangeQuery, exchangeRates, exchangeUrl, marketName, sortOffers, type Offer } from "./market";
+import { emptyExchange, exchangeFilters } from "./advanced-trade";
+import { SALE_TYPES } from "./trade";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 
 const data = modData as unknown as ModData;
@@ -70,6 +72,28 @@ describe("exchange sellers", () => {
       query: { status: { option: "securable" }, want: ["breach-splinter"] },
       sort: { have: "asc" },
     });
+  });
+
+  it("sends every listing type of the price check as it is", () => {
+    for (const { id } of SALE_TYPES) expect(exchangeQuery("breach-splinter", id)).toMatchObject({ query: { status: { option: id } } });
+    expect(exchangeQuery("breach-splinter", "gone")).toMatchObject({ query: { status: { option: "online" } } });
+    expect(JSON.parse(decodeURIComponent(exchangeUrl("Divine Orb", data, "Standard", "available")!.split("?q=")[1]!)).exchange).toEqual({ status: { option: "available" }, have: ["exalted", "chaos"], want: ["divine"] });
+  });
+  it("a currency never pays for itself", () => {
+    expect(exchangeQuery("chaos", "any")).toMatchObject({ query: { have: ["exalted", "divine"], want: ["chaos"] } });
+    // Two wanted can still pay for each other.
+    expect(exchangeFilters({ ...emptyExchange(), have: ["divine", "exalted"], want: ["divine", "exalted"] })).toMatchObject({ have: ["divine", "exalted"] });
+    const offer = (currency: string) => ({ id: currency, listing: { offers: [{ exchange: { currency, amount: 1 }, item: { currency: "divine", amount: 1 } }] } });
+    expect(exchangeOffers({ result: [offer("divine"), offer("exalted")] }).map((o) => o.currency)).toEqual(["exalted"]);
+  });
+  it("compares offers in any currency with a known price of the same league", () => {
+    const snapshot = { league: "New", values: { "Orb of Annulment": 0.5, "Exalted Orb": 0.01, "Not on the exchange": 3 }, units: { divine: 1, exalted: 0.01 } };
+    const rates = exchangeRates(snapshot, "New", data);
+    expect(rates).toEqual({ annul: 0.5, exalted: 0.01, divine: 1 });
+    const offers = [{ id: "a", price: 100, currency: "exalted" }, { id: "b", price: 1, currency: "annul" }, { id: "c", price: 1, currency: "mirror" }] as Offer[];
+    expect(sortOffers(offers, rates).map((o) => o.id)).toEqual(["b", "a", "c"]);
+    expect(exchangeRates(snapshot, "Standard", data)).toEqual({});
+    expect(exchangeRates(null, "New", data)).toEqual({});
   });
 
   it("reads each offer: price for one, stock, seller", () => {
