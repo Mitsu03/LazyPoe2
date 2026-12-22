@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.34
+
+- Instil an amulet in Advanced Crafting: search a passive skill by name or effect, and see its three Liquid Emotions, their order and the total price. Or place the emotions and see what they give: 960 passive skills, from GGG's own data.
+- The passive skill already on the amulet is read, then replaced in the simulation. No official text confirms that rule, nor says whether a Corrupted amulet can be instilled: LazyPoe2 tells you so.
+
 ## 0.3.33
 
 - Advanced Crafting: every crafting method, sorted by family, with a search. For your item it says what works and why, the possible results, the omens that change them and the price. Open it with the hammer on an item or in its price check.
