@@ -96,6 +96,57 @@ it.each([["magic", magicSword], ["normal", normalFlask], ["unique", uniqueBelt],
   close();
 });
 
+it("a method that removes a modifier gives no result until one is clicked on the item", async () => {
+  const { root, problems, close } = open(rareGloves);
+  const side = () => root.all("div", "side")[0]!;
+  const picks = () => side().all("button", "mod-pick");
+  const marked = () => picks().filter((b) => b.props["aria-pressed"] === true);
+  const stage = () => root.all("div", "stage")[0]!;
+  const results = () => [...stage().all("button", "apply"), ...stage().all("button", "tier"), ...stage().all("button", "choice")];
+  const all = async () => { const back = root.all("button", "all")[0]; if (back) await click(back); };
+  const choose = async (name: string) => { await all(); await click(root.all("button", "method").find((b) => b.all("span", "text")[0]!.children[0]!.text.trim() === name)!); };
+  for (let i = 0; i < CRAFT_FAMILIES.length; i++) await click(root.all("button", "family")[i]!);
+  let marking = 0;
+  const usable = root.all("button", "method").filter((b) => !(b.props.class as string).includes("off")).map((b) => b.all("span", "text")[0]!.children[0]!.text.trim());
+  for (const name of usable) {
+    await choose(name);
+    if (!side().all("div", "ask").length) { expect([name, picks().length]).toEqual([name, 0]); continue; }
+    marking++;
+    expect([name, results().length, marked().length, picks().length > 0]).toEqual([name, 0, 0, true]);
+    await click(picks()[0]!);
+    expect([name, results().length > 0, marked().length]).toEqual([name, true, 1]);
+    await click(picks()[0]!);
+    expect([name, results().length, marked().length]).toEqual([name, 0, 0]);
+  }
+  expect(marking).toBeGreaterThan(10);
+
+  // A mark never outlives its method, its omens or its step.
+  await choose("Orb of Annulment");
+  await click(picks()[1]!);
+  await choose("Chaos Orb");
+  expect(marked()).toHaveLength(0);
+  await click(picks()[1]!);
+  await click(root.all("button", "omen")[0]!);
+  expect([marked().length, picks().length]).toEqual([0, 3]);
+  await click(root.all("button", "omen")[0]!);
+  await choose("Orb of Annulment");
+  const before = side().all("div", "mod").length + picks().length;
+  const gone = picks()[1]!.all("span", "line")[0]!.text;
+  await click(picks()[1]!);
+  await click(stage().all("button", "apply")[0]!);
+  expect([marked().length, picks().length, picks().some((b) => b.text.includes(gone))]).toEqual([0, before - 1, false]);
+  await click(picks()[0]!);
+  await click(root.all("button", "undo")[0]!);
+  expect([marked().length, picks().length, picks()[1]!.text.includes(gone)]).toEqual([0, before, true]);
+  await click(picks()[1]!);
+  await click(stage().all("button", "apply")[0]!);
+  await click(picks()[0]!);
+  await click(root.all("button", "reset")[0]!);
+  expect([marked().length, picks().length]).toEqual([0, before]);
+  expect(problems).toEqual([]);
+  close();
+}, 120_000);
+
 it("a step is added, undone, and nothing changes the copied item", async () => {
   const { root, problems, close } = open(normalFlask);
   await click(root.all("button", "family")[0]!);

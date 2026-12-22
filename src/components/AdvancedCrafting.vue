@@ -73,11 +73,13 @@ function toggleFamily(id: CraftFamilyId) {
 const method = computed(() => methods.value.find((m) => m.name === chosen.value));
 const status = computed(() => (method.value ? statusOf(method.value) : undefined));
 const main = ref<HTMLElement | null>(null);
+const side = ref<HTMLElement | null>(null);
 async function choose(name: string | null) {
   chosen.value = name;
   showRecipes.value = false;
   await nextTick();
-  main.value?.scrollIntoView?.({ block: "nearest" });
+  // A modifier to mark first: the item. Narrow, it is above the methods.
+  (marking.value ? side : main).value?.scrollIntoView?.({ block: "nearest" });
 }
 /** From an omen: the method it changes, with the omen active. */
 function useOmen(target: CraftMethod) {
@@ -101,17 +103,21 @@ function toggleOmen(name: string) {
 const stage = shallowRef<CraftStage | null>(null);
 /** The user answered at least once: "Start this step again" is offered. */
 const begun = ref(false);
-const picked = ref<number[]>([]);
+/** The modifiers to mark on the item, kept while their result is chosen; and the marks (indexes in item.mods). */
+const marking = shallowRef<Extract<CraftStage, { type: "mods" }> | null>(null);
+const marks = ref<number[]>([]);
 const amount = ref<number | "">("");
 const nowCorrupted = ref(false);
 function show(next: CraftStage | null) {
-  picked.value = [];
+  if (next?.type === "mods") marking.value = next;
   nowCorrupted.value = false;
   amount.value = next?.type === "number" ? next.min : "";
   stage.value = next;
 }
 function restart() {
   begun.value = false;
+  marking.value = null;
+  marks.value = [];
   const m = method.value;
   const s = status.value;
   show(m && s && usable(m) && m.engine.by !== "omen" ? startCraft(m, s, ctx.value, state.value) : null);
@@ -128,8 +134,22 @@ function answer(next: CraftStage) {
   // An omen changes one use only.
   omens.value = omens.value.filter((o) => !spent.includes(o));
 }
-function togglePicked(index: number) {
-  picked.value = picked.value.includes(index) ? picked.value.filter((i) => i !== index) : [...picked.value, index].sort((a, b) => a - b);
+const markOptions = computed(() => new Map(marking.value?.options.map((o) => [o.index, o])));
+const markable = (index: number) => !!markOptions.value.get(index) && !markOptions.value.get(index)!.blocked;
+const result = ref<HTMLElement | null>(null);
+/** Marks a modifier of the item, or unmarks it: the results follow the marks, from the first one. */
+async function toggleMark(index: number) {
+  const step = marking.value;
+  if (!step || !markable(index)) return;
+  const on = marks.value.includes(index);
+  marks.value = on ? marks.value.filter((i) => i !== index) : step.multiple ? [...marks.value, index].sort((a, b) => a - b) : [index];
+  if (!marks.value.length) return show(step);
+  const next = step.next(marks.value);
+  // Nothing else to choose: the step still waits for its button.
+  show(next.type === "done" ? { type: "confirm", log: next.log, next: () => next } : next);
+  await nextTick();
+  // Narrow, the results are under the item: brought up when out of sight.
+  if (result.value?.getBoundingClientRect && result.value.getBoundingClientRect().top > window.innerHeight - 120) result.value.scrollIntoView({ block: "nearest" });
 }
 const amountValid = computed(() => {
   const s = stage.value;
@@ -205,18 +225,15 @@ const useCost = computed(() => {
 const lineOf = (mod: SimulatedMod, line: string) => ("family" in mod ? itemModText(line, item.value.language) : line);
 const modLine = (english: string) => english.split(" / ").map((part) => itemModText(part, item.value.language)).join(" / ");
 const logText = (l: CraftLog) => t(l.text, { ...l.vars, ...(l.mod ? { mod: modLine(l.mod) } : {}) });
-const modName = (index: number) => {
-  const mod = item.value.mods[index];
-  return mod ? mod.lines.map((l) => lineOf(mod, l)).join(" / ") : "";
-};
 const slots = computed(() => affixSlots(item.value));
-const modGroups = computed(() =>
-  [
-    { title: "", slot: undefined, mods: item.value.mods.filter((m) => m.kind !== "prefix" && m.kind !== "suffix") },
-    { title: "Prefixes", slot: slots.value.prefixes, mods: item.value.mods.filter((m) => m.kind === "prefix") },
-    { title: "Suffixes", slot: slots.value.suffixes, mods: item.value.mods.filter((m) => m.kind === "suffix") },
-  ].filter((g) => g.mods.length || g.slot?.max),
-);
+const modGroups = computed(() => {
+  const mods = item.value.mods.map((mod, index) => ({ mod, index }));
+  return [
+    { title: "", slot: undefined, mods: mods.filter(({ mod }) => mod.kind !== "prefix" && mod.kind !== "suffix") },
+    { title: "Prefixes", slot: slots.value.prefixes, mods: mods.filter(({ mod }) => mod.kind === "prefix") },
+    { title: "Suffixes", slot: slots.value.suffixes, mods: mods.filter(({ mod }) => mod.kind === "suffix") },
+  ].filter((g) => g.mods.length || g.slot?.max);
+});
 const baseLabel = computed(() => item.value.baseLabel ?? gameName(item.value.baseType));
 const targets = computed(() => {
   if (!method.value) return [];
@@ -249,7 +266,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 
     <div class="columns">
       <!-- The simulated item, its steps and their cost. -->
-      <div class="side">
+      <div ref="side" class="side">
         <h3>{{ t(session.steps.length ? "Simulated item" : "Item copied") }}</h3>
         <p class="props">
           <span v-if="item.quality">{{ t("Quality: {n}%", { n: item.quality }) }}</span>
@@ -263,15 +280,32 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
         <ul v-if="item.enchants.length || item.runes.length" class="mods">
           <li v-for="(line, i) in [...item.enchants, ...item.runes]" :key="i" class="extra"><span class="lines">{{ modLine(line) }}</span></li>
         </ul>
+        <div v-if="marking" class="ask" role="status">
+          <p><strong>{{ t(marking.title) }}</strong> <span v-if="marking.chance !== undefined && marking.random" class="hint">{{ t("{chance} each", { chance: formatChance(marking.chance) }) }}</span></p>
+          <p class="hint">{{ t("The outlined modifiers can be marked. Click again to unmark.") }}</p>
+          <p v-if="marking.random" class="hint">{{ t("The game picks it at random: you choose which outcome to simulate, not what the game will do.") }}</p>
+        </div>
         <div v-for="g in modGroups" :key="g.title">
           <h4 v-if="g.title">{{ t(g.title) }} <template v-if="g.slot">{{ g.mods.length }}/{{ g.slot.max }}</template></h4>
           <ul class="mods">
-            <li v-for="(m, i) in g.mods" :key="i">
-              <span v-if="m.tier" class="tier">T{{ m.tier }}</span>
-              <span class="lines">
-                <span v-for="(line, j) in m.lines" :key="j">{{ lineOf(m, line) }}</span>
-                <span v-if="m.qualifier" class="qualifier">{{ t(m.qualifier) }}</span>
-              </span>
+            <li v-for="{ mod: m, index } in g.mods" :key="index">
+              <component
+                :is="markable(index) ? 'button' : 'div'"
+                class="mod"
+                :class="{ 'mod-pick': markable(index), marked: marks.includes(index), locked: markOptions.get(index)?.blocked }"
+                :type="markable(index) ? 'button' : undefined"
+                :aria-pressed="markable(index) ? marks.includes(index) : undefined"
+                @click="toggleMark(index)"
+              >
+                <span v-if="markable(index)" class="box" aria-hidden="true">{{ marks.includes(index) ? "✕" : "" }}</span>
+                <span v-if="m.tier" class="tier">T{{ m.tier }}</span>
+                <span class="lines">
+                  <span v-for="(line, j) in m.lines" :key="j" class="line">{{ lineOf(m, line) }}</span>
+                  <span v-if="m.qualifier" class="qualifier">{{ t(m.qualifier) }}</span>
+                  <span v-if="marking && marks.includes(index)" class="to-go">{{ t(marking.mark) }}<template v-if="marking.multiple"> ({{ marks.indexOf(index) + 1 }})</template></span>
+                  <span v-else-if="markOptions.get(index)?.blocked" class="hint">{{ t(markOptions.get(index)!.blocked!) }}</span>
+                </span>
+              </component>
             </li>
           </ul>
         </div>
@@ -349,9 +383,12 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           </div>
 
           <!-- The result, as the user says it. -->
-          <div v-if="stage && stage.type !== 'done'" class="stage">
+          <div v-if="stage && stage.type !== 'done'" ref="result" class="stage">
             <p v-if="stage.type === 'blocked'" class="warn">{{ t(stage.reason) }}</p>
-            <button v-else-if="stage.type === 'confirm'" type="button" class="apply" @click="answer(stage.next())">{{ t("Add this step") }}</button>
+            <template v-else-if="stage.type === 'confirm'">
+              <p v-for="(l, i) in stage.log" :key="i">{{ logText(l) }}</p>
+              <button type="button" class="apply" @click="answer(stage.next())">{{ t("Add this step") }}</button>
+            </template>
             <template v-else-if="stage.type === 'number'">
               <h4>{{ t(stage.title) }}</h4>
               <p class="buttons">
@@ -366,14 +403,8 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
               <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? itemModText(o.text, item.language) : t(o.text) }}</button>
             </template>
             <template v-else-if="stage.type === 'mods'">
-              <h4>{{ t(stage.title) }} <span v-if="stage.chance !== undefined" class="hint">{{ t("{chance} each", { chance: formatChance(stage.chance) }) }}</span></h4>
-              <template v-for="o in stage.options" :key="o.index">
-                <label v-if="stage.multiple" class="choice"><input type="checkbox" :checked="picked.includes(o.index)" @change="togglePicked(o.index)" /> {{ modName(o.index) }}</label>
-                <button v-else type="button" class="choice" :disabled="!!o.blocked" @click="answer(stage.next([o.index]))">
-                  {{ modName(o.index) }} <span v-if="o.blocked" class="hint">{{ t(o.blocked) }}</span>
-                </button>
-              </template>
-              <button v-if="stage.multiple" type="button" class="apply" :disabled="!picked.length" @click="answer(stage.next(picked))">{{ t("Continue with the marked modifiers ({n})", { n: picked.length }) }}</button>
+              <h4>{{ t(stage.title) }}</h4>
+              <p class="warn">{{ t("Mark it on the item itself: the result comes next.") }}</p>
             </template>
             <template v-else>
               <h4>{{ t(stage.title, stage.vars) }}</h4>
@@ -393,7 +424,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
                 </ul>
               </div>
             </template>
-            <button v-if="begun" type="button" class="again" @click="restart">{{ t("Start this step again") }}</button>
+            <button v-if="begun || marks.length" type="button" class="again" @click="restart">{{ t("Start this step again") }}</button>
           </div>
 
           <div v-if="targets.length" class="targets">
@@ -473,6 +504,17 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .mods li, .families li { display: flex; align-items: baseline; gap: 0.4em; padding: 0.1rem 0; font-size: 0.88em; line-height: 1.3; }
 .side .mods { color: var(--current-mods, #8888ff); }
 .side .mods .extra { color: #b9b4ff; }
+/* A modifier to mark: a box and an outline, then a cross, a struck text and a label. */
+.ask { border-left: 3px solid #d8b36a; padding-left: 0.5rem; margin: 0.4rem 0; }
+.ask strong { color: #e8c477; }
+.mod { display: flex; align-items: baseline; gap: 0.4em; width: 100%; box-sizing: border-box; }
+.mod-pick { background: transparent; color: inherit; border: 1px dashed #d8b36a; padding: 0.15rem 0.4rem; text-align: left; }
+.mod-pick:hover { background: #2a251c; }
+.mod-pick.marked { background: #3a1a18; border: 1px solid #ff8a7a; }
+.mod-pick.marked .line { text-decoration: line-through; opacity: 0.75; }
+.mod.locked .line { opacity: 0.6; }
+.box { flex: none; align-self: center; width: 1em; height: 1em; line-height: 1em; font-size: 0.85em; text-align: center; border: 1px solid #d8b36a; border-radius: 2px; color: #ff8a7a; font-weight: 700; }
+.lines > .to-go { font-weight: 700; font-size: 0.85em; color: #ff8a7a; }
 .lines { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lines > span { display: block; }
 .lines > .qualifier { display: inline-block; font-size: 0.8em; color: #c8a36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.3em; }
@@ -496,6 +538,7 @@ button:disabled { cursor: default; }
 .buttons .apply { font-size: 1em; margin-top: 0; }
 .apply:disabled { opacity: 0.5; }
 .again { margin-top: 0.4rem; }
+.apply + .again { margin-left: 0.4rem; }
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
 .search input[type="search"] { flex: 1 1 14em; min-width: 0; color: #e8e2d0; font-size: 0.9em; }
 label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85em; cursor: pointer; }
@@ -513,7 +556,6 @@ input[type="number"] { width: 4.5em; box-sizing: border-box; color: #e8e2d0; }
 .method.off .text { color: #a59d8a; }
 .choice { color: var(--can-roll, #c9c2ad); flex-wrap: wrap; }
 .choice:disabled { opacity: 0.6; }
-label.choice { border: 1px solid #3a342a; border-radius: 4px; flex-wrap: nowrap; }
 .mark { flex: none; width: 1em; text-align: center; font-weight: 700; color: #a59d8a; }
 .mark.yes, .state.yes { color: #2fd6a6; }
 .mark.maybe, .state.maybe { color: #d8b36a; }

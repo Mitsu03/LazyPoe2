@@ -47,11 +47,12 @@ export const currentState = (session: CraftSession): CraftState => session.steps
 
 /** What the user has to say next about the step being simulated. */
 export type CraftStage =
-  | { type: "mods"; title: string; options: { index: number; blocked?: string }[]; chance?: number; multiple?: boolean; next: (indexes: number[]) => CraftStage }
+  /** Modifiers to mark on the item itself: every prefix and suffix, `blocked` saying why one can't be. */
+  | { type: "mods"; title: string; mark: string; removes: boolean; random: boolean; options: { index: number; blocked?: string }[]; chance?: number; multiple?: boolean; next: (indexes: number[]) => CraftStage }
   | { type: "family"; title: string; vars?: Record<string, number>; prefixes: ModFamily[]; suffixes: ModFamily[]; weighted: boolean; next: (family: ModFamily, tier: ModTier) => CraftStage }
   | { type: "text"; title: string; options: { text: string; mod?: boolean }[]; next: (index: number) => CraftStage }
   | { type: "number"; title: string; min: number; max: number; mayCorrupt?: boolean; next: (value: number, corrupted: boolean) => CraftStage }
-  | { type: "confirm"; next: () => CraftStage }
+  | { type: "confirm"; log?: CraftLog[]; next: () => CraftStage }
   | { type: "blocked"; reason: string }
   | { type: "done"; state: CraftState; log: CraftLog[]; materials: CraftStep["materials"] };
 
@@ -68,6 +69,7 @@ const room = (item: ParsedItem, kind: AffixKind) => maxAffixes(item) - item.mods
 /** "+36(33-41) to maximum Life" → "+(33-41) to maximum Life": the value is rolled again. */
 export const unrolled = (line: string) => line.replace(/-?\d+(?:\.\d+)?\((-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?)\)/g, "($1)");
 
+const TO_REMOVE = say("To be removed");
 const UNKNOWN_RESULT = say("LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.");
 const ASSUMPTIONS = say("This depends on something the copied item doesn't say. Fill in the assumptions under the method to simulate it.");
 
@@ -114,16 +116,52 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     if (!prefixes?.length && !suffixes?.length) return blocked(say("No modifier in LazyPoe2's data can be added here."));
     return { type: "family", title, vars: more.vars, prefixes: prefixes ?? [], suffixes: suffixes ?? [], weighted: more.weighted ?? true, next };
   }
-  /** The modifier removed, among the ones the engine gives; the ones that leave no valid result are greyed. */
-  function removeOne(o: CurrencyOutcome, title: string, next: (item: ParsedItem, index: number) => CraftStage): CraftStage {
-    const options = (o.removable ?? []).map((index) => {
+  /** Why a prefix or suffix the engine leaves out can't be marked. */
+  function refusal(index: number): string {
+    const mod = start.mods[index];
+    const omens = activeOmens(method, ctx);
+    if (mod.qualifier?.includes("Fractured")) return say("Fractured: it can't be changed.");
+    if (method.engine.by === "currency" && method.engine.currency === "fracture") return say("A Desecrated modifier can't be fractured.");
+    if (method.engine.by === "currency" && method.engine.grade === "bloodmark") return say("Only a suffix can take a Bloodmark.");
+    if (omens.includes("Omen of Light") && !isDesecrated(mod)) return say("The active omen only removes a Desecrated modifier.");
+    if (mod.kind !== "prefix" && omens.some((o) => o.includes("Sinistral"))) return say("The active omen only removes a prefix.");
+    if (mod.kind !== "suffix" && omens.some((o) => o.includes("Dextral"))) return say("The active omen only removes a suffix.");
+    if (omens.includes("Omen of Whittling")) return say("The active omen removes the lowest level modifier.");
+    return say("This method can't change this modifier.");
+  }
+  /** Nothing goes on without its marks: only the modifiers `open` gives, one of them unless `multiple`. */
+  function markStage(open: { index: number; blocked?: string }[], o: { title: string; mark: string; removes: boolean; random?: boolean; chance?: number; multiple?: boolean }, next: (indexes: number[]) => CraftStage): CraftStage {
+    const free = open.filter((x) => !x.blocked).map((x) => x.index);
+    if (!free.length) return blocked(open[0]?.blocked ?? UNKNOWN_RESULT);
+    const options = start.mods.flatMap((m, index) => (isAffix(m) ? [open.find((x) => x.index === index) ?? { index, blocked: refusal(index) }] : []));
+    return {
+      type: "mods", title: o.title, mark: o.mark, removes: o.removes, multiple: o.multiple, options,
+      random: !!o.random && free.length > 1,
+      chance: free.length === open.length ? o.chance : undefined,
+      next: (indexes) => {
+        const marks = [...new Set(indexes)].sort((a, b) => a - b);
+        if (!marks.length || (!o.multiple && marks.length > 1) || marks.some((i) => !free.includes(i))) return blocked(say("Mark the modifier on the item first."));
+        return o.removes ? inPlace(next(marks), marks) : next(marks);
+      },
+    };
+  }
+  /** The new modifiers, added last, take the place of the marked ones. */
+  function inPlace(stage: CraftStage, marks: number[]): CraftStage {
+    if (stage.type === "family") return { ...stage, next: (family: ModFamily, tier: ModTier) => inPlace(stage.next(family, tier), marks) };
+    if (stage.type !== "done") return stage;
+    const { item } = stage.state;
+    const fresh = item.mods.slice(start.mods.length - marks.length);
+    const mods = start.mods.flatMap((m, i) => (marks.includes(i) ? fresh.splice(0, 1) : [m]));
+    return { ...stage, state: { ...stage.state, item: { ...item, mods: [...mods, ...fresh] } } };
+  }
+  /** One modifier removed, among the ones the engine gives; the ones that leave no valid result can't be marked. */
+  function removeOne(o: CurrencyOutcome, next: (item: ParsedItem, index: number) => CraftStage, more: { title?: string; random?: boolean } = {}): CraftStage {
+    const open = (o.removable ?? []).map((index) => {
       const after = next(without(start, [index]), index);
       return { index, blocked: after.type === "blocked" ? after.reason : undefined };
     });
-    if (!options.length || options.every((x) => x.blocked)) return blocked(options[0]?.blocked ?? UNKNOWN_RESULT);
-    return { type: "mods", title, options, chance: options.some((x) => x.blocked) ? undefined : o.removeChance, next: ([index]) => next(without(start, [index]), index) };
+    return markStage(open, { title: more.title ?? say("Click the modifier to remove"), mark: TO_REMOVE, removes: true, random: more.random ?? true, chance: o.removeChance }, ([index]) => next(without(start, [index]), index));
   }
-  const REMOVED = say("Which modifier was removed?");
   const ADDED = say("Which modifier was added?");
   /** A Magic item's name holds its base's: a Rare one keeps the base alone. */
   function upgraded(rarity: string): ParsedItem {
@@ -162,20 +200,18 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       return add(empty, 1, start.mods.flatMap((m, i) => (isAffix(m) ? [removed(start, i)] : [])));
     }
     case "chaos":
-      return removeOne(outcome, REMOVED, (item, index) => addRandom(item, outcome.minLevel, ADDED, (after, tier) => done(after, [removed(start, index), added(tier)])));
+      return removeOne(outcome, (item, index) => addRandom(item, outcome.minLevel, ADDED, (after, tier) => done(after, [removed(start, index), added(tier)])));
     case "annul":
-      return removeOne(outcome, REMOVED, (item, index) => done(item, [removed(start, index)]));
+      return removeOne(outcome, (item, index) => done(item, [removed(start, index)]));
     case "fracture":
-      return {
-        type: "mods",
-        title: say("Which modifier was fractured?"),
-        options: (outcome.fracturable ?? []).map((index) => ({ index })),
-        chance: outcome.fractureChance,
-        next: ([index]) => {
+      return markStage(
+        (outcome.fracturable ?? []).map((index) => ({ index })),
+        { title: say("Click the modifier that gets fractured"), mark: say("To be fractured"), removes: false, random: true, chance: outcome.fractureChance },
+        ([index]) => {
           const mods = start.mods.map((m, i) => (i === index ? { ...m, qualifier: [m.qualifier, "Fractured"].filter(Boolean).join(" ") } : m));
           return done({ ...start, mods }, [{ text: say("Fractured: {mod}"), mod: textOf(start.mods[index]) }]);
         },
-      };
+      );
     case "divine": {
       const omens = ctx.currency.omens ?? [];
       const blessed = omens.includes("Omen of the Blessed");
@@ -219,7 +255,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const reveal = (item: ParsedItem, o: CurrencyOutcome, log: CraftLog[]) =>
         familyStage(REVEALED, o.prefixes, o.suffixes, (family, tier) => done(withFamily(item, family, tier, "Desecrated"), [...log, { text: say("Desecrated: {mod}"), mod: added(tier).mod }]), { weighted: false });
       if (!outcome.removable) return reveal(start, outcome, []);
-      return removeOne(outcome, REMOVED, (item, index) => {
+      return removeOne(outcome, (item, index) => {
         const next = again(item);
         const after = next.possible && applyCurrency(item, next.possible, "desecrate", grade, next.currency);
         return !after || after.error ? blocked(after?.error ?? UNKNOWN_RESULT) : reveal(item, after, [removed(start, index)]);
@@ -229,16 +265,14 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       if (grade === "upgrading") return startUpgrading();
       const marked = (indexes: number[]) => indexes.map((i) => ({ text: say("Marked: {mod}"), mod: textOf(start.mods[i]) }));
       if (grade === "bloodmark")
-        return removeOne(outcome, say("Which suffix do you mark?"), (item, index) => {
+        return removeOne(outcome, (item, index) => {
           const pool = again(item).currency.bloodforged;
           return familyStage(say("Which Bloodforged modifier did the Reforging Bench give?"), null, pool?.suffixes ?? [], (family, tier) => done(withFamily(item, family, tier, "Fractured"), [...marked([index]), added(tier)]), { weighted: false });
-        });
-      return {
-        type: "mods",
-        title: say("Which modifiers do you mark? One material for each."),
-        multiple: true,
-        options: (outcome.removable ?? []).map((index) => ({ index })),
-        next: (indexes) => {
+        }, { title: say("Click the suffix to remove: the Bloodmark takes its place"), random: false });
+      return markStage(
+        (outcome.removable ?? []).map((index) => ({ index })),
+        { title: say("Click each modifier to remove: one material for each"), mark: TO_REMOVE, removes: true, multiple: true },
+        (indexes) => {
           const kinds = indexes.map((i) => start.mods[i].kind as AffixKind);
           const reveal = (item: ParsedItem, n: number, log: CraftLog[]): CraftStage =>
             n >= kinds.length
@@ -246,7 +280,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
               : addRandom(item, outcome.minLevel, say("Mark {n}: which modifier did the Reforging Bench give?"), (after, tier) => reveal(after, n + 1, [...log, added(tier)]), { vars: { n: n + 1 }, only: kinds[n], qualifier: "Fractured" });
           return reveal(without(start, indexes), 0, marked(indexes));
         },
-      };
+      );
     }
     default:
       return blocked(UNKNOWN_RESULT);
@@ -281,17 +315,13 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const known = tiers[index]?.some((x) => x.name === m.name);
       return [{ index, blocked: tier ? undefined : known ? say("Already at its best tier.") : say("Its tiers aren't in LazyPoe2's data.") }];
     });
-    if (options.every((o) => o.blocked)) return blocked(options[0]?.blocked ?? UNKNOWN_RESULT);
-    return {
-      type: "mods", title: say("Which modifier do you upgrade by one tier?"), options,
-      next: ([index]) => {
-        const tier = better(index)!;
-        const mods = start.mods.map((m, i) => (i === index ? { ...m, name: tier.name, tier: tier.tier, lines: tier.text.split("\n") } : m));
-        return done({ ...start, mods }, [removedAs(index, tier)], {
-          notes: [...new Set([...state.notes, say("Whether an upgraded modifier also becomes Fractured isn't established: the next steps assume it doesn't.")])],
-        });
-      },
-    };
+    return markStage(options, { title: say("Click the modifier to upgrade by one tier"), mark: say("To be upgraded"), removes: false }, ([index]) => {
+      const tier = better(index)!;
+      const mods = start.mods.map((m, i) => (i === index ? { ...m, name: tier.name, tier: tier.tier, lines: tier.text.split("\n") } : m));
+      return done({ ...start, mods }, [removedAs(index, tier)], {
+        notes: [...new Set([...state.notes, say("Whether an upgraded modifier also becomes Fractured isn't established: the next steps assume it doesn't.")])],
+      });
+    });
   }
   function removedAs(index: number, tier: ModTier): CraftLog {
     return { text: say("Upgraded by one tier: {mod}"), mod: `${textOf(start.mods[index])} → ${tier.text.split("\n").join(" / ")}` };
@@ -323,7 +353,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
             const after = give(upgraded("Rare"), target, []);
             return after.type === "blocked" ? after : { type: "confirm", next: () => after };
           })()
-        : removeOne(outcome!, REMOVED_FIRST, (item, index) => give(item, target, [removed(start, index)]));
+        : removeOne(outcome!, (item, index) => give(item, target, [removed(start, index)]));
     if (targets.length === 1) return use(targets[0]);
     return { type: "text", title: say("Which guaranteed modifier was added?"), options: targets.map((x) => ({ text: x.text, mod: true })), next: (i) => use(targets[i]) };
   }
@@ -381,7 +411,6 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     return blocked(UNKNOWN_RESULT);
   }
 }
-const REMOVED_FIRST = say("Which modifier was removed to make room?");
 
 /** Running total, in the prices' own unit: what is known, and the names without a price. */
 export function stepsCost(steps: Pick<CraftStep, "materials">[], values: Record<string, number> | undefined): { total: number; missing: string[] } {
