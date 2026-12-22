@@ -7,6 +7,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import App from "../../src/App.vue";
 import { applyChanges } from "../../src/settings";
+import { WINDOW_ANSWERS } from "./window-answers";
 
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
@@ -340,7 +341,7 @@ mockIPC(
       case "plugin:autostart|is_enabled":
         return true;
       default:
-        return null;
+        return WINDOW_ANSWERS[cmd] ?? null;
     }
   },
   { shouldMockEvents: true },
