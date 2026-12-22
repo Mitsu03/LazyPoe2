@@ -17,6 +17,7 @@ import {
   type CurrencyOutcome,
   type Grade,
 } from "./currency";
+import { INSTIL_PASSIVES, INSTILLING_EMOTIONS, isRavenTouched } from "./instilling";
 import { isSimpleCopy, maxAffixes, type ParsedItem } from "./parser";
 import {
   bloodforgedMods,
@@ -50,6 +51,7 @@ export const CRAFT_FAMILIES = [
   { id: "essences", name: "Essences" },
   { id: "desecration", name: "Desecration (abyssal bones)" },
   { id: "reforging", name: "Reforging (Forgemarks, Bloodvials)" },
+  { id: "instilling", name: "Instilling (amulets)" },
   { id: "emotions", name: "Liquid Emotions" },
   { id: "alloys", name: "Alloys" },
   { id: "flux", name: "Fluxes" },
@@ -75,6 +77,8 @@ export type CraftEngine =
   /** Changes what other methods do. */
   | { by: "omen"; currencies: CurrencyId[] }
   | { by: "utility" }
+  /** Three Liquid Emotions: a passive skill on an amulet. */
+  | { by: "instilling" }
   /** The Verisium Anvil; `material`: only the recipes using it. */
   | { by: "runeforging"; material?: string }
   /** Described, not simulated. */
@@ -94,6 +98,7 @@ export interface CraftMethod {
 const say = (text: string) => text;
 
 export const RUNEFORGING = "Verisium Runeforging";
+export const INSTILLING = say("Instilling");
 const NOT_ITEM = say("This isn't used on an item: shown for completeness, with nothing to simulate.");
 const NO_RULES = say("LazyPoe2 has no verified rule for this method: only the game's own text is shown.");
 /** GGG deleted this omen in 0.5.0 (docs/crafting-audit-2026-12-19.md); the others: LEGACY_OMENS. */
@@ -144,6 +149,7 @@ function knownEngines(data: ModData): Map<string, [CraftFamilyId, CraftEngine]> 
   known.set("Artificer's Orb", ["sockets", { by: "utility" }]);
   known.set("Ancient Infuser", ["corruption", { by: "utility" }]);
   known.set(RUNEFORGING, ["runeforging", { by: "runeforging" }]);
+  known.set(INSTILLING, ["instilling", { by: "instilling" }]);
   for (const material of new Set(runeforging.recipes.flatMap((r) => r.materials.map((m) => m.name)))) known.set(material, ["runeforging", { by: "runeforging", material }]);
   return known;
 }
@@ -177,8 +183,8 @@ export function craftMethods(data: ModData): CraftMethod[] {
       name: entry.name,
       family: found[0],
       engine: found[1],
-      effect: entry.description ?? effects.get(entry.name) ?? data.omens[entry.name] ?? (entry.name === RUNEFORGING ? say("Transforms the equipment base at the Verisium Anvil.") : ""),
-      directions: entry.directions,
+      effect: entry.description ?? effects.get(entry.name) ?? data.omens[entry.name] ?? (entry.name === RUNEFORGING ? say("Transforms the equipment base at the Verisium Anvil.") : entry.name === INSTILLING ? say("Three Liquid Emotions, placed in order, instil an amulet with a passive skill.") : ""),
+      directions: entry.directions ?? (entry.name === INSTILLING ? say("Done at the Withered Willow in the game. A passive skill you have already allocated yourself doesn't count a second time.") : undefined),
       category: entry.category,
     };
   });
@@ -283,6 +289,15 @@ const SLOT_NAMES: Record<string, string> = {
   weapon: say("Weapons and quivers"), armour: say("Armour pieces"), belt: say("Belts"), amulet: say("Amulets"), ring: say("Rings"), jewel: say("Jewels"),
 };
 
+/** Whether three emotions can instil the item. The game's text names amulets, and Raven-Touched items. */
+function instillingStatus({ item, itemClass }: CraftContext): MethodStatus {
+  if (item.gem) return { state: "no", reason: say("This is for equipment, not for gems.") };
+  if (itemClass !== "Amulet" && !isRavenTouched(item)) return { state: "no", reason: say("Only amulets can be instilled, and Raven-Touched items: this copy doesn't say it is one.") };
+  if (item.corrupted || item.mirrored || item.sanctified || item.unidentified)
+    return { state: "maybe", reason: say("Not established: LazyPoe2 found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.") };
+  return { state: "yes" };
+}
+
 /** Whether a method works on the item, why not, and what the engine says it does. */
 export function methodStatus(method: CraftMethod, ctx: CraftContext): MethodStatus {
   const { item, possible } = ctx;
@@ -293,6 +308,7 @@ export function methodStatus(method: CraftMethod, ctx: CraftContext): MethodStat
   if (item.gem && !item.corrupted && engine.by === "currency" && engine.currency === "vaal")
     return { state: "info", reason: say("A Vaal Orb can corrupt a gem too, but its results on gems aren't in LazyPoe2's data: it can't be simulated.") };
   if (item.gem && ["catalysts", "runeforging"].includes(method.family)) return no(say("This is for equipment, not for gems."));
+  if (engine.by === "instilling") return instillingStatus(ctx);
   if (engine.by === "utility" || engine.by === "runeforging") {
     const preview = utilityPreview(item, ctx.itemClass, engine.by === "runeforging" ? RUNEFORGING : method.name, ctx.assumptions, ctx.baseName ?? item.baseType);
     if (engine.by === "runeforging" && engine.material && preview.eligible !== false && !preview.materials?.some((m) => m.name === engine.material))
@@ -312,7 +328,7 @@ export function methodStatus(method: CraftMethod, ctx: CraftContext): MethodStat
     const outcome = applyCurrency(item, possible, engine.currency, "normal", { ...ctx.currency, essences: [engine.essence] });
     if (!outcome.error) return outcome.essences ? { state: "yes", outcome } : { state: "maybe", outcome };
     const fits = engine.essence.targets.some((t) => t.classes.includes(ctx.itemClass ?? "") && (!t.bases || t.bases.includes(possible.baseName)));
-    if (!fits) return no(say("It has no modifier for this item type."), { outcome });
+    if (!fits) return no(instillingStatus(ctx).state !== "no" && INSTILLING_EMOTIONS.includes(method.name) ? say("Alone, it only changes jewels. On this item, three emotions instil a passive skill: see Instilling.") : say("It has no modifier for this item type."), { outcome });
     if (!item.corrupted && !item.sanctified && !item.mirrored) {
       const needsMagic = ["lesser", "normal", "greater"].includes(engine.essence.tier);
       if (needsMagic && item.rarity !== "Magic") return no("Needs a Magic item.", { outcome });
@@ -382,7 +398,8 @@ export function searchMethods(methods: CraftMethod[], query: string, translate: 
   if (!words.length) return methods;
   return methods.filter((m) => {
     const family = CRAFT_FAMILIES.find((f) => f.id === m.family)!.name;
-    const text = [m.name, translate(m.name), family, m.effect, ...methodTargets(m).map((t) => t.text)].join("\n").toLowerCase();
+    const passives = m.engine.by === "instilling" ? INSTIL_PASSIVES.flatMap((p) => [p.name, p.fr, p.es]) : [];
+    const text = [m.name, translate(m.name), family, m.effect, ...methodTargets(m).map((t) => t.text), ...passives].join("\n").toLowerCase();
     return words.every((w) => text.includes(w));
   });
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { modData, readItem } from "../mod-data";
 import { activeOmens, currentState, newSession, startCraft, type CraftSession, type CraftStage } from "./craft-simulation";
 import { craftContext, craftMethods, methodStatus } from "./craft-catalogue";
+import { INSTIL_PASSIVES } from "./instilling";
+import from033 from "./fixtures/saved-craft-0.3.33.json";
 import { buildExchangeQuery, buildQuery, emptyExchange, emptySearch, setFilter, startFromItem, type AdvancedSearch } from "./advanced-trade";
 import { aboutCraft, itemLabel, mainMethod, openCraft, openTrade, packCraft, packTrade, readEntry, tradeLabel, type TradeForm } from "./saved-work";
 
@@ -11,7 +13,7 @@ const gloves = fixtures["./fixtures/rare-gloves.txt"]!;
 const disk = <T,>(x: T): any => JSON.parse(JSON.stringify(x));
 
 /** One more step: the first choice each time. */
-function step(session: CraftSession, name: string, omens: string[] = []): CraftSession {
+function step(session: CraftSession, name: string, omens: string[] = [], instil = 0): CraftSession {
   const state = currentState(session);
   const method = craftMethods(modData).find((m) => m.name === name)!;
   const ctx = craftContext(state.item, modData, omens, state.assumptions);
@@ -20,6 +22,7 @@ function step(session: CraftSession, name: string, omens: string[] = []): CraftS
     if (i > 9 || stage.type === "blocked") throw new Error(`${name}: ${stage.type}`);
     if (stage.type === "mods") stage = stage.next([stage.options.find((o) => !o.blocked)!.index]);
     else if (stage.type === "family") { const f = [...stage.prefixes, ...stage.suffixes][0]!; stage = stage.next(f, f.tiers[0]!); }
+    else if (stage.type === "instil") stage = stage.next(INSTIL_PASSIVES[instil]!);
     else if (stage.type === "text") stage = stage.next(0);
     else if (stage.type === "number") stage = stage.next(stage.min, false);
     else stage = stage.next();
@@ -48,6 +51,28 @@ describe("saved crafts", () => {
     expect(aboutCraft(session).materials).toContainEqual({ name: "Chaos Orb", count: 3 });
     expect(mainMethod(session)).toBe("Chaos Orb");
     expect(mainMethod(newSession(session.start.item))).toBe("");
+  });
+
+  // Written by the code of 0.3.33 itself: an instilled amulet, three steps.
+  it("a craft saved with 0.3.33 opens whole, and can be instilled", () => {
+    const entry = readEntry(disk(from033))!;
+    const back = openCraft(entry.data, entry.version, modData)!;
+    expect(back.problems).toEqual([]);
+    expect(back.draft.method).toBe("Liquid Envy");
+    expect(disk(packCraft(back.session, back.draft))).toEqual(from033.data);
+    expect(currentState(back.session).item.enchants).toHaveLength(2);
+    const two = { ...back.session, steps: back.session.steps.slice(0, 2) };
+    expect(currentState(step(two, "Instilling")).item.enchants).toEqual([`Allocates ${INSTIL_PASSIVES[0]!.name}`]);
+  });
+  it("instilled passives come back too, known or not", () => {
+    const amulet = readItem("Item Class: Amulets\nRarity: Rare\nTest Charm\nGold Amulet\n--------\nItem Level: 75\n--------\nAllocates Something New (enchant)")!;
+    const session = step(step(newSession(amulet), "Instilling"), "Instilling", [], 1);
+    const draft = { method: "Instilling", omens: [], marks: [] };
+    const back = openCraft(disk(packCraft(session, draft)), 1, modData)!;
+    expect(back.problems).toEqual([]);
+    expect(disk(back.session)).toEqual(disk(session));
+    expect(back.draft).toEqual(draft);
+    expect(aboutCraft(back.session).materials!.reduce((n, m) => n + m.count, 0)).toBe(6);
   });
 
   it("every kind of item comes back as it was copied", () => {

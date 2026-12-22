@@ -3,18 +3,20 @@
 // It informs and simulates only: nothing here acts in the game.
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import InstilPicker from "./InstilPicker.vue";
 import { modData } from "../mod-data";
-import { gameName, itemModText, t } from "../i18n";
+import { gameName, itemModText, language, t } from "../i18n";
 import { craftingText } from "../crafting-text";
 import { priceLabel, prices, valueLabel } from "../prices";
 import { affixSlots, type ParsedItem } from "../item/parser";
 import { familyChances, familyKey, formatChance } from "../item/chances";
 import { currencyById, iconByName } from "../item/currency";
 import {
-  anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
+  anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, INSTILLING, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
   type CraftFamilyId, type CraftMethod, type MethodStatus, type ModSide, type SimulatedMod,
 } from "../item/craft-catalogue";
-import { activeOmens, craftSessions, currentState, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
+import { activeOmens, craftSessions, currentState, INSTIL_REPLACES, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
+import { INSTILLING_EMOTIONS, localInstilled, type InstilPassive } from "../item/instilling";
 import type { ModFamily, ModTier } from "../item/possible-mods";
 import type { UtilityAssumptions } from "../item/utility-crafting";
 import type { CraftDraft } from "../item/saved-work";
@@ -52,7 +54,9 @@ const stateText = (state: MethodStatus["state"]) =>
   state === "yes" ? t("Works on this item") : state === "maybe" ? t("May work: depends on something the copy doesn't say") : state === "no" ? t("Doesn't work on this item") : t("Shown for information");
 const ORDER = { yes: 0, maybe: 1, no: 2, info: 3 };
 
-const found = computed(() => searchMethods(methods.value, query.value, gameName).filter((m) => !onlyUsable.value || usable(m)));
+/** A method's name: the game's, or LazyPoe2's own. */
+const methodName = (name: string) => (name === INSTILLING ? t(name) : gameName(name));
+const found = computed(() => searchMethods(methods.value, query.value, methodName).filter((m) => !onlyUsable.value || usable(m)));
 const families = computed(() =>
   CRAFT_FAMILIES.map((f) => {
     const list = found.value.filter((m) => m.family === f.id);
@@ -178,6 +182,11 @@ const familyLists = computed(() => {
     .filter((g) => g.rows.length)
     .map((g) => ({ ...g, rows: g.rows.map((family) => ({ family, chance: chance(family) })) }));
 });
+const pickPassive = (passive: InstilPassive) => {
+  if (stage.value?.type === "instil") answer(stage.value.next(passive));
+};
+/** An emotion, on an item three of them can instil. */
+const instils = computed(() => !!method.value && INSTILLING_EMOTIONS.includes(method.value.name) && usable(methods.value.find((m) => m.name === INSTILLING)!));
 function pickTier(family: ModFamily, tier: ModTier) {
   if (stage.value?.type === "family") answer(stage.value.next(family, tier));
 }
@@ -217,23 +226,39 @@ const stepCost = (step: { materials: { name: string; count: number }[] }) => {
   const cost = costOf([step]);
   return cost.missing.length ? t("price unknown") : cost.total;
 };
+/** Materials used together: "" when one has no price. */
+const costTogether = (materials: { name: string; count: number }[]) => {
+  const cost = costOf([{ materials }]);
+  return cost.missing.length ? "" : cost.total;
+};
 const total = computed(() => costOf(session.value.steps));
 /** One use of several materials, omens included. */
 const useCost = computed(() => {
   const m = method.value;
-  if (!m || !usable(m) || m.engine.by === "omen") return undefined;
+  if (!m || !usable(m) || m.engine.by === "omen" || m.engine.by === "instilling") return undefined;
   const own = status.value?.preview?.materials ?? (m.name === RUNEFORGING ? [] : [{ name: m.name, count: 1 }]);
   const materials = [...own, ...activeOmens(m, ctx.value).map((name) => ({ name, count: 1 }))];
   return materials.length > 1 || own.some((x) => x.count > 1) ? costOf([{ materials }]) : undefined;
 });
+const itemLanguage = computed(() => (item.value.language && item.value.language !== "en" ? item.value.language : language.value));
 /** Lines of a simulated modifier are English: shown in the item's language, like the possible ones. */
 const lineOf = (mod: SimulatedMod, line: string) => ("family" in mod || mod.change === "Upgraded" ? itemModText(line, item.value.language) : line);
-const modLine = (english: string) => english.split(" / ").map((part) => itemModText(part, item.value.language)).join(" / ");
-const logText = (l: CraftLog) => t(l.text, { ...l.vars, ...(l.mod ? { mod: modLine(l.mod) } : {}) });
-/** Enchantments, granted skills and socketed effects, with what the steps did to them: steps only add at the end. */
+const modLine = (english: string) => localInstilled(english, itemLanguage.value) ?? english.split(" / ").map((part) => itemModText(part, item.value.language)).join(" / ");
+/** Names of the game among a log's values: a text's own values are left as they are. */
+const logVars = (l: CraftLog) => Object.fromEntries(Object.entries(l.vars ?? {}).map(([k, v]) => [k, typeof v === "string" ? gameName(v) : v]));
+const logText = (l: CraftLog) => t(l.text, { ...logVars(l), ...(l.mod ? { mod: modLine(l.mod) } : {}) });
+/** Enchantments, granted skills and socketed effects, with what the steps did to them: a line the
+ *  copied item doesn't have was added, at the end or in the place of an instilled passive. */
 const extras = computed(() => {
   const { item: copied } = session.value.start;
-  const list = (now: string[], before: string[]) => now.map((line, i) => ({ line, change: i < before.length ? "" : "Added" }));
+  const list = (now: string[], before: string[]) => {
+    const left = [...before];
+    return now.map((line) => {
+      const at = left.indexOf(line);
+      if (at >= 0) left.splice(at, 1);
+      return { line, change: at >= 0 ? "" : "Added" };
+    });
+  };
   const skills = item.value.grantedSkills ?? [];
   return [
     ...list(item.value.enchants, copied.enchants),
@@ -345,7 +370,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
         <p v-if="!session.steps.length" class="hint">{{ t("None yet: pick a method, then the result you got or want.") }}</p>
         <ol v-else class="steps">
           <li v-for="(s, i) in session.steps" :key="i">
-            <strong>{{ [s.method.name, ...s.omens].map(gameName).join(" + ") }}</strong>
+            <strong>{{ [s.method.name, ...s.omens].map(methodName).join(" + ") }}</strong>
             <span v-if="priced && s.materials.length" class="price"> {{ stepCost(s) }}</span>
             <span v-for="(l, j) in s.log" :key="j" class="log">{{ logText(l) }}</span>
           </li>
@@ -367,13 +392,14 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
         <div v-if="method && status" class="detail">
           <button type="button" class="all" @click="choose(null)"><AppIcon name="chevron-left" /> {{ t("All methods") }}</button>
           <h3 class="name">
-            <img v-if="icon(method)" :src="icon(method)" alt="" />{{ gameName(method.name) }}
-            <span v-if="priced && method.name !== RUNEFORGING" class="price">{{ priceOf(method.name) || t("no price") }}</span>
+            <img v-if="icon(method)" :src="icon(method)" alt="" />{{ methodName(method.name) }}
+            <span v-if="priced && ![RUNEFORGING, INSTILLING].includes(method.name)" class="price">{{ priceOf(method.name) || t("no price") }}</span>
           </h3>
           <p v-if="method.effect">{{ t(method.effect) }}</p>
           <p v-if="method.directions" class="hint">{{ t(method.directions) }}</p>
-          <p class="state" :class="status.state">{{ MARKS[status.state] }} {{ stateText(status.state) }}</p>
+          <p class="state" :class="status.state">{{ MARKS[status.state] }} {{ method.name === INSTILLING && status.state === "maybe" ? t("Not established for this item") : stateText(status.state) }}</p>
           <p v-if="status.reason">{{ t(status.reason) }}</p>
+          <button v-if="instils" type="button" class="choice" @click="choose(INSTILLING)">{{ t("Instilling") }}</button>
 
           <template v-if="usable(method)">
             <p v-if="removalText" class="bad">{{ removalText }}</p>
@@ -429,8 +455,9 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             </template>
             <template v-else-if="stage.type === 'text'">
               <h4>{{ t(stage.title) }}</h4>
-              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? itemModText(o.text, item.language) : t(o.text) }} <span v-if="o.side" class="kind">{{ sideText(o.side, true) }}</span></button>
+              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? localInstilled(o.text, itemLanguage) ?? itemModText(o.text, item.language) : t(o.text) }} <span v-if="o.side" class="kind">{{ sideText(o.side, true) }}</span></button>
             </template>
+            <InstilPicker v-else-if="stage.type === 'instil'" :item="item" :told="state.notes.includes(INSTIL_REPLACES)" :priced="priced" :price-of="priceOf" :cost-of="costTogether" @pick="pickPassive" @layout="emit('layout')" />
             <template v-else-if="stage.type === 'mods'">
               <h4>{{ t(stage.title) }}</h4>
               <p class="warn">{{ t("Mark it on the item itself: the result comes next.") }}</p>
@@ -495,7 +522,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
                 <button type="button" class="method" :class="{ off: !usable(m) }" @click="choose(m.name)">
                   <span class="mark" :class="statusOf(m).state" :title="stateText(statusOf(m).state)">{{ MARKS[statusOf(m).state] }}</span>
                   <img v-if="icon(m)" :src="icon(m)" alt="" loading="lazy" />
-                  <span class="text">{{ gameName(m.name) }}<span v-if="statusOf(m).state === 'no'" class="hint">{{ t(statusOf(m).reason ?? "") }}</span></span>
+                  <span class="text">{{ methodName(m.name) }}<span v-if="statusOf(m).state === 'no'" class="hint">{{ t(statusOf(m).reason ?? "") }}</span></span>
                   <span v-if="priced" class="price">{{ priceOf(m.name) }}</span>
                 </button>
               </li>
@@ -542,6 +569,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .mod.locked .line { opacity: 0.6; }
 /* What the steps added or changed: a brighter blue, a bar and a tag, whatever the marks do to the line. */
 .changed { box-shadow: inset 3px 0 #2fc4ff; padding-left: 0.5rem; }
+.side .extra.changed { padding-left: 0.5rem; }
 .changed .line { color: #2fc4ff; font-weight: 600; }
 .mod.locked.changed .line { opacity: 0.75; }
 .lines > .change { display: inline-block; margin-right: 0.4em; padding: 0 0.35em; border: 1px solid #2fc4ff; border-radius: 3px; color: #8fe0ff; font-size: 0.75em; font-weight: 700; }

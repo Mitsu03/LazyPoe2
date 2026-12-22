@@ -164,3 +164,31 @@ it("a step is added, undone, and nothing changes the copied item", async () => {
   expect(problems).toEqual([]);
   close();
 });
+
+it("instils an amulet: by effect, by emotions, replaced, then undone", async () => {
+  const { root, problems, close } = open(`Item Class: Amulets\nRarity: Rare\nTest Charm\nGold Amulet\n--------\nItem Level: 75\n--------\nAllocates Something New (enchant)\n--------\n{ Prefix Modifier "Virile" (Tier: 3) — Life }\n+92(85-99) to maximum Life`);
+  const family = root.all("button", "family")[CRAFT_FAMILIES.findIndex((f) => f.id === "instilling")]!;
+  await click(family);
+  await click(root.all("button", "method")[0]!);
+  const picker = () => root.all("div", "instil")[0]!;
+  const extras = () => root.all("div", "side")[0]!.all("li", "extra").map((x) => [x.all("span", "line")[0]!.text, x.hasClass("changed")]);
+  expect(extras()).toEqual([["Allocates Something New", false]]);
+  expect(picker().all("div", "now")[0]!.text).toContain("Not in LazyPoe2's data");
+  // Envy, Suffering, Isolation: Cataclysm; the other way round, it is offered as another order.
+  const place = (name: string) => click(picker().all("button", "emotion").find((b) => b.text.startsWith(name))!);
+  for (const name of ["Concentrated Liquid Isolation", "Concentrated Liquid Suffering", "Liquid Envy"]) await place(name);
+  expect(picker().all("button", "emotion")).toHaveLength(0);
+  expect(picker().all("button", "passive").some((b) => b.text.includes("Cataclysm") && b.text.includes("Other order"))).toBe(true);
+  for (let i = 0; i < 3; i++) await click(picker().all("button", "slot")[0]!);
+  for (const name of ["Liquid Envy", "Concentrated Liquid Suffering", "Concentrated Liquid Isolation"]) await place(name);
+  expect(picker().all("button", "passive")[0]!.text).toContain("Cataclysm");
+  expect(picker().all("button", "apply")).toHaveLength(0);
+  await click(picker().all("button", "passive")[0]!);
+  await click(picker().all("button", "apply")[0]!);
+  expect(extras()).toEqual([["Allocates Cataclysm", true]]);
+  expect(root.all("ol", "steps")[0]!.text).toContain("Emotions, in order: Liquid Envy, Concentrated Liquid Suffering, Concentrated Liquid Isolation");
+  await click(root.all("button", "undo")[0]!);
+  expect(extras()).toEqual([["Allocates Something New", false]]);
+  expect(problems).toEqual([]);
+  close();
+});

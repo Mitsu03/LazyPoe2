@@ -16,6 +16,7 @@ import { gameName, t } from "../i18n";
 import { prices, valueLabel } from "../prices";
 import type { ParsedItem } from "../item/parser";
 import { craftSessions, currentState, stepsCost } from "../item/craft-simulation";
+import { INSTILLING } from "../item/craft-catalogue";
 import { aboutCraft, itemLabel, mainMethod, openCraft, packCraft, type SavedEntry } from "../item/saved-work";
 
 const props = defineProps<{ item: ParsedItem | null; units?: string[]; showChances?: boolean }>();
@@ -37,7 +38,7 @@ const about = computed(() => (session.value ? aboutCraft(session.value) : null))
 const suggested = computed(() => {
   if (!session.value) return "";
   const method = mainMethod(session.value);
-  return itemLabel(session.value.start.item) + (method ? `: ${gameName(method)}` : "");
+  return itemLabel(session.value.start.item) + (method ? `: ${method === INSTILLING ? t(method) : gameName(method)}` : "");
 });
 const pack = () => packCraft(craft.value!.session, craft.value!.draft());
 /** The steps, or the marks of the one being prepared: the item alone can be copied again. */

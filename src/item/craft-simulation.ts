@@ -5,6 +5,7 @@
 import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } from "./craft-catalogue";
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, type CurrencyOutcome } from "./currency";
+import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
 import { isDesecrated, maxAffixes, type ParsedItem } from "./parser";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
 import { maximumQuality, utilityData, type UtilityAssumptions } from "./utility-crafting";
@@ -55,6 +56,8 @@ export type CraftStage =
   | { type: "mods"; title: string; mark: string; removes: boolean; random: boolean; options: { index: number; blocked?: string }[]; chance?: number; multiple?: boolean; removal?: { text: string; vars?: Record<string, number> }; next: (indexes: number[]) => CraftStage }
   | { type: "family"; title: string; vars?: Record<string, number>; prefixes: ModFamily[]; suffixes: ModFamily[]; weighted: boolean; next: (family: ModFamily, tier: ModTier) => CraftStage }
   | { type: "text"; title: string; options: { text: string; mod?: boolean; side?: ModSide }[]; next: (index: number) => CraftStage }
+  /** A passive skill to instil, chosen by name or by its emotions. */
+  | { type: "instil"; next: (passive: InstilPassive) => CraftStage }
   | { type: "number"; title: string; min: number; max: number; mayCorrupt?: boolean; next: (value: number, corrupted: boolean) => CraftStage }
   | { type: "confirm"; log?: CraftLog[]; next: () => CraftStage }
   | { type: "blocked"; reason: string }
@@ -77,6 +80,8 @@ const room = (item: ParsedItem, kind: AffixKind) => maxAffixes(item) - item.mods
 export const unrolled = (line: string) => line.replace(/-?\d+(?:\.\d+)?\((-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?)\)/g, "($1)");
 
 const TO_REMOVE = say("To be removed");
+/** Said before and after: a deduction, not a rule read somewhere. */
+export const INSTIL_REPLACES = say("Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. LazyPoe2 found no official text stating it.");
 const UNKNOWN_RESULT = say("LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.");
 const ASSUMPTIONS = say("This depends on something the copied item doesn't say. Fill in the assumptions under the method to simulate it.");
 
@@ -105,6 +110,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
   const removed = (item: ParsedItem, index: number): CraftLog => ({ text: say("Removed: {mod}"), mod: textOf(item.mods[index]) });
   const added = (tier: ModTier): CraftLog => ({ text: say("Added: {mod}"), mod: tier.text.split("\n").join(" / ") });
 
+  if (method.engine.by === "instilling") return startInstilling();
   if (method.engine.by === "utility" || method.engine.by === "runeforging") return startUtility();
   if (ctx.unsure) return blocked(ctx.unsure);
   const outcome = status.outcome;
@@ -374,6 +380,36 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         : removeOne(outcome!, (item, index) => give(item, target, [removed(start, index)], start.mods[index].kind as AffixKind));
     if (targets.length === 1) return use(targets[0]);
     return { type: "text", title: say("Which guaranteed modifier was added?"), options: targets.map((x) => ({ text: x.text, mod: true, side: x.kind ?? "unknown" })), next: (i) => use(targets[i]) };
+  }
+
+  /** One passive an item, unless it says otherwise: a full item loses one, which no source states outright. */
+  function startInstilling(): CraftStage {
+    const on = instilledOn(start);
+    const instil = (passive: InstilPassive, replaced?: (typeof on)[number]): CraftStage => {
+      const line = instilledLine(passive);
+      const enchants = replaced ? start.enchants.map((x, i) => (i === replaced.index ? line : x)) : [...start.enchants, line];
+      const [first, second, third] = passive.emotions as [string, string, string];
+      return {
+        type: "done",
+        state: { ...state, item: { ...start, enchants }, notes: replaced ? [...new Set([...state.notes, INSTIL_REPLACES])] : state.notes },
+        log: [
+          ...(replaced ? [{ text: say("Removed: {mod}"), mod: start.enchants[replaced.index]! }] : []),
+          { text: say("Added: {mod}"), mod: line },
+          { text: say("Emotions, in order: {first}, {second}, {third}"), vars: { first, second, third } },
+        ],
+        materials: emotionMaterials(passive),
+      };
+    };
+    return {
+      type: "instil",
+      next: (passive) => {
+        // Two passives of the same name can't be told apart on the item: not refused.
+        if (on.some((x) => x.passives.length === 1 && x.passives[0]!.skill === passive.skill)) return blocked(say("This passive skill is already instilled on the item."));
+        if (on.length < instilledLimit(start)) return instil(passive);
+        if (on.length === 1) return instil(passive, on[0]);
+        return { type: "text", title: say("Which instilled passive skill does it replace?"), options: on.map((x) => ({ text: start.enchants[x.index]!, mod: true })), next: (i) => instil(passive, on[i]) };
+      },
+    };
   }
 
   function startUtility(): CraftStage {

@@ -11,6 +11,7 @@ import { applyChanges } from "../../src/settings";
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
 const fixtures = import.meta.glob("../../src/item/fixtures/*.txt", { query: "?raw", import: "default", eager: true });
+const EMOTIONS = ["Diluted Liquid Greed", "Diluted Liquid Guilt", "Diluted Liquid Ire", "Liquid Despair", "Liquid Disgust", "Liquid Envy", "Liquid Paranoia", "Concentrated Liquid Fear", "Concentrated Liquid Isolation", "Concentrated Liquid Suffering"];
 /** Items no fixture shows: written for the demo, not copied from the game. */
 const MADE: Record<string, string> = {
   "made-jewel": `Item Class: Jewels
@@ -60,6 +61,31 @@ Item Level: 60
 9(8-10)% increased Attack Speed
 { Suffix Modifier "of Menace" (Tier: 6) — Attack, Critical }
 12(10-14)% increased Critical Hit Chance`,
+  "made-amulet": `Item Class: Amulets
+Rarity: Rare
+Dusk Charm
+Gold Amulet
+--------
+Item Level: 80
+--------
+{ Implicit Modifier }
+14(12-20)% increased Rarity of Items found
+--------
+{ Prefix Modifier "Virile" (Tier: 3) — Life }
++92(85-99) to maximum Life
+{ Suffix Modifier "of the Furnace" (Tier: 6) — Elemental, Fire, Resistance }
++17(16-20)% to Fire Resistance`,
+  "made-amulet-instilled": `Item Class: Amulets
+Rarity: Rare
+Dusk Charm
+Gold Amulet
+--------
+Item Level: 80
+--------
+Allocates Succour (enchant)
+--------
+{ Prefix Modifier "Virile" (Tier: 3) — Life }
++92(85-99) to maximum Life`,
   "made-gem": `Item Class: Skill Gems
 Rarity: Gem
 Repulsion
@@ -229,12 +255,15 @@ mockIPC(
             { id: "divine", name: "Divine Orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
             { id: "greater-chaos", name: "Greater Chaos Orb" }, { id: "annul", name: "Orb of Annulment" },
             { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy" },
+            // The Potent ones without a price, on purpose.
+            ...EMOTIONS.map((name) => ({ id: name, name })),
           ],
           lines: [
             { id: "divine", primaryValue: 1, volumePrimaryValue: 4.8, sparkline: { totalChange: 12.4, data: [0, 1.5, 3, 2.2, 6, 9.1, 12.4] } },
             { id: "exalted", primaryValue: 0.00667 }, { id: "chaos", primaryValue: 0.0383 },
             { id: "greater-chaos", primaryValue: 0.21 }, { id: "annul", primaryValue: 0.12 },
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
+            ...EMOTIONS.map((id, i) => ({ id, primaryValue: 0.002 * (i + 1) ** 2 })),
           ],
         };
       case "trade_login_status":

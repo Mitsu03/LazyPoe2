@@ -4,6 +4,7 @@ import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import magicSword from "./fixtures/magic-sword.txt?raw";
 import { craftContext, craftMethods, freeSlots, methodOmens, methodStatus, methodTargets, type SimulatedMod } from "./craft-catalogue";
 import { currentState, newSession, startCraft, stepsCost, unrolled, type CraftStage, type CraftState } from "./craft-simulation";
+import { INSTIL_PASSIVES } from "./instilling";
 import { affixSlots, maxAffixes, parseItem, type ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
 
@@ -28,7 +29,8 @@ function finish(stage: CraftStage, pick: (s: CraftStage) => number = () => 0) {
       const all = [...stage.prefixes, ...stage.suffixes];
       const family = all[Math.min(pick(stage), all.length - 1)];
       stage = stage.next(family, family.tiers[0]);
-    } else if (stage.type === "text") stage = stage.next(pick(stage));
+    } else if (stage.type === "instil") stage = stage.next(INSTIL_PASSIVES[pick(stage)]!);
+    else if (stage.type === "text") stage = stage.next(pick(stage));
     else if (stage.type === "number") stage = stage.next(stage.max, false);
     else stage = stage.next();
   }
