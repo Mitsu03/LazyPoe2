@@ -3,6 +3,7 @@
 import AppIcon from "../components/AppIcon.vue";
 import { OverlayLifetime } from "../overlay-lifetime";
 import { OverlayKeyboard } from "../overlay-keyboard";
+import { WindowDrag } from "../window-drag";
 import { rememberItem } from "../item/item-work";
 import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
@@ -279,33 +280,30 @@ function onResize() {
 
 // Dragging the overlay (from anywhere except its buttons). Done by hand so the
 // "move" cursor only shows while the mouse button is down.
-let dragStart = { x: 0, y: 0, left: 0, top: 0 };
-let dragMoved = false;
+const drag = new WindowDrag();
 async function onPointerDown(e: PointerEvent) {
   // Controls keep their own drag (sliders, number boxes, checkboxes…): only the rest moves the window.
   if (e.button !== 0 || (e.target as HTMLElement).closest("button, input, select, textarea, label, a, .rule-click")) return;
   panel.value?.setPointerCapture(e.pointerId);
   dragging.value = true;
-  dragMoved = false;
-  const pos = await getCurrentWindow().outerPosition();
-  dragStart = { x: e.screenX, y: e.screenY, left: pos.x, top: pos.y };
+  const at = { x: e.screenX, y: e.screenY };
+  drag.press(at);
+  drag.placed(at, await getCurrentWindow().outerPosition());
 }
 let moveFrame = 0;
 function onPointerMove(e: PointerEvent) {
-  if (!dragging.value) return;
-  dragMoved = true;
-  const ratio = window.devicePixelRatio;
-  const x = Math.round(dragStart.left + (e.screenX - dragStart.x) * ratio);
-  const y = Math.round(dragStart.top + (e.screenY - dragStart.y) * ratio);
+  const to = dragging.value && drag.move({ x: e.screenX, y: e.screenY }, window.devicePixelRatio);
+  if (!to) return;
   cancelAnimationFrame(moveFrame);
-  moveFrame = requestAnimationFrame(() => getCurrentWindow().setPosition(new PhysicalPosition(x, y)));
+  moveFrame = requestAnimationFrame(() => getCurrentWindow().setPosition(new PhysicalPosition(to.x, to.y)));
 }
 function onPointerUp(e: PointerEvent) {
   if (!dragging.value) return;
   dragging.value = false;
+  drag.release();
   panel.value?.releasePointerCapture(e.pointerId);
   // Remember where the user put it, once the last move has been applied.
-  if (dragMoved) requestAnimationFrame(() => setTimeout(() => invoke("remember_overlay_position"), 50));
+  if (drag.moved) requestAnimationFrame(() => setTimeout(() => invoke("remember_overlay_position"), 50));
 }
 
 function startResize(direction: ResizeDirection) {

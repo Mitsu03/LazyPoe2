@@ -7,6 +7,7 @@
 - Advanced Trading and Advanced Crafting keep what you did on an item when you copy it again: filters, results, steps, and the step being prepared.
 - Another shortcut pressed over nothing no longer replaces an open Advanced Trading or Crafting with an error.
 - The keyboard goes back to the game when a text box disappears (Enter after renaming). An Alt-Tab while typing is no longer pulled back to the game.
+- A click on the window no longer moves it: a quick click could send it elsewhere, or save another place for it.
 - The log says why the window closed, without anything about your items.
 
 # 0.3.36 (published 23 December 2026)

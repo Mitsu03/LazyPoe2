@@ -18,7 +18,11 @@ app.config.errorHandler = (error) => {
   console.error(error);
   reportCrash(error);
 };
-window.addEventListener("error", (event) => reportCrash(event.error ?? event.message));
+window.addEventListener("error", (event) => {
+  // The browser's notice that a size is measured again at the next frame: nothing failed.
+  if (event.message.startsWith("ResizeObserver loop")) return;
+  reportCrash(event.error ?? event.message);
+});
 // No browser menu on right click (Back, Reload, Print, Inspect…), except in text fields (copy, paste).
 window.addEventListener("contextmenu", (event) => {
   if (!(event.target as HTMLElement).closest("input, textarea, [contenteditable]")) event.preventDefault();
