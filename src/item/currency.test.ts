@@ -3,6 +3,7 @@ import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem, type ParsedItem } from "./parser";
 import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods, type ModData } from "./possible-mods";
+import { craftContext, craftMethods, methodStatus } from "./craft-catalogue";
 import { applyCurrency, combineOutcomes, CURRENCIES, gradesFor, omensFor } from "./currency";
 
 const data = modData as unknown as ModData;
@@ -241,8 +242,16 @@ describe("essences, desecration and omens", () => {
     const fractured = { ...gloves, mods: gloves.mods.map(m => ({ ...m, qualifier: "Fractured" })) };
     expect(withCtx(fractured, "alloy").error).toMatch(/none can be removed/);
     const crafted = { ...gloves, mods: gloves.mods.map((m, i) => i === 0 ? { ...m, qualifier: "Crafted" } : m) };
-    expect(withCtx(crafted, "alloy").info).toContain("not modelled");
-    expect(withCtx(crafted, "alloy").essences).toBeUndefined();
+    // One Crafted modifier an item, Fractured or not: Essences are refused too.
+    const both = { ...gloves, mods: gloves.mods.map((m, i) => i === 0 ? { ...m, qualifier: "Fractured Crafted" } : m) };
+    for (const item of [crafted, both]) for (const id of ["alloy", "essence", "emotion"] as const) {
+      expect(withCtx(item, id)).toMatchObject({ error: expect.stringContaining("already has a Crafted modifier") });
+      expect(withCtx(item, id).essences).toBeUndefined();
+    }
+    const usable = craftMethods(data).find(m => m.name.startsWith("Perfect Essence") && methodStatus(m, craftContext(gloves, data)).state === "yes")!;
+    const refused = methodStatus(usable, craftContext(crafted, data));
+    expect(refused).toMatchObject({ state: "no", reason: expect.stringContaining("already has a Crafted modifier") });
+    expect(withCtx(gloves, "essence").error).toBeUndefined();
   });
 
   it("liquid emotions use the jewel base and keep ancient and regular crafts separate", () => {
@@ -295,6 +304,24 @@ describe("essences, desecration and omens", () => {
       omens: ["Omen of Sinistral Necromancy"],
     });
     expect(prefixOnly.suffixes).toBeNull();
+    // The asked side is full: one of its modifiers goes, even with room on the other side. No chance is invented.
+    const necromancy = (item: ParsedItem, side = "Sinistral") => applyCurrency(item, possibleMods(item, data)!, "desecrate", "preserved", { ...ctxFor(item), omens: [`Omen of ${side} Necromancy`] });
+    const kinds = (item: ParsedItem, o: ReturnType<typeof necromancy>) => o.removable!.map((i) => item.mods[i]!.kind);
+    const threePrefixes = { ...gloves, mods: gloves.mods.filter((m) => m.kind === "prefix") };
+    for (const item of [gloves, threePrefixes]) {
+      const o = necromancy(item);
+      expect(o).toMatchObject({ suffixes: null, destructive: true, pickUnknown: true, removal: expect.stringContaining("isn't established") });
+      expect([o.error, o.removeChance, o.unfit]).toEqual([undefined, undefined, undefined]);
+      expect(kinds(item, o)).toEqual(["prefix", "prefix", "prefix"]);
+    }
+    expect(kinds(gloves, necromancy(gloves, "Dextral"))).toEqual(["suffix", "suffix", "suffix"]);
+    // Room on the asked side: nothing is removed.
+    expect(necromancy(threePrefixes, "Dextral").removable).toBeUndefined();
+    // Fractured modifiers stay; a side of nothing else is refused, and so is an item already Desecrated.
+    const qualify = (qualifier: string, n: number) => ({ ...threePrefixes, mods: threePrefixes.mods.map((m, i) => (i < n ? { ...m, qualifier } : m)) });
+    expect(necromancy(qualify("Fractured", 1)).removable).toEqual([1, 2]);
+    expect(necromancy(qualify("Fractured", 3)).error).toMatch(/Every prefix is Fractured/);
+    expect(necromancy(qualify("Desecrated", 1)).error).toMatch(/can't be desecrated again/);
     const kurgal = applyCurrency(gloves, possibleMods(gloves, data)!, "desecrate", "preserved", {
       ...ctxFor(gloves),
       omens: ["Omen of the Blackblooded"],

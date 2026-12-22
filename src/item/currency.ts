@@ -354,6 +354,8 @@ export interface CurrencyOutcome {
   removal?: string;
   /** When it removes at random: the chance (0 to 1) of each removable modifier to go. */
   removeChance?: number;
+  /** How the game picks the removed one isn't established: not said to be random either. */
+  pickUnknown?: boolean;
   /** Fracturing Orb: indexes (in item.mods) of the modifiers it may fracture, and the chance of each. */
   fracturable?: number[];
   fractureChance?: number;
@@ -581,9 +583,10 @@ export function applyCurrency(
     case "emotion":
     case "essence": {
       if (id !== "essence" && item.rarity !== "Rare") return fail("Needs a Rare item.");
-      if (id !== "essence" && item.mods.some(m => m.qualifier?.includes("Crafted")))
-        return only("A Crafted modifier is already present. This replacement is not modelled; check the game's crafting restrictions.");
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return fail("Needs a Magic or Rare item.");
+      // GGG, 0.5.0: "items can only have 1 crafted modifier at a time"; the game's message: "This item already has a crafted mod".
+      if (item.mods.some((m) => m.qualifier?.includes("Crafted")))
+        return fail("The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.");
       // Lesser to Greater essences turn the Magic item Rare.
       if (!canBeRare(item)) return fail(NOT_RARE);
       const magic = item.rarity === "Magic";
@@ -654,10 +657,14 @@ export function applyCurrency(
       const prefixOnly = omen("Sinistral Necromancy");
       const suffixOnly = omen("Dextral Necromancy");
       const full = !roomFor("prefix") && !roomFor("suffix");
+      /** The side a Necromancy omen asks for, when it is full: a modifier of that side is replaced, even with room on the other one. */
+      const asked = prefixOnly ? "prefix" : suffixOnly ? "suffix" : undefined;
+      const fullSide = asked && !omen("Putrefaction") && !roomFor(asked) ? asked : undefined;
       const keep = (list: ModFamily[]) => filterByLevel(list, minLevel).filter((f) => !lord || f.lord === lord);
-      const prefixes = !suffixOnly && (roomFor("prefix") || full) ? keep(pool.prefixes) : null;
-      const suffixes = !prefixOnly && (roomFor("suffix") || full) ? keep(pool.suffixes) : null;
+      const prefixes = !suffixOnly && (roomFor("prefix") || full || fullSide) ? keep(pool.prefixes) : null;
+      const suffixes = !prefixOnly && (roomFor("suffix") || full || fullSide) ? keep(pool.suffixes) : null;
       if (!prefixes?.length && !suffixes?.length) return fail("No desecrated modifier fits these options.");
+      if (fullSide && !removableAffixes((m) => m.kind === fullSide).length) return nothingToRemove(fullSide);
       if (full && !omen("Putrefaction") && !removableAffixes().length) return nothingToRemove();
       const name = `${gradeDef(currency, grade)?.label ?? ""} ${bone.kind}`.trim();
       const notes = [
@@ -670,6 +677,14 @@ export function applyCurrency(
             removable: removableAffixes(),
             removal: "Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item.",
           }
+        : fullSide
+          ? {
+              removable: removableAffixes((m) => m.kind === fullSide),
+              pickUnknown: true,
+              removal: fullSide === "prefix"
+                ? "The prefixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown."
+                : "The suffixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.",
+            }
         : full
           ? (() => {
               const mods = removableAffixes();
@@ -699,7 +714,7 @@ export function applyCurrency(
         minLevel,
         note: notes.join(" "),
         bone: { name, icon: iconByName(name) },
-        destructive: full || omen("Putrefaction"),
+        destructive: full || !!fullSide || omen("Putrefaction"),
         ...removal,
       };
     }

@@ -424,6 +424,7 @@ export const ES: Record<string, string> = {
   // ---- Crafting
   "Total unavailable: one or more prices are missing.": "Total no disponible: faltan uno o más precios.",
   "Guaranteed modifiers ({n})": "Modificadores garantizados ({n})",
+  "The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.": "El objeto ya tiene un modificador fabricado. Un objeto solo puede tener uno a la vez: el juego se niega.",
   "A Crafted modifier is already present.": "Ya hay un modificador fabricado.",
   "This replacement is not modelled; check the game's crafting restrictions.": "Este reemplazo no está modelado; compruebe las restricciones de fabricación del juego.",
   "Improves the quality of a martial weapon": "Mejora la calidad de un arma marcial",
@@ -482,6 +483,8 @@ export const ES: Record<string, string> = {
   "This omen only takes effect on a Rare item.": "Este augurio solo tiene efecto en un objeto raro.",
   "This omen only acts on a Perfect or Corrupted Essence, or an Alloy.": "Este augurio solo actúa con una esencia perfecta o corrupta, o con una aleación.",
   "Removes a modifier. Removing some of them may leave no room for the guaranteed one: the chances in this case aren't established, so none is shown.": "Elimina un modificador. Según cuál se elimine, puede que no quede sitio para el garantizado: las probabilidades en este caso no están establecidas, así que no se muestra ninguna.",
+  "The prefixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.": "Los prefijos están llenos: el nuevo modificador reemplaza uno de ellos. No se sabe cómo lo elige el juego, así que no se muestra ninguna probabilidad.",
+  "The suffixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.": "Los sufijos están llenos: el nuevo modificador reemplaza uno de ellos. No se sabe cómo lo elige el juego, así que no se muestra ninguna probabilidad.",
   "The item is full: removes a modifier first. Removing some of them leaves no room for the new one: the chances in this case aren't established, so none is shown.": "El objeto está lleno: primero elimina un modificador. Según cuál se elimine, no queda sitio para el nuevo: las probabilidades en este caso no están establecidas, así que no se muestra ninguna.",
   "Your {n} Unrevealed modifiers are revealed one by one at the Well of Souls: for each, you pick one of the options offered on its side.": "Sus {n} modificadores sin revelar se revelan uno a uno en el Pozo de las almas: para cada uno, usted elige una de las opciones ofrecidas de su lado.",
   "Click the hidden modifier to reveal": "Haga clic en el modificador oculto que quiere revelar",

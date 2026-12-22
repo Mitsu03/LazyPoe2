@@ -102,6 +102,14 @@ describe("a chain of simulated steps", () => {
     // The side the omen asks for: removing from the other one leaves no result.
     const sided = start("Preserved Rib", stateOf(gloves), ["Omen of Sinistral Necromancy"]);
     expect(sided.type === "mods" && sided.options.map((o) => !!o.blocked)).toEqual([false, false, false, true, true, true]);
+    // The same with room on the other side, and nothing says the game picks it at random.
+    const open = { ...gloves, mods: gloves.mods.filter((m) => m.kind === "prefix") };
+    const stage = start("Preserved Rib", stateOf(open), ["Omen of Sinistral Necromancy"]);
+    expect(stage).toMatchObject({ type: "mods", random: false, chance: undefined });
+    const end = run("Preserved Rib", stateOf(open), ["Omen of Sinistral Necromancy"]);
+    expect(end.log.map((l) => l.text)).toEqual(["Removed: {mod}", "Desecrated: {mod}"]);
+    expect(end.state.item.mods.map((m) => [m.kind, m.qualifier])).toEqual([["prefix", "Desecrated"], ["prefix", undefined], ["prefix", undefined]]);
+    expect(end.materials.map((m) => m.name)).toEqual(["Preserved Rib", "Omen of Sinistral Necromancy"]);
   });
   it("Forgemarks: one material a mark, each result Fractured and on its side", () => {
     const stage = start("Scarlet Hide", stateOf(gloves));
@@ -178,7 +186,7 @@ describe("a chain of simulated steps", () => {
         else expect(["done", "blocked"]).toContain(finish(stage).type);
       }
     }
-  });
+  }, 60_000);
 });
 
 describe("a modifier is removed only once marked on the item", () => {

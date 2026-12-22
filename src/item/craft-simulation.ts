@@ -333,7 +333,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         const next = again(item);
         const after = next.possible && applyCurrency(item, next.possible, "desecrate", grade, next.currency);
         return !after || after.error ? blocked(after?.error ?? UNKNOWN_RESULT) : reveal(item, after, [removed(start, index)]);
-      });
+      }, { random: !outcome.pickUnknown });
     }
     case "reforge": {
       if (grade === "upgrading") return startUpgrading();
