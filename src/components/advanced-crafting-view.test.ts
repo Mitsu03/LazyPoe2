@@ -147,14 +147,31 @@ it("a method that removes a modifier gives no result until one is clicked on the
   close();
 }, 120_000);
 
+it("an enchantment or a skill level a step changes is tagged on the item, not the copied ones", async () => {
+  const { root, problems, close } = open(rareGloves);
+  const extra = () => root.all("div", "side")[0]!.all("li", "extra").map((x) => x.all("span", "change").map((c) => c.text).join());
+  expect(extra()).toEqual([""]);
+  await click(root.all("button", "family").find((b) => b.text.includes("Corruption"))!);
+  await click(root.all("button", "method").find((b) => b.text.includes("Vaal Orb"))!);
+  await click(root.all("button", "choice")[1]!);
+  expect(extra()).toEqual(["Added", ""]);
+  await click(root.all("button", "reset")[0]!);
+  expect(extra()).toEqual([""]);
+  expect(problems).toEqual([]);
+  close();
+});
+
 it("a step is added, undone, and nothing changes the copied item", async () => {
   const { root, problems, close } = open(normalFlask);
   await click(root.all("button", "family")[0]!);
   await click(root.all("button", "method").find((b) => b.text.includes("Orb of Transmutation"))!);
   await click(root.all("button", "tier")[0]!);
   expect(root.all("ol", "steps")[0]!.all("li")).toHaveLength(1);
+  const tags = () => root.all("div", "side")[0]!.all("span", "change").map((x) => x.text);
+  expect(tags()).toEqual(["Added"]);
   await click(root.all("button", "undo")[0]!);
   expect(root.all("ol", "steps")).toHaveLength(0);
+  expect(tags()).toEqual([]);
   expect(problems).toEqual([]);
   close();
 });

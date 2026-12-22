@@ -63,6 +63,7 @@ const sections = computed<Section[]>(() => {
         "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.",
         "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.",
         "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.",
+        "What the steps added or changed on the simulated item is in a brighter blue, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.",
         "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.",
       ].map((step) => t(step)),
     },

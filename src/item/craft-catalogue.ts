@@ -237,8 +237,9 @@ export function craftContext(item: ParsedItem, data: ModData, omens: string[] = 
   };
 }
 
-/** A modifier added by the simulation: its family, when the game data names it. */
-export type SimulatedMod = ParsedItem["mods"][number] & { family?: string };
+/** A modifier of the simulated item: its family, when the game data names it, and what a step did
+ *  to it (a text for t()); none on the copied item's own modifiers. */
+export type SimulatedMod = ParsedItem["mods"][number] & { family?: string; change?: string };
 const groupCache = new WeakMap<ModData, Map<string, Set<string>>>();
 /** Modifier groups of a family ("two modifiers can't share a group"). */
 function familyGroups(type: string, data: ModData): Set<string> {

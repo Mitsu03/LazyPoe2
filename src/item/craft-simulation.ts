@@ -59,8 +59,11 @@ export type CraftStage =
 const isAffix = (m: SimulatedMod): m is SimulatedMod & { kind: AffixKind } => m.kind === "prefix" || m.kind === "suffix";
 const textOf = (mod: SimulatedMod) => mod.lines.join(" / ");
 const without = (item: ParsedItem, indexes: number[]): ParsedItem => ({ ...item, mods: item.mods.filter((_, i) => !indexes.includes(i)) });
+const ADDED_MOD = say("Added");
+/** A modifier a step changes: one the simulation added stays "Added". */
+const changed = (mod: SimulatedMod, change: string, more: Partial<SimulatedMod>): SimulatedMod => ({ ...mod, ...more, change: mod.change === ADDED_MOD ? ADDED_MOD : change });
 function withFamily(item: ParsedItem, family: ModFamily, tier: ModTier, qualifier?: string): ParsedItem {
-  const mod: SimulatedMod = { kind: family.kind as AffixKind, name: tier.name || undefined, tier: tier.tier, qualifier, tags: [], lines: tier.text.split("\n"), family: family.type };
+  const mod: SimulatedMod = { kind: family.kind as AffixKind, name: tier.name || undefined, tier: tier.tier, qualifier, tags: [], lines: tier.text.split("\n"), family: family.type, change: ADDED_MOD };
   return { ...item, mods: [...item.mods, mod] };
 }
 /** Free slots of a Rare or Magic item, per side. */
@@ -208,7 +211,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         (outcome.fracturable ?? []).map((index) => ({ index })),
         { title: say("Click the modifier that gets fractured"), mark: say("To be fractured"), removes: false, random: true, chance: outcome.fractureChance },
         ([index]) => {
-          const mods = start.mods.map((m, i) => (i === index ? { ...m, qualifier: [m.qualifier, "Fractured"].filter(Boolean).join(" ") } : m));
+          const mods = start.mods.map((m, i) => (i === index ? changed(m, say("Fractured in a step"), { qualifier: [m.qualifier, "Fractured"].filter(Boolean).join(" ") }) : m));
           return done({ ...start, mods }, [{ text: say("Fractured: {mod}"), mod: textOf(start.mods[index]) }]);
         },
       );
@@ -216,7 +219,11 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const omens = ctx.currency.omens ?? [];
       const blessed = omens.includes("Omen of the Blessed");
       const sanctified = !blessed && omens.includes("Omen of Sanctification") && start.rarity === "Rare";
-      const mods = start.mods.map((m) => (blessed && m.kind !== "implicit" ? m : { ...m, lines: m.lines.map(unrolled) }));
+      const mods = start.mods.map((m) => {
+        const lines = m.lines.map(unrolled);
+        // A modifier without a range keeps its value: nothing changed.
+        return (blessed && m.kind !== "implicit") || lines.every((line, i) => line === m.lines[i]) ? m : changed(m, say("Rerolled"), { lines });
+      });
       const note = say("Rerolled values are shown as their range: the new values can't be known.");
       const more = sanctified ? say("Values after Sanctification aren't modelled: they may not follow the ranges shown.") : undefined;
       return {
@@ -317,7 +324,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     });
     return markStage(options, { title: say("Click the modifier to upgrade by one tier"), mark: say("To be upgraded"), removes: false }, ([index]) => {
       const tier = better(index)!;
-      const mods = start.mods.map((m, i) => (i === index ? { ...m, name: tier.name, tier: tier.tier, lines: tier.text.split("\n") } : m));
+      const mods = start.mods.map((m, i) => (i === index ? changed(m, say("Upgraded"), { name: tier.name, tier: tier.tier, lines: tier.text.split("\n") }) : m));
       return done({ ...start, mods }, [removedAs(index, tier)], {
         notes: [...new Set([...state.notes, say("Whether an upgraded modifier also becomes Fractured isn't established: the next steps assume it doesn't.")])],
       });
@@ -338,7 +345,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       if (target.kind && room(item, target.kind) <= 0) return blocked(say("The guaranteed modifier would have no free slot."));
       if (target.type && families.some((type) => type && familiesClash(type, target.type!, data)))
         return blocked(say("The item already has a modifier of the guaranteed one's family."));
-      const mod: SimulatedMod = { kind: target.kind ?? "other", qualifier, tags: [], lines: target.text.split("\n"), family: target.type ?? undefined };
+      const mod: SimulatedMod = { kind: target.kind ?? "other", qualifier, tags: [], lines: target.text.split("\n"), family: target.type ?? undefined, change: ADDED_MOD };
       const stopped = !target.kind
         ? say("Whether this modifier is a prefix or a suffix isn't in LazyPoe2's data, so the next steps can't be simulated.")
         : /Modifiers? allowed/.test(target.text)

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import magicSword from "./fixtures/magic-sword.txt?raw";
-import { craftContext, craftMethods, methodOmens, methodStatus } from "./craft-catalogue";
+import { craftContext, craftMethods, methodOmens, methodStatus, type SimulatedMod } from "./craft-catalogue";
 import { currentState, newSession, startCraft, stepsCost, unrolled, type CraftStage, type CraftState } from "./craft-simulation";
 import { affixSlots, maxAffixes, parseItem, type ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
@@ -256,6 +256,39 @@ Item Level: 80
     const whittled = refused("Chaos Orb", "Omen of Whittling");
     expect(whittled.filter((x) => !x)).toHaveLength(1);
     expect(whittled.filter((x) => x)).toEqual(Array(5).fill("The active omen removes the lowest level modifier."));
+  });
+  it("every step marks what it adds or changes on the item, and nothing else", () => {
+    const added = new Set<string>();
+    const others = new Map<string, Set<string>>();
+    for (const item of [...Object.values(items), normal, { ...dagger, itemLevel: 35 }, { ...items.sword, mods: items.sword.mods.filter((m) => m.kind !== "suffix") }]) {
+      const ctx = craftContext(item, data);
+      for (const m of methods) {
+        const status = methodStatus(m, ctx);
+        if (status.state !== "yes") continue;
+        const end = finish(startCraft(m, status, ctx, stateOf(item)));
+        if (end.type !== "done") continue;
+        const after = end.state.item;
+        for (const mod of after.mods as SimulatedMod[]) expect([m.name, !!mod.change]).toEqual([m.name, !item.mods.includes(mod)]);
+        const shown = (after.mods as SimulatedMod[]).filter((mod) => mod.change === "Added").map((mod) => mod.lines.join(" / "));
+        const logged = end.log.filter((l) => ["Added: {mod}", "Desecrated: {mod}", "Revealed: {mod}"].includes(l.text)).map((l) => l.mod!);
+        expect([m.name, [...shown].sort()]).toEqual([m.name, [...logged].sort()]);
+        if (shown.length) added.add(m.engine.by === "currency" ? m.engine.currency : m.engine.by);
+        for (const mod of after.mods as SimulatedMod[]) if (mod.change && mod.change !== "Added") others.set(mod.change, (others.get(mod.change) ?? new Set()).add(m.engine.by === "currency" ? m.engine.currency : m.name));
+      }
+    }
+    expect([...added].sort()).toEqual(["alch", "aug", "chaos", "desecrate", "exalted", "guaranteed", "reforge", "regal", "transmute"]);
+    expect([...others].map(([change, by]) => [change, [...by]]).sort()).toEqual([["Fractured in a step", ["fracture"]], ["Rerolled", ["divine"]], ["Upgraded", ["reforge"]]]);
+  }, 60_000);
+  it("the mark follows the modifier through later steps", () => {
+    const changes = (state: CraftState) => (state.item.mods as SimulatedMod[]).map((m) => m.change);
+    const one = run("Exalted Orb", stateOf(dagger)).state;
+    expect(changes(one)).toEqual([undefined, undefined, undefined, "Added"]);
+    const two = run("Exalted Orb", one).state;
+    const three = run("Orb of Annulment", two).state;
+    expect(changes(three)).toEqual([undefined, undefined, "Added", "Added"]);
+    // Rerolled, an added modifier is still one the user added.
+    expect(changes(run("Divine Orb", three).state)).toEqual(["Rerolled", "Rerolled", "Added", "Added"]);
+    expect(dagger.mods.some((m) => "change" in m)).toBe(false);
   });
   it("Sanguine Iron on the dagger: the results take the place of the marked modifiers", () => {
     const step = start("Sanguine Iron", stateOf(dagger)) as Marks;

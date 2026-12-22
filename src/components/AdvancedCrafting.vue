@@ -222,12 +222,23 @@ const useCost = computed(() => {
   return materials.length > 1 || own.some((x) => x.count > 1) ? costOf([{ materials }]) : undefined;
 });
 /** Lines of a simulated modifier are English: shown in the item's language, like the possible ones. */
-const lineOf = (mod: SimulatedMod, line: string) => ("family" in mod ? itemModText(line, item.value.language) : line);
+const lineOf = (mod: SimulatedMod, line: string) => ("family" in mod || mod.change === "Upgraded" ? itemModText(line, item.value.language) : line);
 const modLine = (english: string) => english.split(" / ").map((part) => itemModText(part, item.value.language)).join(" / ");
 const logText = (l: CraftLog) => t(l.text, { ...l.vars, ...(l.mod ? { mod: modLine(l.mod) } : {}) });
+/** Enchantments, granted skills and socketed effects, with what the steps did to them: steps only add at the end. */
+const extras = computed(() => {
+  const { item: copied } = session.value.start;
+  const list = (now: string[], before: string[]) => now.map((line, i) => ({ line, change: i < before.length ? "" : "Added" }));
+  const skills = item.value.grantedSkills ?? [];
+  return [
+    ...list(item.value.enchants, copied.enchants),
+    ...skills.map((line) => ({ line, change: (copied.grantedSkills ?? []).includes(line) ? "" : "Upgraded" })),
+    ...list(item.value.runes, copied.runes),
+  ];
+});
 const slots = computed(() => affixSlots(item.value));
 const modGroups = computed(() => {
-  const mods = item.value.mods.map((mod, index) => ({ mod, index }));
+  const mods = item.value.mods.map((mod: SimulatedMod, index) => ({ mod, index }));
   return [
     { title: "", slot: undefined, mods: mods.filter(({ mod }) => mod.kind !== "prefix" && mod.kind !== "suffix") },
     { title: "Prefixes", slot: slots.value.prefixes, mods: mods.filter(({ mod }) => mod.kind === "prefix") },
@@ -277,8 +288,10 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           <span v-if="item.sanctified" class="bad">{{ t("Sanctified") }}</span>
           <span v-if="item.mirrored" class="bad">{{ t("Mirrored") }}</span>
         </p>
-        <ul v-if="item.enchants.length || item.runes.length" class="mods">
-          <li v-for="(line, i) in [...item.enchants, ...item.runes]" :key="i" class="extra"><span class="lines">{{ modLine(line) }}</span></li>
+        <ul v-if="extras.length" class="mods">
+          <li v-for="(x, i) in extras" :key="i" class="extra" :class="{ changed: x.change }">
+            <span class="lines"><span v-for="(line, j) in x.line.split('\n')" :key="j" class="line">{{ modLine(line) }}</span><span v-if="x.change" class="change">{{ t(x.change) }}</span></span>
+          </li>
         </ul>
         <div v-if="marking" class="ask" role="status">
           <p><strong>{{ t(marking.title) }}</strong> <span v-if="marking.chance !== undefined && marking.random" class="hint">{{ t("{chance} each", { chance: formatChance(marking.chance) }) }}</span></p>
@@ -292,7 +305,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
               <component
                 :is="markable(index) ? 'button' : 'div'"
                 class="mod"
-                :class="{ 'mod-pick': markable(index), marked: marks.includes(index), locked: markOptions.get(index)?.blocked }"
+                :class="{ changed: m.change, 'mod-pick': markable(index), marked: marks.includes(index), locked: markOptions.get(index)?.blocked }"
                 :type="markable(index) ? 'button' : undefined"
                 :aria-pressed="markable(index) ? marks.includes(index) : undefined"
                 @click="toggleMark(index)"
@@ -301,6 +314,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
                 <span v-if="m.tier" class="tier">T{{ m.tier }}</span>
                 <span class="lines">
                   <span v-for="(line, j) in m.lines" :key="j" class="line">{{ lineOf(m, line) }}</span>
+                  <span v-if="m.change" class="change">{{ t(m.change) }}</span>
                   <span v-if="m.qualifier" class="qualifier">{{ t(m.qualifier) }}</span>
                   <span v-if="marking && marks.includes(index)" class="to-go">{{ t(marking.mark) }}<template v-if="marking.multiple"> ({{ marks.indexOf(index) + 1 }})</template></span>
                   <span v-else-if="markOptions.get(index)?.blocked" class="hint">{{ t(markOptions.get(index)!.blocked!) }}</span>
@@ -513,6 +527,11 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .mod-pick.marked { background: #3a1a18; border: 1px solid #ff8a7a; }
 .mod-pick.marked .line { text-decoration: line-through; opacity: 0.75; }
 .mod.locked .line { opacity: 0.6; }
+/* What the steps added or changed: a brighter blue, a bar and a tag, whatever the marks do to the line. */
+.changed { box-shadow: inset 3px 0 #2fc4ff; padding-left: 0.5rem; }
+.changed .line { color: #2fc4ff; font-weight: 600; }
+.mod.locked.changed .line { opacity: 0.75; }
+.lines > .change { display: inline-block; margin-right: 0.4em; padding: 0 0.35em; border: 1px solid #2fc4ff; border-radius: 3px; color: #8fe0ff; font-size: 0.75em; font-weight: 700; }
 .box { flex: none; align-self: center; width: 1em; height: 1em; line-height: 1em; font-size: 0.85em; text-align: center; border: 1px solid #d8b36a; border-radius: 2px; color: #ff8a7a; font-weight: 700; }
 .lines > .to-go { font-weight: 700; font-size: 0.85em; color: #ff8a7a; }
 .lines { flex: 1; min-width: 0; overflow-wrap: anywhere; }
