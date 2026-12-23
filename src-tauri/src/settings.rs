@@ -591,6 +591,9 @@ pub struct Settings {
     pub theme: String,
     #[serde(default)]
     pub theme_migrated: bool,
+    /// Amethyst was the default until 0.3.38: moved to Stained glass once, after which a choice of it stays.
+    #[serde(default)]
+    pub glass_migrated: bool,
     /// User text, stored locally without interpretation. Never included in diagnostics.
     pub notepad: Vec<String>,
     pub note_details: Vec<crate::note_overlay::NoteDetails>,
@@ -663,8 +666,9 @@ pub struct SupporterCode {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "amethyst".into(),
+            theme: "glass".into(),
             theme_migrated: true,
+            glass_migrated: true,
             notepad: Vec::new(),
             note_details: Vec::new(),
             shortcuts: Shortcuts::default(),
@@ -806,11 +810,16 @@ impl Settings {
         migrate_shortcuts(&mut self.shortcuts, &mut self.alt_shortcuts, layout_char)
     }
 
-    fn migrate_theme(&mut self) {
-        if !self.theme_migrated || !matches!(self.theme.as_str(), "amethyst" | "minimal") {
-            self.theme = "amethyst".into();
+    /// True when something changed. Minimal can only be a choice: it stays. So do the user's colours.
+    fn migrate_theme(&mut self) -> bool {
+        let known = matches!(self.theme.as_str(), "glass" | "amethyst" | "minimal");
+        let before = (self.theme.clone(), self.theme_migrated, self.glass_migrated);
+        if !self.theme_migrated || !known || (!self.glass_migrated && self.theme == "amethyst") {
+            self.theme = "glass".into();
         }
         self.theme_migrated = true;
+        self.glass_migrated = true;
+        before != (self.theme.clone(), true, true)
     }
 }
 
@@ -837,8 +846,7 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
         match fs::read_to_string(path) {
             Ok(text) => {
                 let mut settings: Settings = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
-                let theme_changed = !settings.theme_migrated || !matches!(settings.theme.as_str(), "amethyst" | "minimal");
-                settings.migrate_theme();
+                let theme_changed = settings.migrate_theme();
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
                 let keys_changed = settings.migrate_keys();
@@ -1237,7 +1245,7 @@ mod update_tests {
         fs::create_dir_all(path.with_extension("json.tmp")).unwrap();
         fs::write(&path, old).unwrap();
         let s = read_settings(&path).unwrap();
-        assert_eq!((s.theme.as_str(), s.language.as_str(), s.notepad), ("amethyst", "fr", vec!["Keep".to_string()]));
+        assert_eq!((s.theme.as_str(), s.language.as_str(), s.notepad), ("glass", "fr", vec!["Keep".to_string()]));
         assert_eq!(fs::read_to_string(&path).unwrap(), old);
         // Written once it can be.
         fs::remove_dir(path.with_extension("json.tmp")).unwrap();
@@ -1282,8 +1290,8 @@ mod theme_tests {
         for old in ["original", "obsidian", "minimal", "future"] {
             let mut settings: Settings = serde_json::from_value(serde_json::json!({"theme":old,"notepad":["Keep"]})).unwrap();
             settings.migrate_theme();
-            assert_eq!(settings.theme, "amethyst");
-            assert!(settings.theme_migrated);
+            assert_eq!(settings.theme, "glass");
+            assert!(settings.theme_migrated && settings.glass_migrated);
             settings.theme = "minimal".into();
             let mut saved: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
             saved.migrate_theme();
@@ -1291,13 +1299,30 @@ mod theme_tests {
             assert_eq!(saved.notepad, vec!["Keep"]);
             saved.theme = "invalid".into();
             saved.migrate_theme();
-            assert_eq!(saved.theme, "amethyst");
+            assert_eq!(saved.theme, "glass");
         }
+    }
+    #[test]
+    fn the_former_default_becomes_glass_once_and_every_choice_and_colour_stays() {
+        let colours = serde_json::json!({"currentMods":"#ff00aa","possibleMods":"#112233","canRoll":"#445566","destructive":"#778899","priceBars":"#abcdef"});
+        let old = |theme: &str| -> Settings { serde_json::from_value(serde_json::json!({"theme":theme,"themeMigrated":true,"textColors":colours})).unwrap() };
+        let mut settings = old("amethyst");
+        assert!(settings.migrate_theme());
+        assert_eq!(settings.theme, "glass");
+        assert_eq!(serde_json::to_value(&settings).unwrap()["textColors"], colours);
+        // Chosen again since: kept.
+        settings.theme = "amethyst".into();
+        assert!(!settings.migrate_theme());
+        assert_eq!(settings.theme, "amethyst");
+        let mut minimal = old("minimal");
+        assert!(minimal.migrate_theme());
+        assert_eq!(minimal.theme, "minimal");
+        assert!(!minimal.migrate_theme());
     }
     #[test]
     fn theme_defaults_and_round_trips_without_losing_other_settings() {
         let mut settings: Settings = serde_json::from_str("{}").unwrap();
-        assert_eq!(settings.theme, "amethyst");
+        assert_eq!(settings.theme, "glass");
         settings.theme = "minimal".into();
         settings.notepad = vec!["Retain my notes".into()];
         let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
