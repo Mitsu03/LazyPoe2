@@ -1,18 +1,18 @@
-// French game client: finds the English base and mod names of a French item (the mod data is
-// in English), and translates mod texts to French for display.
-// Texts come from Exiled Exchange 2's data (MIT), built from the game and the official trade API.
+// French and Spanish game clients: resolve localized bases and mods to canonical English.
+// The FrenchData/resolveFrench names remain for compatibility with existing callers.
+// Texts come from Exiled Exchange 2's data (MIT), built from the game and the official trade site.
 
 import type { ParsedItem } from "./parser";
-import type { ModData, ModDef } from "./possible-mods";
+import { canSpawn, type ModData, type ModDef } from "./possible-mods";
 
 export interface FrenchData {
-  /** French base name -> English base name. */
+  /** Localized base name -> English base name. */
   bases: Record<string, string>;
-  /** English name (currency, omen, essence, bone…) -> French name. */
+  /** English name (currency, omen, essence, bone…) -> localized name. */
   names: Record<string, string>;
-  /** French stat key -> English stat key (see statKey). */
+  /** Localized stat key -> English stat key (see statKey). */
   toEnglish: Record<string, string>;
-  /** English stat key -> French text, with "#" for each value. */
+  /** English stat key -> localized text, with "#" for each value (legacy field name). */
   toFrench: Record<string, string>;
 }
 
@@ -68,22 +68,25 @@ function familyOf(pool: ModDef[], kind: string, keys: string[]): ModDef[] {
 }
 
 /**
- * Rewrites a French item in place so the rest of the app can use it: English base, item class
- * and affix names (found from the stat texts and the tier). Display texts stay French.
+ * Rewrites a localized item in place so the rest of the app can use it: English base, item class
+ * and affix names (found from the stat texts and the tier). Display texts stay in the copied language.
  */
 export function resolveFrench(item: ParsedItem, data: ModData): ParsedItem {
-  const fr = data.fr;
-  if (item.language !== "fr" || !fr) return item;
+  const fr = item.language === "es" ? data.es : data.fr;
+  if (!(["fr", "es"].includes(item.language ?? "")) || !fr) return item;
   const base = englishBase(item.baseType, fr);
   if (!base) return item;
   item.baseLabel = item.baseType;
   item.baseType = base;
   item.itemClass = classLabel(data.bases[base]?.itemClass ?? item.itemClass);
   const pool = [...data.mods, ...data.desecrated];
+  // The copied tier counts the tiers of this base: boots have fewer than a body armour.
+  const own = pool.filter((d) => canSpawn(d, data.bases[base]));
   for (const mod of item.mods) {
     if (mod.kind !== "prefix" && mod.kind !== "suffix") continue;
     const keys = mod.lines.map((l) => fr.toEnglish[statKey(l)] ?? statKey(l));
-    const family = familyOf(pool, mod.kind, keys);
+    const ofBase = familyOf(own, mod.kind, keys);
+    const family = ofBase.length ? ofBase : familyOf(pool, mod.kind, keys);
     const def = mod.tier ? family[mod.tier - 1] : family[0];
     if (def) mod.name = def.name;
   }

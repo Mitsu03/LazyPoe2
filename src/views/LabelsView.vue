@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // Price labels over the game, at the right of each line a screen read priced (the Runeshape
-// tome's runes…). The mouse goes through. Kept while those names are still on screen: a cheap
-// look at their area every 150 ms (no text read) notices at once that it changed; then, or
-// every 2 s anyway, the area is read again and the labels go once the names are gone.
+// tome's runes…). The mouse goes through. labels.rs hides them at the next key,
+// click or scroll, after 10 s, or when the game is left; the screen is not read again meanwhile.
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, type Settings } from "../settings";
+import { chosenBestColor, getSettings, type Settings } from "../settings";
+import { readable } from "../readable-color";
 
 interface Label {
   x: number;
@@ -20,18 +20,11 @@ interface Label {
   /** The most expensive line: in the chosen colour. */
   best?: boolean;
 }
-interface Area {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 const labels = ref<Label[]>([]);
 /** Hidden while the game isn't in front (the window stays on top of everything). */
 const away = ref(false);
 let enabled = false;
-const bestColor = ref("#2fd6a6");
+const bestColor = ref("var(--accent)");
 let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 const dpr = () => window.devicePixelRatio || 1;
@@ -46,11 +39,12 @@ onMounted(async () => {
   const applySettings = (s: Settings | null) => {
     enabled = s?.screenRead ?? false;
     if (!enabled) close();
-    bestColor.value = s?.screenReadBestColor || "#2fd6a6";
+    const own = chosenBestColor(s?.screenReadBestColor);
+    bestColor.value = own ? readable(own) : "var(--accent)";
   };
   applySettings(await getSettings().catch(() => null));
   unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => applySettings(payload));
-  unlisten = await listen<{ labels: Label[]; watch: Area | null; names: string[] }>("labels", ({ payload }) => {
+  unlisten = await listen<{ labels: Label[]; names: string[] }>("labels", ({ payload }) => {
     if (!enabled) return;
     labels.value = payload.labels.map(label => ({ ...label, live: false }));
     away.value = false;
@@ -82,27 +76,10 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
 <style scoped>
 .layer { position: fixed; inset: 0; pointer-events: none; }
 .layer.away { visibility: hidden; }
-.tag {
-  position: absolute;
-  transform: translateY(-50%);
-  padding: 0.1rem 0.45rem;
-  border-radius: 4px;
-  background: rgba(20, 17, 14, 0.92);
-  border: 1px solid #6b5a2e;
-  color: #e8c477;
-  font-weight: 600;
-  font-size: 0.95rem;
-  white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-}
-.dot {
-  display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.3rem; border-radius: 50%;
-  background: #3ddc84; box-shadow: 0 0 4px #3ddc84; vertical-align: 0.05rem;
-  animation: pulse 2s ease-in-out infinite;
-}
-.dot.reading { animation-duration: 0.4s; }
-@keyframes pulse { 50% { opacity: 0.35; } }
-.on { color: #3ddc84; font-weight: 700; }
-.tag.best { color: var(--best); border-color: var(--best); box-shadow: 0 0 8px var(--best); }
-.tag.muted { color: #9a9283; border-color: #4a4338; font-weight: 400; font-size: 0.85rem; }
+.tag { position: absolute; transform: translateY(-50%); padding: 0.1em 0.6em; border-radius: 0.5em; background: var(--raised); border: 1px solid var(--line2); box-shadow: 0 0 0 2px var(--lead-solid); color: var(--text); font-weight: 600; font-size: calc(var(--u) * 1); white-space: nowrap; }
+.dot { display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.3em; border-radius: 50%; background: var(--good); vertical-align: 0.05em; }
+.on { color: var(--good); }
+/* The best one: its colour, a thick rim and a heavier text. */
+.tag.best { color: var(--best); border: 2px solid var(--best); font-weight: 800; background: var(--lead-solid); }
+.tag.muted { color: var(--muted); background: var(--pane-solid); font-weight: 400; font-size: calc(var(--u) * 0.9); }
 </style>

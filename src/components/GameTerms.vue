@@ -11,5 +11,5 @@ defineProps<{ text: string }>();
 </template>
 <style scoped>
 .game-term { text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 3px; cursor: help; }
-.game-term:focus-visible { outline: 1px solid #c9a26a; outline-offset: 2px; border-radius: 2px; }
+.game-term:focus-visible { border-radius: 2px; }
 </style>

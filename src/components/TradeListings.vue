@@ -1,0 +1,167 @@
+<script setup lang="ts">
+// The listings of a trade site search: price, age, seller, the listed item on request, a link to the
+// trade site and, once the user turned it on, the site's Travel to Hideout. The price check and Advanced Trading show the same.
+import { computed, nextTick, ref } from "vue";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import AppIcon from "./AppIcon.vue";
+import { tierClass } from "../glass";
+import { readable } from "../readable-color";
+import TravelButton from "./TravelButton.vue";
+import TravelInfo from "./TravelInfo.vue";
+import { t } from "../i18n";
+import { hasScores, listingLinePoints, listingScore, verdict, type ItemRules } from "../item/item-rules";
+import { age, currencyIcon, currencyName } from "../item/listing";
+import type { ListingItem } from "../item/listing-item";
+import { sellerQuery, type Listing } from "../item/trade-listing";
+import { tradeUrl } from "../item/trade";
+import { travelState, watchTravel } from "../travel";
+
+const props = defineProps<{
+  listings: Listing[];
+  league: string;
+  /** The search as it is now, to open one seller's listings on the trade site. */
+  query: () => object;
+  /** Item check rules with points: each listing gets its gear score. */
+  rules?: ItemRules;
+  itemClass?: string;
+  /** Verdicts the listings are coloured by (undefined: not coloured). */
+  scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
+}>();
+const emit = defineEmits<{ layout: []; error: [text: string] }>();
+watchTravel();
+
+/** A listing's gear score (undefined: no points apply, or the score is off). */
+const scoreOf = (l: { item?: ListingItem }) => (props.rules && l.item ? listingScore(l.item.sections, props.itemClass ?? "", props.rules) : undefined);
+/** Each line's points of a listing (for the opened item). */
+const linePoints = (l: { item?: ListingItem }) => (props.rules && l.item ? listingLinePoints(l.item.sections, props.itemClass ?? "", props.rules) : []);
+const showScores = computed(() => !!props.rules && hasScores(props.rules));
+/** A listing's verdict (its colour; the worst one dimmed, the best one highlighted). */
+const verdictOf = (l: { item?: ListingItem }) => {
+  const s = scoreOf(l);
+  return s === undefined || !props.scoreLevels ? undefined : verdict(s, props.scoreLevels);
+};
+function scoreClass(l: { item?: ListingItem }) {
+  const v = verdictOf(l);
+  return v ? { high: v.listing === "highlight", dim: v.listing === "dim" } : {};
+}
+/** The verdict's colour on the score badge and the row. */
+function scoreStyle(l: { item?: ListingItem }) {
+  const v = verdictOf(l);
+  return v ? { "--verdict": readable(v.color) } : {};
+}
+
+/** The listings whose item is shown under their row. */
+const opened = ref<Record<string, boolean>>({});
+function toggleItem(l: Listing) {
+  opened.value[l.id] = !opened.value[l.id];
+  nextTick(() => emit("layout"));
+}
+
+/**
+ * One listing on the trade site: the trade site can't open a single listing, so the search is
+ * opened limited to its seller (their item first, with its Travel to Hideout or whisper button).
+ */
+const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), l.account), props.league));
+</script>
+
+<template>
+  <table class="listings">
+    <template v-for="l in listings" :key="l.id">
+    <tr :class="{ open: opened[l.id], ...scoreClass(l) }" :style="scoreStyle(l)">
+      <td v-if="showScores" class="score" :title="verdictOf(l) ? `${t(verdictOf(l)!.label)} · ${t('Gear score of this listing, by your item check points')}` : t('Gear score of this listing, by your item check points')">{{ scoreOf(l) ?? "–" }}</td>
+      <td class="amount">{{ l.amount ?? "–" }}</td>
+      <td class="currency">
+        <template v-if="l.amount === undefined">{{ t("No price") }}</template>
+          <template v-else><img v-if="currencyIcon(l.currency)" :src="currencyIcon(l.currency)" alt="" />{{ currencyName(l.currency) }}</template>
+      </td>
+      <td class="age">{{ age(l.indexed) }}</td>
+      <td class="seller" :title="l.seller">
+        <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
+      </td>
+      <td class="go">
+        <button
+          v-if="l.item"
+          class="see"
+          :class="{ on: opened[l.id] }"
+          :title="t(opened[l.id] ? 'Hide the item' : 'Show the item')"
+          @click="toggleItem(l)"
+        >
+          <AppIcon name="eye" style="width:13px;height:13px" />
+        </button>
+        <TravelButton v-if="l.instant" :ticket="l.hideoutToken" @layout="emit('layout')" @error="(text) => emit('error', text)" />
+        <button
+          :title="t('Open on the trade site, to see the item or travel to the seller\'s hideout')"
+          @click="openListing(l)"
+        >
+          <AppIcon name="external-link" />
+        </button>
+      </td>
+    </tr>
+    <tr v-if="opened[l.id] && l.item" class="item">
+      <td :colspan="showScores ? 6 : 5">
+        <div class="listed">
+          <p class="title">
+            <span v-if="l.item.name">{{ l.item.name }} · </span>{{ l.item.base }}
+            <span v-if="l.item.ilvl" class="ilvl">{{ t("ilvl {n}", { n: l.item.ilvl }) }}</span>
+          </p>
+          <p v-if="l.note" class="prop">{{ t("Seller's note: {note}", { note: l.note }) }}</p>
+          <p v-for="(p, i) in l.item.properties" :key="'p' + i" class="prop">{{ p }}</p>
+          <p v-if="scoreOf(l) !== undefined" class="listed-score" :style="scoreStyle(l)">
+            {{ t("Gear score") }} {{ scoreOf(l) }}<template v-if="verdictOf(l)"> · {{ t(verdictOf(l)!.label) }}</template>
+          </p>
+          <div v-for="(s, si) in l.item.sections" :key="s.kind" class="mods" :class="s.kind">
+            <p v-for="(m, i) in s.lines" :key="i">
+              <span v-if="m.tier" class="tier" :class="tierClass(m.tier)">{{ m.tier }}</span>{{ m.text }}
+              <span v-if="linePoints(l)[si]?.[i] != null" class="pts">+{{ linePoints(l)[si][i] }}</span>
+            </p>
+          </div>
+          <p v-if="l.item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
+        </div>
+      </td>
+    </tr>
+    </template>
+  </table>
+  <!-- Its risk and its explanation, wherever the button is. -->
+  <template v-if="travelState.on && listings.some((l) => l.instant)">
+    <p class="note-bad risk">⚠ {{ t("The house button travels to the seller's hideout: at your own risk.") }}</p>
+    <TravelInfo @layout="emit('layout')" />
+  </template>
+</template>
+
+<style scoped>
+.listings { width: 100%; border-collapse: separate; border-spacing: 0 0.15em; margin: -0.15em 0; font-size: calc(var(--u) * 0.93); }
+td { padding: 0.08em 0.35em; background: var(--pane); color: var(--text2); }
+tr > td:first-child { border-radius: 5px 0 0 5px; }
+tr > td:last-child { border-radius: 0 5px 5px 0; }
+.amount { text-align: right; color: var(--text); font-size: calc(var(--u) * 1.03); font-weight: 800; width: 3em; }
+.currency { white-space: nowrap; }
+.currency img { width: 1.4em; height: 1.4em; vertical-align: -0.32em; margin-right: 0.25em; }
+.age { color: var(--muted); white-space: nowrap; }
+.seller { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.instant { margin-right: 0.2em; }
+.go { width: 7.2em; text-align: right; white-space: nowrap; }
+.go button { padding: 0.28em 0.55em; line-height: 1; vertical-align: middle; }
+.go button + button { margin-left: 0.2em; }
+/* The verdict's colour fills the score; a dimmed listing keeps a hollow one and readable greys. */
+tr > td.score { width: 3.1em; border-radius: 9px 3px 3px 9px; background: var(--verdict, var(--muted)); color: var(--sel-ink); font-weight: 800; text-align: center; }
+tr.dim > td { background: color-mix(in srgb, var(--page) var(--glass), transparent); color: var(--muted); }
+tr.dim > td.amount { font-weight: 600; }
+tr.dim > td.score { background: var(--field); color: var(--verdict); box-shadow: inset 0 0 0 2px var(--verdict); }
+tr.high > td:not(.score) { box-shadow: inset 0 1px 0 var(--verdict), inset 0 -1px 0 var(--verdict); }
+tr.item > td { padding: 0; background: none; }
+.listed { background: var(--info-pane); border-radius: 5px 5px 12px 12px; padding: 0.5em 0.95em; }
+.listed p { margin: 0; line-height: 1.28; }
+.listed .title { font-size: calc(var(--u) * 1.06); font-weight: 800; color: var(--text); }
+.listed .ilvl { margin-left: 0.4em; font-weight: 400; font-size: 0.87em; }
+.listed .mods { margin-top: 0.35em; color: var(--current-mods); }
+.listed .mods p { display: flex; align-items: center; gap: 0.55em; }
+.listed .mods p + p { margin-top: 0.15em; }
+.listed .mods.fractured { color: var(--fractured); }
+.listed .mods.desecrated { color: var(--abyssal); }
+.listed .tier { height: 1.8em; min-width: 1.8em; }
+.listed .tier.t1 { height: 1.5em; min-width: 1.5em; }
+.listed .corrupted { margin-top: 0.2em; color: var(--bad); font-weight: 600; }
+.listed-score { color: var(--verdict, var(--muted)); font-weight: 700; }
+.listed .pts { margin-left: auto; color: var(--good); font-weight: 700; }
+.risk { margin: 0; font-size: calc(var(--u) * 0.9); }
+</style>

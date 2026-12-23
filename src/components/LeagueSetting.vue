@@ -25,12 +25,12 @@ onUnmounted(() => unlisten?.());
 </script>
 
 <template>
-  <div v-if="settings" class="league">
+  <div v-if="settings" class="league pane option-body">
     <div class="row">
       <span class="name">{{ t("League") }}</span>
       <select :value="settings.prices.league" @change="setLeague(($event.target as HTMLSelectElement).value)">
         <option value="">
-          {{ prices.leagues.length ? t("Current league: {league}", { league: currentLeague(prices.leagues) }) : t("Current league (softcore)") }}
+          {{ currentLeague(prices.leagues) ? t("Current league: {league}", { league: currentLeague(prices.leagues) }) : t("Current league (softcore)") }}
         </option>
         <option v-for="l in prices.leagues" :key="l.name" :value="l.name">{{ l.displayName }}</option>
         <option
@@ -50,9 +50,7 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.league { border: 1px solid #4a4234; border-radius: 6px; background: #1e1a15; padding: 0.5rem 0.7rem; margin-bottom: 0.8rem; }
-.row { display: flex; align-items: center; gap: 0.8rem; }
-.name { color: #d8b36a; font-size: 1.1rem; }
-select { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.3rem 0 0; }
+.league { margin-bottom: 0.5em; padding: 0.5em 0.9em; border-radius: 9px; }
+.league .row { margin: 0; }
+.league .name { font-size: calc(var(--u) * 1.05); font-weight: 800; }
 </style>

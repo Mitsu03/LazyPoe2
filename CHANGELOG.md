@@ -1,5 +1,101 @@
 # Changelog
 
+## 0.3.39
+
+**NOW I HAVE A NEW SKIN HO-HO-HO**
+
+- New look, Stained glass, for every window. What you ticked is lit, the rest stays calm over the game.
+- Functions and shortcuts are unchanged.
+- The colours you chose are kept. One too dark to read is shown lighter, without changing your setting.
+- If you still had the former default theme, it changes once to Stained glass. Amethyst and gold, and Minimal, stay available in Options → Language and window.
+- Easier to read: tiers, ticks and states are never told by colour alone, and the element reached with the keyboard is outlined.
+- New font made for easy reading, Atkinson Hyperlegible Next. It comes with the application, nothing is downloaded.
+
+## 0.3.38
+
+- Wealth: Refresh now works in 4K, 16:9 or ultrawide, and in any game window from 1080 to 2880 px high. Before, only 1080 and 1440 were accepted. Nothing changes at 1080 and 1440.
+- Reading at these new sizes is still being tested: compare the counts with the game.
+- If a count is wrong, report it on [Discord](https://discord.gg/97XVhFRtr5) with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.
+- Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count. At these new sizes, empty slots are shown as unreadable too.
+- You take the screenshots: LazyPoe2 sends and saves none.
+
+## 0.3.37
+
+- At the Well of Souls, the tiers shown on screen are now those of the item you are revealing. They could be those of another kind of item: evasion boots showed the tiers of a shield.
+- The item is named above the tiers. If LazyPoe2 doesn't recognise it, it no longer shows a doubtful tier: a message says what to do, with your own shortcuts.
+- Items copied from a French or Spanish game: the tiers of a modifier are now those of the item's own base.
+- Advanced Trading and Advanced Crafting no longer close by themselves when you search, pick something, use a list or move the mouse away. A click in the game, Alt-Tab, the close shortcut and the × still close them. The price check and the mod check are protected too, except that the mod check still closes when you move the mouse away.
+- Copy the same item again, and Advanced Trading and Advanced Crafting show your search, its results and your steps as you left them, until LazyPoe2 restarts.
+
+## 0.3.36
+
+- Price searches no longer leave out any item because of its state: Corrupted, Mirrored, Sanctified and Fractured all start on “With or without”, gems included. To filter, choose Yes or No in the lists of the price check or of Advanced Trading, then search again.
+- New and experimental: Method 1, in Advanced Crafting. Choose the modifiers you want, and LazyPoe2 tells you the next step, why, its known cost and what to do if it fails. It follows a players' chart: no result is promised, and nothing is done in the game.
+- Travel to a seller's hideout, removed in 0.3.35, is back as an option, off by default. It uses a part of GGG's site that GGG hasn't documented for other apps, and your account can be sanctioned. Read the warning in Options → Price check before turning it on.
+- Price check: enchantments, instilled passive skills and sockets have their own rows. They are unticked at first: tick one to search for it.
+- The crafting simulation goes further: Fluxes to the end, a socketed augment replaced by another, more Vaal Orb results, and defences and physical damage recalculated after a quality change.
+- Crafting rules corrected: opposite omens can't be active together, an omen that would do nothing is greyed out with the reason, and a step that can't work is refused with the reason. What isn't established is said.
+- Bulk exchange offers are sorted by price in every currency poe.ninja knows. When a poe.ninja category doesn't answer, the other prices still show.
+- Items copied from a French or Spanish game: stack sizes, granted skills and the maximum quality are now read.
+- The options now describe the /hideout and Send /played commands correctly: one press or click sends one command, once. They stay off by default.
+- The main window and Options → About show GGG's notice: “This product isn't affiliated with or endorsed by Grinding Gear Games in any way.”
+
+## 0.3.35
+
+- The button that took you to a seller's hideout, in the price check, the exchange sellers and Advanced Trading, is removed: GGG's rules don't allow it. Please update.
+- The trade-site login in the options only served that button: it is removed too. The one saved by an older version is deleted from your PC when LazyPoe2 starts.
+
+## 0.3.34
+
+- Instil an amulet in Advanced Crafting: search a passive skill by name or effect, and see its three Liquid Emotions, their order and the total price. Or place the emotions and see what they give: 960 passive skills, from GGG's own data.
+- The passive skill already on the amulet is read, then replaced in the simulation. No official text confirms that rule, nor says whether a Corrupted amulet can be instilled: LazyPoe2 tells you so.
+
+## 0.3.33
+
+- Advanced Crafting: every crafting method, sorted by family, with a search. For your item it says what works and why, the possible results, the omens that change them and the price. Open it with the hammer on an item or in its price check.
+- Chain the steps on a copy of the item: click the modifier to remove, choose the result, undo, and see the total cost. It is a simulation: nothing is done in the game, you choose the result yourself, and some methods or results can't be simulated. LazyPoe2 then says so.
+- Advanced Trading: the filters of the official trade site inside the overlay, with groups of modifiers, free prefixes and suffixes, many sort orders and the bulk exchange. It starts from your item or empty, and searches only when you press Search.
+- Live search and weighted sums need your login: they open on the official trade site, with the same search. Item and modifier names in Advanced Trading are in English for now.
+- Save your crafts and your trades under a name, then open them again later, even without the item. You can rename, replace or delete them. They stay on your PC and go with the settings when you export them.
+- Two new shortcuts open Advanced Crafting and Advanced Trading directly. They have no key at first: choose yours in Options → Shortcuts.
+- The Amethyst theme now colours its buttons too.
+- The icons of Mirrors and of Greater and Perfect Orbs show in the prices again.
+
+## 0.3.32
+
+- A close button (×) is now at the top right of the in-game window in every view: item check, price check, currency exchange, map check and screen reading. It works whether the window is pinned or not, and closes only that window.
+- Notepad: deleting a note now asks for confirmation, so a note is no longer lost by a wrong click.
+- Screen notes stay on the right monitor when you use several.
+- Shortcuts now show and use the letter you really type, on AZERTY, QWERTZ and other keyboards. Your saved shortcuts are converted automatically. "Reset shortcuts" now includes the Notepad one.
+- Prices are never searched in the wrong league: if the current league isn't known yet, LazyPoe2 says so and asks poe.ninja again.
+- Prices and tiers read on screen disappear as soon as you press a key, click or scroll, and after 10 seconds at most. Press the shortcut again to read the page again.
+- Wealth keeps the last 200 readings of each league: a new league no longer erases the history of the others.
+
+## 0.3.31
+
+- Lucide icons unify interface actions and navigation. Selected crafting currencies keep their green highlight in Amethyst.
+- Choose a note’s title, format, task priorities and screen style before saving. New notes start with transparent backgrounds; opacity remains directly accessible. Cancel discards unsaved changes. Existing notes keep their settings.
+- Updated French and Spanish help for note creation. README screenshots retain their documented simulated-data provenance.
+
+## 0.3.30
+
+- Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.
+- Amethyst and gold is the default theme; Minimal remains available. Windows remember the selected theme from startup, and item title colors extend across the artwork.
+- Optional quit with Path of Exile 2, disabled by default, with a 10-second delay after the game closes.
+- Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.
+
+Existing contributor credits preserved: Niou7, Far0n, shoko131, NigelvanDuijvendijk, thereallordgru, mschoenbein.
+
+## 0.3.29
+
+- Wealth: manual Currency stash surveys, local history, sortable tables, totals in divines and divines per hour. Optional Send /played; no automatic game action.
+- Notepad: local notes with exact copy, editing and deletion, an optional configurable shortcut and a poe.re link. No automatic regex execution or game input.
+- Spanish interface and copied-item support, translated crafting choices and previews, and a flag language picker. Spanish has not had native-speaker review; names without an available translation may remain in English.
+- Options remember their section, scroll and filters locally. Modifier rules are easier to read. Price-check payment currency stays visible, with an optional minimum item level. Relics are supported in price checks and excluded from gear and price scores by default; magic-item searches use the base name.
+- Stale overlay callbacks are rejected. The initial window focus request was removed. The user reported stability, but a definitive cause or fix for display flashing has not been proved. Wealth returns after a manual /played command settles.
+
+Existing contributor credits preserved: Niou7, Far0n, shoko131, NigelvanDuijvendijk, thereallordgru, mschoenbein.
+
 ## 0.3.28
 
 - Crafting previews for alloys, liquid emotions, quality currencies, catalysts, sockets, augments, Flux and Runeforging, with their limits. Random results are never invented. Part of these new panels is in English only for now.

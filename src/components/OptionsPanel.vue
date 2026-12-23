@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 // The options: one section each, collapsible (click its title) and in the order the user likes
 // (arrows on the title, drag a title onto another, or right-click it). Saved in the settings.
-import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch, type Component } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
+import { keepSpot, remembered } from "../options-place";
 import { t } from "../i18n";
 import ShortcutSettings from "./ShortcutSettings.vue";
 import WindowSettings from "./WindowSettings.vue";
@@ -43,9 +45,11 @@ const SECTIONS: Section[] = [
   { id: "backup", title: "Backup", component: BackupSettings },
   { id: "about", title: "About", component: AboutSettings },
 ];
+/** The glass of each section's title; it stays the section's own when the user moves it. */
+const ROLES = ["prefix", "defence", "suffix", "implicit"];
 
 const settings = ref<Settings | null>(null);
-const customizing = ref(false);
+const customizing = remembered("customizing", false);
 // Compared by content: each save of any setting gives a new array, which must not clear the search.
 watch(() => (settings.value ? (settings.value.optionsHidden ?? []).join() : undefined), (_, before) => {
   if (before === undefined) return; // The settings have just loaded: nothing changed.
@@ -206,9 +210,22 @@ function goToSection(id: string) {
 }
 const open = (id: string) => (found.value ? true : !isCollapsed(id));
 
+// The spot where the options were last left, brought back when they open again (every way of
+// closing them takes this panel off the page). Opened for a search or a donor code: shown instead.
+const searchBar = ref<HTMLElement>();
+let place: ReturnType<typeof keepSpot> | undefined;
+onBeforeUnmount(() => place?.stop());
+
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
+  const scroller = searchBar.value?.closest("main");
+  if (scroller) {
+    place = keepSpot(scroller, () => ordered.value.map((s) => bodies.value[s.id]?.parentElement).filter((el) => !!el));
+  }
   settings.value = await getSettings();
+  // The collapsed, hidden and moved sections are known from here on.
+  await nextTick();
+  if (!props.startSearch && !props.startUnlock) place?.restore();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
   window.addEventListener("click", closeMenu);
   window.addEventListener("blur", closeMenu);
@@ -221,6 +238,7 @@ onUnmounted(() => {
 // Opened from a line of the overlay: searched for its setting. The sections load their settings
 // once shown: until the text is there, the search runs again (2 s at most).
 async function startSearch(text: string) {
+  place?.stopRestoring();
   for (let i = 0; i < 20; i++) {
     query.value = "";
     await nextTick();
@@ -239,7 +257,7 @@ watch(
 
 <template>
   <!-- Stays at the top of the window while the options scroll, like the title bar. -->
-  <div class="search-bar">
+  <div ref="searchBar" class="search-bar">
   <div class="search">
     <input
       v-model="query"
@@ -251,19 +269,19 @@ watch(
     <template v-if="found">
       <span v-if="results.length" class="count">{{ current + 1 }} / {{ results.length }}</span>
       <span v-else class="count">{{ t("Nothing found") }}</span>
-      <button v-if="results.length > 1" class="nav" :title="t('Previous result (Shift + Enter)')" @click="goTo(current - 1)">▲</button>
-      <button v-if="results.length > 1" class="nav" :title="t('Next result (Enter)')" @click="goTo(current + 1)">▼</button>
+      <button v-if="results.length > 1" class="nav" :title="t('Previous result (Shift + Enter)')" @click="goTo(current - 1)"><AppIcon name="chevron-up" /></button>
+      <button v-if="results.length > 1" class="nav" :title="t('Next result (Enter)')" @click="goTo(current + 1)"><AppIcon name="chevron-down" /></button>
     </template>
   </div>
   <div v-if="foundSections.length > 1" class="found-sections">
     <button v-for="s in foundSections" :key="s.id" @click="goToSection(s.id)">{{ t(s.title) }}</button>
   </div>
   </div>
-  <section class="customize option">
+  <section class="customize option pane">
     <p class="tip customize-help">{{ t("Choose which sections appear in Options.") }}</p>
     <div class="customize-actions">
       <button :aria-expanded="customizing" aria-controls="options-customization" @click="customizing = !customizing">
-        <span class="chevron" aria-hidden="true">{{ customizing ? "▾" : "▸" }}</span>{{ t("Customize sections") }}
+        <span class="chevron" aria-hidden="true"><AppIcon :name="customizing ? 'chevron-down' : 'chevron-right'" /></span>{{ t("Customize sections") }}
       </button>
       <button @click="query = ''; save({ optionsHidden: [] })">{{ t("Show all sections") }}</button>
     </div>
@@ -284,7 +302,9 @@ watch(
     v-for="(s, i) in ordered"
     v-show="visible(s.id) && (!found || found.has(s.id))"
     :key="s.id"
+    :data-section="s.id"
     class="option"
+    :data-role="ROLES[SECTIONS.indexOf(s) % ROLES.length]"
     :class="{ collapsed: !open(s.id), over: over === s.id && dragged !== s.id, dragging: dragged === s.id }"
   >
     <header
@@ -299,12 +319,12 @@ watch(
       @dragleave="over === s.id && (over = null)"
       @drop.prevent="drop(s.id)"
     >
-      <span class="chevron" aria-hidden="true">{{ open(s.id) ? "▾" : "▸" }}</span>
+      <span class="chevron" aria-hidden="true"><AppIcon :name="open(s.id) ? 'chevron-down' : 'chevron-right'" /></span>
       <!-- The tooltip on the title only: the arrows have their own. -->
       <h2 :title="t(isCollapsed(s.id) ? 'Expand' : 'Collapse')">{{ t(s.title) }}<span v-if="s.id === 'experimental'" class="badge">{{ t("beta") }}</span></h2>
       <span class="arrows">
-        <button :disabled="i === 0" :title="t('Move up')" @click.stop="move(s.id, 'up')">▲</button>
-        <button :disabled="i === ordered.length - 1" :title="t('Move down')" @click.stop="move(s.id, 'down')">▼</button>
+        <button :disabled="i === 0" :title="t('Move up')" @click.stop="move(s.id, 'up')"><AppIcon name="chevron-up" /></button>
+        <button :disabled="i === ordered.length - 1" :title="t('Move down')" @click.stop="move(s.id, 'down')"><AppIcon name="chevron-down" /></button>
       </span>
     </header>
     <div v-show="open(s.id)" :ref="(el) => (bodies[s.id] = el as HTMLElement | null)" class="option-body">
@@ -327,74 +347,40 @@ watch(
 
 <style scoped>
 .customize { content-visibility: visible; contain-intrinsic-size: none; }
-.customize-help { padding: 0.6rem 0.7rem 0; margin-bottom: 0; }
-.customize-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.45rem 0.7rem; }
-.customize button {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px;
-  padding: 0.3rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
-}
-.customize button:hover { border-color: #d8b36a; color: #d8b36a; }
-.customize button:focus-visible, .check input:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
-.section-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.4rem 1rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
-.check input { margin: 0.25rem 0 0; accent-color: #d8b36a; }
-.check:hover { color: #e8e2d0; }
-.tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.8rem; }
-.search-bar { position: sticky; top: -1rem; z-index: 5; margin: 0 0 0.4rem; padding: 0.4rem 0 0.2rem; background: #14110e; }
-.search-bar .found-sections { margin-bottom: 0.2rem; }
-.search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.6rem; }
-.search input {
-  flex: 1; max-width: 28rem; padding: 0.35rem 0.6rem; font-size: inherit;
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;
-}
-.search input:focus { outline: none; border-color: #d8b36a; }
-.search .count { color: #8a8170; font-size: 0.85em; min-width: 3.5em; }
-.search .nav {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px;
-  padding: 0.15rem 0.5rem; cursor: pointer; font-size: 0.8em;
-}
-.search .nav:hover { border-color: #d8b36a; color: #d8b36a; }
-.found-sections { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: -0.2rem 0 0.6rem; }
-.found-sections button {
-  background: #1e1a15; color: #d8b36a; border: 1px solid #3a342a; border-radius: 12px;
-  padding: 0.1rem 0.6rem; cursor: pointer; font-size: 0.85em;
-}
-.found-sections button:hover { border-color: #d8b36a; }
-:deep(.search-current) { outline-width: 2px !important; background: rgba(216, 179, 106, 0.18) !important; }
-.option-body :deep(.search-hit) { outline: 1px solid #d8b36a; outline-offset: 2px; border-radius: 3px; background: rgba(216, 179, 106, 0.08); }
-.option { border: 1px solid #2a251e; border-radius: 6px; margin-bottom: 0.6rem; background: #17140f; }
+.customize-actions { display: flex; flex-wrap: wrap; gap: 0.4em; padding: 0.35em 0; }
+.section-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); gap: 0 1em; }
+.tip { color: var(--muted); font-size: calc(var(--u) * 0.9); margin: 0 0 0.6em; }
+.customize .tip { margin: 0.2em 0; }
+.search-bar { position: sticky; top: calc(var(--u) * -1); z-index: 5; margin: 0 0 0.4em; padding: 0.5em 0 0.3em; background: var(--page); }
+.search { display: flex; align-items: center; gap: 0.5em; margin: 0; }
+.search input { flex: 1; max-width: 30em; }
+.search .count { color: var(--text2); font-size: calc(var(--u) * 0.9); min-width: 3.5em; }
+.found-sections { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0.4em 0 0.1em; }
+.found-sections button { border-radius: 1em; padding: 0.15em 0.8em; font-size: calc(var(--u) * 0.88); }
+.option-body :deep(.search-hit) { outline: 1px dashed var(--accent); outline-offset: 2px; border-radius: 3px; }
+.option-body :deep(.search-current) { outline: 3px solid var(--accent); }
+.option { border-radius: 9px; margin-bottom: 0.4em; background: var(--pane-solid); }
 /* Sections off screen are neither laid out nor painted while scrolling (the page is long). */
 .option { content-visibility: auto; contain-intrinsic-size: auto 400px; }
-.option.over { border-color: #d8b36a; }
+.option.over { box-shadow: inset 0 0 0 2px var(--sel); }
 .option.dragging { opacity: 0.5; }
-.option-head {
-  display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.7rem;
-  cursor: pointer; user-select: none;
-}
-.option-head:hover { background: #1e1a15; }
-.option-head h2 { flex: 1; font-size: 1.1rem; color: #d8b36a; margin: 0; }
-.chevron { color: #8a7c60; width: 0.8rem; }
-.badge { margin-left: 0.5rem; font-size: 0.7rem; color: #2fd6a6; border: 1px solid #2fd6a6; border-radius: 3px; padding: 0 0.3rem; vertical-align: middle; }
-.arrows { display: flex; gap: 0.2rem; opacity: 0.35; }
-.option-head:hover .arrows { opacity: 1; }
-.arrows button {
-  width: 1.5rem; height: 1.4rem; padding: 0; font-size: 0.7rem; line-height: 1;
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer;
-}
-.arrows button:disabled { opacity: 0.3; cursor: default; }
-.option-body { padding: 0 0.9rem 0.6rem; }
+/* An open section's title is lit; a collapsed one stays calm. */
+.option-head { display: flex; align-items: center; gap: 0.5em; padding: 0.4em 0.5em 0.4em 0.9em; border-radius: 9px 9px 4px 4px; background: var(--lit); border-bottom: 3px solid var(--lead-solid); cursor: pointer; user-select: none; }
+.collapsed .option-head { background: var(--role); border-radius: 9px; border-bottom: 0; }
+.option-head:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.option-head h2 { flex: 1; margin: 0; }
+.chevron { width: 0.9em; }
+.badge { margin-left: 0.5em; }
+.arrows { display: flex; gap: 0.2em; }
+.arrows button { padding: 0.3em 0.55em; background: var(--disc); line-height: 1; }
+.arrows button:hover:not(:disabled) { background: var(--btn-hover); }
+.arrows button:disabled { color: var(--line2); }
+.option-body { padding: 0.5em 1em 0.8em; }
+.customize .option-body { padding: 0; }
 /* Each section's own first title is the header above. */
 .option-body :deep(> section) { margin-top: 0; }
 .option-body :deep(> section > h2:first-child) { display: none; }
-.menu {
-  position: fixed; z-index: 20; list-style: none; margin: 0; padding: 0.25rem 0; min-width: 12rem;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; box-shadow: 0 4px 12px #0008;
-}
-.menu button {
-  display: block; width: 100%; text-align: left; padding: 0.3rem 0.8rem;
-  background: none; border: none; color: #e8e2d0; cursor: pointer; font: inherit;
-}
-.menu button:hover:not(:disabled) { background: #2a251e; }
-.menu button:disabled { color: #5a5244; cursor: default; }
-.menu .sep { border-top: 1px solid #2a251e; margin: 0.25rem 0; }
+.menu { position: fixed; z-index: 20; list-style: none; margin: 0; padding: 0.3em; min-width: 12em; background: var(--raised); border: 1px solid var(--line2); border-radius: 9px; box-shadow: 0 0 0 2px var(--lead-solid); }
+.menu button { display: block; width: 100%; text-align: left; background: transparent; font-weight: 400; }
+.menu .sep { border-top: 1px solid var(--line2); margin: 0.3em 0; }
 </style>

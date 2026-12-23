@@ -2,8 +2,9 @@
 // How the overlay looks: text size, background opacity and which parts of the item view it shows.
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { applyChanges, DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, type Changes, type ItemSection, type Settings } from "../settings";
+import { applyChanges, DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, shownColor, type Changes, type ItemSection, type Settings } from "../settings";
 import { t } from "../i18n";
+import { readable } from "../readable-color";
 
 const settings = ref<Settings | null>(null);
 const saveError = ref("");
@@ -79,7 +80,7 @@ onUnmounted(() => unlisten?.());
       <span class="name">{{ t("Text size") }}</span>
       <input
         type="range" min="60" max="200" step="1"
-        :value="Math.round(settings.overlay.scale * 100)"
+        :value="Math.round(settings.overlay.scale * 100)" :style="{ '--fill': `${(settings.overlay.scale * 100 - 60) / 1.4}%` }"
         @input="update({ scale: sliderValue($event) }, 60)"
       />
       <span class="value">{{ percent(settings.overlay.scale) }}</span>
@@ -88,7 +89,7 @@ onUnmounted(() => unlisten?.());
       <span class="name">{{ t("Background opacity") }}</span>
       <input
         type="range" min="30" max="100" step="1"
-        :value="Math.round(settings.overlay.opacity * 100)"
+        :value="Math.round(settings.overlay.opacity * 100)" :style="{ '--fill': `${(settings.overlay.opacity * 100 - 30) / 0.7}%` }"
         @input="update({ opacity: sliderValue($event) }, 60)"
       />
       <span class="value">{{ percent(settings.overlay.opacity) }}</span>
@@ -118,8 +119,8 @@ onUnmounted(() => unlisten?.());
     <p class="name sections-title">{{ t("Text colours") }}</p>
     <div class="colors">
       <label v-for="row in COLOR_ROWS" :key="row.key" class="color">
-        <input type="color" :value="settings.textColors[row.key]" @input="setColor(row.key, $event)" />
-        <span :style="{ color: settings.textColors[row.key] }">{{ t(row.name) }}</span>
+        <input type="color" :value="shownColor(row.key, settings.textColors[row.key])" @input="setColor(row.key, $event)" />
+        <span :style="{ color: readable(shownColor(row.key, settings.textColors[row.key])) }">{{ t(row.name) }}</span>
       </label>
       <button class="reset" @click="resetColors">{{ t("Default colours") }}</button>
     </div>
@@ -139,18 +140,8 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.overlay-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.name { color: #e8e2d0; }
-.slider { display: grid; grid-template-columns: 11rem 1fr 4rem; align-items: center; gap: 0.6rem; max-width: 32rem; margin-bottom: 0.3rem; }
-.slider input { accent-color: #2fd6a6; }
-.value { color: #c9c2ad; text-align: right; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
-.sections-title { margin: 0.4rem 0 0.2rem; }
-.colors { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.color { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-.color input { width: 2rem; height: 1.5rem; padding: 0; border: 1px solid #3a342a; background: none; cursor: pointer; }
-.reset { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.2rem 0.7rem; cursor: pointer; }
-.check.strike { margin-top: 0.4rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
+.slider { grid-template-columns: 11em 1fr 4em; }
+.colors { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 1.2em; }
+.color { display: flex; align-items: center; gap: 0.5em; cursor: pointer; }
+.color span { font-weight: 600; }
 </style>

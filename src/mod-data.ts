@@ -42,7 +42,34 @@ function isUsable(d: unknown): d is Stamped {
 
 const isNewer = (d: Stamped) => d.generatedAt > modData.generatedAt;
 
-function use(d: Stamped) {
+/** Data built before relics were added keeps the relics of this version. */
+export function withRelics<T extends ModData>(d: T): T {
+  if (d.tradeRelics || !BUNDLED.tradeRelics) return d;
+  const isRelicBase = ([, b]: [string, ModData["bases"][string]]) => b.domain === "sanctum_relic";
+  const bases = Object.fromEntries(Object.entries(BUNDLED.bases).filter(isRelicBase));
+  const fr = d.fr && BUNDLED.fr;
+  return {
+    ...d,
+    bases: { ...d.bases, ...bases },
+    mods: [...d.mods, ...BUNDLED.mods.filter((m) => m.domain === "sanctum_relic")],
+    tradeBases: [...new Set([...(d.tradeBases ?? []), ...Object.keys(bases)])],
+    tradeRelics: BUNDLED.tradeRelics,
+    ...(fr
+      ? {
+          fr: {
+            ...d.fr!,
+            bases: { ...fr.bases, ...d.fr!.bases },
+            names: { ...fr.names, ...d.fr!.names },
+            toEnglish: { ...fr.toEnglish, ...d.fr!.toEnglish },
+            toFrench: { ...fr.toFrench, ...d.fr!.toFrench },
+          },
+        }
+      : {}),
+  };
+}
+
+function use(downloaded: Stamped) {
+  const d = { ...withRelics(downloaded), es: downloaded.es ?? BUNDLED.es };
   // Data built before the trade stat ids were added keeps the ones of this version.
   Object.assign(modData, d.trade ? d : { ...d, trade: modData.trade ?? BUNDLED.trade });
   clearModCaches();

@@ -1,12 +1,16 @@
 // User settings, stored by the Rust backend (settings.rs) in the app config folder.
 
 import { invoke } from "@tauri-apps/api/core";
+import { LIT_PANE, readable } from "./readable-color";
 import type { CurrencyId } from "./item/currency";
 import type { ItemRules } from "./item/item-rules";
 import type { AlwaysTick, RarityFilter, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
 
 export interface Binding {
-  /** W3C key code ("KeyV", "F5", "AltLeft"…) or "MouseLeft/Right/Middle/Back/Forward". */
+  /**
+   * W3C key code ("KeyV", "F5", "AltLeft"…) or "MouseLeft/Right/Middle/Back/Forward". For letters,
+   * digits and punctuation: the key typed (its place on a QWERTY keyboard), not the place pressed.
+   */
   code: string;
   /** Windows virtual-key code (mouse buttons included). */
   vk: number;
@@ -26,16 +30,36 @@ export const ITEM_SECTIONS: { id: ItemSection; name: string }[] = [
   { id: "source", name: "Note on the values shown" },
 ];
 
+/** The values saved for someone who never chose a colour: each window then uses its theme's own (theme.css). */
 export const DEFAULT_TEXT_COLORS = { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f", priceBars: "#4f8f7b" };
+export type TextColor = keyof typeof DEFAULT_TEXT_COLORS;
+const COLOR_VARIABLES: Record<TextColor, string> = { currentMods: "--current-mods", possibleMods: "--possible-mods", canRoll: "--can-roll", destructive: "--destructive", priceBars: "--price-bars" };
+/** Saved for someone who never chose the colour of the best price label. */
+export const DEFAULT_BEST_COLOR = "#2fd6a6";
 
-/** Puts the text colours in CSS variables, used by the item view. */
+/** The colour the user chose; undefined when it is still the one they started with. */
+export function chosenColor(key: TextColor, value: string | undefined): string | undefined {
+  return value && value.toLowerCase() !== DEFAULT_TEXT_COLORS[key] ? value : undefined;
+}
+/** The colour a text really has: the user's, or the theme's. For the options' swatches. */
+export function shownColor(key: TextColor, value: string | undefined): string {
+  return chosenColor(key, value) ?? themeColor(COLOR_VARIABLES[key]);
+}
+/** A colour of the theme in use, by its variable of theme.css. */
+export const themeColor = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+/** As chosenColor, for the best price label. */
+export const chosenBestColor = (value: string | undefined) => (value && value.toLowerCase() !== DEFAULT_BEST_COLOR ? value : undefined);
+
+/** Puts the user's text colours in the CSS variables of theme.css; what they never chose stays the theme's. */
 export function applyTextColors(colors: Settings["textColors"] | undefined) {
-  const c = { ...DEFAULT_TEXT_COLORS, ...colors };
-  document.documentElement.style.setProperty("--current-mods", c.currentMods);
-  document.documentElement.style.setProperty("--possible-mods", c.possibleMods);
-  document.documentElement.style.setProperty("--can-roll", c.canRoll);
-  document.documentElement.style.setProperty("--destructive", c.destructive);
-  document.documentElement.style.setProperty("--price-bars", c.priceBars);
+  const { style } = document.documentElement;
+  const put = (name: string, value: string | undefined) => (value ? style.setProperty(name, value) : style.removeProperty(name));
+  for (const key of Object.keys(COLOR_VARIABLES) as TextColor[]) {
+    const own = chosenColor(key, colors?.[key]);
+    // A bar isn't read: it keeps the exact colour.
+    put(COLOR_VARIABLES[key], own && key !== "priceBars" ? readable(own) : own);
+    if (key === "currentMods") put("--current-mods-lit", own && readable(own, LIT_PANE));
+  }
 }
 
 /** Modifiers a currency would remove: struck through (default) or only coloured. */
@@ -77,6 +101,12 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
+  theme: "glass" | "amethyst" | "minimal";
+  themeMigrated: boolean;
+  /** The former default look was moved to Stained Glass, once (settings.rs). */
+  glassMigrated: boolean;
+  notepad: string[];
+  noteDetails: import("./note-details").NoteDetails[];
   shortcuts: {
     modCheck: Binding;
     modCheckSticky: Binding;
@@ -90,10 +120,15 @@ export interface Settings {
     screenRead: Binding;
     /** Copies the hovered item and compares it with the saved gear; code "" = not set. */
     compare: Binding;
+    /** Copies the hovered item and opens Advanced Crafting on it; code "" = not set. */
+    advancedCrafting: Binding;
+    /** Copies the hovered item, if any, and opens Advanced Trading; code "" = not set. */
+    advancedTrading: Binding;
     keepOpen: Binding;
     closeOverlay: Binding;
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
     showWindow: Binding;
+    notepad: Binding;
   };
   /** A second key for each shortcut ("Alternate"); code "" = none (the default). */
   altShortcuts: Settings["shortcuts"];
@@ -124,7 +159,7 @@ export interface Settings {
     strikeRemoved: boolean;
   };
   /** Interface language. */
-  language: "auto" | "en" | "fr";
+  language: "auto" | "en" | "fr" | "es";
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
@@ -151,6 +186,7 @@ export interface Settings {
     /** Weapon sets in my gear: only the set in use counts ("swap", the default), or both. */
     /** Tablets added once to the lists of types left out (kept as read; set by the app). */
     tabletsLeftOut?: boolean;
+    relicsLeftOut?: boolean;
     weaponSets?: "swap" | "both";
     /** The weapon set in use, in "swap" mode. */
     activeSet?: 1 | 2;
@@ -175,9 +211,13 @@ export interface Settings {
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
+  /** Travel to a seller's hideout: the version of its warning accepted, 0 = off. Changed by travel_turn_on and travel_turn_off only. */
+  travelAccepted: number;
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
-  /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
+  /** Chat commands (F5 = /hideout): one press sends one command, once. Off until the user turns them on. */
   chatCommands: boolean;
+  /** Wealth's "Send /played" button: a chat command too, with its own switch. */
+  playedCommand: boolean;
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */
@@ -185,6 +225,8 @@ export interface Settings {
   optionsHidden?: string[];
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
+  /** Quit LazyPoe2 once Path of Exile 2, seen running this session, has stayed closed for 10 s. */
+  quitWithGame: boolean;
   /** Last update check, in seconds since 1970. */
   lastUpdateCheck: number;
   /** Donor name and code (hides the donate button). */
@@ -199,6 +241,23 @@ export type SaleType = "securable" | "available" | "onlineleague" | "online" | "
 export type ShortcutId = keyof Settings["shortcuts"];
 
 export const NO_BINDING: Binding = { code: "", vk: 0, modifiers: [], label: "Not set" };
+
+/** "Reset shortcuts": the defaults of settings.rs. The type asks for every shortcut, a new one included. */
+export const DEFAULT_SHORTCUTS: Settings["shortcuts"] = {
+  modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
+  modCheckSticky: NO_BINDING,
+  screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
+  tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
+  tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
+  compare: NO_BINDING,
+  advancedCrafting: NO_BINDING,
+  advancedTrading: NO_BINDING,
+  keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
+  closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
+  showWindow: NO_BINDING,
+  notepad: NO_BINDING,
+  hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
+};
 
 export const getSettings = () => invoke<Settings>("get_settings");
 
@@ -254,8 +313,29 @@ function heldModifiers(e: KeyboardEvent | MouseEvent): Modifier[] {
   return mods;
 }
 
-function keyLabel(e: KeyboardEvent): string {
-  const code = e.code;
+/** Punctuation keys, by Windows virtual-key code (letters and digits follow from theirs). Same as `typed_code` in settings.rs. */
+const PUNCTUATION: Record<number, string> = {
+  0xba: "Semicolon", 0xbb: "Equal", 0xbc: "Comma", 0xbd: "Minus", 0xbe: "Period", 0xbf: "Slash", 0xc0: "Backquote",
+  0xdb: "BracketLeft", 0xdc: "Backslash", 0xdd: "BracketRight", 0xde: "Quote", 0xdf: "Oem8", 0xe2: "IntlBackslash",
+};
+const LAYOUT_KEY = /^(Key[A-Z]|Digit\d|Intl(Backslash|Ro|Yen))$/;
+
+/**
+ * The code of the key typed. e.code is a place on the keyboard: the A of an AZERTY one is "KeyQ".
+ * Only the keys a layout moves; the others (F5, numpad, arrows…) keep their own code.
+ */
+function typedCode(e: KeyboardEvent): string {
+  if (!LAYOUT_KEY.test(e.code) && !Object.values(PUNCTUATION).includes(e.code)) return e.code;
+  const vk = e.keyCode;
+  if (vk >= 0x41 && vk <= 0x5a) return `Key${String.fromCharCode(vk)}`;
+  if (vk >= 0x30 && vk <= 0x39) return `Digit${String.fromCharCode(vk)}`;
+  return PUNCTUATION[vk] ?? e.code;
+}
+
+/** What each place on the keyboard types (navigator.keyboard.getLayoutMap). */
+export type KeyboardLayout = { get(code: string): string | undefined };
+
+function keyLabel(e: KeyboardEvent, code: string, layout?: KeyboardLayout): string {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
   if (code.startsWith("Numpad")) return `Num ${code.slice(6)}`;
@@ -263,19 +343,23 @@ function keyLabel(e: KeyboardEvent): string {
   if (code.startsWith("Alt")) return "Alt";
   if (code.startsWith("Shift")) return "Shift";
   if (code === "Space") return "Space";
-  return e.key.length === 1 ? e.key.toUpperCase() : code;
+  // "ß" in capitals would be "SS".
+  if (e.key.length === 1) return e.key === "ß" ? e.key : e.key.toUpperCase();
+  // An accent key (^ on AZERTY) types nothing by itself: named from the layout.
+  return (e.key === "Dead" && layout?.get(e.code)?.toUpperCase()) || code;
 }
 
 const withModifiers = (mods: Modifier[], label: string) => [...mods, label].join(" + ");
 
 /** Binding from a key press. A lone modifier is only allowed when `allowModifierOnly`. */
-export function bindingFromKey(e: KeyboardEvent, allowModifierOnly: boolean): Binding | null {
+export function bindingFromKey(e: KeyboardEvent, allowModifierOnly: boolean, layout?: KeyboardLayout): Binding | null {
   if (isModifierCode(e.code)) {
     if (!allowModifierOnly) return null;
-    return { code: e.code, vk: e.keyCode, modifiers: [], label: keyLabel(e) };
+    return { code: e.code, vk: e.keyCode, modifiers: [], label: keyLabel(e, e.code) };
   }
   const modifiers = allowModifierOnly ? [] : heldModifiers(e);
-  return { code: e.code, vk: e.keyCode, modifiers, label: withModifiers(modifiers, keyLabel(e)) };
+  const code = typedCode(e);
+  return { code, vk: e.keyCode, modifiers, label: withModifiers(modifiers, keyLabel(e, code, layout)) };
 }
 
 /** Binding from a mouse button. Plain left/right clicks are refused (they would block the game). */

@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { t } from "../i18n";
 import {
   bindingFromKey,
   bindingFromMouse,
+  DEFAULT_SHORTCUTS,
   getSettings,
+  type KeyboardLayout,
   NO_BINDING,
   saveSettings,
   type Binding,
@@ -29,6 +32,7 @@ interface ShortcutRow {
 const props = defineProps<{ section?: "chat" }>();
 
 const ROWS: ShortcutRow[] = [
+  { id: "notepad", name: "Notepad", help: "Open saved texts and regex rules. Not set by default.", hold: false, optional: true },
   { id: "modCheck", name: "Mod check", help: "Copies the hovered item and shows the overlay.", hold: false },
   {
     id: "modCheckSticky",
@@ -62,6 +66,20 @@ const ROWS: ShortcutRow[] = [
     id: "compare",
     name: "Compare with my gear",
     help: "Copies the hovered item and compares it with the one you saved as yours (\"This is my gear\" on an item). Not set by default: the Compare button on the item does the same.",
+    hold: false,
+    optional: true,
+  },
+  {
+    id: "advancedCrafting",
+    name: "Advanced Crafting",
+    help: "Copies the hovered item and opens every crafting method on it, simulated: nothing is crafted in the game. Not set by default: the hammer button on the item and the price check does the same.",
+    hold: false,
+    optional: true,
+  },
+  {
+    id: "advancedTrading",
+    name: "Advanced Trading",
+    help: "Copies the hovered item and opens every filter of the trade site, filled from it; with no item under the cursor, an empty search. Nothing is searched until you press Search. Not set by default: the button in the price check does the same.",
     hold: false,
     optional: true,
   },
@@ -121,12 +139,14 @@ async function setBinding(id: ShortcutId, slot: Slot, binding: Binding) {
   recording.value = null;
 }
 
+/** Names the accent keys, which type nothing by themselves. */
+let layout: KeyboardLayout | undefined;
 function onKeyDown(e: KeyboardEvent) {
   if (!recording.value) return;
   e.preventDefault();
   const { id, slot } = recording.value;
   const row = ROWS.find((r) => r.id === id)!;
-  const binding = bindingFromKey(e, row.hold);
+  const binding = bindingFromKey(e, row.hold, layout);
   if (binding) setBinding(row.id, slot, binding);
 }
 
@@ -159,19 +179,8 @@ async function resetOverlayLayout() {
 async function resetDefaults() {
   if (!settings.value) return;
   settings.value = await saveSettings({
-    shortcuts: {
-      modCheck: { code: "KeyV", vk: 0x56, modifiers: ["Alt"], label: "Alt + V" },
-      modCheckSticky: NO_BINDING,
-      screenRead: { code: "KeyB", vk: 0x42, modifiers: ["Alt"], label: "Alt + B" },
-      tradeSearch: { code: "KeyF", vk: 0x46, modifiers: ["Alt"], label: "Alt + F" },
-      tradeSite: { code: "KeyT", vk: 0x54, modifiers: ["Alt"], label: "Alt + T" },
-      compare: NO_BINDING,
-      keepOpen: { code: "AltLeft", vk: 0x12, modifiers: [], label: "Alt" },
-      closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
-      showWindow: NO_BINDING,
-      hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
-    },
-    altShortcuts: Object.fromEntries(ROWS.map((r) => [r.id, NO_BINDING])) as Settings["shortcuts"],
+    shortcuts: DEFAULT_SHORTCUTS,
+    altShortcuts: Object.fromEntries(Object.keys(DEFAULT_SHORTCUTS).map((id) => [id, NO_BINDING])) as Settings["shortcuts"],
   });
   message.value = t("Shortcuts reset to defaults.");
 }
@@ -222,6 +231,7 @@ onMounted(async () => {
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("mousedown", onMouseDown, true);
   window.addEventListener("mouseup", blockMouseNav, true);
+  (navigator as { keyboard?: { getLayoutMap?: () => Promise<KeyboardLayout> } }).keyboard?.getLayoutMap?.().then((map) => (layout = map), () => {});
   settings.value = await getSettings();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
 });
@@ -271,7 +281,7 @@ onUnmounted(() => {
                 :aria-label="t('Clear')"
                 @click="setBinding(row.id, slot, NO_BINDING)"
               >
-                ×
+                <AppIcon name="x" />
               </button>
             </div>
           </td>
@@ -287,29 +297,15 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.shortcuts { margin-top: 0.4rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 table { border-collapse: collapse; width: 100%; }
-td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertical-align: middle; }
-.name { color: #e8e2d0; }
-.help { color: #8a8170; font-size: 0.85em; }
-.warning { color: #e0a84a; font-size: 0.85em; margin-top: 0.2rem; }
-.tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.4rem; }
-.binding { width: 9.5rem; }
-th { text-align: left; color: #8a7c60; font-weight: normal; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.5rem 0.2rem 0; }
-.slot { display: flex; align-items: center; gap: 0.25rem; }
-.key { min-width: 7.5rem; padding: 0.2rem 0.5rem; background: #1e1a15; border-radius: 3px; white-space: nowrap; }
-.key.recording { border-color: #2fd6a6; color: #2fd6a6; }
-.key.unset { color: #6b604c; font-style: italic; }
-.clear { padding: 0.1rem 0.45rem; background: none; border-color: #3a342a; color: #8a8170; }
-kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
-kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }
-kbd.unset { color: #6b604c; font-style: italic; }
-/* Change and Clear: one under the other, with some room between them. */
-.actions { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
-.actions button { min-width: 5.5rem; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
-button:hover { border-color: #8a7c60; }
-.message { color: #a59d8a; font-size: 0.9em; }
-.reset { margin: 0.5rem 0.5rem 0 0; }
+td { padding: 0.45em 0.6em 0.45em 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.88em; padding: 0 0.6em 0.2em 0; }
+.warning { color: var(--warn); font-size: calc(var(--u) * 0.88); margin-top: 0.2em; }
+.binding { width: 10.5em; }
+.slot { display: flex; align-items: center; gap: 0.25em; }
+.key { min-width: 8.4em; white-space: nowrap; }
+.key.recording, .key.recording:hover:not(:disabled) { background: var(--sel); color: var(--sel-ink); }
+.key.unset:not(.recording) { font-style: italic; font-weight: 400; background: var(--btn-off); box-shadow: inset 0 0 0 1px var(--line); }
+.clear { padding: 0.32em 0.5em; }
+.reset { margin: 0.6em 0.5em 0 0; }
 </style>

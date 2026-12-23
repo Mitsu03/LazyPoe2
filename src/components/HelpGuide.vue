@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import AppIcon from "./AppIcon.vue";
 // Main window's help: what LazyPoe2 does, each feature with its shortcut (as set in the options).
+import type { IconName } from "../icons";
 import { computed } from "vue";
 import { t } from "../i18n";
 import type { Binding, Settings } from "../settings";
@@ -8,7 +10,7 @@ const props = defineProps<{ settings: Settings | null }>();
 const emit = defineEmits<{ openOptions: []; openHelp: [] }>();
 
 interface Feature {
-  icon: string;
+  icon: IconName;
   name: string;
   text: string;
   key?: Binding;
@@ -20,38 +22,59 @@ const features = computed<Feature[]>(() => {
   const s = props.settings;
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
+    { icon: "palette", name: "Theme", noKey: true, text: "Choose Stained glass (default), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved." },
+    { icon: "notebook-pen", name: "Notepad", key: keys?.notepad, text: "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
+    { icon: "coins", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
-      icon: "🔍",
+      icon: "search",
       name: "Mod check",
       key: keys?.modCheck,
       text: "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.",
     },
     {
-      icon: "💰",
+      icon: "coins",
       name: "Price check",
       key: keys?.tradeSearch,
       text: "The item's price on the trade site, with its search editable in the overlay.",
     },
     {
-      icon: "🌐",
+      icon: "hammer",
+      name: "Advanced Crafting",
+      key: keys?.advancedCrafting,
+      text: "Every crafting method in one place, by family, with a search: what works on the item, why not, and its possible results. Chain steps on a simulated copy with their cost. Method 1, experimental, guides you towards the item you choose. Open it with the hammer on an item or in its price check, or give it a shortcut. Nothing is crafted in the game.",
+    },
+    {
+      icon: "search",
+      name: "Advanced Trading",
+      key: keys?.advancedTrading,
+      text: "The trade site's whole search in the overlay: every filter, every modifier, groups of modifiers, sort orders and the bulk exchange. Filled from the item you copied, or empty without one. Open it from the price check or give it a shortcut. It only searches when you press Search.",
+    },
+    {
+      icon: "globe",
       name: "Trade site",
       key: keys?.tradeSite,
       text: "Opens the item's search on the trade site, in your browser.",
     },
     {
-      icon: "🗺️",
+      icon: "house",
+      name: "Travel to a seller's hideout",
+      noKey: true,
+      text: "Optional, off by default, at your own risk: a house button next to the offers. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.",
+    },
+    {
+      icon: "map",
       name: "Map check",
       noKey: true,
       text: "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.",
     },
     !!s?.screenRead && {
-      icon: "👁",
+      icon: "eye",
       name: "Screen read",
       key: keys?.screenRead,
       text: "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
     },
     !!s?.chatCommands && {
-      icon: "🏠",
+      icon: "house",
       name: "Go to hideout",
       key: keys?.hideout,
       text: "Types /hideout in the game chat.",
@@ -66,7 +89,7 @@ const isSet = (b?: Binding) => !!b?.code;
   <section class="guide">
     <ul>
       <li v-for="f in features" :key="f.name">
-        <span class="icon">{{ f.icon }}</span>
+        <AppIcon class="icon" :name="f.icon" />
         <span class="name">{{ t(f.name) }}</span>
         <span class="key">
           <kbd v-if="!f.noKey && isSet(f.key)">{{ f.key!.label }}</kbd>
@@ -77,7 +100,7 @@ const isSet = (b?: Binding) => !!b?.code;
         <span class="text">{{ t(f.text) }}</span>
       </li>
       <li>
-        <span class="icon">⚙️</span>
+        <AppIcon class="icon" name="settings" />
         <button class="name link" @click="emit('openOptions')">{{ t("Options") }}</button>
         <span class="key"></span>
         <span class="text">{{ t("Shortcuts, build profiles, item and map rules, prices, backup of your settings.") }}</span>
@@ -89,7 +112,7 @@ const isSet = (b?: Binding) => !!b?.code;
       <p>
         {{
           t(
-            "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.",
+            "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), click its ×, use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.",
           )
         }}
       </p>
@@ -98,20 +121,12 @@ const isSet = (b?: Binding) => !!b?.code;
 </template>
 
 <style scoped>
-.guide { color: #a59d8a; }
-ul { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; grid-template-columns: auto auto auto 1fr; gap: 0.45rem 0.6rem; align-items: baseline; }
-li { display: contents; }
+.guide { color: var(--text2); }
+ul { list-style: none; padding: 0; margin: 0 0 0.6em; display: grid; grid-template-columns: auto auto auto 1fr; row-gap: 0.15em; }
+li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: 0.7em; align-items: center; padding: 0.35em 0.8em; background: var(--pane-solid); border-radius: 5px; }
 .icon { text-align: center; }
-.name { color: #e8e2d0; font-weight: 600; white-space: nowrap; }
-kbd {
-  font-family: inherit; font-size: 0.85em; white-space: nowrap; color: #d8b36a;
-  border: 1px solid #6b604c; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #1e1a15;
-}
-.unset { font-size: 0.85em; white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed #6b604c; border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
-.link { background: none; border: none; padding: 0; cursor: pointer; text-align: left; font-size: inherit; }
-.link:hover { color: #d8b36a; text-decoration: underline; }
-.closing summary { cursor: pointer; }
-.detailed { margin: 0 0 0.5rem; }
-.detailed .link { color: #d8b36a; }
-.closing p { margin: 0.4rem 0 0 1rem; }
+.name { color: var(--text); font-weight: 700; white-space: nowrap; }
+.unset { padding: 0.05em 0.5em; background: none; color: var(--warn); outline: 1px dashed var(--line2); outline-offset: -1px; font-size: 0.88em; white-space: nowrap; }
+.detailed { margin: 0 0 0.5em; }
+.closing p { margin: 0.4em 0 0 1em; }
 </style>

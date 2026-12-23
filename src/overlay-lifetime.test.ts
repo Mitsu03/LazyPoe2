@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { OverlayLifetime } from "./overlay-lifetime";
 
 describe("overlay lifetime", () => {
@@ -21,4 +21,33 @@ describe("overlay lifetime", () => {
     life.close();
     expect(life.current(resize)).toBe(false);
   });
+});
+
+it("a destroyed overlay cannot be reopened by a late event or pinned refit", () => {
+  const old = new OverlayLifetime();
+  old.open();
+  old.dispose();
+  expect(old.current(old.open())).toBe(false);
+  const replacement = new OverlayLifetime();
+  expect(replacement.current(replacement.open())).toBe(true);
+});
+it("releases an event registration that resolves after destruction", async () => {
+  const life = new OverlayLifetime();
+  const unlisten = vi.fn();
+  let resolve!: (release: () => void) => void;
+  const pending = life.track(new Promise<() => void>((done) => { resolve = done; }));
+  life.dispose();
+  resolve(unlisten);
+  const release = await pending;
+  expect(unlisten).toHaveBeenCalledTimes(1);
+  release(); life.dispose();
+  expect(unlisten).toHaveBeenCalledTimes(1);
+});
+it("releases registered events once on HMR without reviving the old instance", async () => {
+  const life = new OverlayLifetime();
+  const unlisten = vi.fn();
+  const release = await life.track(Promise.resolve(unlisten));
+  life.dispose(); release();
+  expect(unlisten).toHaveBeenCalledTimes(1);
+  expect(life.current(life.open())).toBe(false);
 });

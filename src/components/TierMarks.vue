@@ -81,7 +81,8 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 </script>
 
 <template>
-  <span ref="root" class="tier-marks" :class="{ wide: perTier }">
+  <span ref="root" class="tier-marks">
+    <span class="controls">
     <span v-for="g in GRADES" :key="g" class="mark" :class="[g, { on: current[g] }]">
       <button type="button" :title="t(TITLES[g])" @click.stop="toggle(g)">{{ ICONS[g] }}</button>
       <input type="text" inputmode="numeric" :value="texts[g][0]" :placeholder="current[g] ? t('all') : 'T'" :title="t('From tier')" @input="edit(g, 0, ($event.target as HTMLInputElement).value)" />
@@ -100,6 +101,7 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
         {{ t("per tier") }}
       </button>
     </span>
+    </span>
     <span v-if="perTier" class="tiers">
       <label v-for="(_, i) in tierTexts" :key="i">
         T{{ i + 1 }}
@@ -110,41 +112,24 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 </template>
 
 <style scoped>
-.tier-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; flex: 0 1 auto; max-width: 100%; }
-/* Each tier's box open: the marks take the whole row, the modifier's text goes under them. */
-.tier-marks.wide { flex-basis: 100%; }
-.score { display: inline-flex; align-items: center; gap: 0.15rem; }
-.score input { width: 3.8em; }
-.score.on input { border-color: #2f6a8a; color: #8fc8e8; }
-.per-tier {
-  background: #1e1a15; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.3rem;
-  cursor: pointer; font: inherit; font-size: 0.8em;
-}
-.per-tier.open { color: #8fc8e8; border-color: #2f6a8a; }
-.tiers { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-basis: 100%; font-size: 0.85em; color: #8a8170; }
-.tiers label { display: inline-flex; align-items: center; gap: 0.15rem; }
-.tiers input { width: 2.4em; }
-.score input, .tiers input {
-  text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
-  border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
-}
-.score input::placeholder, .tiers input::placeholder { color: #5a5246; }
-.mark { display: inline-flex; align-items: center; gap: 0.1rem; }
-.mark button {
-  background: #1e1a15; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
-}
-.mark:not(.on) button { opacity: 0.35; filter: grayscale(1); }
-.mark:not(.on) button:hover { opacity: 0.8; filter: none; }
-.mark.low.on button { color: #ff6b6b; border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
-.mark.fair.on button { color: #f0a65a; border-color: #a8692c; }
-.mark.good.on button { color: #8fd6a8; border-color: #3f7d58; }
-.mark input {
-  width: 1.9em; text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
-  border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
-}
-.mark:not(.on) input { opacity: 0.5; }
-.mark.low.on input { border-color: #7a2a30; }
-.mark.fair.on input { border-color: #6e4a26; }
-.mark.good.on input { border-color: #2f5a40; }
-.mark input::placeholder { color: #4a4337; }
+.tier-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; flex: 0 1 auto; max-width: 100%; }
+.controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.6em; }
+.score, .mark { display: inline-flex; align-items: center; gap: 0.15em; }
+input { text-align: center; padding: 0.05em 0.15em; font-size: calc(var(--u) * 0.87); }
+.score input { width: 4.4em; }
+.score.on input { border-color: var(--sel); font-weight: 700; }
+.per-tier { font-size: calc(var(--u) * 0.84); padding: 0.12em 0.5em; }
+.per-tier.open, .per-tier.open:hover:not(:disabled) { background: var(--sel); color: var(--sel-ink); }
+/* Always lines of their own, under the marks: a tier's name and its box never part. */
+.tiers { display: flex; flex-wrap: wrap; gap: 0.35em 0.7em; flex-basis: 100%; font-size: calc(var(--u) * 0.87); }
+.tiers label { display: inline-flex; align-items: center; gap: 0.25em; white-space: nowrap; }
+.tiers input { width: 3.4em; }
+.mark button { min-width: 2em; padding: 0.1em 0.25em; background: var(--field); box-shadow: inset 0 0 0 1px var(--line2); line-height: 1.3; }
+.mark:not(.on) button { filter: grayscale(1); color: var(--muted); }
+/* A mark that is on: its pane, a thick rim, and its own sign. */
+.mark.low.on button { background: var(--bad-pane); box-shadow: inset 0 0 0 2px var(--bad-line); color: var(--bad-text); }
+.mark.fair.on button { background: var(--warn-pane); box-shadow: inset 0 0 0 2px var(--warn); color: var(--warn); }
+.mark.good.on button { background: var(--good-pane); box-shadow: inset 0 0 0 2px var(--good-line); color: var(--good); }
+.mark input { width: 2.1em; }
+.mark.on input { border-color: var(--muted); }
 </style>

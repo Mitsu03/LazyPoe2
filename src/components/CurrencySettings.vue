@@ -73,20 +73,13 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.currencies { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.2rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0 0 0.5rem; }
-.mode { display: flex; flex-direction: column; gap: 0.2rem; margin: 0 0 0.9rem; color: #e8e2d0; }
-.mode label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-h2.next { margin-top: 0.4rem; }
-.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.3rem; }
-.currency {
-  display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.5rem; cursor: pointer; text-align: left;
-  background: #1e1a15; color: #8a8170; border: 1px solid #3a342a; border-radius: 4px; opacity: 0.6;
-}
-.currency img { width: 1.8rem; height: 1.8rem; object-fit: contain; }
-.currency.active { color: #e8e2d0; border-color: #2fd6a6; background: #10302a; opacity: 1; }
-.currency:hover { border-color: #8a7c60; }
-.reset { margin-top: 0.5rem; background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
-.reset:hover { border-color: #8a7c60; }
+.mode { display: flex; flex-direction: column; gap: 0.3em; }
+.mode label { display: flex; align-items: center; gap: 0.5em; cursor: pointer; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.25em; margin-top: 0.5em; }
+.currency { display: flex; align-items: center; gap: 0.55em; padding: 0.3em 0.6em; border-radius: 5px; background: var(--raised); text-align: left; }
+.currency img { flex: none; width: 1.8em; height: 1.8em; object-fit: contain; }
+.currency:not(.active) img { opacity: 0.6; }
+.currency.active, .currency.active:hover:not(:disabled) { background: var(--prefix-lit); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--sel); }
+.currency.active::after { content: "✓"; margin-left: auto; }
+.reset { margin-top: 0.6em; }
 </style>

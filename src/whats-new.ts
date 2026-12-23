@@ -4,6 +4,7 @@
 export interface Text {
   en: string;
   fr: string;
+  es?: string;
 }
 
 export interface ReleaseNotes {
@@ -13,10 +14,470 @@ export interface ReleaseNotes {
   kind: "features" | "fixes";
   title: Text;
   intro?: Text;
-  sections: { heading?: Text; items: Text[] }[];
+  /** `discord`: a button to the Discord server under the list. */
+  sections: { heading?: Text; items: Text[]; discord?: boolean }[];
 }
 
+/** A title kept in English in every language. */
+const sameEverywhere = (text: string): Text => ({ en: text, fr: text, es: text });
+
 export const RELEASE_NOTES: ReleaseNotes[] = [
+{
+  "version": "0.3.39",
+  "kind": "features",
+  "title": sameEverywhere("NOW I HAVE A NEW SKIN HO-HO-HO"),
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "New look, Stained glass, for every window. What you ticked is lit, the rest stays calm over the game.",
+          "fr": "Nouveau style, Vitrail, pour toutes les fenêtres. Ce que vous cochez s'éclaire, le reste est plus discret par-dessus le jeu.",
+          "es": "Nuevo estilo, Vidriera, para todas las ventanas. Lo que marca se ilumina y el resto queda más discreto sobre el juego."
+        },
+        {
+          "en": "Functions and shortcuts are unchanged.",
+          "fr": "Les fonctions et les raccourcis ne changent pas.",
+          "es": "Las funciones y los atajos no cambian."
+        },
+        {
+          "en": "The colours you chose are kept. One too dark to read is shown lighter, without changing your setting.",
+          "fr": "Les couleurs que vous avez choisies sont gardées. Une couleur trop sombre pour être lue est affichée plus claire, sans changer votre réglage.",
+          "es": "Los colores que eligió se conservan. Un color demasiado oscuro para leerse se muestra más claro, sin cambiar su ajuste."
+        },
+        {
+          "en": "If you still had the former default theme, it changes once to Stained glass. Amethyst and gold, and Minimal, stay available in Options → Language and window.",
+          "fr": "Si vous aviez encore l'ancien thème par défaut, il passe une seule fois à Vitrail. Améthyste et or, et Minimal, restent disponibles dans Options → Langue et fenêtre.",
+          "es": "Si aún tenía el tema predeterminado anterior, pasa una sola vez a Vidriera. Amatista y oro, y Minimal, siguen disponibles en Opciones → Idioma y ventana."
+        },
+        {
+          "en": "Easier to read: tiers, ticks and states are never told by colour alone, and the element reached with the keyboard is outlined.",
+          "fr": "Plus lisible : les tiers, les cases et les états ne dépendent jamais de la seule couleur, et l'élément atteint au clavier est entouré.",
+          "es": "Más fácil de leer: los tiers, las casillas y los estados nunca dependen solo del color, y el elemento alcanzado con el teclado aparece enmarcado."
+        },
+        {
+          "en": "New font made for easy reading, Atkinson Hyperlegible Next. It comes with the application, nothing is downloaded.",
+          "fr": "Nouvelle police conçue pour être facile à lire, Atkinson Hyperlegible Next. Elle est fournie avec l'application, rien n'est téléchargé.",
+          "es": "Nueva fuente pensada para leer con facilidad, Atkinson Hyperlegible Next. Viene con la aplicación, no se descarga nada."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.38",
+  "kind": "features",
+  "title": {
+    "en": "Wealth in 4K, to test",
+    "fr": "Richesse en 4K, à tester",
+    "es": "Riqueza en 4K, para probar"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Wealth: Refresh now works in 4K, 16:9 or ultrawide, and in any game window from 1080 to 2880 px high. Before, only 1080 and 1440 were accepted. Nothing changes at 1080 and 1440.",
+          "fr": "Richesse : Actualiser marche maintenant en 4K, 16:9 ou ultralarge, et dans toute fenêtre de jeu de 1080 à 2880 px de haut. Avant, seuls 1080 et 1440 étaient acceptés. Rien ne change en 1080 et en 1440.",
+          "es": "Riqueza: Actualizar funciona ahora en 4K, 16:9 o ultrapanorámico, y en cualquier ventana del juego de 1080 a 2880 px de alto. Antes solo se admitían 1080 y 1440. Nada cambia en 1080 y 1440."
+        }
+      ]
+    },
+    {
+      "heading": {
+        "en": "To test, with your feedback on Discord",
+        "fr": "À tester, avec vos retours sur Discord",
+        "es": "Para probar, con sus comentarios en Discord"
+      },
+      "items": [
+        {
+          "en": "Reading at these new sizes is still being tested: compare the counts with the game.",
+          "fr": "La lecture à ces nouvelles tailles est encore en test : comparez les quantités avec le jeu.",
+          "es": "La lectura a estos nuevos tamaños sigue en pruebas: compare las cantidades con el juego."
+        },
+        {
+          "en": "If a count is wrong, report it on Discord with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.",
+          "fr": "Si une quantité est fausse, signalez-la sur Discord avec deux captures : l'écran du jeu en entier avec l'onglet de devises ouvert (PNG, ni redimensionné ni recadré), et le résultat de LazyPoe2 qui montre l'erreur. Donnez aussi la résolution de votre écran et dites si le HDR est activé. Cachez les noms, pas les nombres.",
+          "es": "Si una cantidad es errónea, comuníquelo en Discord con dos capturas: la pantalla completa del juego con la pestaña de objetos monetarios abierta (PNG, sin redimensionar ni recortar) y el resultado de LazyPoe2 que muestra el error. Indique también la resolución de su pantalla y si el HDR está activado. Oculte los nombres, no los números."
+        },
+        {
+          "en": "Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count. At these new sizes, empty slots are shown as unreadable too.",
+          "fr": "Les compteurs illisibles ne sont pas dans le total, qui peut donc être trop bas. « Illisible » (« Inconnu » dans la liste) n'est pas une quantité fausse. À ces nouvelles tailles, les emplacements vides sont aussi affichés comme illisibles.",
+          "es": "Los contadores ilegibles no entran en el total, que por eso puede ser demasiado bajo. «Ilegible» («Desconocida» en la lista) no es una cantidad errónea. A estos nuevos tamaños, los huecos vacíos también aparecen como ilegibles."
+        },
+        {
+          "en": "You take the screenshots: LazyPoe2 sends and saves none.",
+          "fr": "C'est vous qui faites les captures : LazyPoe2 n'en envoie et n'en enregistre aucune.",
+          "es": "Las capturas las hace usted: LazyPoe2 no envía ni guarda ninguna."
+        }
+      ],
+      "discord": true
+    }
+  ]
+},
+{
+  "version": "0.3.37",
+  "kind": "fixes",
+  "title": {
+    "en": "Right tiers at the Well of Souls, windows that stay open",
+    "fr": "Les bons tiers au Puits des âmes, des fenêtres qui restent ouvertes",
+    "es": "Los grados correctos en el Pozo de las almas y ventanas que no se cierran"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "At the Well of Souls, the tiers shown on screen are now those of the item you are revealing. They could be those of another kind of item: evasion boots showed the tiers of a shield.",
+          "fr": "Au Puits des âmes, les tiers affichés à l'écran sont maintenant ceux de l'objet que vous révélez. Ils pouvaient être ceux d'un autre type d'objet : des bottes d'évasion affichaient les tiers d'un bouclier.",
+          "es": "En el Pozo de las almas, los grados que se muestran en pantalla son ahora los del objeto que usted revela. Podían ser los de otro tipo de objeto: unas botas de evasión mostraban los grados de un escudo."
+        },
+        {
+          "en": "The item is named above the tiers. If LazyPoe2 doesn't recognise it, it no longer shows a doubtful tier: a message says what to do, with your own shortcuts.",
+          "fr": "L'objet est nommé au-dessus des tiers. Si LazyPoe2 ne le reconnaît pas, il n'affiche plus de tier douteux : un message dit quoi faire, avec vos propres raccourcis.",
+          "es": "El objeto aparece nombrado encima de los grados. Si LazyPoe2 no lo reconoce, ya no muestra un grado dudoso: un mensaje dice qué hacer, con sus propios atajos."
+        },
+        {
+          "en": "Items copied from a French or Spanish game: the tiers of a modifier are now those of the item's own base.",
+          "fr": "Objets copiés depuis un jeu en français ou en espagnol : les tiers d'un modificateur sont maintenant ceux de la base de l'objet.",
+          "es": "Objetos copiados desde un juego en francés o en español: los grados de un modificador son ahora los de la base del objeto."
+        },
+        {
+          "en": "Advanced Trading and Advanced Crafting no longer close by themselves when you search, pick something, use a list or move the mouse away. A click in the game, Alt-Tab, the close shortcut and the × still close them. The price check and the mod check are protected too, except that the mod check still closes when you move the mouse away.",
+          "fr": "L'Échange avancé et l'Artisanat avancé ne se ferment plus tout seuls quand vous cherchez, choisissez un élément, utilisez une liste ou éloignez la souris. Un clic dans le jeu, Alt-Tab, le raccourci de fermeture et la croix × les ferment toujours. La recherche de prix et l'analyse des mods sont protégées aussi, mais l'analyse des mods se ferme toujours quand vous éloignez la souris.",
+          "es": "El Comercio avanzado y la Fabricación avanzada ya no se cierran solos cuando busca, elige algo, usa una lista o aleja el ratón. Un clic en el juego, Alt-Tab, el atajo de cierre y la × los siguen cerrando. La consulta de precio y la revisión de mods también están protegidas, pero la revisión de mods se sigue cerrando al alejar el ratón."
+        },
+        {
+          "en": "Copy the same item again, and Advanced Trading and Advanced Crafting show your search, its results and your steps as you left them, until LazyPoe2 restarts.",
+          "fr": "Copiez de nouveau le même objet : l'Échange avancé et l'Artisanat avancé retrouvent votre recherche, ses résultats et vos étapes, jusqu'au redémarrage de LazyPoe2.",
+          "es": "Copie de nuevo el mismo objeto: el Comercio avanzado y la Fabricación avanzada recuperan su búsqueda, sus resultados y sus pasos, hasta que LazyPoe2 se reinicie."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.36",
+  "kind": "features",
+  "title": {
+    "en": "Price searches without hidden filters, and guided crafting",
+    "fr": "Des recherches de prix sans filtre caché, et un artisanat guidé",
+    "es": "Búsquedas de precio sin filtros ocultos y fabricación guiada"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Price searches no longer leave out any item because of its state: Corrupted, Mirrored, Sanctified and Fractured all start on “With or without”, gems included. To filter, choose Yes or No in the lists of the price check or of Advanced Trading, then search again.",
+          "fr": "Les recherches de prix n'écartent plus aucun objet à cause de son état : corrompu, reflété, sanctifié et fracturé partent tous sur « Avec ou sans », gemmes comprises. Pour filtrer, choisissez Oui ou Non dans les listes de la recherche de prix ou de l'Échange avancé, puis relancez la recherche.",
+          "es": "Las búsquedas de precio ya no excluyen ningún objeto por su estado: corrupto, reflejado, santificado y fracturado empiezan todos en «Con o sin», gemas incluidas. Para filtrar, elija Sí o No en las listas de la consulta de precio o del Comercio avanzado y vuelva a buscar."
+        },
+        {
+          "en": "New and experimental: Method 1, in Advanced Crafting. Choose the modifiers you want, and LazyPoe2 tells you the next step, why, its known cost and what to do if it fails. It follows a players' chart: no result is promised, and nothing is done in the game.",
+          "fr": "Nouveau et expérimental : la Méthode 1, dans l'Artisanat avancé. Choisissez les modificateurs voulus, et LazyPoe2 vous dit la prochaine étape, pourquoi, son coût connu et quoi faire si elle échoue. Elle suit un schéma de joueurs : aucun résultat n'est promis, et rien n'est fait dans le jeu.",
+          "es": "Nuevo y experimental: el Método 1, en la Fabricación avanzada. Elija los modificadores que quiere y LazyPoe2 le dice el siguiente paso, por qué, su coste conocido y qué hacer si falla. Sigue un esquema de jugadores: no se promete ningún resultado y no se hace nada en el juego."
+        },
+        {
+          "en": "Travel to a seller's hideout, removed in 0.3.35, is back as an option, off by default. It uses a part of GGG's site that GGG hasn't documented for other apps, and your account can be sanctioned. Read the warning in Options → Price check before turning it on.",
+          "fr": "Le voyage au repaire d'un vendeur, retiré dans la 0.3.35, revient en option, désactivé par défaut. Il utilise une partie du site de GGG que GGG n'a pas documentée pour les autres applications, et votre compte peut être sanctionné. Lisez l'avertissement dans Options → Prix (site d'échange) avant de l'activer.",
+          "es": "El viaje a la guarida de un vendedor, eliminado en la 0.3.35, vuelve como opción, desactivado por defecto. Usa una parte del sitio de GGG que GGG no ha documentado para otras aplicaciones, y su cuenta puede ser sancionada. Lea la advertencia en Opciones → Consulta de precio antes de activarlo."
+        },
+        {
+          "en": "Price check: enchantments, instilled passive skills and sockets have their own rows. They are unticked at first: tick one to search for it.",
+          "fr": "Recherche de prix : les enchantements, les talents passifs instillés et les châsses ont leurs propres lignes. Elles sont décochées au départ : cochez-en une pour la chercher.",
+          "es": "Consulta de precio: los encantamientos, las habilidades pasivas instiladas y los engarces tienen sus propias filas. Empiezan sin marcar: marque una para buscarla."
+        },
+        {
+          "en": "The crafting simulation goes further: Fluxes to the end, a socketed augment replaced by another, more Vaal Orb results, and defences and physical damage recalculated after a quality change.",
+          "fr": "La simulation d'artisanat va plus loin : les Flux jusqu'au bout, une amélioration enchâssée remplacée par une autre, plus de résultats de l'Orbe vaal, et les défenses et dégâts physiques recalculés après un changement de qualité.",
+          "es": "La simulación de fabricación llega más lejos: los Flujos hasta el final, una mejora engarzada reemplazada por otra, más resultados del Orbe vaal, y las defensas y el daño físico recalculados tras un cambio de calidad."
+        },
+        {
+          "en": "Crafting rules corrected: opposite omens can't be active together, an omen that would do nothing is greyed out with the reason, and a step that can't work is refused with the reason. What isn't established is said.",
+          "fr": "Règles d'artisanat corrigées : deux présages opposés ne peuvent plus être actifs ensemble, un présage sans effet est grisé avec la raison, et une étape impossible est refusée avec la raison. Ce qui n'est pas établi est dit.",
+          "es": "Reglas de fabricación corregidas: dos augurios opuestos ya no pueden estar activos a la vez, un augurio sin efecto aparece en gris con el motivo, y un paso imposible se rechaza con el motivo. Lo que no está establecido se indica."
+        },
+        {
+          "en": "Bulk exchange offers are sorted by price in every currency poe.ninja knows. When a poe.ninja category doesn't answer, the other prices still show.",
+          "fr": "Les offres de l'échange en gros sont triées par prix dans toutes les monnaies connues de poe.ninja. Quand une catégorie de poe.ninja ne répond pas, les autres prix s'affichent quand même.",
+          "es": "Las ofertas del intercambio masivo se ordenan por precio en todas las monedas que conoce poe.ninja. Cuando una categoría de poe.ninja no responde, los demás precios se siguen mostrando."
+        },
+        {
+          "en": "Items copied from a French or Spanish game: stack sizes, granted skills and the maximum quality are now read.",
+          "fr": "Objets copiés depuis un jeu en français ou en espagnol : la taille des piles, les compétences accordées et la qualité maximale sont maintenant lues.",
+          "es": "Objetos copiados desde un juego en francés o en español: ahora se leen el tamaño de las pilas, las habilidades otorgadas y la calidad máxima."
+        },
+        {
+          "en": "The options now describe the /hideout and Send /played commands correctly: one press or click sends one command, once. They stay off by default.",
+          "fr": "Les options décrivent maintenant correctement les commandes /hideout et Envoyer /played : un appui ou un clic envoie une commande, une seule fois. Elles restent désactivées par défaut.",
+          "es": "Las opciones describen ahora correctamente los comandos /hideout y Enviar /played: una pulsación o un clic envía un comando, una sola vez. Siguen desactivados por defecto."
+        },
+        {
+          "en": "The main window and Options → About show GGG's notice: “This product isn't affiliated with or endorsed by Grinding Gear Games in any way.”",
+          "fr": "La fenêtre principale et Options → À propos affichent la mention demandée par GGG : ce produit n'est ni affilié à Grinding Gear Games, ni approuvé par eux, de quelque manière que ce soit.",
+          "es": "La ventana principal y Opciones → Acerca de muestran el aviso que pide GGG: este producto no está afiliado a Grinding Gear Games ni respaldado por ellos de ninguna manera."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.35",
+  "kind": "fixes",
+  "title": {
+    "en": "Travel to a seller's hideout removed",
+    "fr": "Voyage au repaire d'un vendeur retiré",
+    "es": "Viaje a la guarida de un vendedor eliminado"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "The button that took you to a seller's hideout, in the price check, the exchange sellers and Advanced Trading, is removed: GGG's rules don't allow it. Please update.",
+          "fr": "Le bouton qui vous emmenait au repaire d'un vendeur, dans la vérification de prix, la liste des vendeurs de l'échange et l'Échange avancé, est retiré : les règles de GGG ne l'autorisent pas. Merci de mettre à jour.",
+          "es": "El botón que lo llevaba a la guarida de un vendedor, en la consulta de precio, la lista de vendedores del intercambio y el Comercio avanzado, se ha eliminado: las reglas de GGG no lo permiten. Actualice, por favor."
+        },
+        {
+          "en": "The trade-site login in the options only served that button: it is removed too. The one saved by an older version is deleted from your PC when LazyPoe2 starts.",
+          "fr": "La connexion au site d'échange, dans les options, ne servait qu'à ce bouton : elle est retirée aussi. Celle enregistrée par une ancienne version est supprimée de votre PC au démarrage de LazyPoe2.",
+          "es": "La sesión del sitio de comercio, en las opciones, solo servía para ese botón: también se ha eliminado. La que guardó una versión anterior se borra de su PC al iniciar LazyPoe2."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.34",
+  "kind": "features",
+  "title": {
+    "en": "Amulet instilling in Advanced Crafting",
+    "fr": "Instiller les amulettes dans l'Artisanat avancé",
+    "es": "Instilar amuletos en la Fabricación avanzada"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Instil an amulet in Advanced Crafting: search a passive skill by name or effect, and see its three Liquid Emotions, their order and the total price. Or place the emotions and see what they give: 960 passive skills, from GGG's own data.",
+          "fr": "Instillez une amulette dans l'Artisanat avancé : cherchez un talent passif par nom ou par effet, et voyez ses trois émotions liquides, leur ordre et le prix total. Ou placez les émotions et voyez ce qu'elles donnent : 960 talents passifs, d'après les données officielles de GGG.",
+          "es": "Instile un amuleto en la Fabricación avanzada: busque una habilidad pasiva por nombre o efecto y vea sus tres emociones líquidas, su orden y el precio total. O coloque las emociones y vea qué dan: 960 habilidades pasivas, según los datos oficiales de GGG."
+        },
+        {
+          "en": "The passive skill already on the amulet is read, then replaced in the simulation. No official text confirms that rule, nor says whether a Corrupted amulet can be instilled: LazyPoe2 tells you so.",
+          "fr": "Le talent passif déjà présent sur l'amulette est lu, puis remplacé dans la simulation. Aucun texte officiel ne confirme cette règle, ni ne dit si une amulette corrompue peut être instillée : LazyPoe2 vous le signale.",
+          "es": "La habilidad pasiva que ya tiene el amuleto se lee y luego se reemplaza en la simulación. Ningún texto oficial confirma esa regla ni dice si un amuleto corrupto se puede instilar: LazyPoe2 se lo indica."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.33",
+  "kind": "features",
+  "title": {
+    "en": "Advanced Crafting, Advanced Trading, and saves for both",
+    "fr": "Artisanat avancé, Échange avancé, et des sauvegardes pour les deux",
+    "es": "Fabricación avanzada, Comercio avanzado y guardado para ambos"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Advanced Crafting: every crafting method, sorted by family, with a search. For your item it says what works and why, the possible results, the omens that change them and the price. Open it with the hammer on an item or in its price check.",
+          "fr": "Artisanat avancé : toutes les méthodes d'artisanat, rangées par famille, avec une recherche. Pour votre objet, il dit ce qui marche et pourquoi, les résultats possibles, les présages qui les changent et le prix. Ouvrez-le avec le marteau, sur un objet ou dans sa recherche de prix.",
+          "es": "Fabricación avanzada: todos los métodos de fabricación, ordenados por familia, con un buscador. Para su objeto dice qué funciona y por qué, los resultados posibles, los augurios que los cambian y el precio. Ábrala con el martillo, en un objeto o en su búsqueda de precio."
+        },
+        {
+          "en": "Chain the steps on a copy of the item: click the modifier to remove, choose the result, undo, and see the total cost. It is a simulation: nothing is done in the game, you choose the result yourself, and some methods or results can't be simulated. LazyPoe2 then says so.",
+          "fr": "Enchaînez les étapes sur une copie de l'objet : cliquez sur le modificateur à retirer, choisissez le résultat, annulez, et voyez le coût total. C'est une simulation : rien n'est fait dans le jeu, vous choisissez vous-même le résultat, et certaines méthodes ou certains résultats ne peuvent pas être simulés. LazyPoe2 le dit alors.",
+          "es": "Encadene los pasos en una copia del objeto: haga clic en el modificador que se elimina, elija el resultado, deshaga y vea el coste total. Es una simulación: no se hace nada en el juego, usted mismo elige el resultado, y algunos métodos o resultados no se pueden simular. LazyPoe2 lo indica entonces."
+        },
+        {
+          "en": "Advanced Trading: the filters of the official trade site inside the overlay, with groups of modifiers, free prefixes and suffixes, many sort orders and the bulk exchange. It starts from your item or empty, and searches only when you press Search.",
+          "fr": "Échange avancé : les filtres du site d'échange officiel dans l'overlay, avec les groupes de modificateurs, les préfixes et suffixes libres, de nombreux tris et l'échange en gros. Il part de votre objet ou de zéro, et ne cherche que quand vous appuyez sur Rechercher.",
+          "es": "Comercio avanzado: los filtros del sitio de comercio oficial dentro del overlay, con grupos de modificadores, prefijos y sufijos libres, muchos órdenes y el intercambio masivo. Empieza desde su objeto o vacío, y solo busca cuando pulsa Buscar."
+        },
+        {
+          "en": "Live search and weighted sums need your login: they open on the official trade site, with the same search. Item and modifier names in Advanced Trading are in English for now.",
+          "fr": "La recherche en direct et les sommes pondérées demandent votre connexion : elles s'ouvrent sur le site d'échange officiel, avec la même recherche. Les noms d'objets et de modificateurs de l'Échange avancé sont en anglais pour l'instant.",
+          "es": "La búsqueda en vivo y las sumas ponderadas necesitan su sesión: se abren en el sitio de comercio oficial, con la misma búsqueda. Los nombres de objetos y modificadores del Comercio avanzado están en inglés por ahora."
+        },
+        {
+          "en": "Save your crafts and your trades under a name, then open them again later, even without the item. You can rename, replace or delete them. They stay on your PC and go with the settings when you export them.",
+          "fr": "Enregistrez vos artisanats et vos recherches sous un nom, puis rouvrez-les plus tard, même sans l'objet. Vous pouvez les renommer, les remplacer ou les supprimer. Ils restent sur votre PC et suivent les réglages quand vous les exportez.",
+          "es": "Guarde sus fabricaciones y sus búsquedas con un nombre y ábralas de nuevo más tarde, incluso sin el objeto. Puede renombrarlas, reemplazarlas o eliminarlas. Se quedan en su PC y acompañan a los ajustes cuando los exporta."
+        },
+        {
+          "en": "Two new shortcuts open Advanced Crafting and Advanced Trading directly. They have no key at first: choose yours in Options → Shortcuts.",
+          "fr": "Deux nouveaux raccourcis ouvrent directement l'Artisanat avancé et l'Échange avancé. Ils n'ont pas de touche au départ : choisissez la vôtre dans Options → Raccourcis.",
+          "es": "Dos atajos nuevos abren directamente la Fabricación avanzada y el Comercio avanzado. Al principio no tienen tecla: elija la suya en Opciones → Atajos."
+        },
+        {
+          "en": "The Amethyst theme now colours its buttons too.",
+          "fr": "Le thème Améthyste colore maintenant aussi ses boutons.",
+          "es": "El tema Amatista ahora también colorea sus botones."
+        },
+        {
+          "en": "The icons of Mirrors and of Greater and Perfect Orbs show in the prices again.",
+          "fr": "Les icônes des Miroirs et des Orbes supérieurs et parfaits s'affichent de nouveau dans les prix.",
+          "es": "Los iconos de los Espejos y de los Orbes mayores y perfectos vuelven a verse en los precios."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.32",
+  "kind": "features",
+  "title": {
+    "en": "A close button everywhere, safer notes",
+    "fr": "Une croix de fermeture partout, des notes mieux protégées",
+    "es": "Una × para cerrar en todas partes y notas más seguras"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "A close button (×) is now at the top right of the in-game window in every view: item check, price check, currency exchange, map check and screen reading. It works whether the window is pinned or not, and closes only that window.",
+          "fr": "Une croix (×) de fermeture est maintenant en haut à droite de la fenêtre en jeu, dans toutes les vues : analyse d'objet, prix, échange de devises, vérification de carte et lecture d'écran. Elle marche que la fenêtre soit épinglée ou non, et ne ferme que cette fenêtre.",
+          "es": "Ahora hay una × para cerrar arriba a la derecha de la ventana en el juego, en todas las vistas: revisión de objeto, precio, intercambio de divisas, revisión de mapa y lectura de pantalla. Funciona con la ventana fijada o no, y solo cierra esa ventana."
+        },
+        {
+          "en": "Notepad: deleting a note now asks for confirmation, so a note is no longer lost by a wrong click.",
+          "fr": "Bloc-notes : supprimer une note demande maintenant une confirmation, pour ne plus en perdre une par un clic de trop.",
+          "es": "Bloc de notas: eliminar una nota ahora pide confirmación, para no perderla por un clic de más."
+        },
+        {
+          "en": "Screen notes stay on the right monitor when you use several.",
+          "fr": "Les notes à l'écran restent sur le bon écran quand vous en utilisez plusieurs.",
+          "es": "Las notas en pantalla se quedan en el monitor correcto si usa varios."
+        },
+        {
+          "en": "Shortcuts now show and use the letter you really type, on AZERTY, QWERTZ and other keyboards. Your saved shortcuts are converted automatically. \"Reset shortcuts\" now includes the Notepad one.",
+          "fr": "Les raccourcis affichent et utilisent maintenant la lettre que vous tapez vraiment, sur les claviers AZERTY, QWERTZ et autres. Vos raccourcis enregistrés sont convertis automatiquement. « Réinitialiser les raccourcis » inclut maintenant celui du Bloc-notes.",
+          "es": "Los atajos ahora muestran y usan la letra que usted escribe de verdad, en teclados AZERTY, QWERTZ y otros. Sus atajos guardados se convierten automáticamente. «Restablecer atajos» ahora incluye el del Bloc de notas."
+        },
+        {
+          "en": "Prices are never searched in the wrong league: if the current league isn't known yet, LazyPoe2 says so and asks poe.ninja again.",
+          "fr": "Les prix ne sont plus jamais cherchés dans la mauvaise ligue : si la ligue actuelle n'est pas encore connue, LazyPoe2 le dit et redemande à poe.ninja.",
+          "es": "Los precios ya no se buscan nunca en la liga equivocada: si la liga actual aún no se conoce, LazyPoe2 lo indica y vuelve a preguntar a poe.ninja."
+        },
+        {
+          "en": "Prices and tiers read on screen disappear as soon as you press a key, click or scroll, and after 10 seconds at most. Press the shortcut again to read the page again.",
+          "fr": "Les prix et les tiers lus à l'écran disparaissent dès que vous appuyez sur une touche, cliquez ou faites défiler, et au plus tard après 10 secondes. Appuyez de nouveau sur le raccourci pour relire la page.",
+          "es": "Los precios y grados leídos en pantalla desaparecen en cuanto pulse una tecla, haga clic o use la rueda, y a los 10 segundos como máximo. Pulse de nuevo el atajo para volver a leer la página."
+        },
+        {
+          "en": "Wealth keeps the last 200 readings of each league: a new league no longer erases the history of the others.",
+          "fr": "Richesse garde les 200 dernières lectures de chaque ligue : une nouvelle ligue n'efface plus l'historique des autres.",
+          "es": "Riqueza conserva las últimas 200 lecturas de cada liga: una liga nueva ya no borra el historial de las demás."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.31",
+  "kind": "features",
+  "title": {
+    "en": "Clearer icons and note creation",
+    "fr": "Icônes et création de notes améliorées",
+    "es": "Iconos y creación de notas mejorados"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Lucide icons unify interface actions and navigation. Selected crafting currencies keep their green highlight in Amethyst.",
+          "fr": "Les icônes Lucide harmonisent les actions et la navigation. Les devises de fabrication sélectionnées conservent leur surbrillance verte dans Améthyste.",
+          "es": "Los iconos Lucide unifican las acciones y la navegación. Las divisas de fabricación seleccionadas conservan el resaltado verde en Amatista."
+        },
+        {
+          "en": "Choose a note’s title, format, task priorities and screen style before saving. New notes start with transparent backgrounds; opacity remains directly accessible. Cancel discards unsaved changes. Existing notes keep their settings.",
+          "fr": "Choisissez le titre, le format, les priorités des tâches et le style à l’écran avant de sauvegarder une note. Les nouvelles notes ont un fond transparent ; l’opacité reste directement accessible. Annuler abandonne les modifications non sauvegardées. Les notes existantes conservent leurs réglages.",
+          "es": "Elija el título, el formato, las prioridades de las tareas y el estilo en pantalla antes de guardar una nota. Las notas nuevas tienen fondo transparente; la opacidad sigue accesible directamente. Cancelar descarta los cambios sin guardar. Las notas existentes conservan sus ajustes."
+        },
+        {
+          "en": "Updated French and Spanish help for note creation. README screenshots retain their documented simulated-data provenance.",
+          "fr": "Aide à la création de notes mise à jour en français et en espagnol. Les captures du README conservent leur provenance documentée avec des données simulées.",
+          "es": "Ayuda de creación de notas actualizada en francés y español. Las capturas del README conservan su procedencia documentada con datos simulados."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.30",
+  "kind": "features",
+  "title": {
+    "en": "Screen notes and Amethyst",
+    "fr": "Notes à l’écran et Améthyste",
+    "es": "Notas en pantalla y Amatista"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Screen notes: titles, text, bullets and tasks, custom styles, drag and resize while the main menu has focus; locked notes let clicks pass through. Double-click an unlocked note to edit it in Notepad.",
+          "fr": "Notes à l’écran : titres, texte, listes et tâches, styles personnalisés, déplacement et redimensionnement lorsque le menu principal a le focus ; les notes verrouillées laissent passer les clics. Double-cliquez sur une note déverrouillée pour la modifier dans le Bloc-notes.",
+          "es": "Notas en pantalla: títulos, texto, listas y tareas, estilos personalizados, movimiento y tamaño con el menú principal enfocado; las notas bloqueadas dejan pasar los clics. Haga doble clic en una nota desbloqueada para editarla en el Bloc de notas."
+        },
+        {
+          "en": "Amethyst and gold is the default theme; Minimal remains available. Windows remember the selected theme from startup, and item title colors extend across the artwork.",
+          "fr": "Améthyste et or devient le thème par défaut ; Minimal reste disponible. Les fenêtres reprennent le thème choisi dès le démarrage et les couleurs des titres couvrent toute la texture.",
+          "es": "Amatista y oro es el tema por defecto; Minimal sigue disponible. Las ventanas recuerdan el tema desde el inicio y los colores de los títulos cubren toda la textura."
+        },
+        {
+          "en": "Optional quit with Path of Exile 2, disabled by default, with a 10-second delay after the game closes.",
+          "fr": "Fermeture facultative avec Path of Exile 2, désactivée par défaut, avec un délai de 10 secondes après la fermeture du jeu.",
+          "es": "Cierre opcional con Path of Exile 2, desactivado por defecto, con una espera de 10 segundos tras cerrar el juego."
+        },
+        {
+          "en": "Well of Souls modifier tiers remain available when the last checked item was an omen or currency. New interface texts are translated into French and Spanish.",
+          "fr": "Les tiers des modificateurs du Puits des âmes restent disponibles lorsque le dernier objet vérifié était un présage ou une devise. Les nouveaux textes sont traduits en français et en espagnol.",
+          "es": "Los niveles de modificadores del Pozo de las Almas siguen disponibles si el último objeto consultado era un presagio o una divisa. Los textos nuevos están traducidos al francés y al español."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.29",
+  "kind": "features",
+  "title": {
+    "en": "Wealth, Notepad and Spanish",
+    "fr": "Wealth, bloc-notes et espagnol",
+    "es": "Wealth, bloc de notas y español"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Wealth: manual Currency stash surveys, local history, sortable tables, totals in divines and divines per hour. Optional Send /played; no automatic game action.",
+          "fr": "Wealth : relevés manuels de l’onglet de devises, historique local, tableaux triables, totaux en divines et divines par heure. Envoi /played facultatif ; aucune action automatique en jeu.",
+          "es": "Wealth: consultas manuales de la pestaña de divisas, historial local, tablas ordenables, totales en divinas y divinas por hora. Envío /played opcional; ninguna acción automática en el juego."
+        },
+        {
+          "en": "Notepad: local notes with exact copy, editing and deletion, an optional configurable shortcut and a poe.re link. No automatic regex execution or game input.",
+          "fr": "Bloc-notes : notes locales avec copie exacte, modification et suppression, raccourci facultatif configurable et lien poe.re. Aucune exécution automatique de regex ni saisie en jeu.",
+          "es": "Bloc de notas: notas locales con copia exacta, edición y eliminación, atajo opcional configurable y enlace a poe.re. Sin ejecución automática de regex ni entrada en el juego."
+        },
+        {
+          "en": "Spanish interface and copied-item support, translated crafting choices and previews, and a flag language picker. Spanish has not had native-speaker review; names without an available translation may remain in English.",
+          "fr": "Interface et objets copiés en espagnol, choix et aperçus d’artisanat traduits, et sélection de langue par drapeaux. L’espagnol n’a pas été relu par une personne native ; les noms sans traduction disponible peuvent rester en anglais.",
+          "es": "Interfaz y objetos copiados en español, opciones y vistas previas de fabricación traducidas y selector de idioma con banderas. El español no ha sido revisado por una persona nativa; los nombres sin traducción disponible pueden seguir en inglés."
+        },
+        {
+          "en": "Options remember their section, scroll and filters locally. Modifier rules are easier to read. Price-check payment currency stays visible, with an optional minimum item level. Relics are supported in price checks and excluded from gear and price scores by default; magic-item searches use the base name.",
+          "fr": "Les options mémorisent localement section, défilement et filtres. Les règles de modificateurs sont plus lisibles. La devise de paiement reste visible, avec niveau d’objet minimum facultatif. Les reliques sont reconnues pour les prix et exclues par défaut des scores ; les recherches d’objets magiques utilisent le nom de base.",
+          "es": "Las opciones recuerdan localmente la sección, el desplazamiento y los filtros. Las reglas de modificadores son más legibles. La divisa de pago queda visible, con nivel de objeto mínimo opcional. Las reliquias se admiten en consultas de precios y se excluyen de las puntuaciones por defecto; los objetos mágicos se buscan por su base."
+        },
+        {
+          "en": "Stale overlay callbacks are rejected. The initial window focus request was removed. The user reported stability, but a definitive cause or fix for display flashing has not been proved. Wealth returns after a manual /played command settles.",
+          "fr": "Les callbacks obsolètes de l’overlay sont rejetés. La demande de focus initial des fenêtres a été supprimée. L’utilisateur rapporte une stabilité observée, sans cause ni correction définitive du flash prouvée. Wealth revient après la commande /played manuelle.",
+          "es": "Se rechazan callbacks obsoletos del overlay. Se eliminó la solicitud inicial de foco de las ventanas. El usuario ha observado estabilidad, pero no se ha demostrado una causa ni una solución definitiva para los destellos. Wealth vuelve tras finalizar el comando /played manual."
+        }
+      ]
+    }
+  ]
+},
   {
     version: "0.3.28",
     kind: "features",
