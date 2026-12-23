@@ -91,6 +91,8 @@ const panel = ref<HTMLElement | null>(null);
 const settings = ref<Settings | null>(null);
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
+// The panes let the game show through as much as the user chose (theme.css: --lead, --pane…).
+watch(() => settings.value?.overlay.opacity ?? 0.95, (opacity) => document.documentElement.style.setProperty("--glass", `${Math.round(opacity * 100)}%`), { immediate: true });
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
 const columns = ref(1);
 const pinned = ref(false);
@@ -176,11 +178,8 @@ const panelStyle = computed(() => ({
   width: detached.value ? "100vw" : `${contentWidth() * zoom.value}px`,
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
-  background: `rgba(20, 17, 14, ${settings.value?.overlay.opacity ?? 0.95})`,
-  // Behind the sticky item name: nearly opaque, so what scrolls under it doesn't show through.
-  "--panel-bg": `rgba(20, 17, 14, ${Math.max(settings.value?.overlay.opacity ?? 0.95, 0.97)})`,
   ...(frameAt("title") ? { "--head-tint": frameAt("title") } : {}),
-  ...(frameAt("border") ? { borderColor: frameAt("border"), boxShadow: `inset 0 0 0 1px ${frameAt("border")}` } : {}),
+  ...(frameAt("border") ? { "--frame": frameAt("border") } : {}),
 }));
 
 /** Full height of the panel content, borders included, without scrolling. */
@@ -906,32 +905,23 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 
 <style scoped>
 .panel {
-  box-sizing: border-box;
-  max-height: 100vh;
-  overflow-y: auto;
-  padding: 0.6rem 0.8rem;
-  background: rgba(20, 17, 14, 0.94);
-  border: 1px solid #6b604c;
-  border-radius: 4px;
+  box-sizing: border-box; position: relative; min-height: 2.9em; max-height: 100vh; overflow-y: auto; user-select: none;
+  padding: 0.4em; background: var(--lead); border: 1px solid var(--frame, var(--edge)); border-radius: 16px; line-height: 1.3;
+  /* Nearly opaque behind what stays in place, so what scrolls under it doesn't show through. */
+  --cover: color-mix(in srgb, var(--lead-solid) max(var(--glass), 97%), transparent);
 }
+/* The item's colour around the window (Options → Item check): twice as thick as the plain edge. */
+.panel[style*="--frame"] { box-shadow: inset 0 0 0 2px var(--frame); }
 .panel.detached { max-height: none; }
-.panel { user-select: none; }
 .panel.dragging { cursor: move; }
-.error { color: #e07a5f; margin: 0; padding-right: var(--actions-room, 8.4rem); }
+.error { box-sizing: border-box; display: flex; align-items: center; min-height: 2.7em; margin: 0; padding: 0.4em var(--actions-room, 8.4rem) 0.4em 0.9em; background: var(--pane); border-radius: 12px 12px 5px 5px; color: var(--bad); }
 /* A narrow overlay: the tabs wrap before the buttons. */
 .tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
-.tabs button {
-  background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
-  padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
-}
-.tabs button.active { color: #e8c477; border-color: #8a7140; background: #2a2318; }
-.tabs button:hover { color: #e8e2d0; }
-.panel { position: relative; min-height: 2.8rem; }
+.tabs { min-height: 2.3em; align-items: center; margin-bottom: 0.3em; padding-left: 0.3em; }
 .recording {
-  position: absolute; top: 4px; left: 4px; z-index: 5; width: 8px; height: 8px; border-radius: 50%;
-  background: #ff4b3e; pointer-events: none; animation: blink 1.2s infinite;
+  position: absolute; top: 5px; left: 5px; z-index: 5; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--rec); box-shadow: 0 0 0 2px var(--lead-solid); pointer-events: none;
 }
-@keyframes blink { 50% { opacity: 0.25; } }
 /* Titles stop before the buttons (measured, see actionsRoom); the item's header as a whole, so its
    second line (base type, or the price check's league) does too. */
 .panel :deep(h2) { padding-right: var(--actions-room, 10.2rem); }
@@ -941,60 +931,35 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 /* Buttons stay at the top right while the overlay scrolls: a zero-height sticky row, first in the panel. */
 .actions {
   /* Above the resize edges: a click on the corner of the last button never starts a resize. */
-  position: sticky; top: -0.15rem; z-index: 11; height: 0;
-  margin: -0.15rem -0.3rem 0 0; display: flex; justify-content: flex-end; gap: 0.3rem;
+  position: sticky; top: 0.4em; z-index: 11; height: 0;
+  margin: 0; padding-right: 0.45em; display: flex; justify-content: flex-end; gap: 0.25rem;
 }
-/* "Support LazyPoe2", bottom left (away from the resize corner), kept at the bottom edge (sticky offsets count from inside the 0.6rem padding). */
-.donate {
-  position: sticky; bottom: -0.6rem; z-index: 2;
-  margin: 0.4rem -0.8rem -0.6rem; padding: 0.25rem 0.8rem 0.35rem;
-  background: var(--panel-bg); border-top: 1px solid #2a251e; text-align: left;
-}
-.donate button {
-  font: inherit; font-size: 0.8em; padding: 0.1rem 0.5rem; cursor: pointer;
-  color: #a59d8a; background: none; border: 1px solid transparent; border-radius: 4px;
-}
-.donate button:hover { color: #e8e2d0; border-color: #3a342a; }
-.donate .heart { color: #ff6e8c; }
-/* The currency icons stay where they are while the content scrolls (same spot as unscrolled:
-   2.2em below the top, under the buttons). Too tall for the window: they scroll on their own. */
+/* "Support LazyPoe2", kept at the bottom edge (sticky offsets count from inside the panel's padding). */
+.donate { position: sticky; bottom: 0; z-index: 2; margin-top: 0.25em; border-radius: 5px 5px 12px 12px; box-shadow: 0 0.4em 0 0.3em var(--cover); }
+.donate button { width: 100%; text-align: left; font-size: calc(var(--u) * 0.86); font-weight: 400; padding: 0.35em 1em; border-radius: 5px 5px 12px 12px; background: var(--pane-solid); }
+.donate .heart { color: var(--heart); }
+/* The currency icons stay where they are while the content scrolls, under the item's name.
+   Too tall for the window: they scroll on their own. */
 .panel :deep(.currency-bar) {
-  position: sticky; top: 2.2em; z-index: 1; align-self: flex-start;
-  max-height: calc(100vh - 4.5em); overflow-y: auto; scrollbar-width: none;
+  position: sticky; top: calc(var(--head-h) + 0.3em); z-index: 1; align-self: flex-start;
+  max-height: calc(100vh - var(--head-h) - 3.4em); overflow-y: auto; scrollbar-width: none;
 }
-/* The item's name and base stay at the top too, over what scrolls under them. */
+/* The item's name and base stay at the top too, over what scrolls under them (its shadow hides the
+   strip of the panel's padding above and beside it). */
 .panel :deep(.item-head) {
-  /* Sticky offsets count from inside the panel's padding (0.6rem): up to its very top edge. */
-  position: sticky; top: -0.6rem; z-index: 2;
-  margin-top: -0.45rem; padding-top: 0.45rem; padding-bottom: 0.3rem; margin-bottom: -0.15rem;
-  /* A soft edge, so a line half under it reads as scrolled away. */
-  box-shadow: 0 0.35rem 0.35rem -0.2rem var(--panel-bg);
-  background: var(--panel-bg);
-}
-/* The title bar in the item's colour (Options → Item check): a tint behind the name. */
-/* The tint reaches both edges of the panel (a wide shadow, clipped to the bar's own height). */
-.panel[style*="--head-tint"] :deep(.item-head) {
-  --tint: color-mix(in srgb, var(--head-tint) 32%, rgb(20, 17, 14));
-  background: var(--tint);
-  box-shadow: 0 0 0 100vmax var(--tint);
-  clip-path: inset(0 -100vmax);
-}
-/* The currency bar starts under the coloured title bar. */
-.panel[style*="--head-tint"] :deep(.currency-bar) {
-  margin-top: calc(var(--head-h) + 0.3em);
-  top: calc(var(--head-h) - 0.3rem);
+  position: sticky; top: 0; z-index: 2; box-sizing: border-box; min-height: 2.7em; margin: 0 0 0.25em; padding-top: 0.35em; padding-bottom: 0.4em; padding-left: 0.95em;
+  display: flex; flex-direction: column; justify-content: center; border-radius: 12px 12px 5px 5px; box-shadow: 0 -0.4em 0 0.4em var(--cover);
 }
 .icon {
   display: flex; align-items: center; justify-content: center;
   /* Smaller only in an overlay narrower than its default width, to leave room for the title. */
   width: clamp(20px, 5.4vw, 28px); height: clamp(20px, 5.4vw, 28px); padding: 0; flex: none;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
-  color: #7d725d; cursor: pointer;
+  border-radius: 50%; box-shadow: 0 0 0 1px var(--line2);
 }
-.icon:hover { border-color: #8a7c60; color: #c9c2ad; }
-.currency-toggle.active, .craft-toggle.active, .pin.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
-/* Red like the main window's close button, in every theme (the theme colours any hovered button). */
-.actions .icon.close:hover { background: #b3302a; border-color: #b3302a; color: #fff; }
+/* A solid disc with its own rim: the icon reads the same over any piece of the glass. */
+.icon:not(.active, :hover) { background: var(--disc); }
+/* Red like the main window's close button. */
+.actions .icon.close:hover { background: var(--close); color: var(--bad-text); }
 .resize { position: fixed; z-index: 10; }
 .North, .South { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
 .East, .West { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
@@ -1005,7 +970,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .NorthWest { top: 0; left: 0; cursor: nwse-resize; }
 .SouthEast { bottom: 0; right: 0; cursor: nwse-resize; }
 .grip {
-  position: fixed; right: 3px; bottom: 3px; width: 10px; height: 10px; pointer-events: none;
-  border-right: 2px solid #2fd6a6; border-bottom: 2px solid #2fd6a6; opacity: 0.7;
+  position: fixed; right: 6px; bottom: 6px; width: 10px; height: 10px; pointer-events: none;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); border-bottom-right-radius: 7px;
 }
 </style>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import AppIcon from "./AppIcon.vue";
+import { roleOf, tierClass } from "../glass";
+import { readable } from "../readable-color";
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier. The cheapest listings are
 // searched on the trade site (addresses GGG doesn't document), without a login unless Travel to hideout is on; one click opens the same search in
@@ -309,19 +311,21 @@ watch([found, () => props.league], () => {
       <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
-    <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? '#a59d8a' }">
+    <p v-if="ownScore" class="pane own-score" :style="{ color: readable(ownScore.verdict?.color ?? 'var(--muted)') }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
     </p>
 
-    <p class="craft-row">
+    <div class="tools">
+    <p class="pane craft-row">
       <button type="button" class="craft-open" @click="emit('craft')"><AppIcon name="hammer" /> {{ t("Advanced Crafting") }}</button>
       <span>{{ t("Every crafting method, simulated on this item.") }}</span>
     </p>
-    <p class="craft-row">
+    <p class="pane craft-row">
       <button type="button" class="craft-open trading-open" @click="emit('advanced', startFromPriceCheck(item, found, picks, currentQuery()))"><AppIcon name="search" /> {{ t("Advanced Trading") }}</button>
       <span>{{ t("Every filter of the trade site, from this search.") }}</span>
     </p>
-    <div class="presets">
+    </div>
+    <div class="pane presets">
       <button :class="{ active: preset === 'similar' }" :title="t('The good tiers, values a bit lowered (Options → Price check)')" @click="apply('similar')">
         {{ t("Similar") }}
       </button>
@@ -330,6 +334,7 @@ watch([found, () => props.league], () => {
       <button class="all" @click="tickAll(true)">{{ t("Tick all") }}</button>
       <button @click="tickAll(false)">{{ t("Untick all") }}</button>
     </div>
+    <div class="pane filters">
     <label v-if="!found.unique && found.category && found.resolved" class="check base">
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: found.base }) }}
@@ -375,13 +380,15 @@ watch([found, () => props.league], () => {
       {{ t("or less") }}
     </label>
 
-    <div v-for="g in groups" :key="g.id" class="group">
-      <h3>{{ t(g.title) }}</h3>
+    </div>
+
+    <div v-for="g in groups" :key="g.id" class="group" :data-role="roleOf(g.id)">
+      <h3 class="tab-label">{{ t(g.title) }}</h3>
       <div
         v-for="r in g.rows"
         :key="r.key"
-        class="row"
-        :class="{ on: picks[r.key]?.checked, covered: r.partOf?.length && !picks[r.key]?.checked }"
+        class="row glass-row"
+        :class="{ on: picks[r.key]?.checked, lit: picks[r.key]?.checked, covered: r.partOf?.length && !picks[r.key]?.checked }"
         :title="rowTitle(r)"
       >
         <label class="line">
@@ -396,7 +403,7 @@ watch([found, () => props.league], () => {
             >{{ t("at 20% quality") }}</span>
             <span v-if="r.note === 'Q20' && r.now !== undefined" class="now">{{ t("now {value}", { value: Math.round(r.now * 10) / 10 }) }}</span>
           </span>
-          <span v-for="tier in tiersOf(r)" :key="tier" class="tier">T{{ tier }}</span>
+          <span v-for="tier in tiersOf(r)" :key="tier" class="tier" :class="tierClass(tier)">T{{ tier }}</span>
           <template v-if="!r.flag">
             <input
               class="min"
@@ -435,10 +442,10 @@ watch([found, () => props.league], () => {
       </div>
     </div>
 
-    <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
+    <p v-if="found.unknown.length" class="note-warn unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
     <!-- Always in sight: the currency asked for; the less used exclusions behind their button. -->
-    <section class="payment">
+    <section class="pane payment">
       <div class="payment-row">
       <label class="check">
         {{ t("Payment currency") }}
@@ -453,7 +460,7 @@ watch([found, () => props.league], () => {
       </div>
       <p class="payment-help" :class="{ pending: currencyStale }">{{ t("Show only listings sold for the currency you choose. Press Search prices to apply a change.") }}</p>
       <div v-if="excluding" id="payment-exclusions" class="exclusions">
-        <p class="payment-help">{{ t("Tick the currencies to hide from the prices shown here:") }}</p>
+        <p class="payment-help choose">{{ t("Tick the currencies to hide from the prices shown here:") }}</p>
         <div class="choices">
           <label v-for="id in exclusionChoices" :key="id" class="check"><input v-model="excludedCurrencies" type="checkbox" :value="id" />{{ currencyName(id) }}</label>
         </div>
@@ -469,7 +476,7 @@ watch([found, () => props.league], () => {
     </footer>
 
     <section v-if="results || priceError" class="prices">
-      <p v-if="priceError" class="error">{{ priceError }}</p>
+      <p v-if="priceError" class="error note-bad">{{ priceError }}</p>
       <template v-if="results">
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
@@ -494,85 +501,53 @@ watch([found, () => props.league], () => {
 </template>
 
 <style scoped>
-.rarity { margin-left: 0.4em; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.3rem; font: inherit; }
-.trade { display: flex; flex-direction: column; gap: 0.3rem; }
-.head h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-.meta { margin: 0.1rem 0 0.2rem; color: #8a8170; font-size: 0.8em; }
-.presets { display: flex; gap: 0.3rem; }
-.presets button, .actions button, .craft-open {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
-}
-.craft-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin: 0.1rem 0 0.2rem; color: #a59d8a; font-size: 0.8em; }
-.craft-row .craft-open { font-size: 1.05em; color: #e8c477; }
-.craft-open:hover, .craft-open:focus-visible { border-color: #d8b36a; }
-.presets button.active { border-color: #2fd6a6; color: #2fd6a6; }
+.trade { display: flex; flex-direction: column; gap: 0.25em; }
+.item-head { margin: 0; }
+h2 { font-size: calc(var(--u) * 1.3); line-height: 1.12; }
+p { margin: 0; }
+.meta { margin-top: 0.15em; font-size: calc(var(--u) * 0.87); line-height: 1.2; }
+.own-score { padding-block: 0.2em; }
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25em; }
+.craft-row { padding: 0.35em 0.45em; color: var(--text2); font-size: calc(var(--u) * 0.84); line-height: 1.2; }
+.craft-row > span { display: block; padding: 0.25em 0.35em 0; }
+.craft-open { display: block; width: 100%; text-align: left; padding-block: 0.22em; }
+.presets { display: flex; flex-wrap: wrap; gap: 0.25em; padding: 0.25em 0.45em; }
 .presets button.all { margin-left: auto; }
-.check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.check { display: flex; align-items: center; gap: 0.4rem; color: #c9c2ad; font-size: 0.85em; cursor: pointer; }
-.states { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; }
-.group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #8a7c60; }
-.row { padding: 0.15rem 0.3rem; border-radius: 3px; }
-.row.on { background: #1f2a24; }
-.row.covered { opacity: 0.55; }
-.line { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-.text { flex: 1; color: var(--current-mods, #8888ff); font-size: 0.9em; line-height: 1.25; }
-.row .text strong { color: #e8e2d0; }
-.group:has(h3) .row:not(.on) .text { color: #a59e8a; }
-.note { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
-.note.q20 { color: #d9b45a; border-color: #6b5a2e; cursor: help; white-space: nowrap; }
-.now { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; white-space: nowrap; }
-.tier + .tier { margin-left: -0.25rem; }
-.tier { font-size: 0.75em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
-.min {
-  width: 3.9rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
-}
-/* A thin bar in the user's colour (Options → Overlay), filled up to the handle. */
-.slider {
-  --bar: var(--price-bars, #4f8f7b);
-  -webkit-appearance: none;
-  appearance: none;
-  display: block;
-  width: calc(100% - 1.6rem);
-  height: 0.7rem;
-  margin: 0 0 0.05rem 1.4rem;
-  background: transparent;
-  cursor: pointer;
-}
-.slider::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--bar) var(--fill, 0%), #3a342a var(--fill, 0%));
-}
-.slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 9px;
-  height: 9px;
-  margin-top: -3px;
-  border-radius: 50%;
-  background: var(--bar);
-  border: 1px solid #1b1713;
-}
-.slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
-.counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
-.payment { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid #3a342a; }
-.payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
-.payment-row .check { color: #e8e2d0; }
-.payment button {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.85em;
-}
-.payment button:hover, .payment button:focus-visible { border-color: #d8b36a; }
-.payment button.active { border-color: #2fd6a6; color: #2fd6a6; }
-.payment-help { margin: 0.25rem 0 0; color: #a59d8a; font-size: 0.8em; line-height: 1.35; }
-.payment-help.pending { color: #d8b36a; }
-.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.2rem 0.6rem; margin: 0.3rem 0; }
-.unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
-.actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
-.actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
-.min::placeholder { color: #5a5446; }
-.prices { margin-top: 0.4rem; border-top: 1px solid #3a342a; padding-top: 0.3rem; }
-.prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
-.prices .stale { color: #d8b36a; }
-.prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
-.prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
-.own-score { margin: 0.2rem 0 0.3rem; font-size: 0.95em; }
+/* Two columns of filters: a tick or a list, and its box. */
+.filters { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 0.18em 0.9em; align-items: center; padding: 0.35em 0.65em; }
+.filters .states { display: contents; }
+.filters p { grid-column: 1 / -1; color: var(--warn); font-size: calc(var(--u) * 0.87); }
+.check { min-width: 0; font-size: calc(var(--u) * 0.9); line-height: 1.2; }
+.filters select { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-block: 0.1em; font-size: calc(var(--u) * 0.87); }
+.check .level { width: 3em; padding: 0.1em 0.3em; text-align: center; }
+.group { display: flex; flex-direction: column; gap: 0.15em; }
+.group .tab-label + .row { margin-top: -0.15em; }
+.row { padding: 0.12em 0.45em 0.12em 0.55em; }
+.line { display: flex; align-items: center; gap: 0.4em; cursor: pointer; }
+.text { flex: 1; min-width: 0; color: var(--text2); font-size: calc(var(--u) * 0.94); line-height: 1.18; }
+.row.on .text { color: var(--current-mods-lit); font-weight: 600; }
+.text strong { color: var(--text); }
+/* Already counted in a total: hatched, and said under it. */
+.row.covered { background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--lead-solid) 36%, transparent) 8px 10px), color-mix(in srgb, var(--role) var(--glass), transparent); }
+.note { margin-left: 0.3em; }
+.note.q20 { padding: 0.05em 0.45em; border-radius: 0.4em; background: var(--field); color: var(--accent); font-size: calc(var(--u) * 0.82); cursor: help; white-space: nowrap; }
+.now { margin-left: 0.3em; font-size: calc(var(--u) * 0.84); white-space: nowrap; }
+.row .tier { height: 1.85em; min-width: 1.85em; }
+.row .tier.t1 { height: 1.55em; min-width: 1.55em; }
+.tier + .tier { margin-left: -0.15em; }
+.min { flex: none; width: 4em; padding: 0.08em 0.4em; text-align: right; }
+.slider { --bar: var(--price-bars); display: block; width: calc(100% - 1.75em); height: calc(var(--u) * 0.85); margin: 0 0 0.1em 1.75em; }
+.counted { margin: -0.1em 0 0.1em 1.95em; font-size: calc(var(--u) * 0.82); line-height: 1.15; color: var(--text2); }
+.payment { padding: 0.4em 0.75em; }
+.payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.6em; }
+.payment-help { margin-top: 0.25em; color: var(--text2); font-size: calc(var(--u) * 0.84); line-height: 1.22; }
+.payment-help.pending { color: var(--warn); font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 0.2em 0.6em; margin: 0.3em 0; }
+.unknown { font-size: calc(var(--u) * 0.84); }
+.actions { display: flex; gap: 0.25em; }
+.actions button { padding-block: 0.5em; }
+.actions .primary { flex: 1; font-size: calc(var(--u) * 1.03); padding-block: 0.4em; }
+.prices { display: flex; flex-direction: column; gap: 0.2em; }
+.prices .total { padding: 0.15em 0.9em 0; font-weight: 700; }
+.prices .stale { color: var(--warn); }
 </style>

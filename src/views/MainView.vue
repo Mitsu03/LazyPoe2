@@ -198,13 +198,13 @@ onUnmounted(() => {
     <NotepadPanel v-if="notepadOpen && settings" :settings="settings" :focus-note="noteToEdit" @saved="settings = $event" />
     <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @played-sending="playedReturn.begin()" @played-finished="playedReturn.finish()" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
     <template v-else>
-    <div v-if="debugState.recording" class="recording-banner">
+    <div v-if="debugState.recording" class="note-bad recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
       <button @click="optionsOpen = true">{{ t("Options") }}</button>
     </div>
-    <div v-if="updateState.available" class="update-banner">
+    <div v-if="updateState.available" class="note-good update-banner">
       {{ t("LazyPoe2 {version} is available.", { version: updateState.available.version }) }}
-      <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
+      <button v-if="updateState.progress === null" class="primary" @click="installUpdate">{{ t("Install and restart") }}</button>
       <span v-else>{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
     </div>
     <template v-if="optionsOpen">
@@ -219,7 +219,7 @@ onUnmounted(() => {
       <HelpGuide :settings="settings" @open-options="optionsOpen = true" @open-help="helpOpen = true" />
     </details>
 
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="error" class="error note-bad">{{ error }}</p>
     <MarketView
       v-if="item && market"
       :item="item"
@@ -241,7 +241,7 @@ onUnmounted(() => {
       :weapon-sets="settings?.itemCheck?.weaponSets"
       :active-set="settings?.itemCheck?.activeSet" />
 
-    <details class="debug">
+    <details class="pane debug">
       <summary>{{ t("Test without the game: paste item text") }}</summary>
       <textarea v-model="pasted" rows="10" :placeholder="t('Paste the text copied with Ctrl+C')"></textarea>
       <button @click="showItem(pasted)">{{ t("Parse") }}</button>
@@ -260,32 +260,18 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.wealth-access { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .85rem; margin-bottom:.75rem; font:inherit; cursor:pointer; }
-.wealth-access:hover { border-color:#8a7c60; }
-.wealth-access:focus-visible { outline:2px solid #d8b36a; outline-offset:3px; }
 /* The title bar stays put; only the content scrolls. */
-.window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
-.container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
-.window-notice { flex: none; padding: 0.25rem 1.5rem 0.35rem; border-top: 1px solid #2a251e; background: #14110e; text-align: center; }
-.hint { color: #a59d8a; margin: 0 0 0.4rem; }
-.recording-banner {
-  display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; padding: 0.35rem 0.7rem;
-  border: 1px solid #e0574a; background: #2a1210; color: #ff8a7e; border-radius: 4px;
-}
-.recording-banner button { margin-left: auto; background: #3a1512; color: #ff8a7e; border: 1px solid #e0574a; padding: 0.1rem 0.6rem; cursor: pointer; }
-.recording-banner .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: #ff4b3e; animation: blink 1.2s infinite; }
-@keyframes blink { 50% { opacity: 0.25; } }
-.update-banner {
-  display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
-  border: 1px solid #2fd6a6; border-radius: 4px; background: #10302a; color: #e8e2d0;
-}
-.update-banner button { background: #2fd6a6; color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
-.error { color: #e07a5f; }
-.guide-folded { color: #a59d8a; margin-bottom: 0.6rem; }
-.guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }
-.data { margin-top: 1rem; font-size: 0.85em; opacity: 0.8; }
-.options-title { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.debug { margin-top: 1.5rem; color: #a59d8a; }
-.debug textarea { width: 100%; margin: 0.5rem 0; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; }
-.debug button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.3rem 0.8rem; cursor: pointer; }
+.window { display: flex; flex-direction: column; gap: 4px; height: 100vh; box-sizing: border-box; padding: 6px; background: var(--lead-solid); }
+.container { flex: 1; min-height: 0; overflow-y: auto; padding: 1em 1.1em; background: var(--page); border-radius: 5px; }
+.wealth-access { margin: 0 0.4em 0.8em 0; padding: 0.4em 0.9em; }
+.window-notice { flex: none; padding: 0.35em 1em 0.4em; background: var(--page); border-radius: 5px 5px 11px 11px; text-align: center; }
+.recording-banner, .update-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.6em; margin-bottom: 0.6em; }
+.recording-banner button { margin-left: auto; }
+.recording-banner .dot { width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--rec); box-shadow: 0 0 0 1.5px var(--text); }
+.guide-folded { margin-bottom: 0.6em; }
+.guide-folded summary { margin-bottom: 0.4em; font-weight: 600; }
+.data { margin: 1em 0 0; color: var(--muted); font-size: calc(var(--u) * 0.88); }
+.options-title { margin: 0 0 0.3em; }
+.debug { margin-top: 1em; background: var(--pane-solid); }
+.debug textarea { width: 100%; margin: 0.5em 0; }
 </style>

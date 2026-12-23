@@ -29,7 +29,7 @@ vi.mock("./CrashDialog.vue", empty);
 afterAll(() => { vi.unstubAllGlobals(); });
 
 // After Vue is loaded: without a document, it takes itself for a server.
-vi.stubGlobal("document", { activeElement: null, documentElement: { dataset: {}, style: { setProperty() {} }, classList: { toggle() {} } } });
+vi.stubGlobal("document", { activeElement: null, documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, classList: { toggle() {} } } });
 const { default: MainView } = await import("../views/MainView.vue");
 const { default: AboutSettings } = await import("./AboutSettings.vue");
 const { language } = await import("../i18n");

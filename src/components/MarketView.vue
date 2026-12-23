@@ -119,12 +119,14 @@ watch([one, stack, sparkline], layout);
 
 <template>
   <section class="market">
-    <h2>{{ item.name ?? item.baseType }}</h2>
-    <p class="meta">
-      {{ item.itemClassLabel ?? item.itemClass }}<span v-if="item.stackSize"> · {{ t("Stack of {n}", { n: item.stackSize }) }}</span>
-    </p>
+    <header class="item-head">
+      <h2>{{ item.name ?? item.baseType }}</h2>
+      <p class="meta">
+        {{ item.itemClassLabel ?? item.itemClass }}<span v-if="item.stackSize"> · {{ t("Stack of {n}", { n: item.stackSize }) }}</span>
+      </p>
+    </header>
 
-    <template v-if="one">
+    <div v-if="one" class="pane quote">
       <p class="price">
         <span class="label">{{ t("Price") }}</span> <b>{{ one }}</b>
       </p>
@@ -134,7 +136,7 @@ watch([one, stack, sparkline], layout);
       <p v-if="trend" class="price trend">
         <span class="label">{{ t("Last 7 days") }}</span>
         <svg v-if="sparkline" viewBox="0 0 60 20" width="60" height="20" aria-hidden="true">
-          <path :d="sparkline" fill="none" :stroke="trend.change < 0 ? '#e05a4f' : '#2fd6a6'" stroke-width="1.6" stroke-linejoin="round" />
+          <path :d="sparkline" fill="none" :stroke="trend.change < 0 ? 'var(--bad)' : 'var(--good)'" stroke-width="1.6" stroke-linejoin="round" />
         </svg>
         <b :class="{ down: trend.change < 0 }">{{ change }}</b>
       </p>
@@ -147,14 +149,14 @@ watch([one, stack, sparkline], layout);
         >
         <template v-else>{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }}</template>
       </p>
-    </template>
-    <p v-else class="source">
+    </div>
+    <p v-else class="pane source">
       {{ prices.error && !prices.failed.length ? prices.error : t("No poe.ninja price for this item yet.") }}
       <template v-if="missing">{{ t("Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.", { list: missing }) }}</template>
     </p>
 
     <section v-if="sellers" class="prices">
-      <p v-if="error" class="error">{{ error }}</p>
+      <p v-if="error" class="error note-bad">{{ error }}</p>
       <p v-if="loading" class="total">{{ t("Searching…") }}</p>
       <template v-else-if="offers">
         <p class="total">{{ t("{n} sellers on the exchange", { n: total.toLocaleString() }) }}</p>
@@ -171,24 +173,22 @@ watch([one, stack, sparkline], layout);
 </template>
 
 <style scoped>
-.market { padding: 0.2rem 0 0.4rem; }
-h2 { margin: 0; color: #e8e2d0; font-size: 1.1em; }
-.meta { margin: 0.15rem 0 0.5rem; color: #a59d8a; }
-.price { margin: 0.2rem 0; display: flex; align-items: center; gap: 0.4rem; }
-.price .label { color: #a59d8a; min-width: 7.5rem; }
-.price b { color: #2fd6a6; font-size: 1.1em; }
-.price b.down { color: #e05a4f; }
-.price .volume { color: #e8e2d0; }
-.source { margin: 0.4rem 0; color: #7d7564; font-size: 0.85em; }
-.source a { color: inherit; text-decoration: underline dotted; cursor: pointer; }
-.source a:hover { color: #d8b36a; }
-.actions { margin-top: 0.5rem; display: flex; gap: 0.4rem; }
-.actions button {
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;
-  padding: 0.3rem 0.7rem; font: inherit; cursor: pointer;
-}
-.actions button:hover { border-color: #2fd6a6; }
-.prices { margin-top: 0.4rem; border-top: 1px solid #3a342a; padding-top: 0.3rem; }
-.prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
-.prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
+.market { display: flex; flex-direction: column; gap: 0.25em; }
+.item-head { margin: 0; }
+h2 { font-size: calc(var(--u) * 1.3); }
+p { margin: 0; }
+.meta { color: var(--text); font-size: calc(var(--u) * 0.87); }
+.quote { padding-block: 0.5em; }
+.price { display: flex; align-items: center; gap: 0.5em; padding: 0.12em 0; }
+.price .label { color: var(--text2); min-width: 8em; }
+.price b { color: var(--accent); font-size: calc(var(--u) * 1.15); font-weight: 800; }
+.price.trend b { color: var(--good); }
+.price.trend b.down { color: var(--bad); }
+.source { color: var(--muted); font-size: calc(var(--u) * 0.88); }
+.quote .source { margin-top: 0.25em; }
+.source a { color: var(--link); text-underline-offset: 2px; cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.25em; }
+.actions button { padding: 0.5em 0.9em; }
+.prices { display: flex; flex-direction: column; gap: 0.2em; }
+.prices .total { padding: 0.2em 0.9em 0; font-weight: 700; font-size: calc(var(--u) * 0.97); }
 </style>

@@ -82,18 +82,16 @@ function cost(materials: { name: string; count: number }[]): string {
     <SavedList kind="craft" :suggested="suggested" :about="about" :pack="pack" :work="work" :open="open" :cost="cost" :unfolded="!current" :leave="loaded && item ? t('Back to the copied item') : undefined" @leave="show(null)" @layout="emit('layout')" />
     <AdvancedCrafting v-if="current" ref="craft" :item="current" :units="units" :show-chances="showChances" :saved="!!loaded" @back="emit('back')" @layout="emit('layout')" />
     <template v-else>
-      <p>{{ t("No item copied: open a saved craft above, or put the cursor over an item in the game and press the shortcut again.") }}</p>
+      <p class="pane">{{ t("No item copied: open a saved craft above, or put the cursor over an item in the game and press the shortcut again.") }}</p>
       <p><button type="button" class="back" @click="emit('back')"><AppIcon name="chevron-left" /> {{ t("Close Advanced Crafting") }}</button></p>
     </template>
   </section>
 </template>
 
 <style scoped>
-.crafting { color: #c9c2ad; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-p { margin: 0.4rem 0; font-size: 0.85em; line-height: 1.35; }
-.meta { margin: 0.2rem 0; color: #a59d8a; font-size: 0.8em; }
-.back { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; font: inherit; cursor: pointer; }
-.back:hover { border-color: #d8b36a; }
-.back:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
+.crafting { display: flex; flex-direction: column; gap: 0.25em; color: var(--text2); }
+.item-head { margin: 0; }
+h2 { font-size: calc(var(--u) * 1.3); }
+p { margin: 0; font-size: calc(var(--u) * 0.93); line-height: 1.32; }
+.meta { margin-top: 0.1em; color: var(--text); font-size: calc(var(--u) * 0.87); }
 </style>

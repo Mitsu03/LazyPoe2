@@ -173,7 +173,7 @@ async function copyHandle() {
       <button class="small" @click="copyHandle">{{ t(handleCopied ? "Copied" : "Copy") }}</button>
     </p>
 
-    <div class="record" :class="{ on: debugState.recording }">
+    <div class="block record" :class="{ on: debugState.recording }">
       <p>
         <strong>{{ t("Record a problem") }}</strong>
         <span class="muted">
@@ -195,7 +195,7 @@ async function copyHandle() {
       </div>
     </div>
 
-    <div v-if="!supporter" class="donate">
+    <div v-if="!supporter" class="block donate">
       <p>
         {{
           t(
@@ -218,30 +218,13 @@ async function copyHandle() {
 </template>
 
 <style scoped>
-.about { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.line { margin: 0 0 0.5rem; }
-.muted { color: #8a8170; font-size: 0.9em; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
-button {
-  background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer;
-}
-button:hover { border-color: #8a7c60; }
-button:disabled { opacity: 0.6; cursor: default; }
-button.primary { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
-.contact { margin-top: 0.6rem; color: #c9c2ad; }
-.handle { color: #d8b36a; user-select: all; margin: 0 0.3rem; }
-button.small { padding: 0.05rem 0.5rem; font-size: 0.85em; }
-.check { display: flex; align-items: center; gap: 0.3rem; color: #c9c2ad; }
-.record { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
-.record.on { border-color: #c0392b; }
-.record p { margin: 0 0 0.3rem; color: #c9c2ad; }
-button.stop { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
-.dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: #ff4b3e; margin-right: 0.3em; animation: blink 1.2s infinite; }
-@keyframes blink { 50% { opacity: 0.25; } }
-.donate { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
-.donate p { margin: 0 0 0.3rem; color: #c9c2ad; }
-.unlock { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
-.unlock input { flex: 1; min-width: 12rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.25rem 0.5rem; }
-.message { color: #a59d8a; font-size: 0.9em; }
+.line { margin: 0 0 0.5em; }
+.handle { color: var(--accent); user-select: all; margin: 0 0.3em; }
+.row .check { margin: 0; align-items: center; }
+.block { margin-top: 0.7em; padding: 0.6em 0.8em; border-radius: 9px; background: var(--raised); }
+.block p { margin: 0 0 0.3em; }
+.record.on { box-shadow: inset 0 0 0 2px var(--bad-line); }
+.dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--rec); margin-right: 0.3em; }
+.unlock { display: flex; flex-wrap: wrap; gap: 0.4em; margin-top: 0.4em; }
+.unlock input { flex: 1; min-width: 12em; }
 </style>

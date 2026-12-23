@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { loadLeagues, prices, refreshPrices } from "../prices";
 import { gameName, language, t } from "../i18n";
-import type { Settings } from "../settings";
+import { shownColor, type Settings } from "../settings";
 import { DISCORD_URL } from "../links";
 import icons from "../wealth/icons.json";
 import { isNewSize, savedSize, type GameSize } from "../wealth/new-size";
@@ -237,7 +237,7 @@ const chart = computed(() => {
   };
 });
 /** The trade window's sliders' colour (Options → Overlay), unless another one was chosen. */
-const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4f8f7b");
+const defaultColor = computed(() => shownColor("priceBars", props.settings?.textColors?.priceBars));
 </script>
 
 <template>
@@ -302,9 +302,9 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
       <button class="danger" @click="confirmed">{{ asking === "all" ? t("Delete") : t("Remove") }}</button>
       <button ref="keepButton" @click="asking = ''">{{ t("Cancel") }}</button>
     </div>
-    <p v-if="error" role="alert" class="error">{{ t(error) }}</p>
+    <p v-if="error" role="alert" class="error note-bad">{{ t(error) }}</p>
 
-    <aside v-if="view.size && isNewSize(view.size)" class="testing">
+    <aside v-if="view.size && isNewSize(view.size)" class="note-warn testing">
       <p>{{ t(`Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.`, { size: `${view.size.width} × ${view.size.height}` }) }}</p>
       <p>{{ t(`Is a count wrong? Report it on Discord with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.`) }}</p>
       <p class="dim">{{ t("You take the screenshots: LazyPoe2 sends and saves none.") }}</p>
@@ -323,7 +323,7 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
             <path :d="`M${chart.left} ${l.y}H${chart.right}`" />
             <text :x="chart.left - 6" :y="l.y + 4" text-anchor="end">{{ l.text }}</text>
           </g>
-          <g :style="{ color: view.color ?? 'var(--price-bars, #4f8f7b)' }">
+          <g :style="{ color: view.color ?? 'var(--price-bars)' }">
             <polyline :points="chart.line" class="line" />
             <circle v-for="d in chart.dots" :key="d.id" :cx="d.x" :cy="d.y" :r="chart.dots.length > 60 ? 2 : 3.5"><title>{{ when(d.at) }} · {{ num(d.value) }} div</title></circle>
           </g>
@@ -370,76 +370,68 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
 </template>
 
 <style scoped>
-.wealth { max-width: 60rem; color: #e8e2d0; line-height: 1.45; }
+.wealth { max-width: 62em; color: var(--text2); line-height: 1.4; }
 p { margin: 0; }
-.dim { color: #a59d8a; font-size: 0.9em; }
-.title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; margin-bottom: 0.6rem; }
-h1, h2 { color: #d8b36a; margin: 0; }
-h1 { font-size: 1.25rem; }
-h2 { font-size: 1rem; }
+.dim { color: var(--muted); font-size: 0.93em; }
+.title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.7em; margin-bottom: 0.5em; }
+h2 { font-size: calc(var(--u) * 1.2); }
 img { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; }
-.summary { display: flex; flex-wrap: wrap; gap: 0.6rem 2.5rem; border: 1px solid #3a342a; border-radius: 4px; background: #1e1a15; padding: 0.7rem 0.9rem; margin-bottom: 0.7rem; }
-.summary > div { min-width: 0; flex: 0 1 auto; }
-.total { font-size: 1.7rem; line-height: 1.25; }
-.total small { font-size: 0.55em; color: #a59d8a; }
-.rate p:first-child { font-size: 1.15rem; line-height: 2.125rem; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border: none; padding: 0; margin: 0 0 0.6rem; min-width: 0; }
-.controls legend { padding: 0; margin-bottom: 0.3rem; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: 0.3rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #8a7c60; }
-button:disabled { cursor: default; opacity: 0.6; }
-button.small { font-size: 0.85em; padding: 0.15rem 0.6rem; }
-button.refresh { background: #2fd6a6; border-color: #2fd6a6; color: #0f0d0a; font-weight: 600; }
-button.refresh:hover:not(:disabled) { border-color: #e8e2d0; }
-button.danger { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
-.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.6rem; }
-.steps .error { margin: 0; }
-.step { display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; }
-.step b { flex: none; width: 1.4em; height: 1.4em; border: 1px solid #6b604c; border-radius: 50%; color: #d8b36a; font-size: 0.8em; line-height: 1.4em; text-align: center; }
-.received { color: #2fd6a6; }
-button.link { background: none; border: none; padding: 0; color: #d8b36a; text-decoration: underline; }
-.tab { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid #3a342a; border-radius: 3px; background: #1e1a15; }
-.tab.on { border-color: #2fd6a6; }
-.tab label, .tab .only { display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.2rem 0.3rem 0.6rem; min-width: 0; overflow-wrap: anywhere; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16em, 100%), 1fr)); gap: 0.25em; margin-bottom: 0.7em; padding: 0.25em; border-radius: 13px; background: var(--lead-solid); }
+.summary > div { min-width: 0; padding: 0.6em 1.1em; border-radius: 9px; background: var(--defence-lit); color: var(--text); }
+.summary > .rate { background: var(--implicit-lit); }
+.summary .dim { color: inherit; }
+.total { font-size: calc(var(--u) * 2.2); font-weight: 800; line-height: 1.25; }
+.total small { font-size: 0.5em; font-weight: 600; }
+.total img { width: 1.1em; height: 1.1em; }
+.rate p:first-child { font-size: calc(var(--u) * 1.1); line-height: calc(var(--u) * 2.75); }
+.rate strong { font-size: calc(var(--u) * 1.6); font-weight: 800; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; border: none; padding: 0; margin: 0 0 0.6em; min-width: 0; }
+.controls legend { padding: 0; margin-bottom: 0.3em; }
+.steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1em; margin-bottom: 0.7em; }
+.step { display: inline-flex; align-items: center; gap: 0.5em; min-width: 0; }
+.step b { flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--sel); color: var(--sel-ink); font-size: 0.88em; line-height: 1.6em; text-align: center; font-weight: 800; }
+.step .refresh { padding: 0.5em 1.2em; font-size: calc(var(--u) * 1); }
+.received { color: var(--good); font-weight: 600; }
+.steps .error { color: var(--bad); font-weight: 600; }
+.tab { display: inline-flex; align-items: stretch; max-width: 100%; border-radius: 0.55em; background: var(--raised); color: var(--text); }
+.tab.on { background: var(--prefix-lit); box-shadow: inset 0 0 0 1.5px var(--sel); }
+.tab label, .tab .only { display: flex; align-items: center; gap: 0.5em; padding: 0.3em 0.2em 0.3em 0.7em; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .tab label { cursor: pointer; }
-.tab input { accent-color: #2fd6a6; margin: 0; }
-.tab .remove { display: flex; align-items: center; background: none; border: none; padding: 0 0.5rem; color: #a59d8a; }
-.tab .remove:hover:not(:disabled) { color: #ff8a7e; }
-.remove svg { width: 0.7rem; height: 0.7rem; fill: none; stroke: currentColor; stroke-width: 1.4; }
-.add { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
-.add input { box-sizing: border-box; width: 11rem; max-width: 100%; background: #17140f; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: 0.3rem 0.5rem; font: inherit; }
-.confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border: 1px solid #e0574a; border-radius: 4px; background: #2a1210; padding: 0.4rem 0.7rem; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
-.error { color: #ff8a7e; margin: 0.2rem 0 0.6rem; overflow-wrap: anywhere; }
-.testing { border-left: 3px solid #d8b36a; border-radius: 3px; background: #1e1a15; padding: 0.5rem 0.8rem; margin-bottom: 0.7rem; font-size: 0.9em; overflow-wrap: anywhere; }
-.testing p { margin-bottom: 0.35rem; }
-.testing button svg { width: 0.8em; height: 0.8em; vertical-align: -0.05em; }
-.chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.4rem 0; }
-.color { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; color: #a59d8a; font-size: 0.9em; }
-.color input { width: 2rem; height: 1.4rem; padding: 0; border: 1px solid #6b604c; border-radius: 3px; background: none; cursor: pointer; }
+.tab .remove { display: flex; align-items: center; background: none; padding: 0 0.6em; color: inherit; }
+.tab .remove:disabled { color: var(--muted); }
+.remove svg { width: 0.8em; height: 0.8em; }
+.add { display: flex; flex-wrap: wrap; gap: 0.4em; min-width: 0; }
+.add input { width: 12em; }
+.confirm, .note-bad { margin: 0.2em 0 0.6em; overflow-wrap: anywhere; }
+.testing { padding: 0.7em 1em; margin-bottom: 0.7em; font-size: 0.95em; overflow-wrap: anywhere; }
+.testing p { margin-bottom: 0.4em; }
+.testing .dim { color: inherit; font-size: 1em; }
+.chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.8em; margin: 0.4em 0; }
+.color { display: flex; align-items: center; gap: 0.5em; margin-left: auto; }
 .chart { min-width: 0; overflow: hidden; }
-svg[role="img"] { display: block; background: #1e1a15; border-radius: 4px; }
-.level path { stroke: #3a342a; }
-.level text, .date { fill: #a59d8a; font-size: 11px; }
-.line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+svg[role="img"] { display: block; background: var(--field); border-radius: 9px; }
+.level path { stroke: var(--line); }
+.level text, .date { fill: var(--muted); font-size: 12px; }
+.line { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }
 circle { fill: currentColor; }
-details { margin-top: 0.5rem; }
-summary { cursor: pointer; padding: 0.3rem 0; }
+details { margin-top: 0.5em; }
+summary { padding: 0.3em 0; color: var(--text); font-weight: 700; }
 .scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-thead { background: #1e1a15; }
-th { color: #d8b36a; }
+table { width: 100%; border-collapse: separate; border-spacing: 0 0.2em; }
+th { color: var(--text); }
 /* The whole header is the button. The arrow's room is always kept: nothing moves when it shows. */
-.sort { display: flex; align-items: center; width: 100%; background: none; border: none; border-radius: 3px; padding: 0.3rem 0.5rem; color: inherit; text-align: left; white-space: nowrap; }
-.sort:hover { color: #e8e2d0; }
+.sort { display: flex; align-items: center; width: 100%; background: none; padding: 0.3em 0.7em; font-weight: 800; text-align: left; white-space: nowrap; }
 .sort:focus-visible { outline-offset: -2px; }
-.arrow { flex: none; width: 1.4em; font-size: 0.65em; text-align: center; }
+.arrow { flex: none; width: 1.4em; font-size: 0.7em; text-align: center; }
 th:not(:first-child) .sort { flex-direction: row-reverse; }
-th, td { text-align: right; padding: 0.3rem 0.5rem; border-bottom: 1px solid #3a342a; white-space: nowrap; }
+th, td { text-align: right; white-space: nowrap; }
 th { padding: 0; }
+td { padding: 0.3em 0.7em; background: var(--pane-solid); }
+td:last-child { color: var(--text); font-weight: 700; border-radius: 0 5px 5px 0; }
 th:first-child, td:first-child { text-align: left; white-space: normal; }
-td img { margin-right: 0.4rem; }
-tr.unknown { color: #a59d8a; }
-footer { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
-@media (max-width: 480px) { .sort, td { padding: 0.3rem 0.25rem; } th, td { font-size: 0.9em; } }
+td:first-child { border-radius: 5px 0 0 5px; }
+td img { margin-right: 0.5em; }
+tr.unknown td { color: var(--muted); font-weight: 400; }
+footer { display: flex; flex-wrap: wrap; gap: 0.4em; margin-top: 1em; }
+@media (max-width: 480px) { .sort, td { padding: 0.3em 0.3em; } th, td { font-size: 0.93em; } }
 </style>

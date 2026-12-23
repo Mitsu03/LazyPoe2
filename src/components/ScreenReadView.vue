@@ -3,6 +3,7 @@
 // would be on the item on screen.
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { modData } from "../mod-data";
+import { tierClass } from "../glass";
 import { t } from "../i18n";
 import type { ParsedItem } from "../item/parser";
 import { readTiers } from "../item/screen-families";
@@ -28,18 +29,20 @@ onMounted(() => nextTick(() => emit("layout")));
 
 <template>
   <section class="screen-read">
-    <h2>{{ t("Read on screen") }}</h2>
-    <p class="experimental">{{ t("Experimental OCR: a line may be missed or misread") }}</p>
-    <p v-if="message" :class="message.kind === 'unknown' ? 'warn' : 'meta'">
+    <header class="item-head">
+      <h2>{{ t("Read on screen") }}</h2>
+      <p class="experimental">{{ t("Experimental OCR: a line may be missed or misread") }}</p>
+    </header>
+    <p v-if="message" :class="message.kind === 'unknown' ? 'note-warn' : 'pane'">
       <strong>{{ message.text }}</strong
       ><template v-if="message.kind === 'item' && checked?.name"> · {{ checked.name }}</template
       ><template v-if="message.kind === 'item' && checked?.itemLevel"> · ilvl {{ checked.itemLevel }}</template>
     </p>
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="error" class="error note-bad">{{ error }}</p>
 
     <ul v-if="matches.length" class="found">
       <li v-for="(m, i) in matches" :key="i">
-        <span class="tier" :class="{ unknown: !m.tier }"
+        <span class="tier" :class="[tierClass(m.rank), { unknown: !m.tier }]"
           >{{ m.rank ? `T${m.rank}` : "T?" }}<span v-if="m.of" class="of">/{{ m.of }}</span></span
         >
         <span class="body">
@@ -58,7 +61,7 @@ onMounted(() => nextTick(() => emit("layout")));
         </span>
       </li>
     </ul>
-    <p v-else-if="read.target.base && !error" class="none">
+    <p v-else-if="read.target.base && !error" class="pane none">
       {{ t("No modifier of this item recognised on screen ({n} lines read).", { n: lines.length }) }}
     </p>
 
@@ -68,39 +71,27 @@ onMounted(() => nextTick(() => emit("layout")));
         {{ t(showLines ? "Hide the text read" : "Show the text read") }}
       </button>
     </footer>
-    <pre v-if="showLines" class="raw">{{ lines.map((l) => l.text).join("\n") }}</pre>
+    <pre v-if="showLines" class="pane raw">{{ lines.map((l) => l.text).join("\n") }}</pre>
   </section>
 </template>
 
 <style scoped>
-.experimental { color: #9a9283; font-size: 0.85em; margin: -0.2rem 0 0.4rem; }
-.screen-read { display: flex; flex-direction: column; gap: 0.35rem; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-.meta { margin: 0; color: #8a8170; font-size: 0.85em; }
-.meta strong { color: #c9c2ad; font-weight: 600; }
-.warn { margin: 0; color: #e8c477; }
-.error { margin: 0; color: #ff8a7a; font-size: 0.9em; }
-.none { margin: 0; color: #a59e8a; font-size: 0.9em; }
-.found { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-.found li { display: flex; gap: 0.5rem; align-items: baseline; }
-.tier { min-width: 2.8rem; color: #e8e2d0; font-weight: 600; }
-.tier .of { color: #8a8170; font-weight: 400; }
-.tier.unknown { color: #d8b36a; }
+.screen-read { display: flex; flex-direction: column; gap: 0.25em; }
+.item-head { margin: 0; }
+h2 { font-size: calc(var(--u) * 1.3); }
+p { margin: 0; }
+.experimental { font-size: calc(var(--u) * 0.87); }
+.none { color: var(--text2); }
+.found { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15em; }
+.found li { display: flex; gap: 0.6em; align-items: center; padding: 0.3em 0.7em; background: var(--pane); border-radius: 5px; }
+.tier { min-width: 3.2em; }
+.tier .of { font-weight: 400; font-size: 0.86em; }
+.tier.unknown { border-style: dashed; color: var(--warn); }
 .body { display: flex; flex-direction: column; }
-.text { color: var(--current-mods, #8888ff); }
-.text.abyssal { color: #c58ad8; }
-.mark { color: #c58ad8; }
-.detail { color: #8a8170; font-size: 0.82em; }
-.actions { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
-.actions button {
-  background: #1e1a15;
-  color: #c9c2ad;
-  border: 1px solid #3a342a;
-  border-radius: 3px;
-  padding: 0.15rem 0.6rem;
-  font: inherit;
-  cursor: pointer;
-}
-.actions button.quiet { color: #8a8170; }
-.raw { margin: 0; max-height: 14rem; overflow: auto; color: #8a8170; font-size: 0.75em; white-space: pre-wrap; }
+.text { color: var(--current-mods); }
+.text.abyssal, .mark { color: var(--abyssal); }
+.detail { color: var(--muted); font-size: calc(var(--u) * 0.87); }
+.actions { display: flex; gap: 0.25em; }
+.actions button { padding: 0.5em 0.9em; }
+.raw { margin: 0; max-height: 14em; overflow: auto; color: var(--text2); font: 400 calc(var(--u) * 0.84)/1.3 var(--font); white-space: pre-wrap; }
 </style>

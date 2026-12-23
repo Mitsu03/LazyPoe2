@@ -1,11 +1,12 @@
-export type Theme = "minimal" | "amethyst";
+/** Stained Glass is the look itself (theme.css); the others only change its colours. */
+export type Theme = "glass" | "amethyst" | "minimal";
 
 /** Last theme read from the settings, shared by every window (same origin), read before the first render. */
 export const THEME_CACHE_KEY = "lazypoe2.theme";
 
 /** Missing and unsupported settings use the main theme. */
 export function normalizeTheme(value: unknown): Theme {
-  return value === "minimal" ? value : "amethyst";
+  return value === "minimal" || value === "amethyst" ? value : "glass";
 }
 
 function cache(): Storage | undefined {
@@ -14,7 +15,7 @@ function cache(): Storage | undefined {
 
 /** Shows a theme in this window only, without remembering it. */
 export function setRootTheme(theme: Theme) {
-  if (theme === "minimal") delete document.documentElement.dataset.theme;
+  if (theme === "glass") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
 }
 
@@ -27,7 +28,7 @@ export function applyTheme(value: unknown) {
 
 /**
  * Before the settings arrive (they load asynchronously): the theme last saved, so a Minimal window
- * never paints Amethyst first. Without a remembered value, the main theme, the settings default.
+ * never paints Stained Glass first. Without a remembered value, the main theme, the settings default.
  */
 export function applyStartupTheme() {
   let remembered: string | null = null;

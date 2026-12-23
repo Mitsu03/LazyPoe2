@@ -1,3 +1,11 @@
+# Next (not published)
+
+- New look, Stained glass, for every window: overlay, price check, Advanced Trading and Crafting, market, map check, screen reading, Wealth, options, help, notepad, labels and notices. What you ticked is lit, the rest stays calm over the game. Functions, shortcuts and texts stay where they were.
+- Options, Theme: Stained glass is the new default. If you still had the former default, it changes once; Amethyst and Minimal can be picked at any time.
+- The colours you chose are kept. One too dark to read on its pane is shown lighter, without changing your setting.
+- A tier, a tick or a state is never told by colour alone: tiers have their number, ticked rows a tick and a white rim, notices a sign. The box reached with the keyboard is outlined.
+- New font, Atkinson Hyperlegible Next, made for easy reading. It comes with the application (SIL Open Font License), nothing is downloaded.
+
 # 0.3.38 (published 23 December 2026)
 
 - Wealth: Refresh now works in 4K, 16:9 or ultrawide, and in any game window from 1080 to 2880 px high. Before, only 1080 and 1440 were accepted. An amount that can't be read for certain, often over bright item art, stays unreadable rather than wrong. Empty slots are shown as unreadable too at these new sizes. Nothing changes at 1080 and 1440.

@@ -2,7 +2,7 @@
 // Features still being tested (marked beta).
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Changes, type Settings } from "../settings";
+import { chosenBestColor, getSettings, saveSettings, themeColor, type Changes, type Settings } from "../settings";
 import { t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
@@ -65,7 +65,7 @@ onUnmounted(() => unlisten?.());
           <input
             type="color"
             class="color"
-            :value="settings.screenReadBestColor || '#2fd6a6'"
+            :value="chosenBestColor(settings.screenReadBestColor) ?? themeColor('--accent')"
             :disabled="!settings.screenRead || !settings.screenReadBest"
             :title="t('Colour of the highlight')"
             @click.stop
@@ -78,20 +78,8 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.experimental { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.badge {
-  font-size: 0.65em; vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
-  color: #14110e; background: #e0a84a; text-transform: uppercase; letter-spacing: 0.05em;
-}
-.check + .check { margin-top: 0.6rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
-.check input { margin-top: 0.25rem; }
-.check.sub { margin-left: 1.6rem; }
-.interval { margin: 0.4rem 0 0 3.2rem; color: #e8e2d0; }
-.interval input { width: 4.5em; margin: 0 0.3em; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.3rem; }
-.color { width: 2.2em; height: 1.4em; margin-left: 0.4em; padding: 0; border: 1px solid #3a342a; background: none; vertical-align: middle; cursor: pointer; }
-.check.off { opacity: 0.5; cursor: default; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; }
+.check + .check { margin-top: 0.7em; }
+.interval { margin: 0.4em 0 0 3.2em; }
+.interval input { width: 4.5em; margin: 0 0.3em; }
+.color { margin-left: 0.4em; vertical-align: middle; }
 </style>

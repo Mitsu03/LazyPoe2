@@ -79,10 +79,10 @@ const apply = (yes: boolean) =>
       <button :disabled="busy" @click="exportFile">{{ t("Export…") }}</button>
       <button :disabled="busy" @click="pick">{{ t("Import…") }}</button>
       <span v-if="message" class="ok">{{ message }}</span>
-      <span v-if="error" class="error">{{ error }}</span>
+      <span v-if="error" class="error note-bad">{{ error }}</span>
     </div>
 
-    <div v-if="pending" class="pending">
+    <div v-if="pending" class="note-warn pending">
       <p v-if="pending.kind === 'profiles'">
         {{ t("Build profiles from LazyPoe2 {version}: {names}. They will be added next to yours.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}
       </p>
@@ -104,22 +104,10 @@ const apply = (yes: boolean) =>
 </template>
 
 <style scoped>
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #8a7c60; }
-button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
-
-.backup { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; margin: 0.4rem 0; }
-.check input { margin-top: 0.25rem; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
-.warning { display: block; color: #e0a84a; font-size: 0.85em; margin: 0.2rem 0; }
-.row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.ok { color: #8fd6a8; font-size: 0.9em; }
-.error { color: #ff7a6b; font-size: 0.9em; }
-.pending { margin-top: 0.5rem; padding: 0.4rem 0.6rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; }
-.pending p { margin: 0.2rem 0; color: #c9c2ad; }
-button.primary { border-color: #a8692c; color: #f0c68a; }
+.ok { color: var(--good); font-weight: 600; }
+.pending { margin-top: 0.5em; }
+.pending p { margin: 0.2em 0; }
+.pending .help { color: inherit; }
+.warning { color: var(--text); font-weight: 700; }
+.warning::before { content: "⚠ "; }
 </style>

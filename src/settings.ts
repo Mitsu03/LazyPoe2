@@ -1,6 +1,7 @@
 // User settings, stored by the Rust backend (settings.rs) in the app config folder.
 
 import { invoke } from "@tauri-apps/api/core";
+import { LIT_PANE, readable } from "./readable-color";
 import type { CurrencyId } from "./item/currency";
 import type { ItemRules } from "./item/item-rules";
 import type { AlwaysTick, RarityFilter, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
@@ -29,16 +30,36 @@ export const ITEM_SECTIONS: { id: ItemSection; name: string }[] = [
   { id: "source", name: "Note on the values shown" },
 ];
 
+/** The values saved for someone who never chose a colour: each window then uses its theme's own (theme.css). */
 export const DEFAULT_TEXT_COLORS = { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f", priceBars: "#4f8f7b" };
+export type TextColor = keyof typeof DEFAULT_TEXT_COLORS;
+const COLOR_VARIABLES: Record<TextColor, string> = { currentMods: "--current-mods", possibleMods: "--possible-mods", canRoll: "--can-roll", destructive: "--destructive", priceBars: "--price-bars" };
+/** Saved for someone who never chose the colour of the best price label. */
+export const DEFAULT_BEST_COLOR = "#2fd6a6";
 
-/** Puts the text colours in CSS variables, used by the item view. */
+/** The colour the user chose; undefined when it is still the one they started with. */
+export function chosenColor(key: TextColor, value: string | undefined): string | undefined {
+  return value && value.toLowerCase() !== DEFAULT_TEXT_COLORS[key] ? value : undefined;
+}
+/** The colour a text really has: the user's, or the theme's. For the options' swatches. */
+export function shownColor(key: TextColor, value: string | undefined): string {
+  return chosenColor(key, value) ?? themeColor(COLOR_VARIABLES[key]);
+}
+/** A colour of the theme in use, by its variable of theme.css. */
+export const themeColor = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+/** As chosenColor, for the best price label. */
+export const chosenBestColor = (value: string | undefined) => (value && value.toLowerCase() !== DEFAULT_BEST_COLOR ? value : undefined);
+
+/** Puts the user's text colours in the CSS variables of theme.css; what they never chose stays the theme's. */
 export function applyTextColors(colors: Settings["textColors"] | undefined) {
-  const c = { ...DEFAULT_TEXT_COLORS, ...colors };
-  document.documentElement.style.setProperty("--current-mods", c.currentMods);
-  document.documentElement.style.setProperty("--possible-mods", c.possibleMods);
-  document.documentElement.style.setProperty("--can-roll", c.canRoll);
-  document.documentElement.style.setProperty("--destructive", c.destructive);
-  document.documentElement.style.setProperty("--price-bars", c.priceBars);
+  const { style } = document.documentElement;
+  const put = (name: string, value: string | undefined) => (value ? style.setProperty(name, value) : style.removeProperty(name));
+  for (const key of Object.keys(COLOR_VARIABLES) as TextColor[]) {
+    const own = chosenColor(key, colors?.[key]);
+    // A bar isn't read: it keeps the exact colour.
+    put(COLOR_VARIABLES[key], own && key !== "priceBars" ? readable(own) : own);
+    if (key === "currentMods") put("--current-mods-lit", own && readable(own, LIT_PANE));
+  }
 }
 
 /** Modifiers a currency would remove: struck through (default) or only coloured. */
@@ -80,8 +101,10 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
-  theme: "minimal" | "amethyst";
+  theme: "glass" | "amethyst" | "minimal";
   themeMigrated: boolean;
+  /** The former default look was moved to Stained Glass, once (settings.rs). */
+  glassMigrated: boolean;
   notepad: string[];
   noteDetails: import("./note-details").NoteDetails[];
   shortcuts: {

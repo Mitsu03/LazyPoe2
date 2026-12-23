@@ -63,12 +63,9 @@ async function change(value: Language) {
   </div>
 </template>
 <style scoped>
-.language-picker { position:relative; display:inline-flex; align-items:center; }
-.flag { display:flex; padding:.3rem; border:1px solid transparent; border-radius:3px; background:transparent; cursor:pointer; }
-.flag:hover { background:#2a251e; }
-.flag:focus-visible { outline:2px solid #c9aa71; outline-offset:2px; }
-.flag:disabled { opacity:.5; }
-svg { display:block; width:24px; height:16px; }
-.flags { position:absolute; top:100%; left:0; z-index:100; display:flex; gap:.3rem; padding:.35rem; background:#1e1a15; border:1px solid #3a342a; border-radius:3px; }
-.error { color:#e05a4f; }
+.language-picker { position: relative; display: inline-flex; align-items: center; }
+.flag { display: flex; padding: 0.3em; background: transparent; }
+svg { display: block; width: 24px; height: 16px; border-radius: 2px; }
+.flags { position: absolute; top: 100%; left: 0; z-index: 100; display: flex; gap: 0.3em; padding: 0.35em; background: var(--raised); border: 1px solid var(--line2); border-radius: 9px; }
+.error { color: var(--bad); font-weight: 800; }
 </style>

@@ -47,18 +47,19 @@ watch([() => found.value.length, () => props.chosen.length], () => nextTick(() =
 </template>
 
 <style scoped>
-h3 { margin: 0.5rem 0 0.2rem; font-size: 0.95em; color: #e8c477; }
-.line { display: flex; gap: 0.3rem; margin-top: 0.25rem; }
+h3 { margin: 0 0 0.25em; }
+.side + .side { margin-top: 0.8em; }
+.line { display: flex; gap: 0.25em; margin-top: 0.25em; }
 .line input { flex: 1; min-width: 0; }
-input, select, button { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.15rem 0.35rem; font: inherit; font-size: 0.85em; }
 select { max-width: 10em; }
-button { cursor: pointer; }
-.chosen { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.chip { color: #2fd6a6; border-color: #2fd6a6; }
-.found { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.15rem; margin-top: 0.25rem; max-height: 14em; overflow-y: auto; border: 1px solid #3a342a; border-radius: 3px; padding: 0.2rem; }
-.pick { display: flex; align-items: center; gap: 0.3rem; text-align: left; border-color: transparent; }
-.pick:hover, .pick:focus-visible, .chip:hover { border-color: #d8b36a; }
-.pick.on { color: #2fd6a6; border-color: #2fd6a6; }
+.chosen { display: flex; flex-wrap: wrap; gap: 0.25em; }
+.chip { background: var(--prefix-lit); box-shadow: inset 0 0 0 1.5px var(--sel); }
+.chip, .pick { display: flex; align-items: center; gap: 0.35em; font-size: calc(var(--u) * 0.88); }
+.found { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.15em; margin-top: 0.25em; max-height: 14em; overflow-y: auto; background: var(--field); border: 1px solid var(--line2); border-radius: 0.5em; padding: 0.25em; }
+.pick { padding: 0.12em 0.45em; background: transparent; text-align: left; font-weight: 400; }
+.pick.on, .pick.on:hover:not(:disabled) { background: var(--prefix-lit); color: var(--text); }
+.pick:focus-visible { outline-offset: -2px; }
+.pick.on::after { content: "✓"; margin-left: auto; }
 img { width: 1.4em; height: 1.4em; object-fit: contain; vertical-align: middle; flex: none; }
-.none { margin: 0.2rem 0 0; color: #a59d8a; font-size: 0.8em; }
+.none { margin: 0.2em 0 0; color: var(--muted); font-size: calc(var(--u) * 0.87); }
 </style>

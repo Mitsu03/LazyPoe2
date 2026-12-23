@@ -42,7 +42,7 @@ onMounted(() => nextTick(() => emit("layout")));
 
 <template>
   <section class="map-check">
-    <header>
+    <header class="item-head">
       <h2>{{ item.name || item.baseType }}</h2>
       <label v-if="check.profiles.length > 1" class="profile">
         {{ t("Profile") }}
@@ -57,7 +57,7 @@ onMounted(() => nextTick(() => emit("layout")));
     <p v-else-if="!noMarks && !bricks" class="banner safe">✓ {{ t("No dangerous modifier") }}</p>
     <p v-if="wanted" class="banner wanted">★ {{ t(wanted === 1 ? "1 wanted modifier" : "{n} wanted modifiers", { n: wanted }) }}</p>
 
-    <dl v-if="summary.length" class="summary">
+    <dl v-if="summary.length" class="pane summary">
       <template v-for="s in summary" :key="s.label">
         <dt>{{ s.label }}</dt>
         <dd>{{ s.value }}</dd>
@@ -73,41 +73,39 @@ onMounted(() => nextTick(() => emit("layout")));
         </button>
       </li>
     </ul>
-    <p v-else class="none">{{ t("No modifier: copy it with the mod check shortcut (advanced copy) to see them.") }}</p>
-    <p v-if="item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
+    <p v-else class="pane none">{{ t("No modifier: copy it with the mod check shortcut (advanced copy) to see them.") }}</p>
+    <p v-if="item.corrupted" class="pane corrupted">{{ t("Corrupted") }}</p>
 
-    <p v-if="noMarks && lines.length" class="hint">
+    <p v-if="noMarks && lines.length" class="pane hint">
       {{ t("Click a modifier to mark it dangerous for your build, again for brick (can't run it), again for wanted, again to clear it. Your marks are kept for every waystone.") }}
     </p>
   </section>
 </template>
 
 <style scoped>
-.map-check { display: flex; flex-direction: column; gap: 0.4rem; }
-header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-.profile { display: flex; gap: 0.35rem; align-items: center; color: #8a8170; font-size: 0.85em; }
-.profile select { background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.banner { margin: 0; padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 600; }
-.banner.brick { background: rgba(170, 20, 30, 0.45); border: 1px solid #d03a44; color: #ffd0d0; }
-.banner.danger { background: rgba(200, 120, 40, 0.2); border: 1px solid #a8692c; color: #f5bd80; }
-.banner.safe { background: rgba(60, 140, 90, 0.18); border: 1px solid #3f7d58; color: #8fd6a8; }
-.banner.wanted { background: rgba(60, 140, 90, 0.12); border: 1px solid #335f45; color: #8fd6a8; font-weight: 500; }
-.summary { display: grid; grid-template-columns: auto 1fr; gap: 0.05rem 0.8rem; margin: 0; font-size: 0.9em; }
-.summary dt { color: #8a8170; }
-.summary dd { margin: 0; color: #e8e2d0; }
-.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.lines button {
-  display: flex; gap: 0.4rem; align-items: baseline; width: 100%; padding: 0.15rem 0.35rem; border-radius: 3px;
-  cursor: pointer; color: var(--current-mods, #8888ff); border: 1px solid transparent; background: none;
-  font: inherit; text-align: left;
-}
-.lines button:hover { border-color: #3a342a; background: #1d1913; }
-.lines button.implicit { color: #b8b0a0; }
-.lines button.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.28); font-weight: 600; }
-.lines button.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.14); }
-.lines button.wanted { color: #8fd6a8; background: rgba(60, 140, 90, 0.12); }
-.icon { width: 1em; flex: none; text-align: center; }
-.none, .hint { margin: 0; color: #8a8170; font-size: 0.85em; }
-.corrupted { margin: 0; color: #d2524a; }
+.map-check { display: flex; flex-direction: column; gap: 0.25em; }
+/* The profile sits beside the name. (Doubled: the overlay stacks what is in a header.) */
+.item-head.item-head.item-head { flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 0.2em 0.9em; margin: 0; }
+h2 { font-size: calc(var(--u) * 1.3); }
+.profile { display: flex; gap: 0.45em; align-items: center; font-size: calc(var(--u) * 0.9); }
+/* The verdict on the map: a full pane, its sign and its words. */
+.banner { margin: 0; padding: 0.35em 0.8em; border-radius: 9px; font-weight: 700; color: var(--text); }
+.banner.brick { background: var(--bad-pane); box-shadow: inset 0 0 0 2px var(--bad-line); }
+.banner.danger { background: var(--defence-lit); }
+.banner.safe { background: var(--implicit-lit); }
+.banner.wanted { background: var(--good-pane); }
+.summary { display: grid; grid-template-columns: auto 1fr; gap: 0.05em 0.9em; margin: 0; font-size: calc(var(--u) * 0.93); }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; font-weight: 600; }
+.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15em; }
+.lines button { display: flex; gap: 0.5em; align-items: baseline; width: 100%; padding: 0.3em 0.7em; border-radius: 5px; background: var(--pane); color: var(--current-mods); font-weight: 400; font-size: calc(var(--u) * 0.94); text-align: left; }
+.lines button:hover:not(:disabled) { background: var(--btn); }
+.lines button.implicit { color: var(--text2); }
+.lines button:is(.brick, .danger, .wanted) { color: var(--text); font-weight: 600; box-shadow: none; }
+.lines button.brick { background: var(--bad-pane); }
+.lines button.danger { background: var(--defence); color: var(--defence-text); }
+.lines button.wanted { background: var(--implicit); color: var(--implicit-text); }
+.icon { width: 1.1em; flex: none; text-align: center; }
+.none, .hint { margin: 0; color: var(--text2); font-size: calc(var(--u) * 0.9); }
+.corrupted { margin: 0; color: var(--bad); font-weight: 600; }
 </style>

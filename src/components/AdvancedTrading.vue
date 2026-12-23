@@ -33,6 +33,8 @@ import { computed, nextTick, onUnmounted, reactive, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
+/** The pane of a modifier's row, by its kind on the trade site. */
+const KINDS: Record<string, string> = { Implicit: "implicit", Enchant: "implicit", Augment: "implicit", Rune: "implicit", Fractured: "defence", Desecrated: "suffix", Pseudo: "plain", Skill: "plain" };
 import StatPicker from "./StatPicker.vue";
 import ExchangePicker from "./ExchangePicker.vue";
 import TradeListings from "./TradeListings.vue";
@@ -384,11 +386,11 @@ watch(
       <h2>{{ t("Advanced Trading") }}</h2>
       <p class="meta">{{ session.saved ? t("Saved trade: {name} (league: {league}). Press Search to run it.", { name: session.saved, league: league || t("not known yet") }) : item ? t("Started from {item}", { item: item.name ?? item.baseLabel ?? item.baseType }) : t("No item copied: an empty search") }}</p>
     </header>
-    <p class="hint">{{ t("Every filter of the official trade site. Nothing is searched until you press Search; nothing is bought or sent for you.") }}</p>
+    <p class="pane intro">{{ t("Every filter of the official trade site. Nothing is searched until you press Search; nothing is bought or sent for you.") }}</p>
 
     <SavedList kind="trade" :suggested="suggested" :about="about" :pack="() => packTrade(form())" :work="work" :open="openSaved" @layout="layout" />
 
-    <nav class="tabs">
+    <nav class="pane tabs">
       <button type="button" class="tab-items" :class="{ active: session.tab === 'items' }" :aria-pressed="session.tab === 'items'" @click="session.tab = 'items'">{{ t("Item search") }}</button>
       <button type="button" class="tab-exchange" :class="{ active: session.tab === 'exchange' }" :aria-pressed="session.tab === 'exchange'" @click="session.tab = 'exchange'">{{ t("Bulk exchange") }}</button>
       <label class="league">
@@ -409,9 +411,9 @@ watch(
         <button type="button" class="clear" :title="t('Remove every filter')" @click="reset(false)">{{ t("Clear all") }}</button>
         <button type="button" class="back" @click="emit('back')">{{ back }}</button>
       </footer>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="error" class="error note-bad" role="alert">{{ error }}</p>
 
-      <div class="active-list">
+      <div class="pane active-list">
         <strong>{{ active.length ? t("Active filters ({n})", { n: active.length }) : t("No filter yet: every item on sale matches.") }}</strong>
         <button v-for="a in active" :key="a.key" type="button" class="chip" :class="{ off: a.off }" :title="t(a.off ? 'Switched off, not applied. Click to remove it' : 'Click to remove this filter')" @click="a.clear(search)">
           {{ t(a.label) }}<b v-if="a.value">{{ t(a.value) }}</b> <span aria-hidden="true">✕</span>
@@ -497,7 +499,7 @@ watch(
               <button type="button" class="remove" :title="t('Remove this group')" :aria-label="t('Remove this group')" @click="removeGroup(gi)">✕</button>
             </div>
             <p class="hint">{{ t(helpOf(g.type)) }}<template v-if="isWeighted(g.type)"> {{ t("The trade site only answers weighted sums when you are logged in: set it here, then press Trade site.") }}</template></p>
-            <div v-for="(r, ri) in g.rows" :key="ri" class="stat-row" :class="{ on: !r.disabled }">
+            <div v-for="(r, ri) in g.rows" :key="ri" class="stat-row" :data-role="KINDS[statGroupName(r.id)] ?? 'prefix'" :class="{ on: !r.disabled }">
               <label class="stat-label"><input type="checkbox" :checked="!r.disabled" @change="r.disabled = !r.disabled" /><span class="kind">{{ t(statGroupName(r.id)) }}</span><span class="stat-text">{{ statText(r.id) }}</span></label>
               <span class="inputs">
                 <input v-if="isWeighted(g.type)" type="number" step="any" class="weight" :value="r.weight ?? 1" :title="t('Weight')" :aria-label="t('Weight')" @change="r.weight = numberOf($event) ?? 1" />
@@ -545,7 +547,7 @@ watch(
         <button type="button" class="clear" :title="t('Remove every filter')" @click="resetExchange">{{ t("Clear all") }}</button>
         <button type="button" class="back" @click="emit('back')">{{ back }}</button>
       </footer>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <p v-if="error" class="error note-bad" role="alert">{{ error }}</p>
       <div class="columns">
         <div class="filters">
           <ExchangePicker class="want" :title="t('What I want')" :chosen="exchange.want" @change="(ids) => (exchange.want = ids)" @layout="layout" />
@@ -576,84 +578,85 @@ watch(
 </template>
 
 <style scoped>
-.trading { container-type: inline-size; color: #c9c2ad; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-h3 { margin: 0.5rem 0 0.2rem; font-size: 0.95em; color: #e8c477; }
-p { margin: 0.2rem 0; font-size: 0.85em; line-height: 1.35; }
+.trading { container-type: inline-size; display: flex; flex-direction: column; gap: 0.25em; color: var(--text2); }
+.item-head { margin: 0; }
+h2 { font-size: calc(var(--u) * 1.3); }
+h3 { margin: 0.6em 0 0.25em; }
+.right > h3:first-child { margin-top: 0; }
+p { margin: 0; font-size: calc(var(--u) * 0.93); line-height: 1.3; }
 ul { list-style: none; margin: 0; padding: 0; }
-.meta { color: #a59d8a; font-size: 0.8em; }
-.hint { color: #a59d8a; font-size: 0.8em; }
-.error { color: #ff8a7a; }
-.stale { color: #d8b36a; }
-input:not([type="checkbox"]), select { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.15rem 0.35rem; font: inherit; font-size: 0.85em; }
-button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; padding: 0.15rem 0.35rem; font: inherit; font-size: 0.85em; cursor: pointer; }
-button:hover:not(:disabled) { border-color: #d8b36a; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
-button:disabled { opacity: 0.6; cursor: default; }
-input::placeholder { color: #8a8170; }
-.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0.3rem 0; }
-.tabs button { padding: 0.2rem 0.7rem; }
-.tabs button.active { color: #2fd6a6; border-color: #2fd6a6; }
-.league { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; font-size: 0.85em; min-width: 0; }
-.league select { font-size: 1em; min-width: 0; max-width: 17em; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; }
-.actions button { padding: 0.25rem 0.7rem; }
-.actions .primary { flex: 1 1 8em; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
-.active-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; border-top: 1px solid #3a342a; border-bottom: 1px solid #3a342a; padding: 0.3rem 0; font-size: 0.95em; }
-.active-list strong { font-size: 0.85em; color: #e8e2d0; font-weight: 600; margin-right: 0.3rem; }
-.chip { font-size: 0.8em; border-color: #2f7a63; max-width: 100%; overflow-wrap: anywhere; text-align: left; }
-.chip b { margin-left: 0.35em; color: #2fd6a6; font-weight: 600; }
-.chip.off { opacity: 0.6; border-style: dashed; }
+.meta { margin-top: 0.1em; color: var(--text); font-size: calc(var(--u) * 0.87); }
+.hint { color: var(--muted); font-size: calc(var(--u) * 0.87); }
+p.hint { margin: 0.25em 0; }
+.stale { color: var(--warn); font-weight: 600; }
+input:not([type="checkbox"]), select { padding: 0.12em 0.45em; font-size: calc(var(--u) * 0.9); }
+select { padding-right: 1.6em; }
+button { padding: 0.22em 0.65em; font-size: calc(var(--u) * 0.9); }
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; padding-block: 0.3em; }
+.league { margin-left: auto; display: flex; align-items: center; gap: 0.45em; font-size: calc(var(--u) * 0.93); min-width: 0; }
+.league select { min-width: 0; max-width: 17em; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.25em; }
+.actions button { padding: 0.5em 0.9em; }
+.actions .primary { flex: 1 1 8em; font-size: calc(var(--u) * 1.03); padding-block: 0.4em; }
+.active-list { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em; }
+.active-list strong { margin-right: 0.3em; color: var(--text); font-size: calc(var(--u) * 0.93); }
+.chip { max-width: 100%; overflow-wrap: anywhere; text-align: left; font-weight: 400; font-size: calc(var(--u) * 0.86); }
+.chip b { margin-left: 0.35em; color: var(--accent); }
+.chip.off { background: transparent; color: var(--muted); outline: 1px dashed var(--line2); outline-offset: -1px; text-decoration: line-through; }
+.columns { display: flex; flex-direction: column; gap: 0.25em; }
+.filters, .right { min-width: 0; box-sizing: border-box; padding: 0.55em 0.7em; background: color-mix(in srgb, var(--page) var(--glass), transparent); border-radius: 5px; }
 /* Wide enough: the filters stay beside the modifiers and the listings. */
 @container (min-width: 46em) {
-  .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1em; }
-  .filters { border-right: 1px solid #3a342a; padding-right: 1em; }
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
 }
-.field { margin-top: 0.35rem; }
-.field label, .two label { font-size: 0.82em; color: #a59d8a; }
-.field input { width: 100%; box-sizing: border-box; }
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem; margin-top: 0.35rem; }
-.two select { width: 100%; min-width: 0; font-size: 1.03em; }
-.sort { display: flex; gap: 0.2rem; }
-.chosen-name { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; color: #e8c477; }
-.names, .found-stats { border: 1px solid #3a342a; border-radius: 3px; max-height: 15em; overflow-y: auto; margin-top: 0.2rem; }
-.found-stats .hint { padding: 0.15rem 0.35rem; }
-.name-choice, .found-stat, .more { width: 100%; text-align: left; background: transparent; border-color: transparent; }
+.field:not(:first-child) { margin-top: 0.4em; }
+.field label, .two label { font-size: calc(var(--u) * 0.87); }
+.field input { width: 100%; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5em; margin-top: 0.4em; }
+.two select { width: 100%; min-width: 0; }
+.sort { display: flex; gap: 0.2em; }
+.chosen-name { display: flex; align-items: center; justify-content: space-between; gap: 0.4em; color: var(--accent); font-weight: 700; }
+.names, .found-stats { background: var(--field); border: 1px solid var(--line2); border-radius: 0.5em; max-height: 15em; overflow-y: auto; margin-top: 0.2em; padding: 0.2em; }
+.found-stats .hint { padding: 0.15em 0.5em; }
+.name-choice, .found-stat, .names .more { width: 100%; text-align: left; font-weight: 400; background: transparent; border-radius: 0.35em; }
 .found-stat { white-space: pre-line; overflow-wrap: anywhere; }
-.name-choice b { color: #e8c477; }
-.kind { color: #d8b36a; font-size: 0.85em; }
+.kind { color: var(--accent); font-size: calc(var(--u) * 0.82); }
 .name-choice .kind { float: right; }
-.finder { width: 100%; box-sizing: border-box; margin: 0.5rem 0 0.1rem; }
-.section { margin-top: 0.3rem; border: 1px solid #3a342a; border-radius: 4px; }
-.section-head { display: flex; align-items: center; gap: 0.4rem; }
-.fold { flex: 1; text-align: left; border-color: transparent; background: transparent; color: #e8e2d0; font-size: 0.9em; padding: 0.3rem 0.5rem; }
-.count { margin-left: 0.4rem; padding: 0 0.4em; border: 1px solid #2fd6a6; border-radius: 8px; color: #2fd6a6; font-size: 0.85em; }
-.applied { display: flex; align-items: center; gap: 0.25rem; padding-right: 0.5rem; font-size: 0.8em; cursor: pointer; }
-.switched .grid, .switched .stat-row { opacity: 0.5; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5em, 1fr)); gap: 0.2rem 0.7rem; padding: 0.1rem 0.5rem 0.45rem; align-items: center; }
+.finder { width: 100%; margin: 0.45em 0 0.1em; }
+.section { margin-top: 0.2em; background: var(--pane); border-radius: 5px; }
+.section-head { display: flex; align-items: center; gap: 0.4em; }
+.fold { flex: 1; font-size: calc(var(--u) * 0.97); padding: 0.4em 0.7em; }
+.fold:focus-visible { outline-offset: -2px; }
+.count { margin-left: 0.5em; padding: 0 0.5em; border-radius: 1em; background: var(--accent); color: var(--main-ink); font-size: calc(var(--u) * 0.82); font-weight: 800; }
+.applied { display: flex; align-items: center; gap: 0.35em; padding-right: 0.7em; font-size: calc(var(--u) * 0.87); cursor: pointer; }
+.switched .grid, .switched .stat-row { filter: grayscale(1); }
+.switched :is(.label, .stat-text) { text-decoration: line-through; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5em, 1fr)); gap: 0.2em 0.8em; padding: 0.1em 0.7em 0.5em; align-items: center; }
 .right > .grid { padding: 0; }
-.filter { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; min-width: 0; }
+.filter { display: flex; align-items: center; justify-content: space-between; gap: 0.35em; min-width: 0; }
 .filter.wide { grid-column: 1 / -1; }
-.label { font-size: 0.82em; min-width: 0; overflow-wrap: anywhere; }
-.filter.set .label { color: #2fd6a6; }
-.item-value { margin-left: 0.35rem; padding: 0 0.3em; font-size: 0.9em; color: #9a9aff; }
-.inputs { display: flex; gap: 0.2rem; flex: none; max-width: 100%; }
+.label { font-size: calc(var(--u) * 0.87); min-width: 0; overflow-wrap: anywhere; }
+.filter.set .label { color: var(--accent); font-weight: 700; }
+.item-value { margin-left: 0.35em; padding: 0 0.4em; font-size: calc(var(--u) * 0.82); }
+.inputs { display: flex; gap: 0.2em; flex: none; max-width: 100%; }
 .filter.wide > .inputs, label.wide > select, label.wide > .text { flex: 0 1 65%; min-width: 0; }
 .wide .inputs select, .wide .inputs .text { flex: 1; min-width: 0; }
-.min, .max, .weight, .minimum { width: 4.1em; box-sizing: border-box; text-align: right; }
-.check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82em; grid-column: 1 / -1; cursor: pointer; }
-.open-affixes, .add-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0.25rem 0; }
-.add-group span { font-size: 0.82em; color: #a59d8a; }
-.group { border: 1px solid #3a342a; border-radius: 4px; padding: 0.3rem 0.4rem; margin-top: 0.3rem; }
-.group-head { display: flex; align-items: center; gap: 0.3rem; }
+.min, .max, .weight, .minimum { width: 4.1em; text-align: right; }
+.check { font-size: calc(var(--u) * 0.87); grid-column: 1 / -1; }
+.open-affixes, .add-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em; margin: 0.3em 0; }
+.add-group span { font-size: calc(var(--u) * 0.87); }
+.group { background: var(--pane); border-radius: 5px; padding: 0.35em 0.5em; margin-top: 0.25em; }
+.group-head { display: flex; align-items: center; gap: 0.35em; }
 .group-head .remove { margin-left: auto; }
-.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 0.35rem; padding: 0.12rem 0.2rem; border-radius: 3px; }
-.stat-row.on { background: #1f2a24; }
-.stat-label { display: flex; align-items: baseline; gap: 0.35rem; min-width: 0; font-size: 0.85em; cursor: pointer; }
-.stat-label input { flex: none; align-self: center; }
-.stat-text { color: var(--current-mods, #8888ff); white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
-.stat-row:not(.on) .stat-text { color: #a59d8a; }
-.remove, .unname { color: #a59d8a; padding: 0.1rem 0.35rem; }
-.results { border-top: 1px solid #3a342a; margin-top: 0.5rem; }
-.more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.3rem; }
+.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 0.4em; margin-top: 0.15em; padding: 0.16em 0.45em; border-radius: 5px; background: color-mix(in srgb, var(--role) var(--glass), transparent); }
+.stat-row.on { background: var(--lit); box-shadow: inset 0 0 0 1.5px var(--sel); }
+.stat-label { display: flex; align-items: baseline; gap: 0.45em; min-width: 0; font-size: calc(var(--u) * 0.93); line-height: 1.2; cursor: pointer; }
+.stat-label input { align-self: center; }
+.stat-text { color: var(--current-mods-lit); white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
+.stat-row .kind { color: var(--text); }
+.stat-row:not(.on) .stat-text { color: var(--text2); }
+.remove, .unname { padding: 0.15em 0.45em; }
+.results { border-top: 1px solid var(--line); margin-top: 0.6em; }
+.results .total { margin-bottom: 0.3em; }
+.more-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; margin-top: 0.3em; }
 </style>

@@ -48,7 +48,7 @@ const signOut = () => run(() => invoke<TravelStatus>("travel_sign_out"), "Login 
     <p class="name">{{ t("Travel to a seller's hideout") }} <span class="state" :class="{ on: travelState.on }">{{ travelState.on ? t("Turned on") : t("Turned off") }}</span></p>
     <p class="help">{{ t("Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.") }}</p>
 
-    <div class="danger">
+    <div class="note-bad danger">
       <p class="rule">{{ t(TRAVEL_WARNING) }}</p>
       <p>{{ t("It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.") }}</p>
       <template v-if="!travelState.on">
@@ -90,23 +90,16 @@ const signOut = () => run(() => invoke<TravelStatus>("travel_sign_out"), "Login 
 </template>
 
 <style scoped>
-.travel-settings { margin-top: 0.8rem; }
-.name { color: #e8e2d0; margin: 0.3rem 0; }
-.state { margin-left: 0.3rem; padding: 0 0.4rem; border: 1px solid #3a342a; border-radius: 3px; color: #a59e8a; font-size: 0.8em; }
-.state.on { color: #ff8a7a; border-color: #a8433a; }
-.row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
-input[type="text"], input[type="password"] { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.25rem 0.45rem; font: inherit; }
-.secret { width: 16rem; max-width: 100%; box-sizing: border-box; font-family: monospace; }
-button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; }
-button:disabled { opacity: 0.5; cursor: default; }
-button.link { background: none; border: none; color: #2fd6a6; text-decoration: underline; padding: 0; }
-.danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem 0.6rem; color: #e8c8c0; font-size: 0.9em; }
-.danger p { margin: 0.25rem 0 0.4rem; }
-.danger .rule { color: #ff8a7a; font-weight: 600; }
-.accept { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.4rem 0 0.5rem; color: #e8e2d0; cursor: pointer; }
-.accept input { flex: none; margin-top: 0.2em; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.5rem; }
-.message { color: #c9c2ad; font-size: 0.85em; margin: 0.3rem 0; }
-.guide { color: #c9c2ad; font-size: 0.85em; margin: 0.4rem 0; padding-left: 1.3rem; }
-.guide li { margin: 0.15rem 0; }
+.travel-settings { margin-top: 0.8em; }
+.state { margin-left: 0.3em; padding: 0 0.45em; border: 1px solid var(--line2); border-radius: 0.4em; color: var(--text2); font-size: 0.85em; }
+.state.on { background: var(--bad-pane); border-color: var(--bad-line); color: var(--bad-text); }
+.secret { width: 16em; font-family: monospace; }
+.danger { font-weight: 400; font-size: calc(var(--u) * 0.93); }
+.danger p { margin: 0.25em 0 0.4em; }
+.danger .rule { font-weight: 700; }
+.danger button { background: var(--field); color: var(--text); box-shadow: inset 0 0 0 1px var(--bad-line); }
+.danger button:disabled { color: var(--bad); background: transparent; }
+.accept { display: flex; align-items: flex-start; gap: 0.5em; margin: 0.4em 0 0.5em; font-weight: 600; cursor: pointer; }
+.guide { font-size: calc(var(--u) * 0.9); margin: 0.4em 0; padding-left: 1.4em; }
+.guide li { margin: 0.2em 0; }
 </style>

@@ -89,9 +89,9 @@ const icon = (name: string) => (modData.icons[name] ? iconByName(name) : undefin
         <button type="button" class="passive" :aria-expanded="selected === p.skill" @click="select(p)">
           <span class="head">
             <strong>{{ nameOf(p) }}</strong>
-            <span v-if="p.only" class="tag">{{ t("Not on the passive tree") }}</span>
-            <span v-if="alreadyOn(p)" class="tag">{{ t("Already on the item") }}</span>
-            <span v-if="!matches(p)" class="tag">{{ t("Other order") }}</span>
+            <span v-if="p.only" class="badge">{{ t("Not on the passive tree") }}</span>
+            <span v-if="alreadyOn(p)" class="badge">{{ t("Already on the item") }}</span>
+            <span v-if="!matches(p)" class="badge">{{ t("Other order") }}</span>
             <span v-if="priced" class="price">{{ costOf(emotionMaterials(p)) || t("price unknown") }}</span>
           </span>
           <span v-for="(line, i) in effectOf(p.effect).split('\n')" :key="i" class="effect">{{ line }}</span>
@@ -108,37 +108,30 @@ const icon = (name: string) => (modData.icons[name] ? iconByName(name) : undefin
 </template>
 
 <style scoped>
-h4 { margin: 0.45rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #a59d8a; }
-p { margin: 0.2rem 0; font-size: 0.85em; line-height: 1.35; }
+h4 { margin: 0.6em 0 0.25em; }
+p { margin: 0.25em 0; font-size: calc(var(--u) * 0.93); line-height: 1.32; }
 ul { list-style: none; margin: 0; padding: 0; }
-.hint { color: #a59d8a; font-size: 0.8em; }
-p .hint { font-size: 0.95em; }
-.warn { color: #d8b36a; }
-.price { color: #d8b36a; font-weight: 400; white-space: nowrap; }
-button, input { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; font: inherit; }
-button { cursor: pointer; padding: 0.15rem 0.45rem; }
-button:disabled { cursor: default; }
-button:hover:not(:disabled) { border-color: #d8b36a; }
-button:focus-visible, input:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
-input { width: 100%; box-sizing: border-box; padding: 0.2rem 0.6rem; color: #e8e2d0; font-size: 0.9em; }
+.hint { color: var(--muted); font-size: calc(var(--u) * 0.88); font-weight: 400; }
+.warn { color: var(--warn); }
+.price { color: var(--accent); font-weight: 600; white-space: nowrap; }
+input { width: 100%; }
 img { width: 1.4em; height: 1.4em; object-fit: contain; flex: none; vertical-align: middle; }
-.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); gap: 0.3em; }
-.slot { display: flex; align-items: center; gap: 0.35em; min-height: 2em; font-size: 0.85em; text-align: left; color: #e8e2d0; }
-.slot:disabled { border-style: dashed; }
-.slot .hint { font-size: 1em; }
-.emotions { display: flex; flex-wrap: wrap; gap: 0.25em; margin-top: 0.3rem; }
-.emotion { display: inline-flex; align-items: center; gap: 0.3em; font-size: 0.8em; }
-li { margin-top: 0.25rem; }
-.passive { display: block; width: 100%; box-sizing: border-box; padding: 0.25rem 0.5rem; text-align: left; font-size: 0.85em; line-height: 1.35; overflow-wrap: anywhere; }
-.picked .passive { border-color: #2fd6a6; }
+.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); gap: 0.25em; }
+.slot { display: flex; align-items: center; gap: 0.35em; min-height: 2.2em; text-align: left; font-size: calc(var(--u) * 0.9); }
+.slot:disabled { background: var(--field); outline: 1px dashed var(--line2); outline-offset: -1px; }
+.emotions { display: flex; flex-wrap: wrap; gap: 0.25em; margin-top: 0.3em; }
+.emotion { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.6em; font-size: calc(var(--u) * 0.86); font-weight: 400; }
+li { margin-top: 0.2em; }
+.passive { display: block; width: 100%; padding: 0.35em 0.75em; border-radius: 5px; background: var(--pane); text-align: left; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
+.picked .passive { background: var(--prefix-lit); box-shadow: inset 0 0 0 2px var(--sel); }
+.picked .passive :is(.effect, .recipe) { color: var(--text); }
 .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5em; }
-.head strong { color: #e8e2d0; }
+.head strong { color: var(--text); }
 .head .price { margin-left: auto; }
-.tag { padding: 0 0.35em; border: 1px solid #887448; border-radius: 3px; color: #e8c477; font-size: 0.8em; }
-.effect { display: block; color: var(--can-roll, #c9c2ad); }
-.recipe { display: flex; flex-wrap: wrap; gap: 0 0.4em; color: #a59d8a; font-size: 0.9em; }
+.effect { display: block; color: var(--can-roll); }
+.recipe { display: flex; flex-wrap: wrap; gap: 0 0.4em; color: var(--muted); font-size: 0.93em; }
 .step { white-space: nowrap; }
 .step .price { margin-left: 0.3em; }
-.apply { margin: 0.2rem 0 0.3rem; padding: 0.2rem 0.6rem; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; font-size: 0.85em; }
-.more { margin-top: 0.3rem; font-size: 0.85em; }
+.apply { margin: 0.25em 0 0.35em; }
+.more { margin-top: 0.3em; background: var(--btn); }
 </style>

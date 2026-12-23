@@ -18,7 +18,7 @@ describe("room for the overlay's buttons", () => {
     expect(overlayView).toContain(".panel :deep(.item-head) { padding-right: var(--actions-room, 10.2rem); }");
     expect(overlayView).toContain(".panel :deep(.item-head h2) { padding-right: 0; }");
     expect(overlayView).toContain(".panel :deep(h2) { padding-right: var(--actions-room, 10.2rem); }");
-    expect(overlayView).toContain("padding-right: var(--actions-room, 8.4rem)");
+    expect(overlayView).toMatch(/\.error \{[^}]*padding: \S+ var\(--actions-room, 8\.4rem\)/);
     expect(overlayView).toContain("margin: 0 var(--actions-room, 8.4rem) 0.5rem 0");
   });
 });

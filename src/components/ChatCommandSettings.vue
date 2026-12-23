@@ -40,8 +40,5 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #e8e2d0; margin: 0.6rem 0 0.3rem; }
-.off { opacity: 0.45; }
+.check { align-items: center; margin-top: 0.6em; }
 </style>

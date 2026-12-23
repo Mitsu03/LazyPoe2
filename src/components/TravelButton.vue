@@ -39,7 +39,8 @@ async function travel() {
 </template>
 
 <style scoped>
-.hideout { background: #1e1a15; color: #e8c477; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; line-height: 1; padding: 0.1rem 0.3rem; margin: 0 0.2rem; vertical-align: middle; }
-.hideout.off, .hideout:disabled { opacity: 0.45; }
-.travelled { margin: 0 0.2rem; color: #2fd6a6; font-size: 0.85em; }
+.hideout { padding: 0.28em 0.55em; margin: 0 0.2em; line-height: 1; vertical-align: middle; }
+/* Not ready: no pane behind it, and a dashed rim. */
+.hideout.off, .hideout:disabled { background: transparent; color: var(--muted); outline: 1px dashed var(--line2); outline-offset: -1px; }
+.travelled { margin: 0 0.2em; color: var(--good); font-size: 0.87em; }
 </style>

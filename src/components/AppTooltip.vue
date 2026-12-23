@@ -220,26 +220,19 @@ onBeforeUnmount(() => {
   position: fixed;
   z-index: 1000;
   max-width: min(46em, calc(100vw - 16px));
-  padding: 0.45em 0.65em;
-  background: #1b1713;
-  color: #e8e2d0;
-  border: 1px solid #6b604c;
-  border-radius: 5px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
-  line-height: 1.4;
+  padding: 0.5em 0.75em;
+  background: var(--raised);
+  color: var(--text2);
+  border: 1px solid var(--line2);
+  border-radius: 9px;
+  box-shadow: 0 0 0 2px var(--lead-solid);
+  line-height: 1.35;
   white-space: pre-wrap;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
   column-gap: 1.5em;
 }
 .app-tooltip > div { break-inside: avoid; }
-.dim { color: #7d725d; }
-.highlight {
-  color: #e3b457;
-  font-weight: 600;
-  background: rgba(227, 180, 87, 0.12);
-  margin: 0 -0.4em;
-  padding: 0 0.4em;
-  border-radius: 3px;
-}
+.dim { color: var(--muted); }
+.highlight { color: var(--sel-ink); font-weight: 700; background: var(--accent); margin: 0 -0.4em; padding: 0 0.4em; border-radius: 5px; }
 </style>
