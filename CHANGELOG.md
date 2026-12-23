@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.38
+
+- Wealth: Refresh now works in 4K, 16:9 or ultrawide, and in any game window from 1080 to 2880 px high. Before, only 1080 and 1440 were accepted. Nothing changes at 1080 and 1440.
+- Reading at these new sizes is still being tested: compare the counts with the game.
+- If a count is wrong, report it on [Discord](https://discord.gg/97XVhFRtr5) with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.
+- Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count. At these new sizes, empty slots are shown as unreadable too.
+- You take the screenshots: LazyPoe2 sends and saves none.
+
 ## 0.3.37
 
 - At the Well of Souls, the tiers shown on screen are now those of the item you are revealing. They could be those of another kind of item: evasion boots showed the tiers of a shield.

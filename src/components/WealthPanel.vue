@@ -3,10 +3,13 @@ import AppIcon from "./AppIcon.vue";
 // Wealth: what the Currency tabs are worth, read from the screen on each click on Refresh.
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { loadLeagues, prices, refreshPrices } from "../prices";
 import { gameName, language, t } from "../i18n";
 import type { Settings } from "../settings";
+import { DISCORD_URL } from "../links";
 import icons from "../wealth/icons.json";
+import { isNewSize, savedSize, type GameSize } from "../wealth/new-size";
 import { readCurrency } from "../wealth/reader";
 import { refresh, wealthLeague } from "../wealth/refresh";
 import { clientLog, rateOf, sendPlayed } from "../wealth/played";
@@ -32,13 +35,15 @@ try {
   damaged.value = true;
 }
 
-/** Choices of this panel, kept on this PC: the line's colour, the tab last read in each league, the tables' order. */
+/** Choices of this panel, kept on this PC: the line's colour, the tab last read in each league, the
+ * tables' order, the game's size at the last reading. */
 const VIEW_KEY = "lazypoe2-wealth-view";
-const view = ref<{ color?: string; sort?: Sort; tabs: Record<string, string> }>({ tabs: {} });
+const view = ref<{ color?: string; sort?: Sort; size?: GameSize; tabs: Record<string, string> }>({ tabs: {} });
 try {
   const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "null");
   if (/^#[0-9a-f]{6}$/i.test(saved?.color)) view.value.color = saved.color;
   view.value.sort = savedSort(saved?.sort);
+  view.value.size = savedSize(saved?.size);
   if (saved?.tabs && typeof saved.tabs === "object") view.value.tabs = saved.tabs;
 } catch {
   // Nothing remembered.
@@ -169,8 +174,9 @@ async function refreshNow() {
     // Only reached from the button: one click, one screen read.
     const next = await refresh(archive.value, at, selected.value, {
       capture: async () => {
-        const image = await invoke<{ width: number; height: number; data: number[] }>("wealth_capture");
-        return { width: image.width, height: image.height, data: new Uint8Array(image.data) };
+        const image = await invoke<{ width: number; height: number; data: number[]; game: { width: number; height: number } }>("wealth_capture");
+        remember({ size: image.game });
+        return { ...image, data: new Uint8Array(image.data) };
       },
       read: readCurrency,
       prices: async () => {
@@ -298,6 +304,13 @@ const defaultColor = computed(() => props.settings?.textColors?.priceBars ?? "#4
     </div>
     <p v-if="error" role="alert" class="error">{{ t(error) }}</p>
 
+    <aside v-if="view.size && isNewSize(view.size)" class="testing">
+      <p>{{ t(`Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.`, { size: `${view.size.width} × ${view.size.height}` }) }}</p>
+      <p>{{ t(`Is a count wrong? Report it on Discord with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.`) }}</p>
+      <p class="dim">{{ t("You take the screenshots: LazyPoe2 sends and saves none.") }}</p>
+      <button class="small" @click="openUrl(DISCORD_URL)">{{ t("Discord server") }} <AppIcon name="external-link" /></button>
+    </aside>
+
     <div ref="box" class="chart">
       <template v-if="chart">
         <div class="chart-head">
@@ -398,6 +411,9 @@ button.link { background: none; border: none; padding: 0; color: #d8b36a; text-d
 .add input { box-sizing: border-box; width: 11rem; max-width: 100%; background: #17140f; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: 0.3rem 0.5rem; font: inherit; }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border: 1px solid #e0574a; border-radius: 4px; background: #2a1210; padding: 0.4rem 0.7rem; margin-bottom: 0.6rem; overflow-wrap: anywhere; }
 .error { color: #ff8a7e; margin: 0.2rem 0 0.6rem; overflow-wrap: anywhere; }
+.testing { border-left: 3px solid #d8b36a; border-radius: 3px; background: #1e1a15; padding: 0.5rem 0.8rem; margin-bottom: 0.7rem; font-size: 0.9em; overflow-wrap: anywhere; }
+.testing p { margin-bottom: 0.35rem; }
+.testing button svg { width: 0.8em; height: 0.8em; vertical-align: -0.05em; }
 .chart-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.4rem 0; }
 .color { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; color: #a59d8a; font-size: 0.9em; }
 .color input { width: 2rem; height: 1.4rem; padding: 0; border: 1px solid #6b604c; border-radius: 3px; background: none; cursor: pointer; }

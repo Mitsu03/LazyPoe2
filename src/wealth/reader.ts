@@ -6,6 +6,8 @@ import { correlation, extractGlyphs, type ImageData } from "./glyphs";
 import { parseCounter, type Count } from "./count";
 import { recognizedEmpty } from "./empty";
 import { readSmallCount, type SmallReadContext } from "./small-digits";
+import { readTallCounts } from "./tall-digits";
+import { isNewSize } from "./new-size";
 
 export interface ReadSlot { slot: string; name: string | null; count: Count; frameScore: number }
 const decode = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
@@ -30,10 +32,15 @@ function frameScore(image: ImageData, x: number, y: number, scale: number): numb
   return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
 }
 
+/** Window heights read; wealth.rs refuses the others before the capture. */
+const MIN_HEIGHT = 1080;
+const MAX_HEIGHT = 2880;
+
 export function readCurrency(image: ImageData): ReadSlot[] {
-  if (![1080, 1440].includes(image.height) || image.width < image.height * 1.5 || image.data.length !== image.width * image.height * 4)
-    throw new Error("Unsupported game dimensions: use 1080p or 1440p, at the default UI scale.");
-  const scale = image.height / 1440;
+  const game = image.game ?? image;
+  if (game.height < MIN_HEIGHT || game.height > MAX_HEIGHT || game.width < game.height * 1.5 || image.data.length !== image.width * image.height * 4)
+    throw new Error("Unsupported game dimensions: the window must be 1080 to 2880 px high and wide enough (16:9, 16:10 or ultrawide), at the default UI scale.");
+  const scale = game.height / 1440;
   let offset = { x: 0, y: 0, score: 0 };
   for (let oy = -12; oy <= 12; oy += 2) for (let ox = -12; ox <= 12; ox += 2) {
     let score = 0;
@@ -56,12 +63,21 @@ export function readCurrency(image: ImageData): ReadSlot[] {
   });
   if (positions.filter(p => p.score >= 0.8).length < positions.length * 0.8)
     throw new Error("Currency tab layout not found. Open the tab in the game, with nothing over it.");
+  // 1080 and 1440 have their own readers below. Every other height: see tall-digits.ts.
+  const readable = (index: number) => positions[index]!.score >= 0.8 && layout.signature[index]!.join() in layout.slots;
+  const tall = !isNewSize(game) ? null
+    : readTallCounts(image, positions.filter((_, index) => readable(index)), game.height);
+  let tallIndex = 0;
   const small: SmallReadContext = {};
   return layout.signature.map(([dx, dy], index) => {
     const slot = `${dx},${dy}`;
     const name = (layout.slots as Record<string, string>)[slot] ?? null;
     const pos = positions[index]!;
     let count: Count = { kind: "unknown" };
+    if (tall) {
+      if (readable(index)) count = parseCounter(tall[tallIndex++]!);
+      return { slot, name, count, frameScore: pos.score };
+    }
     if (name && pos.score >= 0.8) {
       if (recognizedEmpty(image, slot, pos.x, pos.y)) {
         return { slot, name, count: { kind: "exact", value: 0 } as Count, frameScore: pos.score };

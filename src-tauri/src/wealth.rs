@@ -2,6 +2,7 @@
 //! Our windows stay on screen: Windows leaves them out of the image.
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
+use crate::win::Rect;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowDisplayAffinity, IsWindowVisible, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WINDOW_DISPLAY_AFFINITY,
@@ -12,6 +13,30 @@ pub struct Capture {
     width: i32,
     height: i32,
     data: Vec<u8>,
+    /// The whole game window: the image can be only its left part.
+    game: Size,
+}
+
+#[derive(Serialize)]
+struct Size {
+    width: i32,
+    height: i32,
+}
+
+/// Window heights reader.ts can read (its own check must agree).
+const HEIGHTS: std::ops::RangeInclusive<i32> = 1080..=2880;
+
+/// What to capture. 1080 and 1440: the whole window. Any other height, 4K included: only the
+/// stash's cells, on the left, in proportion to the height (9 MB at 3840x2160, not 33).
+fn capture_area(game: Rect) -> Result<Rect, String> {
+    let Rect { width, height, .. } = game;
+    if !HEIGHTS.contains(&height) {
+        return Err(format!("The game is {height} px high: only heights from 1080 to 2880 are supported."));
+    }
+    if height == 1080 || height == 1440 {
+        return Ok(game);
+    }
+    Ok(Rect { width: width.min(height * 65 / 100), height: height * 75 / 100, ..game })
 }
 
 static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -63,11 +88,10 @@ pub async fn wealth_capture(app: AppHandle) -> Result<Capture, String> {
             return Err("The game is minimized. Show it with the Currency tab open.".into());
         }
         let area = crate::win::game_client_rect().ok_or("Path of Exile 2 isn't running.")?;
-        if ![1080, 1440].contains(&area.height) {
-            return Err(format!("The game is {} px high: only 1080 and 1440 are supported.", area.height));
-        }
+        let game = Size { width: area.width, height: area.height };
+        let area = capture_area(area)?;
         let _excluded = Excluded::new(app.webview_windows().values().filter_map(|w| w.hwnd().ok()).map(|h| h.0 as isize))?;
-        crate::ocr::capture(area).map(|image| Capture { width: image.width, height: image.height, data: image.pixels })
+        crate::ocr::capture(area).map(|image| Capture { width: image.width, height: image.height, data: image.pixels, game })
     }).await.map_err(|e| e.to_string())?
 }
 
@@ -86,11 +110,25 @@ mod tests {
         value
     }
 
+    #[test]
+    fn heights_and_the_part_of_the_window_captured() {
+        let size = |width, height| capture_area(Rect { left: -7, top: 5, width, height }).map(|r| (r.left, r.top, r.width, r.height));
+        // As before: the whole window.
+        assert_eq!(size(1920, 1080), Ok((-7, 5, 1920, 1080)));
+        assert_eq!(size(3440, 1440), Ok((-7, 5, 3440, 1440)));
+        // 4K, 16:9 and ultrawide: the same left part.
+        assert_eq!(size(3840, 2160), Ok((-7, 5, 1404, 1620)));
+        assert_eq!(size(5120, 2160), Ok((-7, 5, 1404, 1620)));
+        assert_eq!(size(2560, 1377), Ok((-7, 5, 895, 1032)));
+        assert_eq!(size(1920, 1079), Err("The game is 1079 px high: only heights from 1080 to 2880 are supported.".into()));
+        assert!(size(5120, 2881).is_err());
+    }
+
     /// With real windows on this screen (a white square, under a second): `cargo test wealth -- --ignored`.
     #[test]
     #[ignore]
     fn our_windows_stay_visible_but_out_of_the_image() {
-        let area = crate::win::Rect { left: 40, top: 40, width: 60, height: 60 };
+        let area = Rect { left: 40, top: 40, width: 60, height: 60 };
         let pump = || unsafe {
             let mut message = MSG::default();
             while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {

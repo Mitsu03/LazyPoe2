@@ -7,6 +7,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getSettings, saveSettings } from "../settings";
+import { DISCORD_URL } from "../links";
 import { RELEASES_URL, recentNotes, unseenNotes, type ReleaseNotes, type Text } from "../whats-new";
 import { language, t } from "../i18n";
 
@@ -78,6 +79,7 @@ onMounted(async () => {
           <ul>
             <li v-for="(item, j) in s.items" :key="j">{{ say(item) }}</li>
           </ul>
+          <button v-if="s.discord" class="discord" @click="openUrl(DISCORD_URL)">{{ t("Discord server") }} <AppIcon name="external-link" /></button>
         </section>
       </article>
       <div class="buttons">
@@ -152,5 +154,6 @@ button {
   font: inherit;
   cursor: pointer;
 }
+.discord { margin-top: 0.5em; padding: 0.2em 0.9em; font-size: 0.9em; }
 button:hover { background: #154038; }
 </style>

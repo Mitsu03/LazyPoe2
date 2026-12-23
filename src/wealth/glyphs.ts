@@ -2,7 +2,13 @@
 // Payton (turlockmike), MIT License: https://github.com/turlockmike/poe2-stash-tracker
 // (license text in StashReader.ts; details in THIRD_PARTY_NOTICES.md).
 
-export interface ImageData { width: number; height: number; data: Uint8Array }
+export interface ImageData {
+  width: number;
+  height: number;
+  data: Uint8Array;
+  /** The game window, when the image is only its top-left part (see wealth.rs). */
+  game?: { width: number; height: number };
+}
 
 export const DIGIT_W = 14;
 export const DIGIT_H = 22;

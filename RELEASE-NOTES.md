@@ -1,25 +1,34 @@
-## LazyPoe2 0.3.37 — English
+## LazyPoe2 0.3.38 — English
 
-- At the Well of Souls, the tiers shown on screen are now those of the item you are revealing. They could be those of another kind of item: evasion boots showed the tiers of a shield.
-- The item is named above the tiers. If LazyPoe2 doesn't recognise it, it no longer shows a doubtful tier: a message says what to do, with your own shortcuts.
-- Items copied from a French or Spanish game: the tiers of a modifier are now those of the item's own base.
-- Advanced Trading and Advanced Crafting no longer close by themselves when you search, pick something, use a list or move the mouse away. A click in the game, Alt-Tab, the close shortcut and the × still close them. The price check and the mod check are protected too, except that the mod check still closes when you move the mouse away.
-- Copy the same item again, and Advanced Trading and Advanced Crafting show your search, its results and your steps as you left them, until LazyPoe2 restarts.
+- Wealth: Refresh now works in 4K, 16:9 or ultrawide, and in any game window from 1080 to 2880 px high. Before, only 1080 and 1440 were accepted. Nothing changes at 1080 and 1440.
+
+### ⚠️ To test, with your feedback on Discord
+
+- Reading at these new sizes is still being tested: compare the counts with the game.
+- If a count is wrong, report it on [Discord](https://discord.gg/97XVhFRtr5) with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.
+- Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count. At these new sizes, empty slots are shown as unreadable too.
+- You take the screenshots: LazyPoe2 sends and saves none.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-## LazyPoe2 0.3.37 — 🇫🇷 Français
+## LazyPoe2 0.3.38 — 🇫🇷 Français
 
-- Au Puits des âmes, les tiers affichés à l'écran sont maintenant ceux de l'objet que vous révélez. Ils pouvaient être ceux d'un autre type d'objet : des bottes d'évasion affichaient les tiers d'un bouclier.
-- L'objet est nommé au-dessus des tiers. Si LazyPoe2 ne le reconnaît pas, il n'affiche plus de tier douteux : un message dit quoi faire, avec vos propres raccourcis.
-- Objets copiés depuis un jeu en français ou en espagnol : les tiers d'un modificateur sont maintenant ceux de la base de l'objet.
-- L'Échange avancé et l'Artisanat avancé ne se ferment plus tout seuls quand vous cherchez, choisissez un élément, utilisez une liste ou éloignez la souris. Un clic dans le jeu, Alt-Tab, le raccourci de fermeture et la croix × les ferment toujours. La recherche de prix et l'analyse des mods sont protégées aussi, mais l'analyse des mods se ferme toujours quand vous éloignez la souris.
-- Copiez de nouveau le même objet : l'Échange avancé et l'Artisanat avancé retrouvent votre recherche, ses résultats et vos étapes, jusqu'au redémarrage de LazyPoe2.
+- Richesse : Actualiser marche maintenant en 4K, 16:9 ou ultralarge, et dans toute fenêtre de jeu de 1080 à 2880 px de haut. Avant, seuls 1080 et 1440 étaient acceptés. Rien ne change en 1080 et en 1440.
 
-## LazyPoe2 0.3.37 — Español
+### ⚠️ À tester, avec vos retours sur Discord
 
-- En el Pozo de las almas, los grados que se muestran en pantalla son ahora los del objeto que usted revela. Podían ser los de otro tipo de objeto: unas botas de evasión mostraban los grados de un escudo.
-- El objeto aparece nombrado encima de los grados. Si LazyPoe2 no lo reconoce, ya no muestra un grado dudoso: un mensaje dice qué hacer, con sus propios atajos.
-- Objetos copiados desde un juego en francés o en español: los grados de un modificador son ahora los de la base del objeto.
-- El Comercio avanzado y la Fabricación avanzada ya no se cierran solos cuando busca, elige algo, usa una lista o aleja el ratón. Un clic en el juego, Alt-Tab, el atajo de cierre y la × los siguen cerrando. La consulta de precio y la revisión de mods también están protegidas, pero la revisión de mods se sigue cerrando al alejar el ratón.
-- Copie de nuevo el mismo objeto: el Comercio avanzado y la Fabricación avanzada recuperan su búsqueda, sus resultados y sus pasos, hasta que LazyPoe2 se reinicie.
+- La lecture à ces nouvelles tailles est encore en test : comparez les quantités avec le jeu.
+- Si une quantité est fausse, signalez-la sur [Discord](https://discord.gg/97XVhFRtr5) avec deux captures : l'écran du jeu en entier avec l'onglet de devises ouvert (PNG, ni redimensionné ni recadré), et le résultat de LazyPoe2 qui montre l'erreur. Donnez aussi la résolution de votre écran et dites si le HDR est activé. Cachez les noms, pas les nombres.
+- Les compteurs illisibles ne sont pas dans le total, qui peut donc être trop bas. « Illisible » (« Inconnu » dans la liste) n'est pas une quantité fausse. À ces nouvelles tailles, les emplacements vides sont aussi affichés comme illisibles.
+- C'est vous qui faites les captures : LazyPoe2 n'en envoie et n'en enregistre aucune.
+
+## LazyPoe2 0.3.38 — Español
+
+- Riqueza: Actualizar funciona ahora en 4K, 16:9 o ultrapanorámico, y en cualquier ventana del juego de 1080 a 2880 px de alto. Antes solo se admitían 1080 y 1440. Nada cambia en 1080 y 1440.
+
+### ⚠️ Para probar, con sus comentarios en Discord
+
+- La lectura a estos nuevos tamaños sigue en pruebas: compare las cantidades con el juego.
+- Si una cantidad es errónea, comuníquelo en [Discord](https://discord.gg/97XVhFRtr5) con dos capturas: la pantalla completa del juego con la pestaña de objetos monetarios abierta (PNG, sin redimensionar ni recortar) y el resultado de LazyPoe2 que muestra el error. Indique también la resolución de su pantalla y si el HDR está activado. Oculte los nombres, no los números.
+- Los contadores ilegibles no entran en el total, que por eso puede ser demasiado bajo. «Ilegible» («Desconocida» en la lista) no es una cantidad errónea. A estos nuevos tamaños, los huecos vacíos también aparecen como ilegibles.
+- Las capturas las hace usted: LazyPoe2 no envía ni guarda ninguna.

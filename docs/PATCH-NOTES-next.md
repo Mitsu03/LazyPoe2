@@ -1,3 +1,8 @@
+# 0.3.38 (published 23 December 2026)
+
+- Wealth: Refresh now works in 4K, 16:9 or ultrawide, and in any game window from 1080 to 2880 px high. Before, only 1080 and 1440 were accepted. An amount that can't be read for certain, often over bright item art, stays unreadable rather than wrong. Empty slots are shown as unreadable too at these new sizes. Nothing changes at 1080 and 1440.
+- Wealth: at these new sizes, a notice asks to compare the counts with the game and to report a wrong one on Discord, with two screenshots the user takes.
+
 # 0.3.37 (published 23 December 2026)
 
 - Screen read at the Well of Souls: the tiers are now those of the item shown on screen, not of the last item you checked (evasion boots got the tiers of a shield). The item is named above the tiers. When it isn't recognised, no doubtful tier is shown: a message says what to do, with your own shortcuts.
