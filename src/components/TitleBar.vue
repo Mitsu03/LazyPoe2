@@ -128,30 +128,19 @@ onUnmounted(() => unlistenGame?.());
 </template>
 
 <style scoped>
-button.release {
-  display: inline; width: auto; height: auto; padding: 0 0.15em; margin: 0 -0.15em;
-  font: inherit; letter-spacing: inherit; color: inherit; border-radius: 3px;
-  white-space: nowrap;
-}
-button.release.edition { color: #2fd6a6; }
-button.release:hover { background: #2a251e; }
-button.release:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
-.titlebar {
-  display: flex; align-items: center; gap: 0.5rem; height: 2.4rem; flex: none;
-  padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid #2a251e; user-select: none;
-}
-.icon { width: 1.3rem; height: 1.3rem; }
-.title { display: flex; align-items: center; gap: .35rem; flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
-.buttons { display: flex; height: 100%; }
-button {
-  width: 2.9rem; height: 100%; display: flex; align-items: center; justify-content: center;
-  background: none; border: none; color: #a59d8a; cursor: pointer;
-}
-button:hover { background: #2a251e; color: #e8e2d0; }
-button.close:hover { background: #b3302a; color: #fff; }
-button.gear.on, .help.on, .back.on { color: #d8b36a; }
-button.pin.on { color: #2fd6a6; }
-button.pin.on svg { fill: none; }
-svg.lucide-icon { width: 0.75rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 2; }
-svg.big { width: 1.05rem; height: 1.05rem; }
+.titlebar { display: flex; align-items: center; gap: 0.6em; height: 2.9em; flex: none; padding-left: 0.8em; border-radius: 11px 11px 5px 5px; user-select: none; }
+.icon { width: 1.4em; height: 1.4em; }
+.title { display: flex; align-items: center; gap: 0.35em; flex: 1; min-width: 0; white-space: nowrap; color: var(--text); font-weight: 800; font-size: calc(var(--u) * 1.08); }
+.release { padding: 0 0.2em; margin: 0 -0.2em; font: inherit; background: none; border-radius: 3px; white-space: nowrap; }
+.release.edition { color: var(--accent); }
+.release:hover:not(:disabled) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+/* Dark discs: readable on any colour of the glass. The whole height of the bar is clickable. */
+.buttons { display: flex; height: 100%; padding-right: 0.35em; }
+.buttons button { display: grid; place-items: center; width: calc(var(--u) * 2.35); height: 100%; padding: 0; background: none; border-radius: 9px; font-size: calc(var(--u) * 0.93); }
+.buttons button:focus-visible { outline-offset: -3px; }
+.buttons svg { box-sizing: content-box; width: 0.85em; height: 0.85em; padding: 0.55em; border-radius: 50%; background: var(--disc); box-shadow: inset 0 0 0 1px var(--line2); }
+.buttons svg.big { width: 1.05em; height: 1.05em; padding: 0.45em; }
+.buttons button:hover svg { background: var(--btn-hover); }
+.buttons button.on svg { background: var(--sel); color: var(--sel-ink); }
+.buttons button.close:hover svg { background: var(--close); }
 </style>

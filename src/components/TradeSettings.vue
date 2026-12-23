@@ -84,7 +84,7 @@ onUnmounted(() => unlisten?.());
     </label>
     <label v-if="trade().minPercent < 100" class="slider">
       <span class="name">{{ t("From") }}</span>
-      <input type="range" min="50" max="99" step="1" :value="trade().minPercent" @change="setClose" @input="closePercent = Number(($event.target as HTMLInputElement).value)" />
+      <input type="range" min="50" max="99" step="1" :value="trade().minPercent" :style="{ '--fill': `${(closePercent - 50) / 0.49}%` }" @change="setClose" @input="closePercent = Number(($event.target as HTMLInputElement).value)" />
       <span class="value">{{ t("{percent}% of it", { percent: closePercent }) }}</span>
     </label>
     <p class="help">{{ t("For example, +100 to maximum Life is searched from {value}. Small values (under 10) are always searched as they are.", { value: trade().minPercent >= 100 ? 100 : closePercent }) }}</p>
@@ -199,16 +199,9 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.trade-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.name { color: #e8e2d0; margin: 0.3rem 0; }
-.next { margin-top: 0.8rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c9c2ad; margin: 0.25rem 0; }
-.slider { display: grid; grid-template-columns: 4rem 1fr 6rem; align-items: center; gap: 0.6rem; max-width: 32rem; margin: 0.3rem 0 0 1.6rem; }
-.slider input { accent-color: #2fd6a6; }
-.value { color: #c9c2ad; text-align: right; }
-.row { display: flex; align-items: center; gap: 0.8rem; }
-.count { width: 3.5rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit; }
-select { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+.slider { grid-template-columns: 4em 1fr 6em; margin: 0.3em 0 0 1.7em; }
+.slider .name { font-weight: 400; }
+.row .name { font-weight: 600; }
+.row.next { margin-top: 1em; }
+.count { width: 3.8em; text-align: center; }
 </style>

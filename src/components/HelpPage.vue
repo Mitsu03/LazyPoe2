@@ -26,7 +26,7 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
-    { icon: "palette", title: "Theme", steps: [t("Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
+    { icon: "palette", title: "Theme", steps: [t("Choose Stained glass (default), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved.")] },
     { icon: "notebook-pen", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete, once confirmed, erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
       icon: "coins", title: "Wealth",
@@ -68,7 +68,7 @@ const sections = computed<Section[]>(() => {
         "An amulet: open Instilling, search a passive skill by name or effect, or place three Liquid Emotions in order to see what they give. Its emotions and their total price are shown, then Add this step puts it on the simulated amulet, in the place of the one already there.",
         "Some results are yours to enter, and say so: which socketed augment is replaced, what a Vaal Orb did that LazyPoe2's data doesn't have, the tier a resistance Flux gave.",
         "After a quality change, Armour, Evasion Rating, Energy Shield and physical damage are recalculated, as long as no modifier changed before it.",
-        "What the steps added or changed on the simulated item is in a brighter blue, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.",
+        "What the steps added or changed on the simulated item is lit, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.",
         "Method 1 (experimental): choose the modifiers you want, BIG MOD 1 and 2 first, then Guide me. It reads the item as it is, says the next step of the chart, why, and what to do if it fails. Open this step prepares its currency and omens; add the result you got, or copy the item again. The goal stays while the item is open, but isn't part of a saved craft.",
         "Saved crafts, at the top: Save keeps the item, every step and what you marked, under a name. Open one to go on with it, without copying the item again; its cost follows the current prices. With no item under the cursor, the shortcut opens this list.",
         "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.",
@@ -170,7 +170,7 @@ const sections = computed<Section[]>(() => {
 <template>
   <section class="help-page">
     <h1>{{ t("Help") }}</h1>
-    <article v-for="sec in sections" :key="sec.title">
+    <article class="pane" v-for="sec in sections" :key="sec.title">
       <h2>
         <AppIcon class="icon" :name="sec.icon" /> {{ t(sec.title) }}
         <kbd v-if="sec.key?.code">{{ sec.key.label }}</kbd>
@@ -186,17 +186,12 @@ const sections = computed<Section[]>(() => {
 </template>
 
 <style scoped>
-.help-page { color: #a59d8a; }
-h1 { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.6rem; }
-article { margin-bottom: 0.9rem; }
-h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.02rem; color: #e8e2d0; margin: 0 0 0.3rem; }
-.icon { width: 1.4em; text-align: center; }
-kbd {
-  font-family: inherit; font-size: 0.8em; font-weight: 600; color: #d8b36a;
-  border: 1px solid #6b604c; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #1e1a15;
-}
-ol { margin: 0; padding-left: 2.6rem; }
-li { margin: 0.15rem 0; line-height: 1.4; }
-.link { background: none; border: none; padding: 0; color: #d8b36a; cursor: pointer; font-size: inherit; }
-.link:hover { text-decoration: underline; }
+.help-page { color: var(--text2); }
+h1 { margin: 0 0 0.5em; }
+article.pane { margin-bottom: 0.25em; padding: 0.7em 1em; background: var(--pane-solid); }
+h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45em; margin: 0 0 0.35em; }
+.icon { width: 1.4em; text-align: center; color: var(--accent); }
+ol { margin: 0; padding-left: 2.6em; }
+li { margin: 0.2em 0; line-height: 1.4; }
+.more { margin-top: 0.8em; }
 </style>

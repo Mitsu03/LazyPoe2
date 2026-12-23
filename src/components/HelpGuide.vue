@@ -22,7 +22,7 @@ const features = computed<Feature[]>(() => {
   const s = props.settings;
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
-    { icon: "palette", name: "Theme", noKey: true, text: "Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved." },
+    { icon: "palette", name: "Theme", noKey: true, text: "Choose Stained glass (default), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved." },
     { icon: "notebook-pen", name: "Notepad", key: keys?.notepad, text: "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
     { icon: "coins", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
@@ -121,20 +121,12 @@ const isSet = (b?: Binding) => !!b?.code;
 </template>
 
 <style scoped>
-.guide { color: #a59d8a; }
-ul { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; grid-template-columns: auto auto auto 1fr; gap: 0.45rem 0.6rem; align-items: baseline; }
-li { display: contents; }
+.guide { color: var(--text2); }
+ul { list-style: none; padding: 0; margin: 0 0 0.6em; display: grid; grid-template-columns: auto auto auto 1fr; row-gap: 0.15em; }
+li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: 0.7em; align-items: center; padding: 0.35em 0.8em; background: var(--pane-solid); border-radius: 5px; }
 .icon { text-align: center; }
-.name { color: #e8e2d0; font-weight: 600; white-space: nowrap; }
-kbd {
-  font-family: inherit; font-size: 0.85em; white-space: nowrap; color: #d8b36a;
-  border: 1px solid #6b604c; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #1e1a15;
-}
-.unset { font-size: 0.85em; white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed #6b604c; border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
-.link { background: none; border: none; padding: 0; cursor: pointer; text-align: left; font-size: inherit; }
-.link:hover { color: #d8b36a; text-decoration: underline; }
-.closing summary { cursor: pointer; }
-.detailed { margin: 0 0 0.5rem; }
-.detailed .link { color: #d8b36a; }
-.closing p { margin: 0.4rem 0 0 1rem; }
+.name { color: var(--text); font-weight: 700; white-space: nowrap; }
+.unset { padding: 0.05em 0.5em; background: none; color: var(--warn); outline: 1px dashed var(--line2); outline-offset: -1px; font-size: 0.88em; white-space: nowrap; }
+.detailed { margin: 0 0 0.5em; }
+.closing p { margin: 0.4em 0 0 1em; }
 </style>

@@ -91,69 +91,21 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 890;
-  background: rgba(0, 0, 0, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.dialog {
-  width: min(38em, calc(100vw - 2em));
-  max-height: calc(100vh - 3em);
-  overflow: auto;
-  background: #1b1713;
-  border: 1px solid #2fd6a6;
-  border-radius: 6px;
-  padding: 1em 1.3em;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
-}
-article + article { margin-top: 1.2em; padding-top: 1em; border-top: 1px solid #3a342a; }
-.kind { margin: 0; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.06em; }
-.kind.features { color: #2fd6a6; }
-.kind.fixes { color: #e0b44f; }
-.kind .new {
-  margin-left: 0.4em;
-  padding: 0 0.35em;
-  border-radius: 3px;
-  background: #2fd6a6;
-  color: #10201b;
-  font-weight: 700;
-}
+article + article { margin-top: 1.2em; padding-top: 1em; border-top: 3px solid var(--lead-solid); }
+.kind { margin: 0; font-size: calc(var(--u) * 0.9); font-weight: 700; }
+.kind.features { color: var(--good); }
+.kind.fixes { color: var(--warn); }
+.kind .new { margin-left: 0.4em; padding: 0 0.45em; border-radius: 0.4em; background: var(--sel); color: var(--sel-ink); }
 /* Releases seen before: listed for reference, a little quieter. */
-article.seen h2 { font-size: 1.1em; color: #c9b27a; }
-article.seen li { color: #a59e8a; }
-h2 { margin: 0.2em 0 0.4em; font-size: 1.3em; color: #e8c77a; }
-h3 { margin: 0.9em 0 0.3em; font-size: 0.95em; color: #e8e2d0; }
-.intro { margin: 0 0 0.3em; color: #e8e2d0; }
+article.seen h2 { font-size: calc(var(--u) * 1.1); color: var(--text2); }
+article.seen li { color: var(--muted); }
+h2 { margin: 0.2em 0 0.4em; font-size: calc(var(--u) * 1.35); }
+h3 { margin: 0.9em 0 0.3em; }
+.intro { margin: 0 0 0.3em; color: var(--text2); }
 ul { margin: 0; padding-left: 1.2em; }
-li { margin: 0.25em 0; color: #c9c2ad; line-height: 1.4; }
+li { margin: 0.25em 0; color: var(--text2); line-height: 1.4; }
 /* Always in view at the bottom, however long the list. */
-.buttons {
-  position: sticky;
-  bottom: -1em;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1em;
-  margin: 1em -1.3em -1em;
-  padding: 0.7em 1.3em;
-  background: #1b1713;
-  border-top: 1px solid #3a342a;
-}
-.buttons .all { color: #2fd6a6; font-size: 0.9em; text-decoration: none; }
-.buttons .all:hover { text-decoration: underline; }
-button {
-  background: #10302a;
-  color: #2fd6a6;
-  border: 1px solid #2fd6a6;
-  border-radius: 4px;
-  padding: 0.35em 1.2em;
-  font: inherit;
-  cursor: pointer;
-}
-.discord { margin-top: 0.5em; padding: 0.2em 0.9em; font-size: 0.9em; }
-button:hover { background: #154038; }
+.buttons { position: sticky; bottom: -1em; display: flex; justify-content: space-between; align-items: center; gap: 1em; margin: 1em -1.3em -1em; padding: 0.7em 1.3em; background: var(--raised); border-top: 3px solid var(--lead-solid); }
+.buttons button { padding-inline: 1.3em; }
+.discord { margin-top: 0.5em; }
 </style>

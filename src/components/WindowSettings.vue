@@ -54,6 +54,7 @@ onUnmounted(() => unlisten?.());
     <h2>{{ t("Theme") }}</h2>
     <label>{{ t("Theme") }}
       <select class="theme-select" :value="normalizeTheme(settings.theme)" @change="saveSettings({ theme: ($event.target as HTMLSelectElement).value as Settings['theme'] })">
+        <option value="glass">{{ t("Stained glass") }}</option>
         <option value="amethyst">{{ t("Amethyst and gold") }}</option>
         <option value="minimal">{{ t("Minimal") }}</option>
       </select>
@@ -107,22 +108,9 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.theme-select { background:#211c16; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .5rem; margin-left:.5rem; max-width:100%; }
-.theme-select:focus-visible { outline:2px solid #c9aa71; outline-offset:2px; }
-.window-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-h2.next { margin-top: 1rem; }
-.language { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.25rem 0.5rem; margin-bottom: 0.2rem; }
-.startup { margin-bottom: 0.6rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; }
-.options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.4rem 1.6rem; }
-.options.off { opacity: 0.45; }
-.corner { display: flex; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
-.corner button + button { border-left: none; }
-button.on { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
-.delay { color: #c9c2ad; }
-.delay input { width: 4rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.15rem 0.3rem; }
+.theme-select { margin-left: 0.5em; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 0.9em; margin: 0.4em 0 0.4em 1.7em; }
+.options .check { margin: 0; align-items: center; }
+.corner { display: flex; gap: 0.15em; }
+.delay input { width: 4.5em; }
 </style>

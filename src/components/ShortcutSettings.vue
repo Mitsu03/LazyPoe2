@@ -297,29 +297,15 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.shortcuts { margin-top: 0.4rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
 table { border-collapse: collapse; width: 100%; }
-td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertical-align: middle; }
-.name { color: #e8e2d0; }
-.help { color: #8a8170; font-size: 0.85em; }
-.warning { color: #e0a84a; font-size: 0.85em; margin-top: 0.2rem; }
-.tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.4rem; }
-.binding { width: 9.5rem; }
-th { text-align: left; color: #8a7c60; font-weight: normal; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.5rem 0.2rem 0; }
-.slot { display: flex; align-items: center; gap: 0.25rem; }
-.key { min-width: 7.5rem; padding: 0.2rem 0.5rem; background: #1e1a15; border-radius: 3px; white-space: nowrap; }
-.key.recording { border-color: #2fd6a6; color: #2fd6a6; }
-.key.unset { color: #6b604c; font-style: italic; }
-.clear { padding: 0.1rem 0.45rem; background: none; border-color: #3a342a; color: #8a8170; }
-kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
-kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }
-kbd.unset { color: #6b604c; font-style: italic; }
-/* Change and Clear: one under the other, with some room between them. */
-.actions { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
-.actions button { min-width: 5.5rem; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
-button:hover { border-color: #8a7c60; }
-.message { color: #a59d8a; font-size: 0.9em; }
-.reset { margin: 0.5rem 0.5rem 0 0; }
+td { padding: 0.45em 0.6em 0.45em 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.88em; padding: 0 0.6em 0.2em 0; }
+.warning { color: var(--warn); font-size: calc(var(--u) * 0.88); margin-top: 0.2em; }
+.binding { width: 10.5em; }
+.slot { display: flex; align-items: center; gap: 0.25em; }
+.key { min-width: 8.4em; white-space: nowrap; }
+.key.recording, .key.recording:hover:not(:disabled) { background: var(--sel); color: var(--sel-ink); }
+.key.unset:not(.recording) { font-style: italic; font-weight: 400; background: var(--btn-off); box-shadow: inset 0 0 0 1px var(--line); }
+.clear { padding: 0.32em 0.5em; }
+.reset { margin: 0.6em 0.5em 0 0; }
 </style>

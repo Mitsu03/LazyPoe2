@@ -11,6 +11,7 @@ import { frenchModText } from "../item/french";
 import { activeProfile, withProfile } from "../item/map-check";
 import { DEFAULT_SKIP, NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
+import { readable } from "../readable-color";
 import { WEAPON_SLOTS, inactiveSlot, slotTitle } from "../item/gear-slots";
 import { remembered } from "../options-place";
 import { language, t } from "../i18n";
@@ -220,7 +221,7 @@ onUnmounted(() => unlisten?.());
         <li v-for="g in myGear" :key="g.slot" :class="{ inactive: g.inactive }" :title="g.inactive ? t('Weapon set not in use: left out of the total') : ''">
           <span class="slot">{{ slotName(g.slot) }}</span>
           <span class="item" :class="g.rarity.toLowerCase()">{{ g.name }}<span v-if="g.base" class="base"> · {{ g.base }}</span></span>
-          <span v-if="g.scored" class="gear-pts" :style="{ color: g.scored.verdict?.color }" :title="g.scored.verdict ? t(g.scored.verdict.label) : ''">{{ g.scored.total }}</span>
+          <span v-if="g.scored" class="gear-pts" :style="g.scored.verdict && { color: readable(g.scored.verdict.color) }" :title="g.scored.verdict ? t(g.scored.verdict.label) : ''">{{ g.scored.total }}</span>
           <button type="button" :title="t('Forget this item (save another one from the overlay)')" @click="removeGear(g.slot)"><AppIcon name="x" /></button>
         </li>
       </ul>
@@ -247,7 +248,7 @@ onUnmounted(() => unlisten?.());
       <button v-if="myGear.length > 1" type="button" class="clear" @click="removeGear(null)">{{ t("Remove all") }}</button>
     </div>
     <template v-if="settings.itemCheck?.enabled !== false">
-      <div class="score-options">
+      <div class="block score-options">
         <label class="check">
           <input type="checkbox" :checked="!!settings.itemCheck?.showScore" @change="saveScore({ showScore: !settings.itemCheck?.showScore })" />
           <span>
@@ -255,17 +256,17 @@ onUnmounted(() => unlisten?.());
             <span class="help">{{
               t("Every modifier's tiers are worth points: 100 for T1, 90 for T2, 80 for T3… The item's score is the sum of its modifiers' points, shown at the top of the item with a verdict, and on the price check's listings. Change a modifier's points in its \"pts\" box (the best tier's points, each lower tier 10% less; \"per tier\" to type them one by one, 0 to ignore it).")
             }}</span>
-            <span class="endgame">{{ t(ENDGAME_WARNING) }}</span>
+            <span class="note-warn endgame">{{ t(ENDGAME_WARNING) }}</span>
           </span>
         </label>
         <div v-if="!!settings.itemCheck?.showScore" class="levels">
           <span class="label"
             >{{ t("Verdicts (score from … to …; an empty box has no limit):") }}
-            <button type="button" class="small-btn" :title="t('Bad up to 300, Good from 300 to 420, Awesome from 420')" @click="resetLevels">{{ t("Default values") }}</button></span
+            <button type="button" class="small" :title="t('Bad up to 300, Good from 300 to 420, Awesome from 420')" @click="resetLevels">{{ t("Default values") }}</button></span
           >
           <span v-for="(l, i) in levels" :key="i" class="level">
             <input type="color" class="colour" :value="levelColor(l, i)" :title="t('Colour of this verdict')" @change="setLevel(i, { color: ($event.target as HTMLInputElement).value })" />
-            <input type="text" class="name-box" :style="{ color: levelColor(l, i) }" :value="t(l.label)" @change="setLevel(i, { label: ($event.target as HTMLInputElement).value })" />
+            <input type="text" class="name-box" :style="{ color: readable(levelColor(l, i)) }" :value="t(l.label)" @change="setLevel(i, { label: ($event.target as HTMLInputElement).value })" />
             <input type="text" inputmode="decimal" class="min" :value="l.min ?? ''" :placeholder="t('no min')" @change="setLevel(i, { min: numberOrNull(($event.target as HTMLInputElement).value) })" />
             <span class="to">{{ t("to") }}</span>
             <input type="text" inputmode="decimal" class="min" :value="l.max ?? ''" :placeholder="t('no max')" @change="setLevel(i, { max: numberOrNull(($event.target as HTMLInputElement).value) })" />
@@ -366,20 +367,20 @@ onUnmounted(() => unlisten?.());
 
       <div class="clear-all">
         <template v-if="!confirmClear">
-          <button type="button" class="small-btn" :title="t('Points back to 100 for T1, 90 for T2… and verdicts back to 300 / 420. Tier marks (★ ⚠ ⛔) are kept.')" @click="confirmClear = 'points'">
+          <button type="button" class="small" :title="t('Points back to 100 for T1, 90 for T2… and verdicts back to 300 / 420. Tier marks (★ ⚠ ⛔) are kept.')" @click="confirmClear = 'points'">
             {{ t("Default points") }}
           </button>
-          <button type="button" class="small-btn danger" :disabled="!rules.rules.length" @click="confirmClear = 'all'">{{ t("Clear all") }}</button>
+          <button type="button" class="small danger" :disabled="!rules.rules.length" @click="confirmClear = 'all'">{{ t("Clear all") }}</button>
         </template>
         <div v-else-if="confirmClear === 'points'" class="confirm">
           <p>⚠ {{ t("This removes the points you typed on every modifier of the profile \"{name}\" (back to 100 for T1, 90 for T2…) and sets the verdicts back to 300 / 420. Your tier marks (★ ⚠ ⛔) are kept. It can't be undone.", { name: profile.name }) }}</p>
-          <button type="button" class="small-btn danger" @click="resetPoints">{{ t("Yes, back to the default points") }}</button>
-          <button type="button" class="small-btn" @click="confirmClear = null">{{ t("Cancel") }}</button>
+          <button type="button" class="small danger" @click="resetPoints">{{ t("Yes, back to the default points") }}</button>
+          <button type="button" class="small" @click="confirmClear = null">{{ t("Cancel") }}</button>
         </div>
         <div v-else class="confirm">
           <p>⚠ {{ t("This removes every rule of the profile \"{name}\": all the tier marks (★ ⚠ ⛔) and the points you typed, on every item type. It can't be undone.", { name: profile.name }) }}</p>
-          <button type="button" class="small-btn danger" @click="clearAll">{{ t("Yes, remove everything") }}</button>
-          <button type="button" class="small-btn" @click="confirmClear = null">{{ t("Cancel") }}</button>
+          <button type="button" class="small danger" @click="clearAll">{{ t("Yes, remove everything") }}</button>
+          <button type="button" class="small" @click="confirmClear = null">{{ t("Cancel") }}</button>
         </div>
       </div>
       <div class="list" data-keep-scroll="items">
@@ -397,94 +398,56 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.item-check { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
-.check input { margin-top: 0.25rem; }
-.check.small { align-items: center; }
-.check.small input { margin-top: 0; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
-.help.inline { display: inline; margin: 0; }
-.modes { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.5rem 0; }
-.row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.label { color: #e8e2d0; }
-select, input.search {
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
-}
-input.search { width: 14rem; }
-.count { color: #a59e8a; font-size: 0.9em; }
-.list { max-height: max(18rem, 70vh); overflow-y: auto; margin-top: 0.3rem; }
+.label { color: var(--text); font-weight: 600; }
+.label .small { margin-left: 0.4em; }
+.modes { display: flex; flex-direction: column; margin: 0.5em 0; }
+input.search { width: 16em; }
+.count { font-size: calc(var(--u) * 0.88); }
+.list { max-height: max(18rem, 70vh); overflow-y: auto; margin-top: 0.4em; display: flex; flex-direction: column; gap: 0.15em; }
 /* One block per modifier: its name first, its marks at the end of the line (under the name in a
    narrow window), then the points of each tier on lines of their own. */
-.mod {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid #2a251e; color: #b8b0e8;
-}
+.mod { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.8em; padding: 0.35em 0.7em; border-radius: 5px; background: var(--raised); color: var(--current-mods); }
 .mod > .tier-marks { display: contents; }
-.mod.ruled { background: rgba(60, 140, 90, 0.08); }
-.mod .text { flex: 1 1 16rem; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
-.kind { color: #948a76; font-size: 0.85em; }
-.mod input { width: 2.8em; margin-left: 0.15rem; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.inherited { color: #948a76; font-size: 0.85em; }
-.my-gear { margin: 0.2rem 0 0.6rem 1.6rem; color: #c9c2ad; }
-.my-gear ul { list-style: none; margin: 0.2rem 0; padding: 0; }
-.my-gear li { display: flex; align-items: center; gap: 0.6rem; padding: 0.1rem 0; }
-.my-gear .slot { color: #8a8170; flex: 0 0 auto; width: 7.5em; }
-.my-gear li { flex-wrap: wrap; }
-.my-gear .item { flex: 1; color: #e8e2d0; }
-.my-gear .item.rare { color: #e8d77a; }
-.my-gear .item.unique { color: #c9a26a; }
-.my-gear .item.magic { color: #8888ff; }
-.my-gear .base { color: #8a8170; }
-.my-gear button {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.4rem;
-}
-.my-gear button:hover { color: #ff8a8a; border-color: #7a2a30; }
-.score-options { margin: 0.5rem 0; padding: 0.4rem 0.6rem; border: 1px solid #2a3a44; border-radius: 4px; }
-.levels { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; margin: 0.4rem 0 0 1.6rem; color: #c9c2ad; }
-.level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; max-width: 100%; }
-.threshold { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
-.levels input:disabled { opacity: 0.4; }
-.levels input {
-  background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.3rem;
-}
-.levels input.min { width: 4.5em; text-align: center; }
-.levels .to { color: #8a8170; align-self: center; }
-.levels input.min::placeholder { color: #5a5246; font-size: 0.85em; }
-.levels input.name-box { width: 11em; }
-.levels select.look { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.85em; }
-.levels input.colour { width: 1.8em; height: 1.4em; padding: 0; border: 1px solid #3a342a; background: none; cursor: pointer; }
-.frames { margin: 0.4rem 0 0.6rem; color: #c9c2ad; }
-.frame-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin: 0.2rem 0 0 1.6rem; }
-.frame-name { min-width: 15em; color: #a59d8a; }
-.spot { display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer; }
-.spot.taken { opacity: 0.4; cursor: not-allowed; }
-.small-btn {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #4a4234; border-radius: 4px; cursor: pointer; font: inherit; font-size: 0.85em; padding: 0.1em 0.6em; margin-left: 0.4em;
-}
-.small-btn:disabled { opacity: 0.4; cursor: default; }
-.small-btn.danger { color: #ff8a8a; border-color: #7a2a30; }
-.small-btn.danger:hover:not(:disabled) { background: rgba(170, 20, 30, 0.25); }
-.clear-all { margin: 0.3rem 0; }
-.clear-all .small-btn { margin-left: 0; margin-right: 0.4em; }
-.confirm { border: 1px solid #7a2a30; background: rgba(170, 20, 30, 0.12); border-radius: 4px; padding: 0.4rem 0.6rem; }
-.confirm p { margin: 0 0 0.4rem; color: #ffb3b3; }
-.check.sub { margin: 0.4rem 0 0 1.6rem; font-size: 0.9em; }
-.mod button { padding: 0 0.5rem; }
-.my-gear .gear-pts { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
-.my-gear .gear-total { margin: 0.3em 0; color: #e6dcc0; }
+.mod.ruled { background: var(--prefix); box-shadow: inset 3px 0 0 var(--sel); }
+.mod .text { flex: 1 1 16em; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.kind, .inherited { color: var(--muted); font-size: 0.88em; }
+.my-gear { margin: 0.2em 0 0.6em 1.7em; }
+.my-gear ul { list-style: none; margin: 0.3em 0; padding: 0; display: grid; gap: 0.15em; }
+.my-gear li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em; padding: 0.2em 0.6em; border-radius: 5px; background: var(--raised); }
+.my-gear .slot { color: var(--muted); flex: 0 0 auto; width: 7.5em; }
+.my-gear .item { flex: 1; color: var(--text); }
+/* The game's own colours: magic, rare, unique. */
+.my-gear .item.magic { color: var(--link); }
+.my-gear .item.rare { color: var(--accent); }
+.my-gear .item.unique { color: var(--defence-text); }
+.my-gear .base { color: var(--muted); }
+.my-gear li button { padding: 0.15em 0.45em; }
+.my-gear li.inactive { background: var(--btn-off); outline: 1px dashed var(--line2); outline-offset: -1px; }
+.my-gear li.inactive :is(.item, .gear-pts) { color: var(--muted) !important; }
+.my-gear .gear-pts { margin-left: auto; font-weight: 700; }
+.my-gear .gear-total { margin: 0.3em 0; color: var(--text); }
 .my-gear .gear-total .help { margin-left: 0.5em; }
-.skip { margin: 0.4rem 0 0 1.6rem; }
-.skip summary { cursor: pointer; color: #c9c2ad; }
+.my-gear .weapon-sets { display: flex; flex-wrap: wrap; gap: 0.3em 0.8em; align-items: center; margin: 0.4em 0; }
+.my-gear .weapon-sets label { display: inline-flex; gap: 0.4em; align-items: center; cursor: pointer; }
+.block { margin: 0.6em 0; padding: 0.4em 0.8em 0.6em; border-radius: 9px; background: var(--raised); }
+.endgame { display: block; margin-top: 0.4em; font-size: calc(var(--u) * 0.88); }
+.levels { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3em; margin: 0.4em 0 0 1.7em; }
+.level { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35em; max-width: 100%; }
+.levels input.min { width: 4.8em; text-align: center; }
+.levels .to { color: var(--muted); }
+.levels input.name-box { width: 11em; font-weight: 600; }
+.frames { margin: 0.6em 0; }
+.frame-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.8em; margin: 0.3em 0 0 1.7em; }
+.frame-name { min-width: 15em; }
+.spot { display: inline-flex; align-items: center; gap: 0.4em; cursor: pointer; }
+.spot.taken { color: var(--muted); text-decoration: line-through; cursor: not-allowed; }
+.clear-all { margin: 0.4em 0; display: flex; flex-wrap: wrap; gap: 0.3em; }
+.confirm p { flex-basis: 100%; margin: 0; }
+.skip { margin: 0.5em 0 0 1.7em; }
 .skip summary .help { margin-left: 0.5em; }
-.skip table { border-collapse: collapse; margin-top: 0.3rem; }
-.skip th { font-weight: normal; color: #8a8170; font-size: 0.85em; padding: 0 0.8em; }
-.skip td { padding: 0.05rem 0.8em 0.05rem 0; color: #c9c2ad; }
+.skip table { border-collapse: collapse; margin-top: 0.3em; }
+.skip th { font-weight: 400; color: var(--muted); font-size: 0.88em; padding: 0 0.8em; }
+.skip td { padding: 0.1em 0.8em 0.1em 0; }
 .skip td:not(:first-child) { text-align: center; }
-.skip tr.unique td:first-child { color: #c9a26a; }
-.score-options .endgame { display: block; margin-top: 0.3em; color: #f0a65a; font-size: 0.9em; }
-.my-gear li.inactive { opacity: 0.45; }
-.my-gear .weapon-sets { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; margin: 0.3rem 0; }
-.my-gear .weapon-sets label { display: inline-flex; gap: 0.3em; align-items: center; cursor: pointer; }
+.skip tr.unique td:first-child { color: var(--defence-text); }
 </style>

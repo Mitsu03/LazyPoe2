@@ -49,26 +49,9 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
 </template>
 
 <style scoped>
-/* As WhatsNew.vue. */
-.backdrop { position: fixed; inset: 0; z-index: 890; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; }
-.dialog {
-  box-sizing: border-box;
-  width: min(38em, calc(100vw - 2em));
-  max-height: calc(100vh - 3em);
-  overflow: auto;
-  background: #1b1713;
-  border: 1px solid #2fd6a6;
-  border-radius: 6px;
-  padding: 1em 1.3em;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
-  outline: none;
-}
-h2 { margin: 0.2em 0 0.6em; font-size: 1.3em; color: #e8c77a; }
-p { margin: 0 0 0.8em; color: #e8e2d0; line-height: 1.45; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0.6em; margin-top: 1em; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 4px; padding: 0.35em 1em; font: inherit; cursor: pointer; }
-button:hover { border-color: #8a7c60; }
-button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
-.accent { margin-left: auto; background: #10302a; color: #2fd6a6; border-color: #2fd6a6; }
-.accent:hover { background: #154038; border-color: #2fd6a6; }
+.dialog:focus { outline: 1px solid var(--edge); }
+h2 { margin: 0.2em 0 0.6em; font-size: calc(var(--u) * 1.3); }
+p { margin: 0 0 0.8em; color: var(--text2); line-height: 1.4; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5em; margin-top: 1em; }
+.accent { margin-left: auto; padding-inline: 1.2em; }
 </style>

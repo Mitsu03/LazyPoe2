@@ -9,5 +9,5 @@ import { t } from "../i18n";
 </template>
 
 <style scoped>
-.ggg-notice { margin: 0; color: #a59d8a; font-size: 0.8rem; line-height: 1.3; }
+.ggg-notice { margin: 0; color: var(--text2); font-size: calc(var(--u) * 0.87); line-height: 1.3; }
 </style>

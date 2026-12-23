@@ -75,12 +75,5 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.name { color: #e8e2d0; margin: 0.3rem 0; }
-.row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-input { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.25rem 0.45rem; font: inherit; }
-.account { width: 14rem; }
-button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; }
-button:disabled { opacity: 0.5; cursor: default; }
-button.link { background: none; border: none; color: #2fd6a6; text-decoration: underline; padding: 0; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+.account { width: 14em; }
 </style>
