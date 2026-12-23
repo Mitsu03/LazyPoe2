@@ -206,11 +206,11 @@ watch([unfolded, entries, asked, renaming, error, done, problems, filter, unread
     </div>
     <ConfirmStrip v-if="asked?.what === 'leave'" :question="t('Leave this craft? What is shown now isn\'t saved and will be lost.')" :action="t('Leave without saving')" @yes="leaveNow" @no="asked = null" />
 
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="error" class="error note-bad" role="alert">{{ error }}</p>
     <p v-if="done" class="done" role="status">{{ done }}</p>
     <ul v-if="problems.length" class="problems"><li v-for="(p, i) in problems" :key="i">{{ t(p.text, p.vars) }}</li></ul>
 
-    <div v-if="unfolded" class="body">
+    <div v-if="unfolded" class="pane body">
       <p v-if="source === 'backup'" class="problems">{{ t("The saved file was damaged: this is the copy made before its last change. The damaged file is kept as saved.broken.json.") }}</p>
       <p v-else-if="source === 'lost'" class="problems">{{ t("The saved file is damaged and has no copy: it is kept as saved.broken.json, and the list starts again.") }}</p>
       <form v-if="props.about" class="save" @submit.prevent="save">
@@ -245,31 +245,24 @@ watch([unfolded, entries, asked, renaming, error, done, problems, filter, unread
 </template>
 
 <style scoped>
-.saved { border: 1px solid #3a342a; border-radius: 4px; margin: 0.35rem 0; padding: 0.15rem 0.4rem; }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem; }
-button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.85em; cursor: pointer; }
-button:hover:not(:disabled) { border-color: #d8b36a; }
-button:focus-visible, input:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
-button:disabled { opacity: 0.6; cursor: default; }
-.saved-toggle { flex: 1; text-align: left; background: transparent; border-color: transparent; color: #e8e2d0; font-size: 0.9em; }
-.primary { background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
-input { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.2rem 0.4rem; font: inherit; font-size: 0.85em; min-width: 0; }
-input::placeholder { color: #8a8170; }
-.save { display: flex; flex: 1; gap: 0.35rem; margin: 0.25rem 0; }
-.save input { flex: 1; }
-.search { width: 100%; box-sizing: border-box; margin: 0.2rem 0; }
-p { margin: 0.25rem 0; font-size: 0.85em; line-height: 1.35; }
+.saved { display: flex; flex-direction: column; gap: 0.15em; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em; }
+.saved-toggle { flex: 1; padding: 0.4em 0.95em; background: var(--pane); border-radius: 5px; }
+.save { display: flex; flex: 1; gap: 0.35em; margin: 0.2em 0; }
+.save input { flex: 1; min-width: 0; }
+.search { width: 100%; margin: 0.2em 0; }
+p { margin: 0.25em 0; font-size: calc(var(--u) * 0.93); line-height: 1.32; }
 ul { list-style: none; margin: 0; padding: 0; }
 .entries { max-height: 18em; overflow-y: auto; }
-.entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; padding: 0.3rem 0.35rem; border-top: 1px solid #2a251e; }
-.entry.current { box-shadow: inset 3px 0 #2fd6a6; }
+.entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.5em; margin-top: 0.2em; padding: 0.35em 0.6em; border-radius: 5px; background: var(--raised); }
+.entry.current { box-shadow: inset 0 0 0 1.5px var(--sel); }
 .what { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
-.what strong { display: block; color: #e8c477; font-size: 0.9em; }
-.hint { color: #a59d8a; font-size: 0.8em; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.what strong { display: block; }
+.hint { color: var(--muted); font-size: calc(var(--u) * 0.87); }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.25em; }
+.buttons button { font-size: calc(var(--u) * 0.87); }
 .entry .ask { flex: 1 1 100%; }
-.error { color: #ff8a7a; }
-.done { color: #8fd6a8; }
-.problems { color: #d8b36a; font-size: 0.85em; line-height: 1.35; margin: 0.25rem 0; }
+.done { padding: 0 0.95em; color: var(--good); font-weight: 600; }
+.problems { padding: 0 0.95em; color: var(--warn); font-size: calc(var(--u) * 0.9); line-height: 1.3; }
 .problems li::before { content: "⚠ "; }
 </style>

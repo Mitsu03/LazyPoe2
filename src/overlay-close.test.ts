@@ -23,7 +23,7 @@ describe("overlay close button", () => {
   it("looks like its neighbours, with a label, and turns red like the main window's", () => {
     expect(close).toContain('<AppIcon name="x" style="width:18px;height:18px" />');
     expect(close).toContain(`:title="t('Close')" :aria-label="t('Close')"`);
-    const red = titleBar.match(/button\.close:hover \{ background: (#\w+)/)![1];
+    const red = titleBar.match(/button\.close:hover svg \{ background: (var\(--close\))/)![1];
     expect(overlayView).toContain(`.actions .icon.close:hover { background: ${red};`);
   });
 

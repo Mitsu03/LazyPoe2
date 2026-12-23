@@ -36,7 +36,7 @@ const cost=computed(()=>{
 });
 </script>
 <template>
-  <details class="utility-crafts">
+  <details class="pane utility-crafts">
     <summary>{{ t("Quality, sockets and augments — simulated effects and limits") }}</summary>
     <p>{{ t("Definitions include legacy items; availability depends on your league. A missing price does not establish removal.") }}</p>
     <select v-model="chosen" :aria-label="t('Crafting material')">
@@ -67,3 +67,12 @@ const cost=computed(()=>{
     <p v-if="preview.replacesQuality">{{ t("The previous catalyst quality type is replaced; it is not stacked.") }}</p>
   </details>
 </template>
+
+<style scoped>
+.utility-crafts { font-size: calc(var(--u) * 0.93); }
+summary { font-weight: 600; }
+p { margin: 0.3em 0; color: var(--text2); line-height: 1.3; }
+label { display: flex; align-items: center; gap: 0.5em; margin: 0.25em 0; }
+input[type="number"] { width: 5em; }
+details details { margin-top: 0.3em; }
+</style>

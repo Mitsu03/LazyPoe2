@@ -3,6 +3,7 @@
 // It informs and simulates only: nothing here acts in the game.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import { tierClass } from "../glass";
 import CraftMethodPlan from "./CraftMethodPlan.vue";
 import InstilPicker from "./InstilPicker.vue";
 import { modData } from "../mod-data";
@@ -305,6 +306,7 @@ const extras = computed(() => {
   ];
 });
 /** "Suffix", and its free slots when the modifier is for this item, as it is at this step. */
+const sideRole = (title: string) => (title === "Prefixes" ? "prefix" : title === "Suffixes" ? "suffix" : "implicit");
 function sideText(side: ModSide, mine: boolean): string {
   if (side === "unknown") return t("Prefix or suffix: not known");
   const free = mine && !state.value.stopped ? freeSlots(ctx.value, side) : undefined;
@@ -357,9 +359,9 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 
 <template>
   <section class="craft">
-    <p class="hint">{{ t("A simulation on a copy of the item: nothing is done in the game. You choose the result of each step.") }}</p>
-    <p v-if="ctx.blocked" class="warn">{{ t(ctx.blocked) }} {{ t("You can still browse every method below.") }}</p>
-    <p v-else-if="ctx.unsure" class="warn">{{ t(ctx.unsure) }}</p>
+    <p class="pane hint intro">{{ t("A simulation on a copy of the item: nothing is done in the game. You choose the result of each step.") }}</p>
+    <p v-if="ctx.blocked" class="warn note-warn">{{ t(ctx.blocked) }} {{ t("You can still browse every method below.") }}</p>
+    <p v-else-if="ctx.unsure" class="warn note-warn">{{ t(ctx.unsure) }}</p>
 
     <div ref="guide" class="method-1"><CraftMethodPlan :item="item" :source="props.item" :priced="priced" :cost-of="costTogether" @open="openAdvice" @layout="emit('layout')" /></div>
 
@@ -377,30 +379,30 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           <span v-if="item.sanctified" class="bad">{{ t("Sanctified") }}</span>
           <span v-if="item.mirrored" class="bad">{{ t("Mirrored") }}</span>
         </p>
-        <ul v-if="extras.length" class="mods">
-          <li v-for="(x, i) in extras" :key="i" class="extra" :class="{ changed: x.change }">
+        <ul v-if="extras.length" class="mods" data-role="implicit">
+          <li v-for="(x, i) in extras" :key="i" class="extra glass-row" :class="{ changed: x.change, lit: x.change }">
             <span class="lines"><span v-for="(line, j) in x.line.split('\n')" :key="j" class="line">{{ modLine(line) }}</span><span v-if="x.change" class="change">{{ t(x.change) }}</span></span>
           </li>
         </ul>
-        <div v-if="marking" class="ask" role="status">
+        <div v-if="marking" class="note-warn ask" role="status">
           <p><strong>{{ t(marking.title) }}</strong> <span v-if="marking.chance !== undefined && marking.random" class="hint">{{ t("{chance} each", { chance: formatChance(marking.chance) }) }}</span></p>
           <p class="hint">{{ t("The outlined modifiers can be marked. Click again to unmark.") }}</p>
           <p v-if="marking.random" class="hint">{{ t("The game picks it at random: you choose which outcome to simulate, not what the game will do.") }}</p>
         </div>
-        <div v-for="g in modGroups" :key="g.title">
-          <h4 v-if="g.title">{{ t(g.title) }} <template v-if="g.slot">{{ g.mods.length }}/{{ g.slot.max }}</template></h4>
+        <div v-for="g in modGroups" :key="g.title" :data-role="sideRole(g.title)">
+          <h4 v-if="g.title" class="tab-label">{{ t(g.title) }} <template v-if="g.slot">{{ g.mods.length }}/{{ g.slot.max }}</template></h4>
           <ul class="mods">
             <li v-for="{ mod: m, index } in g.mods" :key="index">
               <component
                 :is="markable(index) ? 'button' : 'div'"
-                class="mod"
-                :class="{ changed: m.change, 'mod-pick': markable(index), marked: marks.includes(index), locked: markOptions.get(index)?.blocked }"
+                class="mod glass-row"
+                :class="{ changed: m.change, lit: m.change && !marks.includes(index), 'mod-pick': markable(index), marked: marks.includes(index), locked: markOptions.get(index)?.blocked }"
                 :type="markable(index) ? 'button' : undefined"
                 :aria-pressed="markable(index) ? marks.includes(index) : undefined"
                 @click="toggleMark(index)"
               >
                 <span v-if="markable(index)" class="box" aria-hidden="true">{{ marks.includes(index) ? "✕" : "" }}</span>
-                <span v-if="m.tier" class="tier">T{{ m.tier }}</span>
+                <span v-if="m.tier" class="tier" :class="tierClass(m.tier)">T{{ m.tier }}</span>
                 <span class="lines">
                   <span v-for="(line, j) in m.lines" :key="j" class="line">{{ lineOf(m, line) }}</span>
                   <span v-if="m.change" class="change">{{ t(m.change) }}</span>
@@ -413,7 +415,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
           </ul>
         </div>
         <p v-for="note in state.notes" :key="note" class="hint">{{ t(note) }}</p>
-        <p v-if="state.stopped" class="warn">{{ t(state.stopped) }}</p>
+        <p v-if="state.stopped" class="warn note-warn">{{ t(state.stopped) }}</p>
 
         <h3>{{ t("Steps") }}</h3>
         <p v-if="!session.steps.length" class="hint">{{ t("None yet: pick a method, then the result you got or want.") }}</p>
@@ -459,7 +461,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <p v-if="status.preview?.materials">{{ t("Recipe: {list}", { list: status.preview.materials.map((m) => `${m.count} ${gameName(m.name)}`).join(" + ") }) }}</p>
           </template>
 
-          <div v-if="assumed.length" class="assumptions">
+          <div v-if="assumed.length" class="note-warn assumptions">
             <h4>{{ t("Your assumptions: the copied item doesn't say this") }}</h4>
             <label v-if="assumed.includes('socketLimit')">{{ t("Most sockets this item can have") }} <input type="number" min="0" step="1" :value="ctx.assumptions.socketLimit ?? ''" @change="assume({ socketLimit: numberOf($event) })" /></label>
             <p v-if="assumed.includes('socketLimit') && (ctx.assumptions.usualLimit || ctx.assumptions.socketLimit === undefined)" class="hint">{{ ctx.assumptions.usualLimit ? t("Filled in with the usual limit for this type of item, from player guides. An Exceptional item may have one more: change it if yours does.") : t("No limit is established for this item, so nothing is filled in: enter it if you know it.") }}</p>
@@ -490,7 +492,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 
           <!-- The result, as the user says it. -->
           <div v-if="stage && stage.type !== 'done'" ref="result" class="stage">
-            <p v-if="stage.type === 'blocked'" class="warn">{{ t(stage.reason) }}</p>
+            <p v-if="stage.type === 'blocked'" class="warn note-warn">{{ t(stage.reason) }}</p>
             <template v-else-if="stage.type === 'confirm'">
               <p v-for="(l, i) in stage.log" :key="i">{{ logText(l) }} <span v-if="l.side" class="kind">{{ sideText(l.side, false) }}</span></p>
               <button type="button" class="apply" @click="answer(stage.next())">{{ t("Add this step") }}</button>
@@ -516,16 +518,16 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <template v-else>
               <h4>{{ t(stage.title, stage.vars) }}</h4>
               <p class="hint">{{ t("Click the tier obtained. T1 is the best.") }}</p>
-              <div v-for="g in familyLists" :key="g.title">
-                <h5>{{ t(g.title) }} ({{ g.rows.length }})</h5>
+              <div v-for="g in familyLists" :key="g.title" :data-role="sideRole(g.title)">
+                <h5 class="tab-label">{{ t(g.title) }} ({{ g.rows.length }})</h5>
                 <ul class="families">
-                  <li v-for="r in g.rows" :key="r.family.type">
+                  <li v-for="r in g.rows" :key="r.family.type" class="glass-row">
                     <span class="lines">
                       <span v-for="(line, i) in itemModText(r.family.tiers[0].text, item.language).split('\n')" :key="i"><template v-if="r.family.abyssal && !i">◆ </template>{{ line }}</span>
                       <span v-if="r.chance" class="hint" :title="t('Chance when one modifier is added (experimental, from poe2db\'s weights).')">{{ r.chance }}</span>
                     </span>
                     <span class="tiers">
-                      <button v-for="tier in r.family.tiers" :key="tier.tier" type="button" class="tier" :title="`${itemModText(tier.text, item.language)}\n${t('Modifier level {level}', { level: tier.level })}`" @click="pickTier(r.family, tier)">T{{ tier.tier }}</button>
+                      <button v-for="tier in r.family.tiers" :key="tier.tier" type="button" class="tier" :class="tierClass(tier.tier)" :title="`${itemModText(tier.text, item.language)}\n${t('Modifier level {level}', { level: tier.level })}`" @click="pickTier(r.family, tier)">T{{ tier.tier }}</button>
                     </span>
                   </li>
                 </ul>
@@ -588,100 +590,107 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
 </template>
 
 <style scoped>
-.craft { container-type: inline-size; color: #c9c2ad; }
-h3 { margin: 0.5rem 0 0.2rem; font-size: 0.95em; color: #e8c477; }
-h4, h5 { margin: 0.45rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #a59d8a; }
-p { margin: 0.2rem 0; font-size: 0.85em; line-height: 1.35; }
+.craft { container-type: inline-size; color: var(--text2); display: flex; flex-direction: column; gap: 0.25em; }
+h3 { margin: 0.9em 0 0.2em; font-size: calc(var(--u) * 1.12); }
+.side > h3:first-child, .detail > h3:first-of-type { margin-top: 0; }
+h4 { margin: 0.75em 0 0.25em; font-size: calc(var(--u) * 1.02); }
+p { margin: 0.2em 0; font-size: calc(var(--u) * 0.93); line-height: 1.32; }
+.craft > p { margin: 0; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
-.hint { color: #a59d8a; font-size: 0.8em; font-weight: 400; text-transform: none; letter-spacing: 0; }
-.warn { color: #d8b36a; }
-.bad { color: #ff8a7a; }
+.hint { color: var(--muted); font-size: calc(var(--u) * 0.88); font-weight: 400; }
+.intro { color: var(--text2); }
+.warn { color: var(--warn); }
+.bad { color: var(--bad); }
 .pre { white-space: pre-line; }
-.price { color: #d8b36a; font-size: 0.9em; font-weight: 400; white-space: nowrap; }
-.main { border-top: 1px solid #3a342a; margin-top: 0.5rem; padding-top: 0.3rem; min-width: 0; scroll-margin-top: 4em; }
+.price { color: var(--accent); font-size: calc(var(--u) * 0.93); font-weight: 600; white-space: nowrap; }
+.columns { display: flex; flex-direction: column; gap: 0.25em; }
+.side, .main { min-width: 0; box-sizing: border-box; background: color-mix(in srgb, var(--page) var(--glass), transparent); border-radius: 5px; padding: 0.6em 0.8em; }
+.main { scroll-margin-top: 4em; }
 /* Wide enough: the item stays beside the methods. */
 @container (min-width: 46em) {
-  .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 1em; }
-  .side { border-right: 1px solid #3a342a; padding-right: 1em; }
-  .main { border-top: none; margin-top: 0; }
+  .columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: stretch; }
 }
-.props { display: flex; flex-wrap: wrap; gap: 0 0.8em; }
-.mods li, .families li { display: flex; align-items: baseline; gap: 0.4em; padding: 0.1rem 0; font-size: 0.88em; line-height: 1.3; }
-.side .mods { color: var(--current-mods, #8888ff); }
-.side .mods .extra { color: #b9b4ff; }
+.props { display: flex; flex-wrap: wrap; gap: 0 0.9em; }
+.mods { display: grid; gap: 0.15em; }
+.mods li, .families li { font-size: calc(var(--u) * 0.94); line-height: 1.22; }
+.side [data-role] { margin: 0 -0.4em; }
+.side [data-role] > h4, .main [data-role] > h5 { margin: 0.45em 0 0; }
+.side .mods { color: var(--current-mods); }
+.extra, .targets .mods li { display: flex; padding: 0.25em 0.6em; }
+.targets .mods li { border-top: 1px solid var(--line); }
 /* A modifier to mark: a box and an outline, then a cross, a struck text and a label. */
-.ask { border-left: 3px solid #d8b36a; padding-left: 0.5rem; margin: 0.4rem 0; }
-.ask strong { color: #e8c477; }
-.mod { display: flex; align-items: baseline; gap: 0.4em; width: 100%; box-sizing: border-box; }
-.mod-pick { background: transparent; color: inherit; border: 1px dashed #d8b36a; padding: 0.15rem 0.4rem; text-align: left; }
-.mod-pick:hover { background: #2a251c; }
-.mod-pick.marked { background: #3a1a18; border: 1px solid #ff8a7a; }
-.mod-pick.marked .line { text-decoration: line-through; opacity: 0.75; }
-.mod.locked .line { opacity: 0.6; }
-/* What the steps added or changed: a brighter blue, a bar and a tag, whatever the marks do to the line. */
-.changed { box-shadow: inset 3px 0 #2fc4ff; padding-left: 0.5rem; }
-.side .extra.changed { padding-left: 0.5rem; }
-.changed .line { color: #2fc4ff; font-weight: 600; }
-.mod.locked.changed .line { opacity: 0.75; }
-.lines > .change { display: inline-block; margin-right: 0.4em; padding: 0 0.35em; border: 1px solid #2fc4ff; border-radius: 3px; color: #8fe0ff; font-size: 0.75em; font-weight: 700; }
-.box { flex: none; align-self: center; width: 1em; height: 1em; line-height: 1em; font-size: 0.85em; text-align: center; border: 1px solid #d8b36a; border-radius: 2px; color: #ff8a7a; font-weight: 700; }
-.lines > .to-go { font-weight: 700; font-size: 0.85em; color: #ff8a7a; }
+.ask { margin: 0.5em -0.4em; }
+.ask p { font-size: calc(var(--u) * 0.9); }
+.ask .hint { color: inherit; }
+.ask strong { color: var(--text); }
+.mod { display: flex; align-items: center; gap: 0.5em; width: 100%; box-sizing: border-box; padding: 0.18em 0.6em; font-size: calc(var(--u) * 0.94); line-height: 1.2; }
+.mod-pick { color: inherit; font-weight: 400; text-align: left; background: color-mix(in srgb, var(--role) var(--glass), transparent); outline: 1.5px dashed var(--role-text); outline-offset: -3px; }
+.mod-pick:hover:not(:disabled) { background: var(--lit); color: var(--text); }
+.mod-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mod-pick.marked, .mod-pick.marked:hover:not(:disabled) { background: var(--field); color: var(--text2); outline: 2px solid var(--bad-line); outline-offset: -2px; }
+.mod-pick.marked .line { text-decoration: line-through; }
+.mod.locked { background: var(--btn-off); color: var(--muted); }
+/* What the steps added or changed: its pane is lit, and a tag says so. */
+.changed .line { color: var(--current-mods-lit); font-weight: 600; }
+.mod-pick.marked.changed .line { color: var(--text2); }
+.mod-pick.changed:not(.marked) { background: var(--lit); box-shadow: none; outline-color: var(--sel); }
+.lines > .change { display: inline-block; margin-right: 0.4em; padding: 0 0.45em; border-radius: 0.4em; background: var(--sel); color: var(--sel-ink); font-size: calc(var(--u) * 0.8); font-weight: 700; }
+.box { flex: none; box-sizing: border-box; display: grid; place-items: center; width: calc(var(--u) * 1.2); height: calc(var(--u) * 1.2); border: 1.5px solid var(--muted); border-radius: calc(var(--u) * 0.33); background: var(--field); color: var(--sel-ink); font-size: calc(var(--u) * 0.8); font-weight: 800; line-height: 1; }
+.marked .box { background: var(--bad-line); border-color: var(--bad-line); }
+.lines > .to-go { font-weight: 700; color: var(--bad); }
 .lines { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lines > span { display: block; }
-.lines > .qualifier { display: inline-block; font-size: 0.8em; color: #c8a36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.3em; }
-.tier { flex: none; font-size: 0.8em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25em; }
+.lines > .qualifier { display: inline-block; padding: 0 0.4em; border: 1px solid currentColor; border-radius: 0.4em; color: var(--fractured); font-size: calc(var(--u) * 0.8); }
 .steps { counter-reset: step; }
-.steps li { counter-increment: step; padding: 0.2rem 0; border-bottom: 1px solid #2a251e; font-size: 0.85em; }
-.steps li::before { content: counter(step) ". "; color: #a59d8a; }
+.steps li { counter-increment: step; padding: 0.3em 0; border-bottom: 1px solid var(--line); font-size: calc(var(--u) * 0.94); }
+.steps li::before { content: counter(step) ". "; color: var(--muted); }
 .steps .price { margin-left: 0.4em; }
-.steps .log { display: block; color: #a59d8a; padding-left: 1.2em; overflow-wrap: anywhere; }
-.total { color: #e8e2d0; }
-.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.4rem 0; }
-button, input[type="number"], input[type="search"] {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; font: inherit;
-}
-button { cursor: pointer; }
-.all, .again, .apply { font-size: 0.85em; }
-button:hover:not(:disabled) { border-color: #d8b36a; }
-button:focus-visible, input:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
-button:disabled { cursor: default; }
-.apply { background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; margin-top: 0.3rem; }
-.buttons .apply { font-size: 1em; margin-top: 0; }
-.apply:disabled { opacity: 0.5; }
-.again { margin-top: 0.4rem; }
-.apply + .again { margin-left: 0.4rem; }
-.search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
-.search input[type="search"] { flex: 1 1 24em; min-width: 0; color: #e8e2d0; font-size: 0.9em; }
-label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85em; cursor: pointer; }
-.buttons label { font-size: 1em; }
-input[type="number"] { width: 4.5em; box-sizing: border-box; color: #e8e2d0; }
-.assumptions { border: 1px solid #3a342a; border-radius: 4px; padding: 0 0.5rem 0.4rem; margin: 0.4rem 0; }
-.assumptions label { margin-top: 0.25rem; }
-.family { display: flex; align-items: center; gap: 0.4em; width: 100%; margin-top: 0.25rem; text-align: left; color: #e8e2d0; font-size: 0.9em; }
-.family .count { margin-left: auto; color: #a59d8a; font-size: 0.85em; white-space: nowrap; }
-.family .yes { color: #2fd6a6; margin-right: 0.8em; }
-.method, .choice { display: flex; align-items: center; gap: 0.45em; width: 100%; box-sizing: border-box; text-align: left; font-size: 0.88em; padding: 0.15rem 0.4rem; margin-top: 0.15rem; }
-.method img, .name img, .omen img { width: 1.6em; height: 1.6em; object-fit: contain; flex: none; }
-.method .text { flex: 1; min-width: 0; color: #e8e2d0; }
+.steps .log { display: block; color: var(--muted); padding-left: 1.2em; overflow-wrap: anywhere; font-size: calc(var(--u) * 0.9); }
+.total { color: var(--text); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em; margin: 0.45em 0 0; }
+.again { margin-top: 0.5em; }
+.apply { margin-top: 0.35em; }
+.buttons .apply { margin-top: 0; }
+.apply + .again { margin-left: 0.4em; }
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.8em; }
+.search input[type="search"] { flex: 1 1 24em; min-width: 0; }
+label { display: flex; align-items: center; gap: 0.5em; font-size: calc(var(--u) * 0.93); cursor: pointer; }
+input[type="number"] { width: 5em; }
+.assumptions { margin: 0.5em 0; }
+.assumptions h4 { margin: 0; color: inherit; }
+.assumptions .hint { color: inherit; }
+.assumptions label { margin-top: 0.35em; }
+.family { display: flex; align-items: center; gap: 0.5em; width: 100%; margin-top: 0.2em; padding: 0.4em 0.8em; border-radius: 5px; background: var(--raised); text-align: left; font-size: calc(var(--u) * 1); }
+.family:disabled { background: var(--raised); color: var(--text); }
+.family .count { margin-left: auto; color: var(--text2); font-weight: 400; font-size: 0.9em; white-space: nowrap; }
+.family .yes { color: var(--good); font-weight: 600; margin-right: 0.8em; }
+.method, .choice, .omen { display: flex; align-items: center; gap: 0.55em; width: 100%; margin-top: 0.15em; padding: 0.22em 0.7em; border-radius: 5px; background: var(--pane); text-align: left; font-weight: 400; font-size: calc(var(--u) * 0.94); }
+.method img, .name img, .omen img { width: 1.75em; height: 1.75em; object-fit: contain; flex: none; }
+.method .text { flex: 1; min-width: 0; }
 .method .text .hint { display: block; }
-.method.off .text { color: #a59d8a; }
-.choice { color: var(--can-roll, #c9c2ad); flex-wrap: wrap; }
-.choice:disabled { opacity: 0.6; }
-.mark { flex: none; width: 1em; text-align: center; font-weight: 700; color: #a59d8a; }
-.mark.yes, .state.yes { color: #2fd6a6; }
-.mark.maybe, .state.maybe { color: #d8b36a; }
-.mark.no, .state.no { color: #ff8a7a; }
-.name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; font-size: 1.05em; }
-.omen { display: flex; align-items: center; gap: 0.5em; width: 100%; text-align: left; font-size: 0.8em; padding: 0.2rem 0.4rem; margin-top: 0.2rem; }
-.omen:disabled { cursor: not-allowed; opacity: 0.7; }
-.omen.active { border-color: #2fd6a6; background: #10302a; }
-.omen strong { color: #e8e2d0; }
-.stage { border-top: 1px solid #3a342a; margin-top: 0.5rem; }
-.families li { border-bottom: 1px solid #241f18; }
+.method.off .text { color: var(--muted); }
+.choice { color: var(--can-roll); flex-wrap: wrap; padding-block: 0.35em; }
+.choice:disabled { color: var(--muted); }
+.mark { flex: none; width: 1em; text-align: center; font-weight: 800; color: var(--muted); }
+.mark.yes, .state.yes { color: var(--good); }
+.mark.maybe, .state.maybe { color: var(--warn); }
+.mark.no, .state.no { color: var(--bad); }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; margin: 0.4em 0 0.2em; font-size: calc(var(--u) * 1.3); }
+.omen { background: var(--info-pane); padding-block: 0.35em; line-height: 1.25; }
+.omen:disabled { background: var(--btn-off); color: var(--muted); cursor: not-allowed; }
+.omen.active, .omen.active:hover:not(:disabled) { background: var(--prefix-lit); color: var(--text); font-weight: 400; box-shadow: inset 0 0 0 2px var(--sel); }
+.omen.active strong::before { content: "✓ "; }
+.stage { margin-top: 0.4em; }
+.families { display: grid; gap: 0.15em; }
+.families li { display: flex; align-items: center; gap: 0.6em; padding: 0.12em 0.45em 0.12em 0.8em; color: var(--text2); }
+.families .lines { display: flex; align-items: center; justify-content: space-between; gap: 0.2em 0.7em; }
+.families .lines:has(> span:nth-child(3)), .families .lines:has(> span:nth-child(2):not(.hint)) { display: grid; grid-template-columns: 1fr auto; row-gap: 0; }
+.families .lines:has(> span:nth-child(2):not(.hint)) > span:not(.hint) { grid-column: 1; }
+.families .lines:has(> span:nth-child(2):not(.hint)) > .hint { grid-column: 2; grid-row: 1 / span 9; align-self: center; }
+.families .lines .hint { flex: none; color: var(--text); font-weight: 600; }
 .tiers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.2em; flex: 0 1 auto; max-width: 45%; }
-.tiers .tier { padding: 0.05em 0.35em; font-size: 0.85em; }
 /* Side of a guaranteed modifier. */
-.kind, .lines > .kind { display: inline-block; padding: 0 0.35em; border: 1px solid #887448; border-radius: 3px; color: #e8c477; font-size: 0.8em; white-space: nowrap; }
+.kind, .lines > .kind { display: inline-block; padding: 0 0.45em; border: 1px solid var(--line2); border-radius: 0.4em; color: var(--text2); font-size: calc(var(--u) * 0.82); white-space: nowrap; }
 .lines > .kind { justify-self: start; margin-right: 0.4em; }
-.targets .mine { color: #2fd6a6; }
+.targets .mine { color: var(--good); font-weight: 600; }
 </style>

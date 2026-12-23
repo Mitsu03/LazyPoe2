@@ -4,6 +4,8 @@
 import { computed, nextTick, ref } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
+import { tierClass } from "../glass";
+import { readable } from "../readable-color";
 import TravelButton from "./TravelButton.vue";
 import TravelInfo from "./TravelInfo.vue";
 import { t } from "../i18n";
@@ -45,7 +47,7 @@ function scoreClass(l: { item?: ListingItem }) {
 /** The verdict's colour on the score badge and the row. */
 function scoreStyle(l: { item?: ListingItem }) {
   const v = verdictOf(l);
-  return v ? { "--verdict": v.color } : {};
+  return v ? { "--verdict": readable(v.color) } : {};
 }
 
 /** The listings whose item is shown under their row. */
@@ -109,7 +111,7 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
           </p>
           <div v-for="(s, si) in l.item.sections" :key="s.kind" class="mods" :class="s.kind">
             <p v-for="(m, i) in s.lines" :key="i">
-              <span v-if="m.tier" class="tier">{{ m.tier }}</span>{{ m.text }}
+              <span v-if="m.tier" class="tier" :class="tierClass(m.tier)">{{ m.tier }}</span>{{ m.text }}
               <span v-if="linePoints(l)[si]?.[i] != null" class="pts">+{{ linePoints(l)[si][i] }}</span>
             </p>
           </div>
@@ -121,47 +123,45 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
   </table>
   <!-- Its risk and its explanation, wherever the button is. -->
   <template v-if="travelState.on && listings.some((l) => l.instant)">
-    <p class="risk">⚠ {{ t("The house button travels to the seller's hideout: at your own risk.") }}</p>
+    <p class="note-bad risk">⚠ {{ t("The house button travels to the seller's hideout: at your own risk.") }}</p>
     <TravelInfo @layout="emit('layout')" />
   </template>
 </template>
 
 <style scoped>
-.listings { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
-.amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
+.listings { width: 100%; border-collapse: separate; border-spacing: 0 0.15em; margin: -0.15em 0; font-size: calc(var(--u) * 0.93); }
+td { padding: 0.08em 0.35em; background: var(--pane); color: var(--text2); }
+tr > td:first-child { border-radius: 5px 0 0 5px; }
+tr > td:last-child { border-radius: 0 5px 5px 0; }
+.amount { text-align: right; color: var(--text); font-size: calc(var(--u) * 1.03); font-weight: 800; width: 3em; }
 .currency { white-space: nowrap; }
-.currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
-.age { color: #8a8170; white-space: nowrap; }
-.seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
-.instant { margin-right: 0.2rem; }
-.go { width: 6.5rem; text-align: right; white-space: nowrap; }
-.go button { vertical-align: middle; line-height: 1; }
-.go .see { color: #a59e8a; padding: 0.1rem 0.3rem; }
-.go .see.on { color: #e8c477; border-color: #6b5a2e; }
-tr.open td { border-bottom-color: transparent; }
-tr.item td { padding: 0 0.25rem 0.35rem; }
-.listed { background: #15120e; border: 1px solid #3a342a; border-radius: 3px; padding: 0.3rem 0.45rem; }
-.listed p { margin: 0; line-height: 1.35; }
-.listed .title { color: #e8c477; font-weight: 600; }
-.listed .ilvl { margin-left: 0.4rem; color: #8a8170; font-weight: 400; font-size: 0.9em; }
-.listed .prop { color: #a59e8a; font-size: 0.95em; }
-.listed .mods { margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid #2a251e; color: var(--current-mods, #8888ff); }
-.listed .mods.implicit, .listed .mods.enchant, .listed .mods.rune { color: #b9b4ff; }
-.listed .mods.fractured { color: #c8a36a; }
-.listed .mods.desecrated { color: #c58ad8; }
-.listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
-.listed .corrupted { margin-top: 0.2rem; color: #e05a4f; }
-.go button + button { margin-left: 0.2rem; }
-.go button { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
-td.score {
-  --c: var(--verdict, #8fc8e8);
-  color: var(--c); font-size: 0.85em; font-weight: 700; text-align: center; padding: 0 0.3em;
-  border: 1px solid var(--c); border-radius: 3px; background: color-mix(in srgb, var(--c) 15%, transparent);
-}
-tr.high { background: color-mix(in srgb, var(--verdict) 10%, transparent); }
-tr.dim { opacity: 0.45; }
-.listed-score { margin: 0.1rem 0 0.2rem; color: var(--verdict, #8fc8e8); font-weight: 600; }
-.listed .pts { color: #8fc8e8; font-size: 0.85em; margin-left: 0.4em; }
-.risk { margin: 0.3rem 0 0; color: #ff8a7a; font-size: 0.8em; }
+.currency img { width: 1.4em; height: 1.4em; vertical-align: -0.32em; margin-right: 0.25em; }
+.age { color: var(--muted); white-space: nowrap; }
+.seller { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.instant { margin-right: 0.2em; }
+.go { width: 7.2em; text-align: right; white-space: nowrap; }
+.go button { padding: 0.28em 0.55em; line-height: 1; vertical-align: middle; }
+.go button + button { margin-left: 0.2em; }
+/* The verdict's colour fills the score; a dimmed listing keeps a hollow one and readable greys. */
+tr > td.score { width: 3.1em; border-radius: 9px 3px 3px 9px; background: var(--verdict, var(--muted)); color: var(--sel-ink); font-weight: 800; text-align: center; }
+tr.dim > td { background: color-mix(in srgb, var(--page) var(--glass), transparent); color: var(--muted); }
+tr.dim > td.amount { font-weight: 600; }
+tr.dim > td.score { background: var(--field); color: var(--verdict); box-shadow: inset 0 0 0 2px var(--verdict); }
+tr.high > td:not(.score) { box-shadow: inset 0 1px 0 var(--verdict), inset 0 -1px 0 var(--verdict); }
+tr.item > td { padding: 0; background: none; }
+.listed { background: var(--info-pane); border-radius: 5px 5px 12px 12px; padding: 0.5em 0.95em; }
+.listed p { margin: 0; line-height: 1.28; }
+.listed .title { font-size: calc(var(--u) * 1.06); font-weight: 800; color: var(--text); }
+.listed .ilvl { margin-left: 0.4em; font-weight: 400; font-size: 0.87em; }
+.listed .mods { margin-top: 0.35em; color: var(--current-mods); }
+.listed .mods p { display: flex; align-items: center; gap: 0.55em; }
+.listed .mods p + p { margin-top: 0.15em; }
+.listed .mods.fractured { color: var(--fractured); }
+.listed .mods.desecrated { color: var(--abyssal); }
+.listed .tier { height: 1.8em; min-width: 1.8em; }
+.listed .tier.t1 { height: 1.5em; min-width: 1.5em; }
+.listed .corrupted { margin-top: 0.2em; color: var(--bad); font-weight: 600; }
+.listed-score { color: var(--verdict, var(--muted)); font-weight: 700; }
+.listed .pts { margin-left: auto; color: var(--good); font-weight: 700; }
+.risk { margin: 0; font-size: calc(var(--u) * 0.9); }
 </style>

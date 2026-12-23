@@ -118,11 +118,11 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
 <template>
   <div class="guide">
     <button type="button" class="toggle" :aria-expanded="shown" @click="shown = !shown">
-      <AppIcon :name="shown ? 'chevron-down' : 'chevron-right'" /> <strong>{{ t("Method 1") }}</strong> <span class="tag">{{ t("Experimental") }}</span>
+      <AppIcon :name="shown ? 'chevron-down' : 'chevron-right'" /> <strong>{{ t("Method 1") }}</strong> <span class="badge">{{ t("Experimental") }}</span>
       <span class="hint">{{ t("Choose the item you want: LazyPoe2 says what to do next, step by step.") }}</span>
     </button>
-    <div v-if="shown" class="body">
-      <p v-if="blocked && editing" class="warn">{{ tell(blocked) }}</p>
+    <div v-if="shown" class="pane body">
+      <p v-if="blocked && editing" class="warn note-warn">{{ tell(blocked) }}</p>
       <!-- The item wanted. -->
       <template v-else-if="editing">
         <p class="hint">{{ t("Pick each modifier and the worst tier you accept. BIG MOD 1 is the one that will be Fractured: take the hardest to get. NICE MODS and FINAL MOD are optional.") }}</p>
@@ -197,40 +197,33 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
 </template>
 
 <style scoped>
-.guide { margin: 0.4rem 0; }
-p { margin: 0.25rem 0; font-size: 0.85em; line-height: 1.35; }
-h4 { margin: 0 0 0.2rem; font-size: 0.95em; color: #e8c477; }
-ul { list-style: none; margin: 0.3rem 0; padding: 0; }
-.hint { color: #a59d8a; font-size: 0.8em; }
-p .hint, li .hint { font-size: 0.95em; }
-.warn { color: #d8b36a; }
-.bad { color: #ff8a7a; }
-.price { color: #d8b36a; white-space: nowrap; }
-button, select { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; font: inherit; }
-button { cursor: pointer; }
-button:hover:not(:disabled) { border-color: #d8b36a; }
-button:focus-visible, select:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
-.toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5em; width: 100%; text-align: left; color: #e8e2d0; font-size: 0.9em; }
-.toggle .hint { font-size: 0.9em; }
-.tag { padding: 0 0.35em; border: 1px solid #887448; border-radius: 3px; color: #e8c477; font-size: 0.8em; }
-.body { border: 1px solid #3a342a; border-top: none; border-radius: 0 0 4px 4px; padding: 0.2rem 0.6rem 0.4rem; }
-.slot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; margin-top: 0.3rem; font-size: 0.85em; }
-.slot .name { flex: 0 0 7em; color: #e8c477; font-weight: 600; }
-.slot .family { flex: 1 1 14em; min-width: 0; color: #e8e2d0; }
+p { margin: 0.3em 0; font-size: calc(var(--u) * 0.93); line-height: 1.32; }
+h4 { margin: 0 0 0.2em; font-size: calc(var(--u) * 1.06); }
+ul { list-style: none; margin: 0.3em 0; padding: 0; }
+.hint { color: var(--muted); font-size: calc(var(--u) * 0.88); font-weight: 400; }
+.warn { color: var(--warn); }
+.bad { color: var(--bad); }
+.price { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5em; width: 100%; padding: 0.4em 0.95em; background: var(--pane); border-radius: 5px; }
+.toggle .hint { color: var(--text2); }
+.body { margin-top: 0.15em; }
+.slot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em; margin-top: 0.3em; }
+.slot .name { flex: 0 0 7em; font-size: calc(var(--u) * 0.93); font-weight: 700; }
+.slot .family { flex: 1 1 14em; min-width: 0; }
 .slot .worst { flex: 0 1 auto; }
-.buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.apply { background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
-.apply:disabled { opacity: 0.5; cursor: default; }
-.wanted li { display: flex; gap: 0.4em; padding: 0.05rem 0; font-size: 0.85em; line-height: 1.35; overflow-wrap: anywhere; }
-.wanted .got, .wanted .got strong { color: #2fd6a6; }
-.wanted strong { color: #e8c477; }
-.mark { flex: none; width: 1em; text-align: center; font-weight: 700; }
-.now { border-left: 3px solid #d8b36a; padding-left: 0.6rem; margin: 0.5rem 0; }
-.now.done { border-color: #2fd6a6; }
-.now.restart, .now.stuck { border-color: #ff8a7a; }
-.now p > strong:first-child { color: #e8e2d0; }
-.action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.45em; font-size: 0.95em; }
-.action img { width: 1.6em; height: 1.6em; object-fit: contain; }
-.small { padding: 0 0.45rem; font-size: 0.9em; }
-.others { border-top: 1px solid #3a342a; margin-top: 0.4rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.wanted li { display: flex; gap: 0.5em; padding: 0.1em 0; font-size: calc(var(--u) * 0.93); line-height: 1.3; overflow-wrap: anywhere; }
+.wanted .got, .wanted .got strong { color: var(--good); }
+.wanted strong { color: var(--text); }
+.mark { flex: none; width: 1em; text-align: center; font-weight: 800; }
+/* The step to do now: its own pane, whose title says how it stands. */
+.now { margin: 0.45em 0; padding: 0.55em 0.9em; border-radius: 9px; background: var(--info-pane); }
+.now.done { background: var(--good-pane); }
+.now.restart, .now.stuck { background: var(--bad-pane); }
+.now :is(.hint, .bad, .warn) { color: var(--text2); }
+.now .bad { font-weight: 600; }
+.now .bad::before { content: "⚠ "; }
+.action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.5em; font-size: calc(var(--u) * 1); }
+.action img { width: 1.75em; height: 1.75em; object-fit: contain; }
+.others { border-top: 1px solid var(--line2); margin-top: 0.45em; }
 </style>

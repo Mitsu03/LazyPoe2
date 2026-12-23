@@ -57,22 +57,17 @@ function toggle() {
 </template>
 
 <style scoped>
-.travel-info { margin: 0.4rem 0; }
-.more {
-  background: none; border: none; padding: 0.1rem 0; color: #e8c477; cursor: pointer; text-align: left;
-  font: inherit; font-size: 0.8em; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
-}
-.more:hover { text-decoration: underline; }
+.travel-info { margin: 0.2em 0; }
+.more { width: 100%; background: var(--pane); border-radius: 5px; padding: 0.35em 0.95em; }
 .arrow { display: inline-block; width: 1em; }
-.content { margin-top: 0.3rem; border: 1px solid #3a342a; border-radius: 4px; background: #17140f; color: #c9c2ad; padding: 0.4rem 0.7rem 0.5rem; font-size: 0.88em; line-height: 1.4; }
-h4 { margin: 0.7rem 0 0.2rem; color: #e8e2d0; font-size: 1em; }
+.content { margin-top: 0.2em; background: var(--pane); border-radius: 5px; color: var(--text2); padding: 0.5em 0.95em 0.6em; font-size: calc(var(--u) * 0.9); line-height: 1.4; }
+h4 { margin: 0.8em 0 0.2em; font-size: 1.05em; }
 h4:first-child { margin-top: 0; }
-p { margin: 0.2rem 0; }
-ul { margin: 0.2rem 0; padding-left: 1.2rem; }
-li { margin: 0.15rem 0; }
-.source { margin: 0.35rem 0 0.5rem; }
-.link { background: none; border: none; padding: 0; color: #2fd6a6; text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
-blockquote { margin: 0.25rem 0 0.25rem 0.2rem; padding-left: 0.6rem; border-left: 2px solid #6b5a2e; }
-.quote { color: #e8e2d0; font-style: italic; }
-.translation, .read { color: #a59e8a; }
+p { margin: 0.2em 0; }
+ul { margin: 0.2em 0; padding-left: 1.2em; }
+li { margin: 0.15em 0; }
+.source { margin: 0.35em 0 0.5em; }
+blockquote { margin: 0.25em 0 0.25em 0.2em; padding-left: 0.7em; border-left: 3px solid var(--accent); }
+.quote { color: var(--text); font-style: italic; }
+.translation, .read { color: var(--muted); }
 </style>
