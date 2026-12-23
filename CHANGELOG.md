@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.39
+
+**NOW I HAVE A NEW SKIN HO-HO-HO**
+
+- New look, Stained glass, for every window. What you ticked is lit, the rest stays calm over the game.
+- Functions and shortcuts are unchanged.
+- The colours you chose are kept. One too dark to read is shown lighter, without changing your setting.
+- If you still had the former default theme, it changes once to Stained glass. Amethyst and gold, and Minimal, stay available in Options → Language and window.
+- Easier to read: tiers, ticks and states are never told by colour alone, and the element reached with the keyboard is outlined.
+- New font made for easy reading, Atkinson Hyperlegible Next. It comes with the application, nothing is downloaded.
+
 ## 0.3.38
 
 - Wealth: Refresh now works in 4K, 16:9 or ultrawide, and in any game window from 1080 to 2880 px high. Before, only 1080 and 1440 were accepted. Nothing changes at 1080 and 1440.

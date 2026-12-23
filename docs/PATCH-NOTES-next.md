@@ -1,4 +1,6 @@
-# Next (not published)
+# NOW I HAVE A NEW SKIN HO-HO-HO
+
+0.3.39 (published 23 December 2026)
 
 - New look, Stained glass, for every window: overlay, price check, Advanced Trading and Crafting, market, map check, screen reading, Wealth, options, help, notepad, labels and notices. What you ticked is lit, the rest stays calm over the game. Functions, shortcuts and texts stay where they were.
 - Options, Theme: Stained glass is the new default. If you still had the former default, it changes once; Amethyst and Minimal can be picked at any time.

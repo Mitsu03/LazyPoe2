@@ -22,43 +22,43 @@
 
 ## Screenshots
 
-Rendered by the actual Vue frontend with a simulated backend and generic sample data: LazyPoe2 0.3.34 for the modifier to remove, amulet instilling, the saved trades and the bulk exchange, 0.3.33 for the other views of Advanced Crafting and Advanced Trading, 0.3.30 for the others (small details have changed since, like the close button). These are browser captures of the development build (the main window's title says Beta), not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
+Rendered by the actual Vue frontend of LazyPoe2 0.3.39 with a simulated backend and generic sample data. These are browser captures of the development build (the main window's title says Beta), not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
 
 | Advanced Crafting | Saved crafts |
 |:---:|:---:|
-| ![Advanced Crafting: a pair of gloves after one simulated Greater Chaos Orb, with the added modifier in blue, the step, its cost and the omens that change it](docs/advanced-crafting-amethyst.png) | ![Three crafts saved by name, with their steps and cost, and buttons to open, replace, rename or delete them](docs/saved-crafts-amethyst.png) |
+| ![Advanced Crafting: a pair of gloves after one simulated Greater Chaos Orb, with the added modifier in blue, the step, its cost and the omens that change it](docs/advanced-crafting-glass.png) | ![Three crafts saved by name, with their steps and cost, and buttons to open, replace, rename or delete them](docs/saved-crafts-glass.png) |
 
 | Advanced Crafting: click the modifier to remove, then pick its replacement |
 |:---:|
-| ![Advanced Crafting on a pair of gloves: a modifier marked To be removed in red, three added ones in blue, three steps with their total cost, and the possible results with their tiers and chances](docs/mark-modifier-amethyst.png) |
+| ![Advanced Crafting on a pair of gloves: a modifier marked To be removed, struck through, an added one, the step and its cost, and the possible results with their tiers and chances](docs/mark-modifier-glass.png) |
 
 | Amulet instilling: a passive skill, its three emotions and their total price |
 |:---:|
-| ![Instilling an amulet: the passive skill Cataclysm found by name, with its three Liquid Emotions in order, the price of each and the total](docs/instilling-amethyst.png) |
+| ![Instilling an amulet: the passive skill Cataclysm found by name, with its three Liquid Emotions in order, the price of each and the total](docs/instilling-glass.png) |
 
 | Advanced Trading |
 |:---:|
-| ![Advanced Trading: active filters, filter sections, modifier groups and sample listings, started from a crossbow](docs/advanced-trading-amethyst.png) |
+| ![Advanced Trading: active filters, filter sections, modifier groups and sample listings, started from a crossbow](docs/advanced-trading-glass.png) |
 
 | Saved trades | Bulk exchange |
 |:---:|:---:|
-| ![Three searches saved by name in Advanced Trading, with buttons to open, replace, rename or delete them](docs/saved-trades-amethyst.png) | ![Bulk exchange: what I want, what I have, the options and five sample offers](docs/bulk-exchange-amethyst.png) |
+| ![Three searches saved by name in Advanced Trading, with buttons to open, replace, rename or delete them](docs/saved-trades-glass.png) | ![Bulk exchange: what I want, what I have, the options and five sample offers](docs/bulk-exchange-glass.png) |
 
-| Amethyst (default) | Minimal (optional) |
+| Stained glass (default) | Minimal (optional) |
 |:---:|:---:|
-| ![Main window in Amethyst](docs/main-amethyst.png) | ![Main window in Minimal](docs/main-minimal.png) |
+| ![Main window in Stained glass](docs/main-glass.png) | ![Main window in Minimal](docs/main-minimal.png) |
 
 | Item and crafting | Price check |
 |:---:|:---:|
-| ![Item tiers and crafting choices](docs/item-amethyst.png) | ![Editable trade search with sample listings](docs/price-amethyst.png) |
+| ![Item tiers and crafting choices](docs/item-glass.png) | ![Editable trade search with sample listings](docs/price-glass.png) |
 
 | Theme and window options | Map check |
 |:---:|:---:|
-| ![Theme selector and startup options](docs/options-amethyst.png) | ![Waystone modifier rules](docs/map-amethyst.png) |
+| ![Theme selector and startup options](docs/options-glass.png) | ![Waystone modifier rules](docs/map-glass.png) |
 
 | Notepad | Screen note | Wealth |
 |:---:|:---:|:---:|
-| ![Notepad with a generic checklist](docs/notepad-amethyst.png) | ![Unlocked screen note with title and tasks](docs/note-amethyst.png) | ![Wealth with illustrative local history](docs/wealth-amethyst.png) |
+| ![Notepad with a generic checklist](docs/notepad-glass.png) | ![Unlocked screen note](docs/note-glass.png) | ![Wealth with illustrative local history](docs/wealth-glass.png) |
 
 [Features](#features) · [Download](#download) · [Getting started](#getting-started) · [FAQ](#faq) · [Release history](CHANGELOG.md)
 
