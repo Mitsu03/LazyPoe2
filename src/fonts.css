@@ -1,0 +1,6 @@
+/* Atkinson Hyperlegible Next, (c) the Atkinson Hyperlegible Next Project Authors, SIL Open Font License 1.1:
+   public/atkinson-hyperlegible-next-LICENSE.txt, distributed with the app. Always read from the app itself.
+   It has every letter of the interface's languages; signs it lacks (★ ⚠ ⛔ ✓ → ♥…) come from Windows' own fonts. */
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: block; src: url("./assets/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-display: block; src: url("./assets/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700 800; font-display: block; src: url("./assets/fonts/atkinson-hyperlegible-next-latin-800-normal.woff2") format("woff2"); }
