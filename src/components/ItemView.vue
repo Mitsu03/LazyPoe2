@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import GameTerms from "./GameTerms.vue";
+import { tierClass } from "../glass";
+import { readable } from "../readable-color";
 import UtilityCrafts from "./UtilityCrafts.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
@@ -7,7 +9,7 @@ import { compareEffects, compareTotals, groupEffects } from "../item/compare-eff
 import { gameName, itemModText, language, t } from "../i18n";
 import type { ItemSection } from "../settings";
 import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
-import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "../item/parser";
+import { affixSlots, canBeRare, changesLimits, isFractured, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
 import { TOOLTIP_HIGHLIGHT } from "../tooltip";
 import { gearSlotsFor, inactiveSlot, slotTitle } from "../item/gear-slots";
@@ -18,6 +20,8 @@ import {
   currentModTiers,
   desecratedMods,
   bloodforgedMods,
+  findBaseName,
+  isRelic,
   possibleMods,
   weightsEstimated,
   type BaseProps,
@@ -31,8 +35,10 @@ import {
   currencyById,
   defaultGrade,
   gradesFor,
+  omenIdle,
   omensFor,
   reforgeIcon,
+  toggledOmens,
   type CombinedFamily,
   type CurrencyContext,
   type GradeDef,
@@ -41,6 +47,7 @@ import {
   type CurrencyOutcome,
   type Grade,
 } from "../item/currency";
+import { clashingMods } from "../item/craft-catalogue";
 import { priceLabel, prices, valueLabel } from "../prices";
 import { defaultScope, gradeColourOf, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
@@ -86,7 +93,7 @@ const emit = defineEmits<{
   rules: [rules: ItemRules];
   saveGear: [slot: string, text: string | null];
   /** The item's colours for the overlay's title bar or border: its most frequent tier mark, its verdict. */
-  frame: [colours: { grade?: string; score?: string }];
+  frame: [colours: { grade?: string; score?: string } | null];
 }>();
 
 // Gear score: the sum of the modifiers' points by the profile's rules, with its verdict.
@@ -101,7 +108,7 @@ const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
 // slot (three rings: the Ritualist's third ring), and compared with the item shown.
 // Weapons: two weapon sets (swapped in game), a main hand and an off hand each.
-const gearSlots = computed(() => (!props.compare || !possible.value || props.item.rarity === "Currency" ? [] : gearSlotsFor(props.item.itemClass)));
+const gearSlots = computed(() => (!props.compare || relic.value || !possible.value || props.item.rarity === "Currency" ? [] : gearSlotsFor(props.item.itemClass)));
 /** The slot choice of "This is my gear…", open when the item has several slots. */
 const picking = ref(false);
 watch(() => props.item, () => (picking.value = false));
@@ -227,20 +234,23 @@ function priceName(p: { currency: { name: string }; grade: Grade; outcome: Curre
   return p.currency.name;
 }
 const priceOf = (name: string) => (props.priceUnits?.length ? priceLabel(name, props.priceUnits) : "");
-/** The ticked omens that work with this currency on this item. */
-const activeOmens = (p: { currency: { id: CurrencyId } }) => omensFor(p.currency.id, itemClass.value).filter((o) => omens.value.includes(o.name));
+/** The ticked omens that take effect with this currency on this item: the ones it uses up. */
+const activeOmens = (p: { currency: { id: CurrencyId } }) => omensFor(p.currency.id, itemClass.value).filter((o) => omens.value.includes(o.name) && !omenIdle(p.currency.id, o.name, props.item));
 /** Cost of one use: the currency and its ticked omens ("" when a price is unknown). */
 function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade; outcome: CurrencyOutcome }, material?: string): string {
   const values = prices.snapshot?.values;
   if (!values || !props.priceUnits?.length) return "";
-  const parts = [material ?? priceName(p), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
+  // A modifier only left to reveal takes no bone.
+  const parts = [...(p.outcome.hidden ? [] : [material ?? priceName(p)]), ...activeOmens(p).map((o) => o.name)].map((n) => values[n]);
   return parts.every((v) => v !== undefined && Number.isFinite(v) && v > 0) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
 }
 
 const slots = computed(() => affixSlots(props.item));
 /** Possible mods in the item's own language (French game, French lines), whatever the interface. */
 const modText = (english: string) => itemModText(english, props.item.language);
-const possible = computed(() => possibleMods(props.item, data));
+/** Relics (Trial of the Sekhemas): no crafting, possible mods or gear comparison here. */
+const relic = computed(() => isRelic(props.item, data));
+const possible = computed(() => (relic.value ? undefined : possibleMods(props.item, data)));
 
 const corruptions = computed(() => (possible.value ? corruptionFamilies(possible.value.baseName, data) : []));
 const desecrated = computed(() => desecratedMods(props.item, data));
@@ -259,6 +269,7 @@ const baseContext = computed<CurrencyContext>(() => ({
   itemClass: itemClass.value,
   fresh: props.item.rarity === "Magic" ? (possibleMods({ ...props.item, mods: [] }, data) ?? undefined) : undefined,
   modLevels: modTiers.value.map((tiers, i) => tiers?.find((t) => t.name === props.item.mods[i].name)?.level),
+  clashing: clashingMods(props.item, data),
 }));
 /** Number of ticked currencies that can add an affix (one icon column each). */
 /** Picked currencies that add a modifier, in the bar's order. */
@@ -299,12 +310,13 @@ const picked = computed(() =>
 const combined = computed(() =>
   picked.value.length ? combineOutcomes(picked.value.map((p) => ({ id: p.currency.id, outcome: p.outcome }))) : null,
 );
+const RELIC_NOTE = "Crafting isn't shown for relics.";
 /** Why each currency can't be used on this item (greyed out in the bar). */
 const currencyErrors = computed(() =>
   Object.fromEntries(
     AVAILABLE_CURRENCIES.map((c) => [
       c.id,
-      possible.value ? applyCurrency(props.item, possible.value, c.id, defaultGrade(c), baseContext.value).error : "Unknown base type.",
+      possible.value ? applyCurrency(props.item, possible.value, c.id, defaultGrade(c), baseContext.value).error : relic.value ? RELIC_NOTE : "Unknown base type.",
     ]),
   ),
 );
@@ -338,14 +350,13 @@ const noneApplies = computed(
  * on their own, don't count.
  */
 const showPossibleMods = computed(() => !props.hidden.includes("possible") || (touched.value && selected.value.length > 0));
-const isFractured = (mod: ParsedItem["mods"][number]) => !!mod.qualifier?.includes("Fractured");
 function toggle(id: CurrencyId) {
   touched.value = true;
   if (selected.value.includes(id)) selected.value = selected.value.filter((c) => c !== id);
   else selected.value = props.multiCurrency ? [...selected.value, id] : [id];
 }
 function toggleOmen(name: string) {
-  omens.value = omens.value.includes(name) ? omens.value.filter((o) => o !== name) : [...omens.value, name];
+  omens.value = toggledOmens(omens.value, name);
 }
 const gradeTitle = (g: GradeDef) =>
   g.tip
@@ -484,17 +495,20 @@ const splitChances = computed(
     groups.value.some((g) => showPossible(g) && g.slot.used >= g.slot.max) &&
     groups.value.some((g) => showPossible(g) && g.slot.used < g.slot.max),
 );
+/** Removing a "+1 Prefix Modifier allowed" changes the free slots: a Chaos Orb's chances aren't worked out then. */
+const chaosOdds = (pool: { prefixes: ModFamily[] | null; suffixes: ModFamily[] | null }, only?: ("prefix" | "suffix")[]) =>
+  props.item.mods.some((m) => changesLimits(m) && (m.kind === "prefix" || m.kind === "suffix") && !isFractured(m)) ? null : chaosChances(chaosSides(pool), only);
 const chances = computed(() => {
   if (!props.showChances || adders.value > 1 || adding.value.some((p) => p.currency.id === "desecrate")) return null;
   const listed = groups.value.filter((g) => showPossible(g));
   const one = adding.value[0];
-  if (one?.currency.id === "chaos") return chaosChances(chaosSides(one.outcome));
+  if (one?.currency.id === "chaos") return chaosOdds(one.outcome);
   if (!one && props.item.rarity === "Rare" && possible.value) {
     const free = listed.filter((g) => g.slot.used < g.slot.max).flatMap((g) => g.possible ?? []);
     const full = listed.filter((g) => g.slot.used >= g.slot.max).map((g) => SIDE[g.key]);
     return mergeChances(
       free.length ? familyChances(free) : null,
-      full.length ? chaosChances(chaosSides(possible.value), full) : null,
+      full.length ? chaosOdds(possible.value, full) : null,
     );
   }
   return familyChances(listed.flatMap((g) => g.possible ?? []));
@@ -505,7 +519,7 @@ const chancesBy = computed(() => {
   const families = listedFamilies() as CombinedFamily[];
   return adding.value.map(({ currency: { id }, outcome }) => {
     if (id === "desecrate") return { id, chances: null };
-    if (id === "chaos") return { id, chances: chaosChances(chaosSides(outcome)) };
+    if (id === "chaos") return { id, chances: chaosOdds(outcome) };
     const own = families.filter((f) => f.tiersBy?.[id]?.length).map((f) => ({ ...f, tiers: f.tiersBy[id]! }));
     return { id, chances: familyChances(own) };
   });
@@ -514,7 +528,7 @@ const chancesBy = computed(() => {
 function describeShown(): string {
   const item = props.item;
   const out = [
-    `item: ${item.rarity} ${item.name ? item.name + ", " : ""}${item.baseType} (class ${item.itemClass}, item level ${item.itemLevel ?? "?"}, base found: ${possible.value?.baseName ?? "NO"})` +
+    `item: ${item.rarity} ${item.name ? item.name + ", " : ""}${item.baseType} (class ${item.itemClass}, item level ${item.itemLevel ?? "?"}, base found: ${possible.value?.baseName ?? findBaseName(props.item, data) ?? "NO"})` +
       `${item.corrupted ? ", corrupted" : ""}${item.sanctified ? ", sanctified" : ""}${item.mirrored ? ", mirrored" : ""}`,
     `ticked: ${selected.value.map((id) => `${id}(${gradeOf(id)})`).join(", ") || "none"}; omens: ${omens.value.join(", ") || "none"}`,
   ];
@@ -605,7 +619,7 @@ function destructiveTitle(group: (typeof groups.value)[number]): boolean {
 }
 
 /** Base type name (for magic items, the name without its affixes). */
-const baseName = computed(() => possible.value?.baseName ?? props.item.baseType);
+const baseName = computed(() => possible.value?.baseName ?? findBaseName(props.item, data) ?? props.item.baseType);
 /** Base name in the interface language. */
 const baseLabel = (english: string) => gameName(english);
 
@@ -667,7 +681,7 @@ watch(
   (colours) => emit("frame", colours),
   { immediate: true, deep: true },
 );
-onUnmounted(() => emit("frame", {}));
+onUnmounted(() => emit("frame", null));
 
 // The name's height: a coloured title bar keeps the currency bar under it (OverlayView's CSS).
 const head = ref<HTMLElement>();
@@ -682,7 +696,6 @@ onUnmounted(() => headObserver.disconnect());
 
 <template>
   <div class="layout" :style="{ '--head-h': `${headHeight}px` }">
-  <section class="item">
     <!-- Name and base: kept at the top while the overlay scrolls. -->
     <header ref="head" class="item-head">
       <h2 v-if="item.name">{{ item.name }}</h2>
@@ -690,6 +703,8 @@ onUnmounted(() => headObserver.disconnect());
         {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
       </h2>
     </header>
+  <section class="item">
+    <div class="pane facts">
     <p class="meta">
       <span v-if="item.rarity === 'Magic' && baseName !== item.baseType">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
       <span v-else-if="item.baseLabel && item.rarity === 'Magic'">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
@@ -709,7 +724,7 @@ onUnmounted(() => headObserver.disconnect());
       <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
       <span v-if="gradeCount('low')" class="g-low">⛔ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
     </p>
-    <p v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? '#a59d8a' }">
+    <p v-if="score" class="gear-score" :style="{ color: readable(scoreVerdict?.color ?? 'var(--muted)') }">
       <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
     </p>
     <div v-if="gearSlots.length && itemText" class="my-gear">
@@ -746,7 +761,8 @@ onUnmounted(() => headObserver.disconnect());
       <span v-if="noGearSaved" class="no-gear">{{ t("No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".") }}</span>
       <span v-if="!anySaved && !noGearSaved" class="manual">{{ t(MANUAL) }}</span>
     </div>
-    <div v-if="comparing && mine" class="compare">
+    </div>
+    <div v-if="comparing && mine" class="pane compare">
       <p class="compare-head">
         <span>{{ t("This item") }}</span>
         <span>{{ t("Mine: {name}", { name: mine.name || mine.baseType }) }}</span>
@@ -772,7 +788,7 @@ onUnmounted(() => headObserver.disconnect());
       <p v-if="!compareRows.length && !effectRows.length && !mineScore" class="effect">{{ t("Nothing to compare on these two items.") }}</p>
       <p class="manual">{{ t(MANUAL) }}</p>
     </div>
-    <p v-if="dps && !hidden.includes('dps')" class="dps" :title="dpsTitle">
+    <p v-if="dps && !hidden.includes('dps')" class="pane dps" :title="dpsTitle">
       <span class="dps-total">{{ t("DPS") }} {{ formatDps(dps.total) }}</span>
       <span v-if="dps.physical"> · {{ t("Physical") }} <b class="phys">{{ formatDps(dps.physical) }}</b></span>
       <span v-if="dps.elemental"> · {{ t("Elemental") }} <b class="ele">{{ formatDps(dps.elemental) }}</b></span>
@@ -781,21 +797,22 @@ onUnmounted(() => headObserver.disconnect());
         · {{ t("Physical at 20% quality: {dps}", { dps: formatDps(dps.physicalAtQ20) }) }}</span
       >
     </p>
-    <p v-if="item.unidentified && item.rarity !== 'Normal'" class="warn">
+    <p v-if="item.unidentified && item.rarity !== 'Normal'" class="warn note-warn">
       {{ t("Unidentified: its modifiers stay hidden until you identify it, so the free slots below aren't real.") }}
     </p>
-    <p v-else-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
-    <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
-    <p v-else-if="noneApplies && showPossibleMods" class="info none-applies">
+    <p v-else-if="isSimpleCopy(item)" class="warn note-warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
+    <p v-else-if="relic" class="pane info">{{ t("Crafting isn't shown for relics.") }}</p>
+    <p v-else-if="!possible" class="warn note-warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
+    <p v-else-if="noneApplies && showPossibleMods" class="note-warn none-applies">
       {{ t("None of your ticked currencies can be used on this item.") }}
     </p>
 
     <!-- Bar closed: just the ticked currencies the lists follow (open the bar to change them). -->
-    <p v-if="!currencyBar && picked.length" class="picked-line">
+    <p v-if="!currencyBar && picked.length" class="pane picked-line">
       {{ t("Ticked currencies:") }}
       <img v-for="p in picked" :key="p.currency.id" :src="iconOf(p.currency.id)" :alt="t(gameName(p.currency.name))" :title="t(gameName(p.currency.name))" />
     </p>
-    <div v-for="p in currencyBar ? picked : []" :key="p.currency.id" class="currency-info">
+    <div v-for="p in currencyBar ? picked : []" :key="p.currency.id" class="pane currency-info">
       <div class="currency-head">
         <img v-for="m in p.outcome.materials ?? []" :key="m.name" :src="m.icon" alt="" :title="gameName(m.name)" />
         <img v-if="!p.outcome.materials" :src="iconOf(p.currency.id)" alt="" />
@@ -824,9 +841,10 @@ onUnmounted(() => headObserver.disconnect());
           v-for="o in omensFor(p.currency.id, itemClass)"
           :key="o.name"
           class="omen"
-          :class="{ active: omens.includes(o.name) }"
-          :title="`${gameName(o.name)}\n${o.effect}`"
-          @click="toggleOmen(o.name)"
+          :class="{ active: omens.includes(o.name) && !omenIdle(p.currency.id, o.name, item) }"
+          :aria-disabled="!!omenIdle(p.currency.id, o.name, item)"
+          :title="[gameName(o.name), o.effect, t(omenIdle(p.currency.id, o.name, item) ?? '')].filter(Boolean).join('\n')"
+          @click="omenIdle(p.currency.id, o.name, item) || toggleOmen(o.name)"
         >
           <img :src="o.icon" :alt="o.name" />
         </button>
@@ -848,20 +866,20 @@ onUnmounted(() => headObserver.disconnect());
       <p v-if="!p.outcome.error && p.outcome.info" class="info">{{ t(p.outcome.info) }}</p>
     </div>
 
-    <UtilityCrafts v-if="props.currencyBar" :item="item" :item-class="itemClass" :base-name="possible?.baseName" :units="props.priceUnits" />
+    <UtilityCrafts v-if="props.currencyBar && !relic" :item="item" :item-class="itemClass" :base-name="possible?.baseName" :units="props.priceUnits" />
 
     <!-- A unique has no prefixes or suffixes to craft: its own modifiers instead. -->
-    <div v-if="uniqueMods.length" class="group unique-mods">
-      <h3>{{ t("Unique modifiers") }}</h3>
+    <div v-if="uniqueMods.length" class="group unique-mods" data-role="defence">
+      <h3 class="tab-label">{{ t("Unique modifiers") }}</h3>
       <ul class="current">
-        <li v-for="(mod, i) in uniqueMods" :key="i" :class="{ implicit: mod.kind === 'implicit' }">
+        <li v-for="(mod, i) in uniqueMods" :key="i" class="glass-row" :data-role="mod.kind === 'implicit' ? 'implicit' : 'defence'" :class="{ implicit: mod.kind === 'implicit' }">
           <span class="mod-lines"><span v-for="line in mod.lines" :key="line"><GameTerms :text="line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, '')" /></span></span>
         </li>
       </ul>
     </div>
     <div v-else class="groups" :style="{ gridTemplateColumns: `repeat(${columns}, 1fr)` }">
-    <div v-for="group in groups" :key="group.label" class="group">
-      <h3>
+    <div v-for="group in groups" :key="group.label" class="group" :data-role="SIDE[group.key]">
+      <h3 class="tab-label">
         {{ t(group.label) }} {{ group.slot.used }}/{{ group.slot.max }}
         <span v-if="group.slot.used < group.slot.max" class="free">{{ t("{n} free", { n: group.slot.max - group.slot.used }) }}</span>
         <span v-else class="muted">{{ t("full") }}</span>
@@ -870,6 +888,7 @@ onUnmounted(() => headObserver.disconnect());
         <template v-for="({ mod, index, tiers, removedBy, fracture }, i) in group.mods" :key="i">
         <li
           tabindex="0"
+          class="glass-row"
           :class="[
             { hint: tiers, removable: removedBy, fractured: isFractured(mod), 'rule-click': rules && types[index], open: editing === index },
             modGrades[index] ? `g-${modGrades[index]}` : '',
@@ -887,7 +906,7 @@ onUnmounted(() => headObserver.disconnect());
           "
           @click="rules && types[index] && toggleEdit(index)"
         >
-          <span class="tier">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
+          <span class="tier" :class="tierClass(mod.tier)">T{{ mod.tier }}<span v-if="tiers" class="of">/{{ tiers.length }}</span></span>
           <span v-if="removeChances" class="chance"
             ><span class="remove-chance">{{ removeChanceLabel(removedBy) }}</span
             ><span v-if="fracture !== undefined" class="fracture-chance"
@@ -931,7 +950,7 @@ onUnmounted(() => headObserver.disconnect());
               (chanceTitle ? `\n\n${chanceTitle}` : '')
             "
           >
-            <span class="tier">{{ tierRange(family) }}</span>
+            <span class="range">{{ tierRange(family) }}</span>
             <span v-if="chances" class="chance" :class="{ unknown: chanceOf(family)?.chance === undefined }">{{
               chanceLabel(family)
             }}</span>
@@ -957,7 +976,7 @@ onUnmounted(() => headObserver.disconnect());
     </div>
     </div>
     <template v-if="enchants.length && !hidden.includes('enchants')">
-      <h3>{{ t("Vaal Orb: corruption enchantments") }}</h3>
+      <h3 class="tab-label" data-role="plain">{{ t("Vaal Orb: corruption enchantments") }}</h3>
       <p class="possible-title corrupt">{{ t("One of these can be added ({n}):", { n: enchants.length }) }}</p>
       <ul class="possible">
         <li v-for="family in enchants" :key="family.type">
@@ -966,13 +985,13 @@ onUnmounted(() => headObserver.disconnect());
       </ul>
     </template>
     <template v-if="essences.length && !hidden.includes('essences')">
-      <h3>{{ t("Guaranteed modifiers ({n})", { n: essences.length }) }}</h3>
+      <h3 class="tab-label" data-role="plain">{{ t("Guaranteed modifiers ({n})", { n: essences.length }) }}</h3>
       <ul class="possible">
         <li v-for="e in essences" :key="e.name + e.text" :title="gameName(e.name)">
           <img class="essence-icon" :src="e.icon" alt="" />
           <span class="essence-name">{{ essenceLabel(e.name) }}</span>
           <span v-if="props.priceUnits?.length" class="price">{{ guaranteedCost(e) ? t("Total: {price}", { price: guaranteedCost(e) }) : t("Total unavailable: one or more prices are missing.") }}</span>
-          <span class="tier">{{ t(e.kind ?? "special") }}</span>
+          <span class="range">{{ t(e.kind ?? "special") }}</span>
           <span class="mod-lines">{{ modText(e.text) }}</span>
         </li>
       </ul>
@@ -1005,168 +1024,156 @@ onUnmounted(() => headObserver.disconnect());
 </template>
 
 <style scoped>
-.layout { display: flex; gap: 0.5em; }
-.item { flex: 1; min-width: 0; }
-.currency-bar { display: flex; gap: 0.25em; flex: none; margin-top: 2.2em; align-items: flex-start; }
-.bar-column { display: flex; flex-direction: column; gap: 0.25em; width: 2.6em; }
-.currency {
-  width: 2.6em; height: 2.6em; padding: 0.15em; cursor: pointer;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+/* The name over both columns; under it the item, and the currencies beside it. */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.item-head { grid-column: 1 / -1; padding: 0.4em 0.95em; border-radius: 12px 12px 5px 5px; margin-bottom: 0.25em; }
+.item { min-width: 0; display: flex; flex-direction: column; gap: 0.25em; }
+p { margin: 0; }
+ul { list-style: none; padding: 0; margin: 0; }
+h2 { font-size: calc(var(--u) * 1.3); line-height: 1.12; }
+h2.base { font-size: calc(var(--u) * 1.05); font-weight: 600; }
+h2.base:first-child { font-size: calc(var(--u) * 1.3); font-weight: 800; }
+.hint { cursor: help; }
+h2.hint { width: fit-content; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+/* The kind of item, its marks and its score share a line when they fit. */
+.facts { display: flex; flex-wrap: wrap; gap: 0.15em 1.1em; }
+.facts > :is(.current, .my-gear) { flex-basis: 100%; }
+.meta { color: var(--text2); }
+.warn { color: var(--bad); font-weight: 600; }
+.info { color: var(--text2); font-size: 0.93em; }
+
+.currency-bar { display: flex; gap: 0.2em; margin-left: 0.25em; padding: 0.2em; background: var(--pane); border-radius: 5px; }
+.bar-column { display: flex; flex-direction: column; gap: 0.2em; width: 2.5em; }
+.currency { width: 2.5em; height: 2.5em; padding: 0.15em; font-size: var(--u); background: var(--field); border-radius: 0.5em; }
+.currency img, .omen img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.currency.unusable img { filter: grayscale(1); opacity: 0.45; }
+/* Chosen: a white rim and a corner tick, the icon's own colours untouched. */
+.currency.active, .omen.active { position: relative; background: var(--btn); box-shadow: inset 0 0 0 2px var(--sel); }
+.currency.active::after, .omen.active::after {
+  content: "✓"; position: absolute; right: -1px; bottom: -1px; width: 1.15em; border-radius: 0.4em 0 0.4em 0; background: var(--sel); color: var(--sel-ink); font-size: 0.66em; font-weight: 800; line-height: 1.25;
 }
-.currency img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.currency:hover { border-color: #8a7c60; }
-.currency.unusable img { filter: grayscale(1); opacity: 0.4; }
-.currency.active { border-color: #2fd6a6; background: #10302a; }
-.currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid #3a342a; border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
-.currency-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
-.currency-head img { width: 2em; height: 2em; }
-.currency-info p { margin: 0.25em 0 0; }
-.effect { color: #a59d8a; font-size: 0.85em; }
+.currency-info { display: flex; flex-direction: column; gap: 0.25em; }
+.currency-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.6em; }
+.currency-head > img { width: 2.2em; height: 2.2em; }
+.effect { color: var(--muted); font-size: calc(var(--u) * 0.87); }
 .currency-name strong { white-space: nowrap; margin-right: 0.5em; }
-.price { display: inline-block; color: #e0c36a; font-size: 0.9em; white-space: nowrap; }
+.price { display: inline-block; color: var(--accent); font-weight: 600; font-size: 0.93em; white-space: nowrap; }
 /* The name and effect keep a readable width; the grade buttons go under them when short of room. */
 .currency-name { flex: 1 1 14em; min-width: 0; }
 .grades { display: flex; flex-wrap: wrap; gap: 0.3em; flex: 0 1 auto; }
+.grades button { font-size: calc(var(--u) * 0.87); padding: 0.15em 0.6em; }
+p.grades { gap: 0.1em 0.8em; font-weight: 700; font-size: 0.93em; }
+.lvl { margin-left: 0.3em; font-weight: 400; }
+.omens { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25em; }
+.omen { width: 1.9em; height: 1.9em; padding: 0.1em; font-size: var(--u); background: var(--field); border-radius: 0.45em; }
+.omen[aria-disabled="true"] { cursor: not-allowed; }
+.omen[aria-disabled="true"] img { filter: grayscale(1); opacity: 0.45; }
+.active-omens { color: var(--text); }
+.total-cost { margin-left: auto; color: var(--accent); font-weight: 700; }
+.bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
+.removal, .remove-chance { color: var(--destructive); }
+.removal { font-size: 0.93em; }
+.picked-line { display: flex; align-items: center; gap: 0.3em; color: var(--text2); font-size: calc(var(--u) * 0.9); }
+.picked-line img { width: 1.6em; height: 1.6em; }
+
+.gear-score.none { color: var(--muted); font-size: 0.87em; }
+.my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; }
+.my-gear button { font-size: calc(var(--u) * 0.87); padding: 0.15em 0.6em; }
+.my-gear .no-gear { flex-basis: 100%; color: var(--warn); font-size: 0.87em; }
+.my-gear .manual, .compare .manual { flex-basis: 100%; color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; }
+.my-gear .saved-here { color: var(--good); font-weight: 600; }
+.my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3em; align-items: center; }
+.my-gear .slot-pick .label { color: var(--text2); font-size: 0.93em; }
+.my-gear .slot-pick .replaces { font-weight: 400; }
+
+.compare { font-size: calc(var(--u) * 0.93); }
+.compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; padding: 0.08em 0; }
+.compare-head { grid-template-columns: 1fr 1fr; font-weight: 700; }
+.compare-row + .compare-row { border-top: 1px solid var(--line); }
+.compare-row span:not(.label), .compare-row b { text-align: right; overflow-wrap: anywhere; }
+.compare-row.part { font-size: 0.93em; }
+.compare-row.part .label { margin-left: 0.4em; padding-left: 0.8em; border-left: 2px solid var(--line2); }
+.compare .label { overflow-wrap: anywhere; color: var(--text2); }
+.compare .diff { color: var(--muted); font-weight: 700; }
+.compare .diff.up, .effect-group.added { color: var(--good); }
+.compare .diff.down, .effect-group.removed { color: var(--bad); }
+.effect-group { margin-top: 0.4em; border-top: 1px solid var(--line); padding-top: 0.3em; }
+.effect-group h4 { color: inherit; font-size: 1em; }
+.effect-group.changed { color: var(--text2); }
+.compare .effect-line { white-space: pre-line; overflow-wrap: break-word; margin: 0.2em 0; }
+.effect-change { color: var(--accent); }
+
+.dps { color: var(--text2); }
+.dps-total { color: var(--text); font-weight: 800; }
+.dps .phys { color: var(--text); }
+.dps .ele { color: var(--accent); }
+.dps .chaos { color: var(--chaos); }
+.dps .q20 { color: var(--muted); }
+
+.groups { display: grid; gap: 0.25em; align-items: start; }
+.group, .groups > .group { min-width: 0; }
+.free { color: var(--good); }
+.free, .muted { font-size: 0.93em; font-weight: 600; margin-left: 0.3em; }
+.muted { color: inherit; }
+.tab-label { display: block; }
+.current li { display: flex; align-items: center; gap: 0.5em; margin-top: 0.15em; padding: 0.08em 0.7em 0.08em 0.4em; line-height: 1.2; }
+.mod-lines { display: flex; flex-direction: column; }
+.current .mod-lines { color: var(--current-mods); }
+.unique-mods .mod-lines { padding: 0.15em 0.3em; }
+.of { font-weight: 400; font-size: 0.86em; }
+.current .tier { min-width: 3.3em; height: 1.75em; }
+.current .tier.t1 { min-width: 3em; height: 1.45em; }
+/* A modifier's gear score points: at the far right, apart from its stats. */
+.pts { margin-left: auto; padding-left: 0.8em; flex: none; color: var(--text2); font-size: calc(var(--u) * 0.82); font-weight: 600; white-space: nowrap; }
+.pts::before { content: "◆ "; color: var(--muted); }
+/* Item check: the profile's rule on the modifier (before removable/fractured, which win). Its mark
+   is drawn too, so it never relies on the colour alone. */
+.g-good, .current li.g-good .mod-lines { color: var(--good); }
+.g-fair, .current li.g-fair .mod-lines { color: var(--warn); }
+.g-low, .current li.g-low .mod-lines { color: var(--bad); }
+.current li:is(.g-good, .g-fair, .g-low) { box-shadow: inset 3px 0 0 currentColor; }
+.current li.g-good { color: var(--good); }
+.current li.g-fair { color: var(--warn); }
+.current li.g-low { color: var(--bad); }
+.current li:is(.g-good, .g-fair, .g-low) .mod-lines > span:first-child::before { font-size: 0.86em; }
+.current li.g-good .mod-lines > span:first-child::before { content: "★ "; }
+.current li.g-fair .mod-lines > span:first-child::before { content: "⚠ "; }
+.current li.g-low .mod-lines > span:first-child::before { content: "⛔ "; }
+.current li.rule-click { cursor: pointer; }
+.current li.rule-click:hover, .current li.rule-click.open { background: var(--lit); }
+/* On a lit pane the mark keeps its sign and its bar; its text turns white to stay readable. */
+.current li.rule-click:is(:hover, .open) .mod-lines > * { color: var(--current-mods-lit); }
+.current li:focus-visible, .possible li:focus-visible { outline-offset: -2px; }
+.current li.rule-edit { flex-wrap: wrap; padding: 0.35em 0.6em; background: var(--pane); border-radius: 5px; font-size: calc(var(--u) * 0.9); }
+.current li.removable .mod-lines { color: var(--destructive); text-decoration: var(--removed-line, line-through); }
+/* Fractured: the game's gold, and a badge saying so. */
+.current li.fractured .mod-lines { color: var(--fractured); }
+.fractured-badge { margin-left: 0.4em; padding: 0 0.35em; font-size: 0.8em; font-weight: 700; color: var(--main-ink); border-radius: 0.4em; background: var(--fractured); white-space: nowrap; vertical-align: middle; }
+
+/* What can be added: calmer than what the item has, plain lines on one pane. */
+.possible-title { margin: 0.35em 0 0.1em 0.7em; color: var(--can-roll); font-size: calc(var(--u) * 0.87); font-weight: 600; }
+.possible-title:is(.destructive, .corrupt) { color: var(--destructive); }
+.possible { padding: 0.2em 0.6em; background: var(--pane); border-radius: 5px; }
+/* fit-content: the hover area (tooltip) stops at the end of the text. */
+.possible li { display: flex; width: fit-content; max-width: 100%; gap: 0.5em; padding: 0.04em 0; line-height: 1.24; border-radius: 3px; }
+.possible .mod-lines { color: var(--possible-mods); }
+.possible .mod-lines.abyssal { color: var(--abyssal); }
+.possible .mod-lines.corrupt { color: var(--destructive); }
+.range { flex: none; color: var(--muted); font-size: 0.87em; min-width: 3.5em; padding-top: 0.08em; }
+.chance { color: var(--accent); font-size: 0.87em; min-width: 3.4em; padding-top: 0.08em; text-align: right; flex: none; }
+.current .chance { padding-top: 0; }
+.chance.unknown { color: var(--muted); }
+/* Chance of a Fracturing Orb to lock this modifier. */
+.fracture-chance { color: var(--fractured); }
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
 .by img { width: 1.15em; height: 1.15em; }
-.none-applies { margin: 0.4em 0 0; color: #a59d8a; }
-.picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: #a59d8a; font-size: 0.85em; }
-.picked-line img { width: 1.5em; height: 1.5em; }
 /* One fixed slot per picked currency (icon + chance), so the columns line up. */
 .by-chances { display: flex; gap: 0.7em; flex: none; }
 .by-chance { display: flex; align-items: flex-start; width: 4.7em; }
 .by-chance img { width: 1.15em; height: 1.15em; flex: none; padding-top: 0.05em; }
 .by-chance .chance { min-width: 0; flex: 1; }
-.grades button {
-  font: inherit; font-size: 0.85em; padding: 0.15em 0.6em; cursor: pointer;
-  color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
-}
-.grades button.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
-.lvl { color: #7d725d; margin-left: 0.3em; }
-.unique-mods li { list-style: none; }
-.unique-mods li:not(.implicit) .mod-lines { color: #c9a26a; }
-.unique-mods .mod-lines { display: flex; flex-direction: column; }
-.gear-score { margin: 0.2rem 0; font-size: 0.95em; }
-.gear-score.none { color: #7d725d; font-size: 0.8em; }
-/* A modifier's gear score points: a badge at the far right, apart from its stats. */
-.current li:has(.pts) { width: 100%; }
-.pts {
-  margin-left: auto; padding-left: 1em; flex: none; align-self: flex-start;
-  color: #8fc8e8; font-size: 0.75em; font-weight: 600; white-space: nowrap;
-}
-.pts::before { content: "◆ "; color: #2f6a8a; }
-.my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.25rem 0; }
-.my-gear button {
-  font: inherit; font-size: 0.8em; padding: 0.1em 0.5em; cursor: pointer;
-  color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
-}
-.my-gear button.on { color: #8fc8e8; border-color: #2f6a8a; }
-.my-gear .no-gear { flex-basis: 100%; color: #f0a65a; font-size: 0.85em; }
-.compare .manual { color: #7d725d; font-size: 0.75em; margin-top: 0.3em; }
-.my-gear .manual { flex-basis: 100%; color: #7d725d; font-size: 0.75em; }
-.compare { margin: 0.3rem 0; padding: 0.35em 0.5em; border: 1px solid #2a3a44; border-radius: 4px; font-size: 0.9em; }
-.compare p { margin: 0.1em 0; }
-.compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; }
-.compare-head { grid-template-columns: 1fr 1fr; color: #a59d8a; font-size: 0.85em; }
-.compare-row span:not(.label), .compare-row b { text-align: right; overflow-wrap: anywhere; }
-.compare-row.part { font-size: 0.92em; }
-.compare-row.part .label { margin-left: 0.4em; padding-left: 0.8em; border-left: 1px solid #453b29; }
-.effect-group { margin-top: 0.5em; border-top: 1px solid #453b29; padding-top: 0.3em; }
-.effect-group h4 { margin: 0 0 0.2em; font-size: 1em; }
-.effect-group.added { color: #8fd6a8; }
-.effect-group.removed { color: #ff8a8a; }
-.effect-group.changed { color: #c9c2ad; }
-.compare .effect-line { white-space: pre-line; overflow-wrap: break-word; margin: 0.25em 0; }
-.effect-change { color: #d8b36a; }
-.compare .label { overflow-wrap: anywhere; color: #c9c2ad; }
-.compare .diff { color: #a59d8a; }
-.compare .diff.up { color: #8fd6a8; }
-.compare .diff.down { color: #ff8a8a; }
-.grades button.active .lvl { color: #2fd6a6; }
-h2 { margin: 0; color: #f0d98a; font-size: 1.05em; line-height: 1.25; }
-h2.base { color: #e8e2d0; }
-.hint { cursor: help; }
-h2.hint { width: fit-content; text-decoration: underline dotted #6b604c; text-underline-offset: 3px; }
-.of { color: #6b604c; }
-.meta { color: #a59d8a; margin: 0.15em 0 0.4em; }
-.warn { color: #e07a5f; margin: 0.2em 0; }
-.dps { margin: 0 0 0.4em; color: #a59d8a; }
-.dps-total { color: #e8e2d0; font-weight: 600; }
-.dps b { font-weight: 600; }
-.dps .phys { color: #e8e2d0; }
-.dps .ele { color: #e3b457; }
-.dps .chaos { color: #c06ad0; }
-.dps .q20 { color: #7d725d; }
-.groups { display: grid; column-gap: 1em; }
-.group h3, .item > h3 { font-size: 0.95em; margin: 0.6em 0 0.25em; border-bottom: 1px solid #3a342a; padding-bottom: 0.15em; }
-ul { list-style: none; padding: 0; margin: 0; }
-/* fit-content: the hover area (tooltip) stops at the end of the text. */
-li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bottom: 0.15em; }
-.mod-lines { display: flex; flex-direction: column; }
-.current .mod-lines { color: var(--current-mods, #8888ff); }
-/* Item check: the profile's rule on the modifier (before removable/fractured, which win). */
-.current li.g-good .mod-lines { color: #8fd6a8; }
-.current li.g-fair .mod-lines { color: #f0a65a; }
-.current li.g-low .mod-lines { color: #ff7a6b; }
-.grades { margin: 0.2rem 0; display: flex; gap: 0.8rem; font-weight: 600; font-size: 0.9em; }
-.g-good { color: #8fd6a8; }
-.g-fair { color: #f0a65a; }
-.g-low { color: #ff7a6b; }
-.current li.rule-click { cursor: pointer; border-radius: 3px; }
-.current li.rule-click:hover, .current li.rule-click.open { background: rgba(255, 255, 255, 0.05); }
-.current li.rule-edit {
-  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.1rem 0 0.4rem 3.6em;
-  padding: 0.25rem 0.4rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; font-size: 0.85em;
-}
-.rule-edit input { width: 2.8em; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.rule-edit select { background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.rule-edit .scope-fixed { color: #a59d8a; }
-.rule-edit button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.5rem; cursor: pointer; }
-.possible .mod-lines { color: var(--possible-mods, #c9c2ad); }
-.possible .mod-lines.abyssal { color: #b48ae0; }
-.tier { color: #a59d8a; font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }
-.chance { color: #e0a84a; font-size: 0.85em; min-width: 3.4em; padding-top: 0.1em; text-align: right; flex: none; }
-.chance.unknown { color: #6b604c; }
-/* Modifiers the picked currencies may remove, and the red text saying how. */
-.remove-chance { color: var(--destructive, #e05a4f); }
-/* Chance of a Fracturing Orb to lock this modifier. */
-.fracture-chance { color: #c4ab72; } /* the game's fractured-mod colour, a little lighter */
-.removal { color: var(--destructive, #e05a4f); font-size: 0.9em; margin: 0.2rem 0 0; }
-.current li.removable .mod-lines { color: var(--destructive, #e05a4f); text-decoration: var(--removed-line, line-through); }
-/* Fractured: the game's gold, and a badge saying so. */
-.current li.fractured .mod-lines { color: #c4ab72; }
-.fractured-badge {
-  margin-left: 0.4rem;
-  padding: 0 0.25rem;
-  font-size: 0.75em;
-  color: #e2c98c;
-  border: 1px solid #7a6638;
-  border-radius: 3px;
-  background: #2a2317;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-.free { color: #7bc67b; font-size: 0.85em; margin-left: 0.3em; }
-.muted { color: #a59d8a; font-size: 0.85em; margin-left: 0.3em; }
-.info { color: #c9c2ad; font-size: 0.9em; }
-.possible-title.corrupt, .possible .mod-lines.corrupt { color: #d65a5a; }
-.possible-title { color: var(--can-roll, #7bc67b); font-size: 0.85em; margin: 0.3em 0 0.15em; }
-.possible-title.destructive { color: var(--destructive, #e05a4f); }
-.source { color: #7d725d; font-size: 0.8em; margin: 0.5em 0 0; }
-.omens { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25em; margin-top: 0.3em; }
-.omen { width: 1.8em; height: 1.8em; padding: 0.1em; cursor: pointer; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; }
-.omen img { width: 100%; height: 100%; object-fit: contain; display: block; filter: grayscale(0.7); opacity: 0.7; }
-.omen.active { border-color: #2fd6a6; background: #10302a; }
-.omen.active img { filter: none; opacity: 1; }
-.active-omens { color: #2fd6a6; }
-.total-cost { margin-left: auto; color: #e8c872; font-weight: 600; }
-.bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
-.essence-name { color: #a59d8a; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
-.my-gear .saved-here { color: #8fd6a8; align-self: center; }
-.my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
-.my-gear .slot-pick .label { color: #a59d8a; font-size: 0.9em; }
-.my-gear .slot-pick .replaces { color: #8a8170; }
-.source button.link { background: none; border: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; }
-.source button.link:hover { color: #d8b36a; }
+.essence-name { color: var(--muted); font-size: 0.87em; min-width: 8.5em; padding-top: 0.08em; }
+.source { color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; padding: 0.1em 0.9em 0.2em; }
+.source button.link { font-size: 1em; font-weight: 400; color: inherit; text-decoration-style: dotted; }
 </style>

@@ -236,7 +236,8 @@ describe("always ticked rows", () => {
       const picks = presetPicks(found, preset, { ...OPTIONS, alwaysTick: ["defences"], startTicks });
       return found.rows.filter((r) => picks[r.key].checked).length;
     };
-    expect(start("all")).toBe(found.rows.length);
+    // Sockets are only ticked by hand.
+    expect(start("all")).toBe(found.rows.filter((r) => r.group !== "socket").length);
     expect(start("none")).toBe(0);
     expect(start("all", "base")).toBe(0);
   });
@@ -339,5 +340,32 @@ describe("rarity filter", () => {
     const option = (q: object) => (q as { query: { filters: { type_filters: { filters: { rarity: { option: string } } } } } }).query.filters.type_filters.filters.rarity.option;
     expect(option(tradeSearch(magic, modData as unknown as ModData).query)).toBe("nonunique");
     expect(option(tradeSearch(magic, modData as unknown as ModData, { rarityFilter: "item" }).query)).toBe("magic");
+  });
+});
+
+describe("minimum item level", () => {
+  const item = parseItem(`Item Class: Two Hand Swords
+Rarity: Normal
+Greatsword
+--------
+Requires: Level 73, 171 Str, 62 Dex
+--------
+Item Level: 81
+--------
+25% increased Melee Strike Range with this weapon`)!;
+  const query = (options: Partial<TradeOptions>) => (tradeSearch(item, data, options).query as Query).query;
+  it("keeps equip requirements independent and excludes ilvl 79 by its lower bound", () => {
+    const q = query({ minItemLevel: item.itemLevel });
+    expect(q.filters.type_filters.filters.ilvl).toEqual({ min: 81 });
+    expect(79 >= q.filters.type_filters.filters.ilvl.min).toBe(false);
+    expect(q.filters.req_filters).toBeUndefined();
+    expect(query({ minItemLevel: 81, maxRequiredLevel: 73 }).filters.req_filters.filters.lvl).toEqual({ max: 73 });
+    expect(query({ maxRequiredLevel: 73 }).filters.type_filters.filters.ilvl).toBeUndefined();
+    expect(JSON.parse(new URL(tradeUrl({ query: q }, "Standard")).searchParams.get("q")!).query).toEqual(q);
+  });
+  it("omits disabled and invalid minimum levels", () => {
+    for (const minItemLevel of [undefined, NaN, 0, -1, 1.5, 101, Infinity]) {
+      expect(query({ minItemLevel }).filters.type_filters.filters.ilvl).toBeUndefined();
+    }
   });
 });

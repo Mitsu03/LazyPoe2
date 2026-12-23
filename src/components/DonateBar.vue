@@ -12,17 +12,19 @@ const open = ref(false);
 
 <template>
   <footer class="donate-bar">
-    <div v-if="open" class="panel">
-      <h3><span class="heart">♥</span> {{ t("Support LazyPoe2") }}</h3>
-      <p>
-        {{ t("LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going, and removes this bar for good:") }}
-      </p>
-      <ol>
-        <li>{{ t("Donate with PayPal (any amount).") }}</li>
-        <li>{{ t("You'll receive a personal code by e-mail, at the address of your PayPal account.") }}</li>
-        <li>{{ t('Click "I have a code" and enter that e-mail and the code.') }}</li>
-      </ol>
-      <p>{{ t("Thank you!") }} <span class="heart">♥</span></p>
+    <div v-if="open" class="more-support">
+      <div class="text">
+        <h3><span class="heart">♥</span> {{ t("Support LazyPoe2") }}</h3>
+        <p>
+          {{ t("LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going, and removes this bar for good:") }}
+        </p>
+        <ol>
+          <li>{{ t("Donate with PayPal (any amount).") }}</li>
+          <li>{{ t("You'll receive a personal code by e-mail, at the address of your PayPal account.") }}</li>
+          <li>{{ t('Click "I have a code" and enter that e-mail and the code.') }}</li>
+        </ol>
+        <p>{{ t("Thank you!") }} <span class="heart">♥</span></p>
+      </div>
       <div class="buttons">
         <button class="primary" @click="openUrl(DONATE_URL)"><span class="heart white">♥</span> {{ t("Donate") }}</button>
         <button @click="open = false; $emit('enterCode')">{{ t("I have a code") }}</button>
@@ -39,24 +41,18 @@ const open = ref(false);
 </template>
 
 <style scoped>
-.donate-bar { flex: none; padding: 0.5rem 1.5rem 0.7rem; border-top: 1px solid #2a251e; background: #14110e; }
-.support {
-  display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.55rem 0.8rem;
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 6px; cursor: pointer; text-align: left;
-}
-.support:hover { border-color: #6b604c; background: #241f19; }
-.heart-icon { width: 1.25rem; height: 1.25rem; fill: #ff6e8c; flex: none; }
-.panel { margin-bottom: 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid #3a342a; border-radius: 6px; background: #1a1612; color: #c9c2ad; }
-.panel h3 { margin: 0 0 0.4rem; color: #e8e2d0; font-size: 1.05rem; }
-.panel p, .panel ol { margin: 0 0 0.4rem; font-size: 0.92em; }
-.panel ol { padding-left: 1.3rem; }
-.heart { color: #ff6e8c; }
-.heart.white { color: #fff; }
-.buttons { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-.buttons button {
-  flex: 1; padding: 0.4rem 0.6rem; background: #2a251e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; cursor: pointer;
-}
-.buttons button:hover { border-color: #6b604c; }
-.buttons button.primary { background: #ff6e8c; border-color: #ff6e8c; color: #fff; font-weight: 600; }
-.buttons button.primary:hover { background: #ff8aa2; }
+/* In a small window the text scrolls: the buttons, and the notice under the bar, stay visible. */
+.donate-bar { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; background: var(--pane-solid); border-radius: 5px; }
+.support { flex: none; display: flex; align-items: center; gap: 0.6em; width: 100%; padding: 0.55em 1em; background: transparent; border-radius: 5px; text-align: left; }
+.support:focus-visible { outline-offset: -2px; }
+.heart-icon { width: 1.25em; height: 1.25em; fill: var(--heart); flex: none; }
+.more-support { display: flex; flex-direction: column; min-height: 0; padding: 0.8em 1em; border-bottom: 3px solid var(--lead-solid); color: var(--text2); }
+.text { min-height: 0; overflow-y: auto; }
+h3 { margin: 0 0 0.4em; }
+p, ol { margin: 0 0 0.4em; }
+ol { padding-left: 1.4em; }
+.heart { color: var(--heart); }
+.heart.white { color: inherit; }
+.buttons { flex: none; display: flex; flex-wrap: wrap; gap: 0.4em; margin-top: 0.5em; }
+.buttons button { flex: 1; padding: 0.45em 0.7em; }
 </style>

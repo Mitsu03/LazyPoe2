@@ -1,4 +1,4 @@
-# Refreshes the mod data every day (RePoE PoE2, poe2db, public trade API static data).
+# Refreshes the mod data every day (RePoE PoE2, poe2db, the trade site's static data).
 # Installed copies of LazyPoe2 download src/data/mod-data.json from this branch once a day,
 # so a game patch doesn't need a new release.
 name: Update mod data

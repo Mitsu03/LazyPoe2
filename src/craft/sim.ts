@@ -226,10 +226,7 @@ export function allowed(base: SimBase, item: SimItem, id: CurrencyId, omens: str
   const stubbed: PossibleMods = lord
     ? { baseName: base.baseName, prefixes: STUB.prefixes.map((f) => ({ ...f, lord })), suffixes: STUB.suffixes.map((f) => ({ ...f, lord })) }
     : { baseName: base.baseName, prefixes: STUB.prefixes, suffixes: STUB.suffixes };
-  const extra = item.mods.find((m) => m.mod.allows);
-  const spare = extra ? item.mods.find((m) => m !== extra && m.mod.kind === extra.mod.allows) : undefined;
-  const view = spare ? { ...item, mods: item.mods.filter((m) => m !== spare) } : item;
-  const out = applyCurrency(toParsedItem(base, view), stubbed, id, grade, {
+  const out = applyCurrency(toParsedItem(base, item), stubbed, id, grade, {
     omens,
     itemClass: base.itemClass,
     desecrated: stubbed,

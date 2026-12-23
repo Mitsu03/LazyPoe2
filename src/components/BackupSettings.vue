@@ -9,8 +9,9 @@ interface ImportSummary {
   kind: "all" | "profiles";
   version: string;
   profiles: string[];
-  login: boolean;
   account: boolean;
+  /** Saved crafts and trades. */
+  saved: number;
 }
 
 const profilesOnly = ref(false);
@@ -57,7 +58,7 @@ const apply = (yes: boolean) =>
 <template>
   <section class="backup">
     <h2>{{ t("Backup") }}</h2>
-    <p class="help">{{ t("Save your settings to a file, to bring them to another computer or after a reinstall, or share your build profiles (map marks and item rules) with a friend.") }}</p>
+    <p class="help">{{ t("Save your settings to a file, to bring them to another computer or after a reinstall, or share your build profiles (map marks and item rules) with a friend.") }} {{ t("Your saved crafts and trades are in it too, unless you export only the profiles.") }}</p>
 
     <label class="check">
       <input v-model="profilesOnly" type="checkbox" />
@@ -70,10 +71,7 @@ const apply = (yes: boolean) =>
       <input v-model="leaveOutPersonal" type="checkbox" />
       <span>
         <span class="name">{{ t("Leave out personal data") }}</span>
-        <span class="help">{{ t("Your trade-site login (POESESSID), account name and supporter code stay out of the file.") }}</span>
-        <span v-if="!leaveOutPersonal" class="warning">{{
-          t("⚠ The file will hold your POESESSID in plain text: anyone who has it can use your trade-site session. Don't share it, and keep it safe.")
-        }}</span>
+        <span class="help">{{ t("Your account name and supporter code stay out of the file.") }}</span>
       </span>
     </label>
 
@@ -81,20 +79,21 @@ const apply = (yes: boolean) =>
       <button :disabled="busy" @click="exportFile">{{ t("Export…") }}</button>
       <button :disabled="busy" @click="pick">{{ t("Import…") }}</button>
       <span v-if="message" class="ok">{{ message }}</span>
-      <span v-if="error" class="error">{{ error }}</span>
+      <span v-if="error" class="error note-bad">{{ error }}</span>
     </div>
 
-    <div v-if="pending" class="pending">
+    <div v-if="pending" class="note-warn pending">
       <p v-if="pending.kind === 'profiles'">
         {{ t("Build profiles from LazyPoe2 {version}: {names}. They will be added next to yours.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}
       </p>
       <template v-else>
         <p>{{ t("Settings from LazyPoe2 {version}, with the profiles {names}.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}</p>
+        <p v-if="pending.saved">{{ t("Saved crafts and trades in the file: {n}. They are added to yours, which stay as they are.", { n: pending.saved }) }}</p>
         <p class="warning">{{ t("They replace all your current settings (shortcuts, overlay, profiles…).") }}</p>
-        <p v-if="pending.login || pending.account" class="help">
-          {{ pending.login ? t("The file also holds a trade-site login: it will replace yours.") : t("The file also holds an account name.") }}
+        <p v-if="pending.account" class="help">
+          {{ t("The file also holds an account name.") }}
         </p>
-        <p v-else class="help">{{ t("Your trade-site login, account name and supporter code stay as they are.") }}</p>
+        <p v-else class="help">{{ t("Your account name and supporter code stay as they are.") }}</p>
       </template>
       <div class="row">
         <button :disabled="busy" class="primary" @click="apply(true)">{{ pending.kind === "profiles" ? t("Add them") : t("Replace my settings") }}</button>
@@ -105,17 +104,10 @@ const apply = (yes: boolean) =>
 </template>
 
 <style scoped>
-.backup { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; margin: 0.4rem 0; }
-.check input { margin-top: 0.25rem; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
-.warning { display: block; color: #e0a84a; font-size: 0.85em; margin: 0.2rem 0; }
-.row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.ok { color: #8fd6a8; font-size: 0.9em; }
-.error { color: #ff7a6b; font-size: 0.9em; }
-.pending { margin-top: 0.5rem; padding: 0.4rem 0.6rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; }
-.pending p { margin: 0.2rem 0; color: #c9c2ad; }
-button.primary { border-color: #a8692c; color: #f0c68a; }
+.ok { color: var(--good); font-weight: 600; }
+.pending { margin-top: 0.5em; }
+.pending p { margin: 0.2em 0; }
+.pending .help { color: inherit; }
+.warning { color: var(--text); font-weight: 700; }
+.warning::before { content: "⚠ "; }
 </style>

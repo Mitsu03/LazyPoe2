@@ -1,23 +1,58 @@
-//! The user's trade-site login (POESESSID), for "Travel to Hideout" from the overlay's price
-//! check, as the trade site's own button does. Opt-in: the user pastes it in Options → Price check.
+//! Travel to a seller's hideout from the trade results: whether the user turned it on, and their
+//! trade-site login (POESESSID), which the site's own button needs too. The request is in trade.rs.
 //!
-//! - Stored encrypted with Windows (DPAPI, this Windows user only), in its own file, never in
-//!   settings.json, never sent to the frontend (only "set or not"), never written to the logs
-//!   or the diagnostic info.
-//! - Sent only to www.pathofexile.com.
+//! - Off until the user accepts its warning (Options → Price check). `NOTICE` is the version of that
+//!   warning: when what it says changes for good, raise it, and everybody has to accept again.
+//! - The login is encrypted with Windows (DPAPI, this Windows user only), in its own file: never in
+//!   settings.json, a backup, the logs or the diagnostic info, and never sent to the windows, which
+//!   only know whether there is one.
+//! - Sent only to www.pathofexile.com (`with_login` in trade.rs).
+//! - Turning it off or signing out deletes it. While it is off, none is kept.
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use tauri::{AppHandle, Manager};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData};
 
-/// Loaded once, kept in memory while the app runs.
-static SESSION: Mutex<Option<Option<String>>> = Mutex::new(None);
+use crate::settings::{self, Settings};
 
-fn path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|dir| dir.join("trade-login.bin"))
+/// The version of the warning shown now.
+const NOTICE: u32 = 1;
+
+const FILE: &str = "travel-login.bin";
+const FILES: [&str; 2] = [FILE, "travel-login.bin.tmp"];
+/// The login of LazyPoe2 0.3.34 and before, given under another warning: deleted without being read.
+const OLD_FILES: [&str; 2] = ["trade-login.bin", "trade-login.bin.tmp"];
+
+pub const REFUSED: &str = "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.";
+
+/// Read once, kept in memory while the app runs.
+static SESSION: Mutex<Option<Option<String>>> = Mutex::new(None);
+/// The site answered 401 or 403 to this login: not sent again until another one is saved.
+static WAS_REFUSED: AtomicBool = AtomicBool::new(false);
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TravelStatus {
+    pub on: bool,
+    /// Whether a login is saved (the value itself never leaves the backend).
+    pub login: bool,
+}
+
+fn accepted(settings: &Settings) -> bool {
+    settings.travel_accepted == NOTICE
+}
+
+pub fn on(app: &AppHandle) -> bool {
+    accepted(&settings::current(app))
+}
+
+fn folder(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok()
 }
 
 fn protect(data: &[u8], encrypt: bool) -> Option<Vec<u8>> {
@@ -37,15 +72,29 @@ fn protect(data: &[u8], encrypt: bool) -> Option<Vec<u8>> {
     }
 }
 
-/// The POESESSID, if the user gave one.
-pub fn get(app: &AppHandle) -> Option<String> {
+fn saved(app: &AppHandle) -> Option<String> {
     let mut session = SESSION.lock().unwrap_or_else(|e| e.into_inner());
     session
         .get_or_insert_with(|| {
-            let bytes = std::fs::read(path(app)?).ok()?;
+            let bytes = std::fs::read(folder(app)?.join(FILE)).ok()?;
             String::from_utf8(protect(&bytes, false)?).ok()
         })
         .clone()
+}
+
+/// The login to send: none while travel is off, nor once the site refused it.
+pub fn usable(app: &AppHandle) -> Option<String> {
+    if on(app) && !is_refused() { saved(app) } else { None }
+}
+
+pub fn is_refused() -> bool {
+    WAS_REFUSED.load(Ordering::SeqCst)
+}
+
+/// The site refused the login: it isn't sent any more.
+pub fn refused() {
+    WAS_REFUSED.store(true, Ordering::SeqCst);
+    crate::log::line("Travel to hideout: the trade site refused the login, not sent again.");
 }
 
 /// Writes `bytes` to a temporary file, then moves it over `file`: a write that fails leaves the
@@ -59,77 +108,171 @@ fn replace_file(file: &Path, bytes: &[u8]) -> Result<(), String> {
     written.map_err(|e| e.to_string())
 }
 
-fn remove_file_if_present(file: &Path) -> Result<(), String> {
-    match std::fs::remove_file(file) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e.to_string()),
+/// Whether there was one to delete. Tries them all, even when one can't be deleted.
+fn delete_in(dir: &Path, names: &[&str]) -> std::io::Result<bool> {
+    let mut deleted = false;
+    let mut failed = None;
+    for name in names {
+        match std::fs::remove_file(dir.join(name)) {
+            Ok(()) => deleted = true,
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(e) => failed = Some(e),
+        }
+    }
+    failed.map_or(Ok(deleted), Err)
+}
+
+/// The login files to delete at startup: the old one always, today's while travel is off.
+fn unused_files(on: bool) -> Vec<&'static str> {
+    OLD_FILES.into_iter().chain(FILES.into_iter().filter(|_| !on)).collect()
+}
+
+pub fn delete_unused_logins(app: &AppHandle) {
+    let Some(dir) = folder(app) else { return };
+    match delete_in(&dir, &unused_files(on(app))) {
+        Ok(true) => crate::log::line("Unused trade-site login deleted."),
+        Ok(false) => {}
+        Err(e) => crate::log::line(format!("Unused trade-site login NOT deleted: {e}")),
     }
 }
 
-pub(crate) fn store(app: &AppHandle, value: Option<String>) -> Result<(), String> {
-    let file = path(app).ok_or("no settings folder")?;
-    match &value {
-        Some(id) => {
-            let encrypted = protect(id.as_bytes(), true).ok_or("Windows could not encrypt it")?;
-            if let Some(dir) = file.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-            }
-            replace_file(&file, &encrypted)?;
-        }
-        None => {
-            remove_file_if_present(&file)?;
-        }
+fn delete_login(app: &AppHandle) -> Result<(), String> {
+    // Forgotten at once, even if the file can't be deleted.
+    *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(None);
+    WAS_REFUSED.store(false, Ordering::SeqCst);
+    delete_in(&folder(app).ok_or("no settings folder")?, &FILES).map(drop).map_err(|e| e.to_string())
+}
+
+fn status(app: &AppHandle) -> TravelStatus {
+    let on = on(app);
+    TravelStatus { on, login: on && saved(app).is_some() }
+}
+
+/// Every window hears of it: the buttons come and go at once.
+fn tell(app: &AppHandle) -> TravelStatus {
+    let status = status(app);
+    let _ = app.emit("travel-changed", &status);
+    status
+}
+
+#[tauri::command]
+pub fn travel_status(app: AppHandle) -> TravelStatus {
+    status(&app)
+}
+
+fn turn_on(settings: &mut Settings, accepted: bool) -> Result<(), String> {
+    if !accepted {
+        return Err("Tick the box first.".into());
     }
-    *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(value);
+    settings.travel_accepted = NOTICE;
     Ok(())
 }
 
-/// Whether a login is saved (the value itself never leaves the backend).
+/// `accepted`: the box under the warning is ticked.
 #[tauri::command]
-pub fn trade_login_status(app: AppHandle) -> bool {
-    get(&app).is_some()
+pub fn travel_turn_on(app: AppHandle, accepted: bool) -> Result<TravelStatus, String> {
+    settings::update(&app, |s| turn_on(s, accepted))?;
+    crate::log::line("Travel to hideout turned on.");
+    Ok(tell(&app))
 }
 
-/// Saves the POESESSID the user pasted; returns their account name when the site gives it.
 #[tauri::command]
-pub async fn trade_login_set(app: AppHandle, id: String) -> Result<Option<String>, String> {
-    let id = id.trim().trim_start_matches("POESESSID=").to_string();
-    if id.len() < 16 || !id.chars().all(|c| c.is_ascii_hexdigit()) {
+pub fn travel_turn_off(app: AppHandle) -> Result<TravelStatus, String> {
+    let turned_off = settings::update(&app, |s| {
+        s.travel_accepted = 0;
+        Ok(())
+    });
+    // Deleted even if the settings couldn't be saved.
+    let deleted = delete_login(&app);
+    let status = tell(&app);
+    turned_off?;
+    deleted?;
+    crate::log::line("Travel to hideout turned off, login deleted.");
+    Ok(status)
+}
+
+/// The login in what the user pasted.
+fn login_in(text: &str) -> Result<String, String> {
+    let id = text.trim().trim_start_matches("POESESSID=");
+    if id.len() < 16 || id.len() > 128 || !id.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("This doesn't look like a POESESSID (32 letters and digits).".into());
     }
-    store(&app, Some(id))?;
-    crate::debug::line("[trade] login saved (value not logged)");
-    Ok(crate::trade::account_name(&app).await)
+    Ok(id.into())
+}
+
+/// Saves the login the user pasted. Nothing is sent to the site.
+#[tauri::command]
+pub fn travel_sign_in(app: AppHandle, id: String) -> Result<TravelStatus, String> {
+    if !on(&app) {
+        return Err("Turn it on first.".into());
+    }
+    let id = login_in(&id)?;
+    let encrypted = protect(id.as_bytes(), true).ok_or("Windows could not encrypt it.")?;
+    let dir = folder(&app).ok_or("no settings folder")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    replace_file(&dir.join(FILE), &encrypted)?;
+    *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(id));
+    WAS_REFUSED.store(false, Ordering::SeqCst);
+    Ok(tell(&app))
 }
 
 #[tauri::command]
-pub fn trade_login_clear(app: AppHandle) -> Result<(), String> {
-    store(&app, None)?;
-    crate::debug::line("[trade] login removed");
-    Ok(())
+pub fn travel_sign_out(app: AppHandle) -> Result<TravelStatus, String> {
+    let deleted = delete_login(&app);
+    let status = tell(&app);
+    deleted.map(|()| status)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{protect, remove_file_if_present, replace_file};
+    use super::*;
+
+    const LOGIN: &str = "0123456789abcdef0123456789abcdef";
+
+    fn test_folder(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("lazypoe2-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn off_by_default_and_on_only_once_accepted() {
+        let mut settings = Settings::default();
+        assert!(!accepted(&settings));
+        assert!(turn_on(&mut settings, false).is_err());
+        assert!(!accepted(&settings));
+        turn_on(&mut settings, true).unwrap();
+        assert!(accepted(&settings));
+        // Another version of the warning: not the one accepted.
+        settings.travel_accepted = NOTICE + 1;
+        assert!(!accepted(&settings));
+        // The settings of 0.3.34, where a saved login was enough: off.
+        assert!(!accepted(&serde_json::from_str(r#"{"trade":{"account":"Me#1234"}}"#).unwrap()));
+    }
 
     #[test]
     fn encrypts_for_this_windows_user_only() {
-        let secret = b"0123456789abcdef0123456789abcdef";
-        let encrypted = protect(secret, true).expect("encrypt");
-        assert!(!encrypted.windows(secret.len()).any(|w| w == secret));
-        assert_eq!(protect(&encrypted, false).expect("decrypt"), secret);
+        let encrypted = protect(LOGIN.as_bytes(), true).expect("encrypt");
+        assert!(!encrypted.windows(LOGIN.len()).any(|w| w == LOGIN.as_bytes()));
+        assert_eq!(protect(&encrypted, false).expect("decrypt"), LOGIN.as_bytes());
+    }
+
+    #[test]
+    fn reads_a_pasted_login_and_never_repeats_a_bad_one() {
+        assert_eq!(login_in(&format!("  POESESSID={LOGIN}\n")).unwrap(), LOGIN);
+        for bad in ["", "abc", "0123456789abcdef; other=1", &LOGIN.repeat(5), "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"] {
+            let error = login_in(bad).unwrap_err();
+            assert!(bad.is_empty() || !error.contains(bad));
+        }
     }
 
     /// The write fails (injected: a folder where its temporary file goes): the saved login is untouched.
     #[test]
     fn a_failed_write_leaves_the_saved_login_as_it_was() {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-trade-login-write-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("trade-login.bin");
+        let dir = test_folder("travel-login-write-test");
+        let file = dir.join(FILE);
         std::fs::write(&file, b"synthetic old").unwrap();
-        let blocker = file.with_extension("bin.tmp");
+        let blocker = dir.join(FILES[1]);
         std::fs::create_dir_all(&blocker).unwrap();
         assert!(replace_file(&file, b"synthetic new").is_err());
         assert_eq!(std::fs::read(&file).unwrap(), b"synthetic old");
@@ -142,24 +285,24 @@ mod tests {
     }
 
     #[test]
-    fn remove_file_treats_not_found_as_ok_and_propagates_other_errors() {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-trade-session-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("trade-login.bin");
-
-        // Missing file is already cleared.
-        assert!(remove_file_if_present(&file).is_ok());
-
-        // Existing file is removed.
-        std::fs::write(&file, b"secret").unwrap();
-        assert!(remove_file_if_present(&file).is_ok());
-        assert!(!file.exists());
-
-        // Removing a directory fails with a non-NotFound error and must be propagated.
-        let blocker = dir.join("blocker");
-        std::fs::create_dir_all(&blocker).unwrap();
-        assert!(remove_file_if_present(&blocker).is_err());
-
+    fn startup_deletes_the_old_login_and_todays_while_off() {
+        let dir = test_folder("travel-login-delete-test");
+        for (on, left) in [(true, vec!["saved.json", "settings.json", FILE, FILES[1]]), (false, vec!["saved.json", "settings.json"])] {
+            for name in OLD_FILES.into_iter().chain(FILES).chain(["settings.json", "saved.json"]) {
+                std::fs::write(dir.join(name), b"synthetic").unwrap();
+            }
+            assert!(delete_in(&dir, &unused_files(on)).unwrap());
+            let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+            files.sort();
+            assert_eq!(files, left);
+        }
+        // Nothing left to delete: no error at the next start.
+        assert!(!delete_in(&dir, &unused_files(false)).unwrap());
+        // One that can't be deleted is said, and doesn't keep the others.
+        std::fs::create_dir_all(dir.join(FILE)).unwrap();
+        std::fs::write(dir.join(FILES[1]), b"synthetic").unwrap();
+        assert!(delete_in(&dir, &FILES).is_err());
+        assert!(!dir.join(FILES[1]).exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

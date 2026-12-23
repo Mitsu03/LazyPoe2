@@ -1,7 +1,8 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { parseItem } from "./parser";
 import gloves from "./fixtures/rare-gloves.txt?raw";
-import { utilityData, utilityPreview, maximumQuality } from "./utility-crafting";
+import mods from "../data/mod-data.json";
+import { utilityData, utilityPreview, maximumQuality, usualSockets, withUsualSockets } from "./utility-crafting";
 const item=parseItem(gloves)!;
 it("covers both catalyst families with current explicit target rules",()=>{
   expect(utilityData.catalysts).toHaveLength(26);
@@ -75,4 +76,31 @@ it("permits augment insertion on otherwise immutable equipment, without permitti
     expect(utilityPreview(target,"Bow","Iron Rune",{emptySockets:1,augmentRestrictionsChecked:true}).eligible).toBe(true);
     expect(utilityPreview(target,"Bow","Artificer's Orb",{socketLimit:2}).eligible).toBe(false);
   }
+});
+describe("the usual socket limit", () => {
+  const bases = mods.bases as unknown as Record<string, { itemClass: string; tags: string[] }>;
+  const baseOf = (itemClass: string) => Object.values(bases).find((b) => b.itemClass === itemClass)!;
+  const orb = (sockets: number | undefined, itemClass: string, entered = {}) => {
+    const target = { ...item, augmentSockets: sockets };
+    return utilityPreview(target, itemClass, "Artificer's Orb", withUsualSockets(entered, target, baseOf(itemClass)));
+  };
+  it("is the one the guides agree on, for every base of the class, and nothing for the others", () => {
+    const two = ["Body Armour", "Two Hand Sword", "Two Hand Axe", "Two Hand Mace", "Warstaff", "Bow", "Crossbow"];
+    const one = ["One Hand Sword", "One Hand Axe", "One Hand Mace", "Spear", "Claw", "Dagger", "Flail", "Helmet", "Gloves", "Boots", "TowerShield", "CrestShield"];
+    for (const [name, base] of Object.entries(bases))
+      expect([name, usualSockets(base)]).toEqual([name, two.includes(base.itemClass) ? 2 : one.includes(base.itemClass) ? 1 : undefined]);
+    for (const c of ["Wand", "Sceptre", "Staff", "Focus", "Buckler", "Targe", "Talisman", "TrapTool", "Quiver", "Ring"]) expect([c, usualSockets(baseOf(c))]).toEqual([c, undefined]);
+    // Hands the data doesn't give: nothing.
+    expect([usualSockets({ itemClass: "Spear", tags: [] }), usualSockets(undefined)]).toEqual([undefined, undefined]);
+  });
+  it("is used until a limit is entered, and never refuses an item that has as many or more", () => {
+    expect(orb(1, "Body Armour")).toMatchObject({ eligible: true, nextSockets: 2, limit: expect.stringContaining("player guides") });
+    expect(orb(2, "Body Armour")).toMatchObject({ eligible: null, limit: expect.stringContaining("Exceptional") });
+    expect(orb(3, "Body Armour")).toMatchObject({ eligible: null, limit: expect.stringContaining("not established") });
+    expect(orb(undefined, "Body Armour")).toMatchObject({ eligible: null, limit: expect.stringContaining("unknown") });
+    expect(orb(2, "Body Armour", { socketLimit: 3 })).toMatchObject({ eligible: true, nextSockets: 3, limit: expect.stringContaining("user-entered") });
+    expect(orb(0, "Body Armour", { socketLimit: 0 }).eligible).toBe(false);
+    expect(orb(1, "Wand").eligible).toBeNull();
+    expect(orb(0, "Quiver").eligible).toBe(false);
+  });
 });

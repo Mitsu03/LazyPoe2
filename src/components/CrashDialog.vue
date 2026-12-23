@@ -54,7 +54,7 @@ onUnmounted(() => unlisten?.());
 
 <template>
   <div v-if="error" class="backdrop" @click.self="error = null">
-    <div class="dialog" role="alertdialog">
+    <div class="dialog crash" role="alertdialog">
       <h2><span class="glyph">⚠</span> {{ t("Something went wrong") }}</h2>
       <p>{{ t("LazyPoe2 hit an unexpected error. The details were saved in the log. Reporting it helps fix it for everyone.") }}</p>
       <pre>{{ error }}</pre>
@@ -69,50 +69,12 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 900;
-  background: rgba(0, 0, 0, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.dialog {
-  width: min(34em, calc(100vw - 2em));
-  background: #1b1713;
-  border: 1px solid #e05a4f;
-  border-radius: 6px;
-  padding: 1em 1.2em;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
-}
-h2 { margin: 0 0 0.5em; font-size: 1.15em; color: #e05a4f; }
+.backdrop { z-index: 900; }
+.crash { width: min(36em, calc(100vw - 2em)); outline: 2px solid var(--bad-line); }
+h2 { margin: 0 0 0.5em; color: var(--bad); }
 .glyph { margin-right: 0.2em; }
-p { margin: 0.4em 0; color: #c9c2ad; }
-pre {
-  margin: 0.6em 0;
-  padding: 0.5em 0.6em;
-  background: #120f0c;
-  border: 1px solid #3a342a;
-  border-radius: 4px;
-  color: #e8e2d0;
-  font-size: 0.85em;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 10em;
-  overflow: auto;
-}
-.note { color: #7bc67b; font-size: 0.9em; }
-.buttons { display: flex; gap: 0.5em; justify-content: flex-end; margin-top: 0.8em; }
-button {
-  background: #2a241d;
-  color: #e8e2d0;
-  border: 1px solid #4a4234;
-  border-radius: 4px;
-  padding: 0.35em 0.9em;
-  font: inherit;
-  cursor: pointer;
-}
-button:hover { border-color: #6b604c; }
-button.accent { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
+p { margin: 0.4em 0; color: var(--text2); }
+pre { margin: 0.6em 0; padding: 0.5em 0.7em; background: var(--field); border: 1px solid var(--line2); border-radius: 0.5em; font-size: 0.88em; white-space: pre-wrap; word-break: break-word; max-height: 10em; overflow: auto; }
+.note { color: var(--good); font-weight: 600; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5em; justify-content: flex-end; margin-top: 0.9em; }
 </style>

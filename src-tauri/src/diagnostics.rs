@@ -66,6 +66,9 @@ pub fn summary(app: &AppHandle) -> String {
             shortcuts.keep_open.label,
             shortcuts.close_overlay.label
         ),
+        format!("Notepad shortcut: {}", shortcut_code(&shortcuts.notepad)),
+        format!("Advanced Crafting shortcut: {}", shortcut_code(&shortcuts.advanced_crafting)),
+        format!("Advanced Trading shortcut: {}", shortcut_code(&shortcuts.advanced_trading)),
         format!(
             "Overlay: scale {:.2}, position {}",
             s.overlay.scale,
@@ -96,6 +99,9 @@ pub fn summary(app: &AppHandle) -> String {
                 ("keep open", &alt.keep_open),
                 ("close", &alt.close_overlay),
                 ("show window", &alt.show_window),
+                ("notepad", &alt.notepad),
+                ("advanced crafting", &alt.advanced_crafting),
+                ("advanced trading", &alt.advanced_trading),
                 ("hideout", &alt.hideout),
             ]
             .iter()
@@ -104,15 +110,14 @@ pub fn summary(app: &AppHandle) -> String {
             .collect();
             format!("Alternate shortcuts: {}", if set.is_empty() { "none".into() } else { set.join(", ") })
         },
+        // Not whether a login is saved, nor the login.
+        format!("Travel to a seller's hideout (at the user's own risk, opt-in): {}", if crate::trade_session::on(app) { "ON" } else { "off" }),
         format!(
-            "Trade-site login (travel to hideout): {}",
-            if crate::trade_session::get(app).is_some() { "saved (value never shown)" } else { "none" }
-        ),
-        format!(
-            "Chat commands (against GGG's rules, opt-in): {}{}",
+            "Chat commands (opt-in): {}{}",
             if s.chat_commands { "ON" } else { "off" },
             if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }
         ),
+        format!("Send /played button (opt-in): {}", if s.played_command { "ON" } else { "off" }),
         format!("Language: {}", s.language),
     ]
     .join("\n")

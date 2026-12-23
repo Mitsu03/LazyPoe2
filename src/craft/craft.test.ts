@@ -8,6 +8,7 @@ import { planCraft, sortResults, targetProblems, type PlanResult } from "./plann
 import { recipesFor } from "./recipes";
 import { seededRng } from "./rng";
 import {
+  allowed,
   apply,
   applyAbyssEssence,
   applyEmotion,
@@ -409,6 +410,8 @@ describe("Potent and Ancient Liquid Emotions", { timeout: 60000 }, () => {
       expect(cap(ruby, item, added.kind)).toBe(2);
       while (used(item, other) < 3) apply(ruby, item, "exalted", rng, [other === "prefix" ? "Omen of Sinistral Exaltation" : "Omen of Dextral Exaltation"]);
       expect(used(item, other)).toBe(3);
+      // Three at most, not four: the rules count the "+1 modifier allowed" line once.
+      expect(allowed(ruby, item, "exalted")?.[other] ?? false).toBe(false);
       expect(() => applyEmotion(ruby, item, emotionMods(ruby, data, "Diluted Liquid Guilt"), rng)).toThrow(CannotApply); // one crafted modifier
     }
   });

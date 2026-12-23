@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scoreSkipped } from "./item-rules";
+import { DEFAULT_SKIP, scoreTypes, scoreSkipped } from "./item-rules";
 import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { parseItem } from "./parser";
@@ -139,4 +139,11 @@ describe("item types left out of the gear score", () => {
     expect(scoreSkipped({ itemClass: "Charms", rarity: "Magic" }, ["Charms"])).toBe(true);
     expect(scoreSkipped({ itemClass: "Gloves", rarity: "Unique" }, ["Charms"])).toBe(false);
   });
+});
+
+ it("lists relics and leaves their score and price colours out by default", () => {
+  expect(scoreTypes(data)).toContain("Relics");
+  const relic = { ...gloves, itemClass: "Relics" };
+  expect(DEFAULT_SKIP).toContain("Relics");
+  expect(scoreSkipped(relic, undefined)).toBe(true);
 });

@@ -5,6 +5,8 @@ import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { t } from "../i18n";
+import { normalizeTheme } from "../theme";
+import LanguagePicker from "./LanguagePicker.vue";
 
 const settings = ref<Settings | null>(null);
 /** Start with Windows: stored by Windows itself (Run key), not in the settings file. */
@@ -23,9 +25,9 @@ async function toggleAutostart() {
   }
 }
 
-async function setLanguage(e: Event) {
+async function toggleQuitWithGame() {
   if (!settings.value) return;
-  settings.value = await saveSettings({ language: (e.target as HTMLSelectElement).value as Settings["language"] });
+  settings.value = await saveSettings({ quitWithGame: !settings.value.quitWithGame });
 }
 
 async function update(change: Partial<Settings["hotCorner"]>) {
@@ -49,12 +51,18 @@ onUnmounted(() => unlisten?.());
 
 <template>
   <section v-if="settings" class="window-settings">
+    <h2>{{ t("Theme") }}</h2>
+    <label>{{ t("Theme") }}
+      <select class="theme-select" :value="normalizeTheme(settings.theme)" @change="saveSettings({ theme: ($event.target as HTMLSelectElement).value as Settings['theme'] })">
+        <option value="glass">{{ t("Stained glass") }}</option>
+        <option value="amethyst">{{ t("Amethyst and gold") }}</option>
+        <option value="minimal">{{ t("Minimal") }}</option>
+      </select>
+    </label>
+    <p class="help">{{ t("Changes all windows immediately. Screen note styles and item colors stay yours.") }}</p>
     <h2>{{ t("Language") }}</h2>
-    <select class="language" :value="settings.language" @change="setLanguage">
-      <option value="auto">{{ t("Automatic (Windows language)") }}</option>
-      <option value="en">English</option>
-      <option value="fr">Français</option>
-    </select>
+    <LanguagePicker />
+    <p v-if="settings.language === 'es'" class="help">{{ t("The names of items, currencies and modifiers stay in English for now.") }}</p>
     <p class="help">{{ t("Items copied from a French game client are read too, whatever this setting.") }}</p>
 
     <h2 class="next">{{ t("Startup and window") }}</h2>
@@ -64,6 +72,13 @@ onUnmounted(() => unlisten?.());
         <span class="name">{{ t("Start with Windows") }}</span>
         <span class="help">{{ t("LazyPoe2 waits in the tray, ready when you start the game.") }}</span>
         <span v-if="devBuild" class="help">{{ t("Development build: set it in the installed LazyPoe2, or this build would start with Windows.") }}</span>
+      </span>
+    </label>
+    <label class="check">
+      <input type="checkbox" :checked="settings.quitWithGame" @change="toggleQuitWithGame" />
+      <span>
+        <span class="name">{{ t("Quit LazyPoe2 when Path of Exile 2 closes") }}</span>
+        <span class="help">{{ t("After the game has run, LazyPoe2 quits once it stays closed for 10 seconds, so a restart doesn't count.") }}</span>
       </span>
     </label>
     <label class="check">
@@ -93,20 +108,9 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.window-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-h2.next { margin-top: 1rem; }
-.language { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.25rem 0.5rem; margin-bottom: 0.2rem; }
-.startup { margin-bottom: 0.6rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; }
-.options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.4rem 1.6rem; }
-.options.off { opacity: 0.45; }
-.corner { display: flex; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
-.corner button + button { border-left: none; }
-button.on { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
-.delay { color: #c9c2ad; }
-.delay input { width: 4rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.15rem 0.3rem; }
+.theme-select { margin-left: 0.5em; }
+.options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 0.9em; margin: 0.4em 0 0.4em 1.7em; }
+.options .check { margin: 0; align-items: center; }
+.corner { display: flex; gap: 0.15em; }
+.delay input { width: 4.5em; }
 </style>

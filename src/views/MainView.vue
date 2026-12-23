@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from "../components/AppIcon.vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
@@ -8,6 +9,7 @@ import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import TitleBar from "../components/TitleBar.vue";
 import DonateBar from "../components/DonateBar.vue";
+import GggNotice from "../components/GggNotice.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
@@ -15,6 +17,10 @@ import HelpPage from "../components/HelpPage.vue";
 import CraftPlanner from "../components/CraftPlanner.vue";
 import UpstreamNotice from "../components/UpstreamNotice.vue";
 import { targetFromItem, type CraftTarget } from "../craft/target";
+import NotepadPanel from "../components/NotepadPanel.vue";
+import { createPlayedReturn } from "../wealth/played-return";
+import WealthPanel from "../components/WealthPanel.vue";
+import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
@@ -40,18 +46,46 @@ const settings = ref<Settings | null>(null);
 const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
+const wealthOpen = ref(false);
+const playedPending = ref(false);
+const playedReturn = createPlayedReturn(
+  (pending) => { playedPending.value = pending; },
+  () => invoke("send_played", { windowAction: "return" }),
+);
+watch([wealthOpen, optionsOpen, helpOpen], () => playedReturn.cancel(), { flush: "sync" });
+const notepadOpen = ref(false);
+/** The note to open for editing (double-click on a screen note); `seq` refocuses the same note again. */
+const noteToEdit = ref<{ index: number; seq: number }>();
+function openNotepad(event?: { payload?: unknown }) {
+  const index = event?.payload;
+  if (typeof index === "number" && Number.isInteger(index) && index >= 0) noteToEdit.value = { index, seq: (noteToEdit.value?.seq ?? 0) + 1 };
+  openedFrom = null;
+  optionsOpen.value = false;
+  helpOpen.value = false;
+  wealthOpen.value = false;
+  notepadOpen.value = true;
+}
+watch([optionsOpen, helpOpen, wealthOpen], (views) => { if (views.some(Boolean)) notepadOpen.value = false; });
+/** The title bar's pin. */
+const pinned = ref(false);
+watch([optionsOpen, helpOpen], ([options, help]) => { if (options || help) wealthOpen.value = false; });
+watch(optionsOpen, (open) => open && (helpOpen.value = false));
+watch(helpOpen, (open) => open && (optionsOpen.value = false));
 /** Craft planner (fork feature), opened from the title bar or "Plan this craft". */
 const plannerOpen = ref(false);
 const plannerStart = ref<CraftTarget | null>(null);
-watch(optionsOpen, (open) => open && ((helpOpen.value = false), (plannerOpen.value = false)));
-watch(helpOpen, (open) => open && ((optionsOpen.value = false), (plannerOpen.value = false)));
-watch(plannerOpen, (open) => open && ((optionsOpen.value = false), (helpOpen.value = false)));
 /** The shown item can be planned: equipment with prefixes or suffixes the planner knows. */
 const plannable = computed(() => (item.value && !market.value ? targetFromItem(item.value, modData) : undefined));
 function planThisCraft() {
   plannerStart.value = plannable.value ? { ...plannable.value } : null;
   plannerOpen.value = true;
 }
+// The planner and the other views close each other.
+watch(plannerOpen, (open) => {
+  if (!open) return;
+  optionsOpen.value = helpOpen.value = wealthOpen.value = notepadOpen.value = false;
+});
+watch([optionsOpen, helpOpen, wealthOpen, notepadOpen], (views) => { if (views.some(Boolean)) plannerOpen.value = false; });
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
@@ -102,10 +136,13 @@ let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
 let unlistenHelp: UnlistenFn | undefined;
+let unlistenNotepad: UnlistenFn | undefined;
 let unlistenSearch: UnlistenFn | undefined;
 /** A search for the options, from a line of the overlay (a new object each time, so it runs again). */
 const optionsSearch = ref<{ text: string } | null>(null);
 function dismissMainView() {
+  playedReturn.cancel();
+  notepadOpen.value = false;
   // Clear the return route first: closing must never reopen an overlay.
   openedFrom = null;
   optionsOpen.value = false;
@@ -135,6 +172,7 @@ onMounted(async () => {
       optionsOpen.value = true;
       enterCode.value = false;
     });
+    unlistenNotepad = await listen("open-notepad", openNotepad);
     unlistenSearch = await listen<string>("options-search", ({ payload }) => (optionsSearch.value = { text: payload }));
     unlisten = await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (payload.status === "copied") showItem(payload.text, true);
@@ -145,34 +183,49 @@ onMounted(async () => {
   }
 });
 onUnmounted(() => {
+  playedReturn.cancel();
   unlisten?.();
   unlistenSettings?.();
   unlistenOptions?.();
   unlistenHelp?.();
   unlistenSearch?.();
+  unlistenNotepad?.();
 });
 </script>
 
 <template>
   <div class="window">
   <TitleBar
+    :played-pending="playedPending"
     @closing="dismissMainView"
+    @abandon-played="playedReturn.cancel()"
+    @pinned="(on) => (pinned = on)"
     :options-open="optionsOpen"
     :help-open="helpOpen"
+    :back-open="wealthOpen || notepadOpen"
     :planner-open="plannerOpen"
+    @toggle-planner="plannerOpen = !plannerOpen"
     @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
     @toggle-help="helpOpen = !helpOpen"
-    @toggle-planner="plannerOpen = !plannerOpen"
+    @back="wealthOpen = false; notepadOpen = false"
   />
   <main class="container">
-    <div v-if="debugState.recording" class="recording-banner">
+    <!-- Wealth and Notepad are left through the title bar's back arrow, so their buttons only show elsewhere. -->
+    <template v-if="!wealthOpen && !notepadOpen">
+    <button class="wealth-access" @click="wealthOpen = true; optionsOpen = false; helpOpen = false"><AppIcon name="vault" /> {{ t("Wealth") }}</button>
+    <button class="wealth-access" @click="openNotepad()"><AppIcon name="notebook-pen" /> {{ t("Notepad") }}</button>
+    </template>
+    <UpstreamNotice />
+    <NotepadPanel v-if="notepadOpen && settings" :settings="settings" :focus-note="noteToEdit" @saved="settings = $event" />
+    <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @played-sending="playedReturn.begin()" @played-finished="playedReturn.finish()" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
+    <template v-else>
+    <div v-if="debugState.recording" class="note-bad recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
       <button @click="optionsOpen = true">{{ t("Options") }}</button>
     </div>
-    <UpstreamNotice />
-    <div v-if="updateState.available" class="update-banner">
+    <div v-if="updateState.available" class="note-good update-banner">
       {{ t("LazyPoe2 {version} is available.", { version: updateState.available.version }) }}
-      <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
+      <button v-if="updateState.progress === null" class="primary" @click="installUpdate">{{ t("Install and restart") }}</button>
       <span v-else>{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
     </div>
     <template v-if="optionsOpen">
@@ -193,7 +246,7 @@ onUnmounted(() => {
       <HelpGuide :settings="settings" @open-options="optionsOpen = true" @open-help="helpOpen = true" />
     </details>
 
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="error" class="error note-bad">{{ error }}</p>
     <button v-if="plannable" class="plan-craft" @click="planThisCraft">{{ t("Plan this craft") }}</button>
     <MarketView
       v-if="item && market"
@@ -216,44 +269,38 @@ onUnmounted(() => {
       :weapon-sets="settings?.itemCheck?.weaponSets"
       :active-set="settings?.itemCheck?.activeSet" />
 
-    <details class="debug">
+    <details class="pane debug">
       <summary>{{ t("Test without the game: paste item text") }}</summary>
       <textarea v-model="pasted" rows="10" :placeholder="t('Paste the text copied with Ctrl+C')"></textarea>
       <button @click="showItem(pasted)">{{ t("Parse") }}</button>
     </details>
     <p class="hint data">{{ t("Mod data: RePoE PoE2 {version} ({date})", { version: modDataVersion.version, date: modDataVersion.date }) }}</p>
     </template>
+    </template>
   </main>
   <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
+  <!-- Outside the scrolling content and the donate bar: always visible, for supporters too. -->
+  <GggNotice class="window-notice" />
   <WhatsNew />
+  <SpanishNote />
   <CrashDialog />
   </div>
 </template>
 
 <style scoped>
 /* The title bar stays put; only the content scrolls. */
-.window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
-.container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
-.plan-craft { margin-bottom: 0.6rem; }
-.hint { color: #a59d8a; margin: 0 0 0.4rem; }
-.recording-banner {
-  display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; padding: 0.35rem 0.7rem;
-  border: 1px solid #e0574a; background: #2a1210; color: #ff8a7e; border-radius: 4px;
-}
-.recording-banner button { margin-left: auto; background: #3a1512; color: #ff8a7e; border: 1px solid #e0574a; padding: 0.1rem 0.6rem; cursor: pointer; }
-.recording-banner .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: #ff4b3e; animation: blink 1.2s infinite; }
-@keyframes blink { 50% { opacity: 0.25; } }
-.update-banner {
-  display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
-  border: 1px solid #2fd6a6; border-radius: 4px; background: #10302a; color: #e8e2d0;
-}
-.update-banner button { background: #2fd6a6; color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
-.error { color: #e07a5f; }
-.guide-folded { color: #a59d8a; margin-bottom: 0.6rem; }
-.guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }
-.data { margin-top: 1rem; font-size: 0.85em; opacity: 0.8; }
-.options-title { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.debug { margin-top: 1.5rem; color: #a59d8a; }
-.debug textarea { width: 100%; margin: 0.5rem 0; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; }
-.debug button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.3rem 0.8rem; cursor: pointer; }
+.window { display: flex; flex-direction: column; gap: 4px; height: 100vh; box-sizing: border-box; padding: 6px; background: var(--lead-solid); }
+.container { flex: 1; min-height: 0; overflow-y: auto; padding: 1em 1.1em; background: var(--page); border-radius: 5px; }
+.wealth-access { margin: 0 0.4em 0.8em 0; padding: 0.4em 0.9em; }
+.window-notice { flex: none; padding: 0.35em 1em 0.4em; background: var(--page); border-radius: 5px 5px 11px 11px; text-align: center; }
+.recording-banner, .update-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.6em; margin-bottom: 0.6em; }
+.recording-banner button { margin-left: auto; }
+.recording-banner .dot { width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--rec); box-shadow: 0 0 0 1.5px var(--text); }
+.guide-folded { margin-bottom: 0.6em; }
+.guide-folded summary { margin-bottom: 0.4em; font-weight: 600; }
+.data { margin: 1em 0 0; color: var(--muted); font-size: calc(var(--u) * 0.88); }
+.options-title { margin: 0 0 0.3em; }
+.debug { margin-top: 1em; background: var(--pane-solid); }
+.debug textarea { width: 100%; margin: 0.5em 0; }
+.plan-craft { margin-bottom: 0.6em; }
 </style>

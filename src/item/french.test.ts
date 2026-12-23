@@ -58,4 +58,15 @@ describe("French items", () => {
     expect(frenchModText("+(80-89) to maximum Mana", fr)).toBe("+(80-89) de Mana maximal");
     expect(frenchModText("Some unknown stat 5", fr)).toBe("Some unknown stat 5");
   });
+
+  it("counts the tiers of the base copied, not of every item", () => {
+    const boots = resolveFrench(
+      parseItem(["Classe d'objet: Bottes", "Rareté: Rare", "Piste du phénix", "Bottes de cavalerie", "--------", "Niveau de l'objet: 80", "--------", "{ Préfixe : « X » (Palier : 1) }", "+153(147-176) au Score d'Évasion"].join("\n"))!,
+      data,
+    );
+    expect(boots.baseType).toBe("Cavalry Boots");
+    const tiers = currentModTiers(boots, data)[0];
+    expect(tiers).toHaveLength(7);
+    expect(tiers!.find((t) => t.name === boots.mods[0].name)?.tier).toBe(1);
+  });
 });

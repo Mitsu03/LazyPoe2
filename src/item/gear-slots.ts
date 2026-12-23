@@ -11,6 +11,8 @@ export const WEAPON_SLOTS = ["Weapon 1", "Offhand 1", "Weapon 2", "Offhand 2"];
 
 /** The slots an item of this type (English item class, as the parser gives it) can be saved in. */
 export function gearSlotsFor(itemClass: string): string[] {
+  // Relics go on the Trial of the Sekhemas' altar: no gear slot.
+  if (/^Relics?$/.test(itemClass)) return [];
   if (/^rings?$/i.test(itemClass)) return ["Ring 1", "Ring 2", "Ring 3"];
   if (TWO_HANDED.has(itemClass)) return ["Weapon 1", "Weapon 2"];
   if (ONE_HANDED.has(itemClass)) return WEAPON_SLOTS;

@@ -1,11 +1,11 @@
 import { modData } from "../mod-data";
-import { canBeRare, isDesecrated, maxAffixes, type ParsedItem } from "./parser";
+import { canBeRare, craftedCount, craftedLimit, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
 import type { AffixKind, EssenceDef, ModFamily, ModTier, PossibleMods } from "./possible-mods";
 
-/** Currency icons from the official CDN (as listed by the public trade API's static data). */
-const CDN = "https://web.poecdn.com/gen/image/";
+/** Currency icons from the official CDN (as listed by the trade site's static data). */
+export const CDN = "https://web.poecdn.com/gen/image/";
 const ICONS = new Proxy({} as Record<string, string>, { get: (_, name: string) => modData.icons[name] });
-/** Icon of an essence, omen or abyssal bone, by name (built from the trade API's static data). */
+/** Icon of an essence, omen or abyssal bone, by name (built from the trade site's static data). */
 export const iconByName = (name: string, fallback = "Omen of Sinistral Exaltation") =>
   CDN + (ICONS[name] ?? ICONS[fallback] ?? "");
 
@@ -182,11 +182,11 @@ export const CURRENCIES: CurrencyDef[] = [
 // level 35 or less), Bloodmarks replace a suffix with an exclusive Bloodforged modifier (one per
 // item). An item with a Fractured modifier can't be marked.
 
-type ReforgeSlot = "weapon" | "armour" | "belt" | "amulet" | "ring" | "jewel";
+export type ReforgeSlot = "weapon" | "armour" | "belt" | "amulet" | "ring" | "jewel";
 const ARMOUR_CLASSES = ["Body Armour", "Helmet", "Gloves", "Boots", "TowerShield", "Targe", "CrestShield", "Buckler", "Focus"];
 const NOT_WEAPONS = ["Amulet", "Ring", "Belt", "Jewel", "Map", "LifeFlask", "ManaFlask", "UtilityFlask", "TowerAugmentation", ...ARMOUR_CLASSES];
 
-function reforgeSlot(itemClass: string | undefined): ReforgeSlot | undefined {
+export function reforgeSlot(itemClass: string | undefined): ReforgeSlot | undefined {
   if (!itemClass) return undefined;
   if (ARMOUR_CLASSES.includes(itemClass)) return "armour";
   if (itemClass === "Belt") return "belt";
@@ -202,7 +202,7 @@ const IRON = { normal: ["Crimson Iron"], greater: ["Sanguine Iron"], perfect: ["
 const HIDE = { normal: ["Scarlet Hide"], greater: ["Incurable Hide"], perfect: ["Undying Hide"], upgrading: ["Sanguar Thread"] };
 const GOLD = { normal: ["Vermilion Gold"], greater: ["Auric Gold"], perfect: ["Eternal Gold"], upgrading: ["Sanguar Oil"] };
 /** Materials for each kind of item, by grade. */
-const REFORGE_MATERIALS: Record<ReforgeSlot, Partial<Record<Grade, string[]>>> = {
+export const REFORGE_MATERIALS: Record<ReforgeSlot, Partial<Record<Grade, string[]>>> = {
   weapon: { ...IRON, bloodmark: ["Bloodvial of Komaki"] },
   armour: { ...HIDE, bloodmark: ["Bloodvial of Eldra"] },
   belt: { ...HIDE, bloodmark: ["Bloodvial of Sevira"] },
@@ -228,7 +228,7 @@ export function gradesFor(currency: CurrencyDef, itemClass: string | undefined):
 // --- Omens: change what the next currency of a kind does --------------------------------------
 
 /** Omens that change a crafting currency, by currency (names without "Omen of "). */
-const OMENS_BY_CURRENCY: Partial<Record<CurrencyId, string[]>> = {
+export const OMENS_BY_CURRENCY: Partial<Record<CurrencyId, string[]>> = {
   exalted: ["Sinistral Exaltation", "Dextral Exaltation", "Greater Exaltation", "Homogenising Exaltation", "Catalysing Exaltation"],
   regal: ["Sinistral Coronation", "Dextral Coronation", "Homogenising Coronation"],
   alch: ["Sinistral Alchemy", "Dextral Alchemy"],
@@ -243,7 +243,7 @@ const OMENS_BY_CURRENCY: Partial<Record<CurrencyId, string[]>> = {
 };
 
 /** GGG 0.3.0 / 0.4.0: no longer obtainable. Keep legacy definitions for old items. */
-const LEGACY_OMENS = new Set([
+export const LEGACY_OMENS = new Set([
   "Omen of Greater Annulment", "Omen of Dextral Alchemy", "Omen of Sinistral Alchemy",
   "Omen of Dextral Coronation", "Omen of Sinistral Coronation",
   "Omen of Homogenising Coronation", "Omen of Homogenising Exaltation",
@@ -272,7 +272,10 @@ export function omensFor(id: CurrencyId, itemClass?: string, legacy = false): Om
 
 /** False when a known rule keeps the omen from working on this item (it is then not offered). */
 function omenFits(id: CurrencyId, name: string, itemClass: string | undefined): boolean {
-  if (id !== "desecrate" || !itemClass || !LORD_OMENS[name]) return true;
+  if (!itemClass) return true;
+  // Catalysts give their quality to rings, amulets and jewels only.
+  if (name === "Omen of Catalysing Exaltation") return ["Ring", "Amulet", "Jewel"].includes(itemClass);
+  if (id !== "desecrate" || !LORD_OMENS[name]) return true;
   const kind = boneFor(itemClass)?.kind;
   return kind === "Jawbone" || kind === "Collarbone"; // the lords' omens: weapons and jewellery only
 }
@@ -283,6 +286,32 @@ const LORD_OMENS: Record<string, string> = {
   "Omen of the Liege": "Amanamu",
   "Omen of the Blackblooded": "Kurgal",
 };
+
+/**
+ * Why an active omen does nothing for this currency on the item as it is: it isn't used then, nor
+ * charged. Undefined when it takes effect.
+ */
+export function omenIdle(id: CurrencyId, name: string, item: ParsedItem): string | undefined {
+  if (id === "desecrate" && name !== "Omen of Abyssal Echoes" && item.mods.some(isUnrevealed))
+    return "This omen acts when a bone is used: it does nothing for a modifier that is only left to reveal.";
+  if (name === "Omen of Catalysing Exaltation" && !(item.quality && item.qualityType)) return "This item has no catalyst quality to consume.";
+  if (name === "Omen of Sanctification" && item.rarity !== "Rare") return "This omen only takes effect on a Rare item.";
+  if (/Crystallisation$/.test(name) && item.rarity === "Magic") return "This omen only acts on a Perfect or Corrupted Essence, or an Alloy.";
+  return undefined;
+}
+
+/** Two omens that can't be asked for together: opposite sides, two lords, or a Divine Orb told two different things. */
+export function omensClash(a: string, b: string): boolean {
+  if (a === b) return false;
+  if (LORD_OMENS[a] && LORD_OMENS[b]) return true;
+  const divine = ["Omen of the Blessed", "Omen of Sanctification"];
+  if (divine.includes(a) && divine.includes(b)) return true;
+  return a.replace("Sinistral", "Dextral") === b.replace("Sinistral", "Dextral");
+}
+/** The active omens with one more: the ones it contradicts are taken away. */
+export const withOmen = (active: string[], name: string): string[] => [...active.filter((o) => o !== name && !omensClash(o, name)), name];
+/** The active omens once this one is clicked. */
+export const toggledOmens = (active: string[], name: string): string[] => (active.includes(name) ? active.filter((o) => o !== name) : withOmen(active, name));
 
 /**
  * Currencies left out of the app. Orb of Chance: the app can't say which uniques it can give
@@ -317,10 +346,16 @@ export interface CurrencyOutcome {
   destructive?: boolean;
   /** Indexes (in item.mods) of the modifiers it may remove, struck through in red. */
   removable?: number[];
+  /** Guaranteed modifiers: the ones it could remove, but that would leave no valid result. */
+  unfit?: number[];
+  /** Desecration: the hidden modifiers (indexes in item.mods) to reveal, no bone needed. */
+  hidden?: number[];
   /** What it removes, and whether at random: shown in red. */
   removal?: string;
   /** When it removes at random: the chance (0 to 1) of each removable modifier to go. */
   removeChance?: number;
+  /** How the game picks the removed one isn't established: not said to be random either. */
+  pickUnknown?: boolean;
   /** Fracturing Orb: indexes (in item.mods) of the modifiers it may fracture, and the chance of each. */
   fracturable?: number[];
   fractureChance?: number;
@@ -333,6 +368,8 @@ export interface EssenceOption {
   tier: EssenceDef["tier"];
   text: string;
   kind: AffixKind | null;
+  /** Its modifier family, when known. */
+  type?: string | null;
 }
 
 /** What else applyCurrency needs for some currencies. */
@@ -352,12 +389,14 @@ export interface CurrencyContext {
   itemClass?: string;
   /** Level of each of the item's modifiers (same order as item.mods), when known: Omen of Whittling. */
   modLevels?: (number | undefined)[];
+  /** Essences…: the item's modifiers (indexes) that can't stay beside a modifier of this family. */
+  clashing?: (type: string) => number[];
 }
 
 const MAGIC_ESSENCE_TIERS: EssenceDef["tier"][] = ["lesser", "normal", "greater"];
 
 /** Abyssal bone for an item class: Jawbone (weapons, quivers), Rib (armour), Collarbone (jewellery)… */
-function boneFor(itemClass: string | undefined): { kind: string; grades: Grade[] } | undefined {
+export function boneFor(itemClass: string | undefined): { kind: string; grades: Grade[] } | undefined {
   if (!itemClass) return undefined;
   const all: Grade[] = ["gnawed", "preserved", "ancient"];
   if (["Amulet", "Ring", "Belt"].includes(itemClass)) return { kind: "Collarbone", grades: all };
@@ -378,12 +417,18 @@ export function minModLevel(currency: CurrencyDef, grade: Grade): number {
 }
 
 /** Keeps the tiers a currency of this grade can roll; drops families left without any. */
-function filterByLevel(families: ModFamily[], minLevel: number): ModFamily[] {
+export function filterByLevel(families: ModFamily[], minLevel: number): ModFamily[] {
   if (minLevel === 0) return families;
   return families
     .map((f) => ({ ...f, tiers: f.tiers.filter((t) => t.level >= minLevel) }))
     .filter((f) => f.tiers.length > 0);
 }
+
+/** "+25(20-30)% to Cold Resistance", or "(20-30)%" once rerolled in a simulation: a value that can change. */
+export const isRolled = (line: string) => {
+  const m = /\(([+-]?\d+(?:[.,]\d+)?)-([+-]?\d+(?:[.,]\d+)?)\)/.exec(line);
+  return !!m && m[1] !== m[2];
+};
 
 /** What a currency can add to this item. */
 export function applyCurrency(
@@ -394,22 +439,32 @@ export function applyCurrency(
   ctx: CurrencyContext = {},
 ): CurrencyOutcome {
   const currency = currencyById(id);
-  const omen = (short: string) => ctx.omens?.includes(`Omen of ${short}`) ?? false;
+  /** Active, and doing something on this item. */
+  const omen = (short: string) => !!ctx.omens?.includes(`Omen of ${short}`) && !omenIdle(id, `Omen of ${short}`, item);
   const omenNotes: string[] = [];
   const minLevel = minModLevel(currency, grade);
   const fail = (error: string): CurrencyOutcome => ({ error, prefixes: null, suffixes: null, minLevel });
-  if (item.corrupted) return fail("Corrupted items can't be modified.");
+  // Omen of Putrefaction leaves a Corrupted item with modifiers to reveal: revealing them still works.
+  const hidden = id === "desecrate" ? item.mods.flatMap((m, i) => (isUnrevealed(m) ? [i] : [])) : [];
+  if (item.corrupted && !hidden.length) return fail("Corrupted items can't be modified.");
   if (item.sanctified) return fail("Sanctified items can't be modified.");
   if (item.mirrored) return fail("Mirrored items can't be modified.");
 
   const used = (kind: "prefix" | "suffix") => item.mods.filter((m) => m.kind === kind).length;
   const affixes = item.mods.filter((m) => m.kind === "prefix" || m.kind === "suffix");
-  const fractured = affixes.filter((m) => m.qualifier?.includes("Fractured"));
+  const fractured = affixes.filter(isFractured);
   const chance = (n: number) => `${Math.round(1000 / n) / 10}%`;
   /** Affixes (indexes in item.mods) that can be removed: fractured ones never are. */
   const removableAffixes = (keep: (m: ParsedItem["mods"][number]) => boolean = () => true) =>
     item.mods.flatMap((m, i) =>
       (m.kind === "prefix" || m.kind === "suffix") && !m.qualifier?.includes("Fractured") && keep(m) ? [i] : [],
+    );
+  /** No modifier can be removed: there is none, or they are all Fractured. */
+  const nothingToRemove = (side?: AffixKind) =>
+    fail(
+      affixes.some((m) => !side || m.kind === side)
+        ? side ? `Every ${side} is Fractured: none can be removed.` : "Every modifier is Fractured: none can be removed."
+        : side ? `No ${side} modifier to remove.` : "No modifier to remove.",
     );
   const sideWords = (side?: "prefix" | "suffix") => (side ? `${side} modifiers` : "modifiers");
   /** One (or two) of these modifiers removed at random. */
@@ -446,7 +501,9 @@ export function applyCurrency(
     info,
     ...extra,
   });
-  const rareMax = maxAffixes({ ...item, rarity: "Rare" });
+  /** Prefixes and suffixes the item can have once Rare. */
+  const rareMax = { prefix: maxAffixes({ ...item, rarity: "Rare" }, "prefix"), suffix: maxAffixes({ ...item, rarity: "Rare" }, "suffix") };
+  const roomFor = (kind: "prefix" | "suffix") => used(kind) < rareMax[kind];
   const NOT_RARE = "Flasks, charms and tablets can't be made Rare.";
   /** Pool the new modifiers come from. */
   let pool = possible;
@@ -473,21 +530,26 @@ export function applyCurrency(
     }
     case "divine":
       if (item.rarity === "Normal" || item.mods.length === 0) return fail("No modifier to reroll.");
+      if (omen("the Blessed") && !item.mods.some((m) => m.kind === "implicit" && m.lines.some(isRolled))) return fail("No implicit modifier with a value to reroll.");
       if (omen("the Blessed")) return only("Rerolls only the values of the implicit modifiers.");
       if (omen("Sanctification") && item.rarity === "Rare")
         return only("Sanctifies the item: its modifier values are rerolled and then can't be changed again.");
+      // GGG, 0.2.0e: "Fixed a bug where Divine Orbs were affecting Fractured Modifiers."
+      if (item.mods.some((m) => isFractured(m) && m.lines.some(isRolled)))
+        return only("Rerolls the value of every modifier within its tier range (the range in brackets), except Fractured ones: their values don't change. Tiers don't change.");
       return only("Rerolls the value of every modifier within its tier range (the range in brackets). Tiers don't change.");
     case "annul": {
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return fail("Needs a Magic or Rare item.");
       const none = { prefixes: null, suffixes: null, minLevel };
+      const side = omen("Sinistral Annulment") ? "prefix" : omen("Dextral Annulment") ? "suffix" : undefined;
       if (omen("Light")) {
-        const desecrated = removableAffixes(isDesecrated);
-        if (desecrated.length === 0) return fail("No Desecrated modifier to remove.");
+        // With a side asked for too, both texts hold: a Desecrated modifier, on that side.
+        const desecrated = removableAffixes((m) => isDesecrated(m) && (!side || m.kind === side));
+        if (desecrated.length === 0) return fail(side ? `No Desecrated ${side} to remove.` : "No Desecrated modifier to remove.");
         return { ...none, ...randomRemoval(desecrated, "Desecrated modifiers") };
       }
-      const side = omen("Sinistral Annulment") ? "prefix" : omen("Dextral Annulment") ? "suffix" : undefined;
       const mods = removableAffixes((m) => !side || m.kind === side);
-      if (mods.length === 0) return fail(side ? `No ${side} modifier to remove.` : "No modifier to remove.");
+      if (mods.length === 0) return nothingToRemove(side);
       return { ...none, ...randomRemoval(mods, sideWords(side), omen("Greater Annulment")) };
     }
     case "fracture":
@@ -521,9 +583,12 @@ export function applyCurrency(
     case "emotion":
     case "essence": {
       if (id !== "essence" && item.rarity !== "Rare") return fail("Needs a Rare item.");
-      if (id !== "essence" && item.mods.some(m => m.qualifier?.includes("Crafted")))
-        return only("A Crafted modifier is already present. This replacement is not modelled; check the game's crafting restrictions.");
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return fail("Needs a Magic or Rare item.");
+      // GGG, 0.5.0: "items can only have 1 crafted modifier at a time"; the game's message: "This item already has a crafted mod".
+      if (craftedCount(item) >= craftedLimit(item))
+        return fail(craftedLimit(item) > 1
+          ? "The item already has as many Crafted modifiers as it can have, even with the additional one its rune allows."
+          : "The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.");
       // Lesser to Greater essences turn the Magic item Rare.
       if (!canBeRare(item)) return fail(NOT_RARE);
       const magic = item.rarity === "Magic";
@@ -533,35 +598,54 @@ export function applyCurrency(
         if (MAGIC_ESSENCE_TIERS.includes(e.tier) !== magic) continue;
         for (const t of e.targets) {
           if (ctx.itemClass && t.classes.includes(ctx.itemClass) && (!t.bases || t.bases.includes(possible.baseName)))
-            essences.push({ name: e.name, category: e.category, icon: iconByName(e.name), tier: e.tier, text: t.text, kind: t.kind });
+            essences.push({ name: e.name, category: e.category, icon: iconByName(e.name), tier: e.tier, text: t.text, kind: t.kind, type: t.type });
         }
       }
       if (essences.length === 0) return fail(id === "essence" ? `No ${magic ? "" : "Perfect or Corrupted "}essence applies to this item.` : "This currency can't be used on this item.");
       if (magic) return only("Turns the item Rare and adds the guaranteed modifier.", { essences });
       const side = id !== "emotion" && omen("Sinistral Crystallisation") ? "prefix" : id !== "emotion" && omen("Dextral Crystallisation") ? "suffix" : undefined;
       const mods = removableAffixes((m) => !side || m.kind === side);
-      if (mods.length === 0) return fail(side ? `No ${side} modifier to remove.` : "No modifier to remove.");
+      if (mods.length === 0) return nothingToRemove(side);
+      /** Removing this modifier leaves the guaranteed one a slot, and none of its family beside it. */
+      const fits = (e: EssenceOption, gone: number) => {
+        const left = { ...item, mods: item.mods.filter((_, i) => i !== gone) };
+        const full = (kind: AffixKind) => left.mods.filter((m) => m.kind === kind).length >= maxAffixes(left, kind);
+        return !(e.kind && full(e.kind)) && !(e.type && ctx.clashing?.(e.type).some((i) => i !== gone));
+      };
+      const removable = mods.filter((i) => essences.some((e) => fits(e, i)));
+      const unfit = mods.filter((i) => !removable.includes(i));
+      const removes = { essences, destructive: true, removable, ...(unfit.length ? { unfit } : {}) };
       if (id !== "essence") return only("Then adds the guaranteed modifier.", {
-        essences, destructive: true, removable: mods,
+        ...removes,
         removal: "Removes a random eligible non-Fractured modifier. Exact outcome probabilities are not available.",
       });
-      return only("Then adds the guaranteed modifier.", { essences, destructive: true, ...randomRemoval(mods, sideWords(side)) });
+      // Equal chances only when every removal suits every essence listed. A side that isn't known,
+      // with a full side on the item, can't be checked.
+      const sure = (e: EssenceOption) => (e.kind || (roomFor("prefix") && roomFor("suffix"))) && mods.every((i) => fits(e, i));
+      return only("Then adds the guaranteed modifier.", essences.every(sure)
+        ? { ...removes, ...randomRemoval(mods, sideWords(side)) }
+        : { ...removes, removal: "Removes a modifier. Removing some of them may leave no room for the guaranteed one: the chances in this case aren't established, so none is shown." });
     }
     case "desecrate": {
       if (item.rarity !== "Rare") return fail("Needs a Rare item.");
       const bone = boneFor(ctx.itemClass);
       const pool = ctx.desecrated;
       // Not revealed yet: what the Well of Souls can offer for it, in its own slot.
-      const hidden = item.mods.find((m) => isDesecrated(m) && m.lines.some((l) => /Unrevealed|non révél|^Desecrated (Prefix|Suffix)$/i.test(l)));
-      if (hidden && pool) {
-        const prefix = hidden.kind ? hidden.kind === "prefix" : hidden.lines.some((l) => /prefix|préfixe/i.test(l));
+      if (hidden.length && pool) {
+        const sides = hidden.map((i) => hiddenSide(item.mods[i]));
         return {
-          prefixes: prefix ? pool.prefixes : null,
-          suffixes: prefix ? null : pool.suffixes,
+          prefixes: sides.includes("prefix") ? pool.prefixes : null,
+          suffixes: sides.includes("suffix") ? pool.suffixes : null,
           minLevel: 0,
-          note: prefix
-            ? "Your Unrevealed Desecrated prefix becomes one of these at the Well of Souls: you pick one of the options offered."
-            : "Your Unrevealed Desecrated suffix becomes one of these at the Well of Souls: you pick one of the options offered.",
+          hidden,
+          note: [
+            hidden.length > 1
+              ? `Your ${hidden.length} Unrevealed modifiers are revealed one by one at the Well of Souls: for each, you pick one of the options offered on its side.`
+              : sides[0] === "prefix"
+                ? "Your Unrevealed Desecrated prefix becomes one of these at the Well of Souls: you pick one of the options offered."
+                : "Your Unrevealed Desecrated suffix becomes one of these at the Well of Souls: you pick one of the options offered.",
+            omen("Abyssal Echoes") ? "Omen of Abyssal Echoes: you can reroll the options once." : "",
+          ].filter(Boolean).join(" "),
         };
       }
       if (item.mods.some(isDesecrated)) return fail("Items with a Desecrated modifier can't be desecrated again.");
@@ -574,11 +658,16 @@ export function applyCurrency(
         return fail(`The ${lord} omen only works on weapons and jewellery.`);
       const prefixOnly = omen("Sinistral Necromancy");
       const suffixOnly = omen("Dextral Necromancy");
-      const full = affixes.length >= rareMax * 2;
+      const full = !roomFor("prefix") && !roomFor("suffix");
+      /** The side a Necromancy omen asks for, when it is full: a modifier of that side is replaced, even with room on the other one. */
+      const asked = prefixOnly ? "prefix" : suffixOnly ? "suffix" : undefined;
+      const fullSide = asked && !omen("Putrefaction") && !roomFor(asked) ? asked : undefined;
       const keep = (list: ModFamily[]) => filterByLevel(list, minLevel).filter((f) => !lord || f.lord === lord);
-      const prefixes = !suffixOnly && (used("prefix") < rareMax || full) ? keep(pool.prefixes) : null;
-      const suffixes = !prefixOnly && (used("suffix") < rareMax || full) ? keep(pool.suffixes) : null;
+      const prefixes = !suffixOnly && (roomFor("prefix") || full || fullSide) ? keep(pool.prefixes) : null;
+      const suffixes = !prefixOnly && (roomFor("suffix") || full || fullSide) ? keep(pool.suffixes) : null;
       if (!prefixes?.length && !suffixes?.length) return fail("No desecrated modifier fits these options.");
+      if (fullSide && !removableAffixes((m) => m.kind === fullSide).length) return nothingToRemove(fullSide);
+      if (full && !omen("Putrefaction") && !removableAffixes().length) return nothingToRemove();
       const name = `${gradeDef(currency, grade)?.label ?? ""} ${bone.kind}`.trim();
       const notes = [
         "Revealed at the Well of Souls: you pick one of the options offered (regular or Abyssal modifiers, marked ◆).",
@@ -590,9 +679,30 @@ export function applyCurrency(
             removable: removableAffixes(),
             removal: "Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item.",
           }
+        : fullSide
+          ? {
+              removable: removableAffixes((m) => m.kind === fullSide),
+              pickUnknown: true,
+              removal: fullSide === "prefix"
+                ? "The prefixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown."
+                : "The suffixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.",
+            }
         : full
           ? (() => {
               const mods = removableAffixes();
+              // The new modifier needs a slot on a side it can go to once the removed one is gone.
+              const fits = (gone: number) => {
+                const left = { ...item, mods: item.mods.filter((_, i) => i !== gone) };
+                const free = (kind: AffixKind) => left.mods.filter((m) => m.kind === kind).length < maxAffixes(left, kind);
+                return (!!prefixes?.length && free("prefix")) || (!!suffixes?.length && free("suffix"));
+              };
+              const unfit = mods.filter((i) => !fits(i));
+              if (unfit.length)
+                return {
+                  removable: mods.filter(fits),
+                  unfit,
+                  removal: "The item is full: removes a modifier first. Removing some of them leaves no room for the new one: the chances in this case aren't established, so none is shown.",
+                };
               return {
                 removable: mods,
                 removeChance: 1 / mods.length,
@@ -606,7 +716,7 @@ export function applyCurrency(
         minLevel,
         note: notes.join(" "),
         bone: { name, icon: iconByName(name) },
-        destructive: full || omen("Putrefaction"),
+        destructive: full || !!fullSide || omen("Putrefaction"),
         ...removal,
       };
     }
@@ -617,6 +727,8 @@ export function applyCurrency(
       if (!names) return fail("No such material for this item.");
       const materials = names.map((name) => ({ name, icon: iconByName(name, "Crimson Iron") }));
       const failWith = (error: string): CurrencyOutcome => ({ ...fail(error), materials });
+      // Raw Bloodstone: "left click a rare jewel". The other materials take a Magic item too.
+      if (slot === "jewel" && item.rarity !== "Rare") return failWith("Needs a Rare item.");
       if (item.rarity !== "Magic" && item.rarity !== "Rare") return failWith("Needs a Magic or Rare item.");
       if (fractured.length > 0) return failWith("Items with a Fractured modifier can't be marked.");
       const maxLevel = gradeDef(currency, grade)?.maxItemLevel;
@@ -697,20 +809,20 @@ export function applyCurrency(
     case "regal":
       if (item.rarity !== "Magic") return fail("Needs a Magic item.");
       if (!canBeRare(item)) return fail(NOT_RARE);
-      canPrefix = used("prefix") < rareMax && !omen("Dextral Coronation");
-      canSuffix = used("suffix") < rareMax && !omen("Sinistral Coronation");
+      canPrefix = roomFor("prefix") && !omen("Dextral Coronation");
+      canSuffix = roomFor("suffix") && !omen("Sinistral Coronation");
       if (omen("Homogenising Coronation")) omenNotes.push("Omen: adds a modifier of the same type as an existing one.");
       break;
     case "exalted":
       if (item.rarity !== "Rare") return fail("Needs a Rare item.");
-      canPrefix = used("prefix") < rareMax && !omen("Dextral Exaltation");
-      canSuffix = used("suffix") < rareMax && !omen("Sinistral Exaltation");
+      canPrefix = roomFor("prefix") && !omen("Dextral Exaltation");
+      canSuffix = roomFor("suffix") && !omen("Sinistral Exaltation");
       if (!canPrefix && !canSuffix) {
-        if (used("prefix") < rareMax || used("suffix") < rareMax) return fail("No free affix on the side the omens allow.");
-        return fail(`No free affix: ${rareMax} prefixes and ${rareMax} suffixes at most.`);
+        if (roomFor("prefix") || roomFor("suffix")) return fail("No free affix on the side the omens allow.");
+        return fail(`No free affix: ${rareMax.prefix} prefixes and ${rareMax.suffix} suffixes at most.`);
       }
       if (omen("Greater Exaltation")) {
-        const free = (canPrefix ? rareMax - used("prefix") : 0) + (canSuffix ? rareMax - used("suffix") : 0);
+        const free = (canPrefix ? rareMax.prefix - used("prefix") : 0) + (canSuffix ? rareMax.suffix - used("suffix") : 0);
         omenNotes.push(
           free < 2 ? "Omen: adds two modifiers, but only one affix is free here: the second one may not fit." : "Omen: adds two modifiers.",
         );
@@ -723,10 +835,11 @@ export function applyCurrency(
       const side = omen("Sinistral Erasure") ? "prefix" : omen("Dextral Erasure") ? "suffix" : undefined;
       if (side && used(side) === 0) return fail(`No ${side} to remove.`);
       // A side that is full gets a new mod only when one of its mods is the one removed.
-      canPrefix = used("prefix") < rareMax || (used("prefix") > 0 && side !== "suffix");
-      canSuffix = used("suffix") < rareMax || (used("suffix") > 0 && side !== "prefix");
+      canPrefix = roomFor("prefix") || (used("prefix") > 0 && side !== "suffix");
+      canSuffix = roomFor("suffix") || (used("suffix") > 0 && side !== "prefix");
       destructive = true;
       const mods = removableAffixes((m) => !side || m.kind === side);
+      if (mods.length === 0) return nothingToRemove(side);
       removal = omen("Whittling") ? whittled(mods) : randomRemoval(mods, sideWords(side));
       note = "The removed modifier's family can come back too.";
       break;
