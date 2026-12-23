@@ -660,7 +660,7 @@ input[type="number"] { width: 5em; }
 .assumptions h4 { margin: 0; color: inherit; }
 .assumptions .hint { color: inherit; }
 .assumptions label { margin-top: 0.35em; }
-.family { display: flex; align-items: center; gap: 0.5em; width: 100%; margin-top: 0.2em; padding: 0.4em 0.8em; border-radius: 5px; background: var(--raised); text-align: left; font-size: calc(var(--u) * 1); }
+.family { display: flex; align-items: center; gap: 0.5em; width: 100%; margin-top: 0.15em; padding: 0.24em 0.8em; border-radius: 5px; background: var(--raised); text-align: left; font-size: calc(var(--u) * 1); }
 .family:disabled { background: var(--raised); color: var(--text); }
 .family .count { margin-left: auto; color: var(--text2); font-weight: 400; font-size: 0.9em; white-space: nowrap; }
 .family .yes { color: var(--good); font-weight: 600; margin-right: 0.8em; }
