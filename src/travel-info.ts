@@ -8,7 +8,9 @@ const say = (text: string) => text;
 
 export const TRAVEL_WARNING = say("⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.");
 /** Under the warning: what the login is also used for. */
-export const TRAVEL_SEARCHES = say("While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.");
+export const TRAVEL_SEARCHES = say("While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.");
+/** The same words as IGNORED in trade_session.rs. */
+export const LOGIN_STOPPED = say("Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.");
 export const TRAVEL_ACCEPT = say("I understand that my account could be sanctioned or banned, and I turn this on at my own risk.");
 
 export interface Source {

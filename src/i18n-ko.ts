@@ -1042,8 +1042,16 @@ export const KO: Record<string, string> = {
     "{age} 전에 검색했습니다.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "현재 매물을 보기 위해 이 검색을 거래소에 다시 보냅니다. 거래소의 검색 제한에 포함됩니다.",
-  "While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.":
-    "이 기능이 켜져 있는 동안 로그인은 이동할 때만 보내지는 것이 아닙니다. 가격 확인과 검색을 할 때마다 www.pathofexile.com에 함께 보내지므로, 사이트가 이를 내 계정과 연결할 수 있습니다.",
+  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
+    "여기에 로그인이 저장되어 있는 동안 로그인은 이동할 때만 보내지는 것이 아닙니다. 가격 확인과 검색을 할 때마다 www.pathofexile.com에 함께 보내지므로, 사이트가 이를 내 계정과 연결할 수 있습니다. 원하지 않으면 로그아웃하거나 이 기능을 끄세요. 그러면 계정 없이 검색합니다.",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "로그인이 인식되지 않거나 만료되었습니다. 계정 없이 검색합니다. 옵션 → 가격 확인에서 새로 저장하세요.",
+  "Searches: with your account.":
+    "검색: 내 계정으로.",
+  "Searches: with your account, recognised by the trade site.":
+    "검색: 내 계정으로, 거래소가 인식함.",
+  "Searches: without an account.":
+    "검색: 계정 없이.",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "이 기능이 켜져 있고 로그인이 저장되어 있으면, 이동할 때뿐 아니라 가격 확인과 검색을 할 때도 로그인을 거래소에 보냅니다.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":

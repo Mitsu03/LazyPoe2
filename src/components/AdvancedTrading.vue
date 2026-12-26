@@ -51,9 +51,10 @@ import type { ItemRules } from "../item/item-rules";
 import { SALE_TYPES, type TradeOptions } from "../item/trade";
 import { exchangeOffers, exchangeRates, marketName, payingWith, sortOffers } from "../item/market";
 import { errorText } from "../item/listing";
+import LoginNote from "./LoginNote.vue";
 import SearchAge from "./SearchAge.vue";
 import TradeError from "./TradeError.vue";
-import { travelState, watchTravel } from "../travel";
+import { loginStopped, travelState, watchTravel } from "../travel";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { answeredAt, isOwnAccount, toListing, type SearchAnswer } from "../item/trade-listing";
 import { latestSearch } from "../item/latest-search";
@@ -91,7 +92,7 @@ const error = ref("");
 watchTravel();
 /** The trade site refuses heavy searches without a login: said in words, with what to do. */
 const tradeError = (e: unknown) =>
-  /too complex/i.test(String(e)) && !(travelState.on && travelState.login)
+  /too complex/i.test(String(e)) && !(travelState.on && travelState.login && !loginStopped())
     ? t("The trade site finds this search too heavy to answer without a login. Use fewer modifiers here, or press Trade site: it opens the same search there, where your login raises the limit.")
     : errorText(e);
 const run = latestSearch();
@@ -288,7 +289,7 @@ async function fetchNext(own: Session) {
   const r = own.results!;
   const ids = r.ids.slice(r.fetched, r.fetched + PAGE);
   if (!ids.length) return;
-  const answer = (await invoke<any[]>("trade_fetch", { searchId: r.id, ids })).filter(Boolean);
+  const answer = (await invoke<any[]>("trade_fetch", { searchId: r.id, ids, instant: !!instantBuyoutFromSearch(r.query) })).filter(Boolean);
   if (own.results !== r) return;
   r.fetched += ids.length;
   // The user's own listings are left out, unless a seller was asked for.
@@ -534,6 +535,7 @@ watch(
               <span v-if="session.results.own"> · {{ t("{n} of your own left out", { n: session.results.own }) }}</span>
               <span v-if="stale" class="stale"> · {{ t("the search changed: press Search again") }}</span>
             </p>
+            <LoginNote />
             <SearchAge :at="session.results.at" :reused="session.results.reused" :busy="loading" :stale="stale" @refresh="searchItems(true)" />
             <TradeListings
               v-if="session.results.listings.length" :listings="session.results.listings" :league="session.results.league" :query="query"

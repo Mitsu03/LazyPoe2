@@ -1010,8 +1010,16 @@ export const ZH_HANT: Record<string, string> = {
     "{age}前搜尋。",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "將此搜尋再次傳送到交易網站，以取得目前的刊登。這會計入網站的次數限制。",
-  "While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.":
-    "此功能開啟期間，您的登入不只在前往時傳送：每次查價與每次搜尋也會一併傳送到 www.pathofexile.com，因此網站可以將它們與您的帳號連結。",
+  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
+    "只要這裡儲存了登入，它不只在前往時傳送：每次查價與每次搜尋也會一併傳送到 www.pathofexile.com，因此網站可以將它們與您的帳號連結。若要避免，請登出或關閉此功能：之後的搜尋就不會使用帳號。",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "登入未被識別或已過期：搜尋不會使用您的帳號。請在「選項 → 查價」中儲存新的登入。",
+  "Searches: with your account.":
+    "搜尋：使用您的帳號。",
+  "Searches: with your account, recognised by the trade site.":
+    "搜尋：使用您的帳號，交易網站已識別。",
+  "Searches: without an account.":
+    "搜尋：不使用帳號。",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "此功能開啟且已儲存登入時，您的登入也會隨查價與搜尋傳送到交易網站，而不只是在前往時。",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":

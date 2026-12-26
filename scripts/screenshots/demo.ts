@@ -226,7 +226,7 @@ mockWindows(view === "overlay" ? "overlay" : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
-let travel = { on: !!params.get("travel"), login: params.get("travel") === "login" };
+let travel = { on: !!params.get("travel"), login: params.get("travel") === "login", state: params.get("login") ?? "unknown" };
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -282,18 +282,18 @@ mockIPC(
             ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),
           ],
         };
-      // &travel=on|login: turned on, without or with a (made up) login.
+      // &travel=on|login: turned on, without or with a (made up) login. &login=recognised|ignored|refused.
       case "travel_status":
         return travel;
       case "travel_turn_on":
-        travel = { on: true, login: false };
+        travel = { on: true, login: false, state: "unknown" };
         return travel;
       case "travel_turn_off":
-        travel = { on: false, login: false };
+        travel = { on: false, login: false, state: "unknown" };
         return travel;
       case "travel_sign_in":
       case "travel_sign_out":
-        travel = { on: true, login: cmd === "travel_sign_in" };
+        travel = { on: true, login: cmd === "travel_sign_in", state: "unknown" };
         return travel;
       case "trade_travel":
         // &refuse=…: the error of the app.

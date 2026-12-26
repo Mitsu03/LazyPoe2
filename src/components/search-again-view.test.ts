@@ -26,6 +26,7 @@ const { errorText, waitEnd } = await import("../item/listing");
 beforeAll(() => { vi.stubGlobal("document", { activeElement: null }); });
 afterAll(() => { vi.unstubAllGlobals(); });
 
+let status: object | false = false;
 let search: (args: { fresh: boolean }) => object;
 const listing = (id: string) => ({ id, listing: { price: { amount: 5, currency: "divine" }, account: { name: "Seller#1" }, indexed: "2026-12-22T00:00:00Z" }, item: { typeLine: "Gold Ring" } });
 const found = { id: "s1", total: 3, result: ["a", "b", "c"] };
@@ -36,9 +37,11 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
   calls.invoke.mockReset();
   search = () => found;
+  status = false;
   calls.invoke.mockImplementation(async (command: string, args: any) => {
     if (command === "trade_search") return search(args);
     if (command === "trade_fetch") return args.ids.map(listing);
+    if (command === "travel_status") return status;
     if (command === "price_leagues") return [];
     return false;
   });
@@ -132,6 +135,25 @@ it("Advanced Trading: found again with its age, Refresh sends it", async () => {
   expect(searches()).toEqual([false, true]);
   expect(again.problems).toEqual([]);
   again.close();
+});
+
+it("a login the site doesn't know is said with the prices, once, and nothing more is sent", async () => {
+  const { travelState } = await import("../travel");
+  const { root, close } = await open(TradePanel as Component);
+  const notes = () => root.all("p").filter((p) => String(p.props.class ?? "").includes("login-note")).length;
+  expect(notes()).toBe(0);
+  Object.assign(travelState, { on: true, login: true, state: "ignored" });
+  await flush();
+  expect(notes()).toBe(1);
+  // Another one saved: gone at once.
+  Object.assign(travelState, { state: "unknown" });
+  await flush();
+  expect(notes()).toBe(0);
+  Object.assign(travelState, { on: false, login: false });
+  expect(searches()).toEqual([false]);
+  // The backend is told which offers should have a ticket: these are Instant Buyout only.
+  expect(calls.invoke.mock.calls.filter(([c]) => c === "trade_fetch").map(([, args]) => (args as { instant: boolean }).instant)).toEqual([true]);
+  close();
 });
 
 it("reads the errors of the trade site", () => {

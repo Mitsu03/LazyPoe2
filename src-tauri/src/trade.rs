@@ -23,7 +23,7 @@ use tauri_plugin_http::reqwest;
 use tauri_plugin_http::reqwest::header::{COOKIE, HeaderMap, HeaderValue};
 
 use crate::trade_cache::{self, Key};
-use crate::trade_session;
+use crate::trade_session::{self, LoginState};
 
 const API: &str = "https://www.pathofexile.com/api/trade2";
 /// Listings fetched in one request (the API's maximum).
@@ -105,7 +105,7 @@ fn retry_after(headers: &HeaderMap) -> Option<u64> {
 
 /// One line for the log: the mode, the limits and where they stand. Only names, digits and separators
 /// of these headers: nothing of the login, the account or the search.
-fn measure(account: bool, status: u16, moved: bool, headers: &HeaderMap) -> String {
+fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: &HeaderMap) -> String {
     let numbers = |text: &str| {
         let kept: String = text.chars().filter(|c| c.is_ascii_digit() || matches!(c, ':' | ',')).take(120).collect();
         if kept.is_empty() { "none".to_string() } else { kept }
@@ -116,8 +116,15 @@ fn measure(account: bool, status: u16, moved: bool, headers: &HeaderMap) -> Stri
         .map(|p| format!("{} limits {} state {}", p.name.chars().take(20).collect::<String>(), numbers(&p.limits), numbers(&p.state)))
         .collect();
     format!(
-        "Trade search {} login: answer {status}{}; {}; retry-after {}",
+        "Trade search {} login{}: answer {status}{}; {}; retry-after {}",
         if account { "WITH" } else { "WITHOUT" },
+        // As known before this search: its own listings tell, just after.
+        match (account, known) {
+            (false, _) => "",
+            (true, LoginState::Recognised) => " (account recognised: yes)",
+            (true, LoginState::Unknown) => " (account recognised: unknown yet)",
+            (true, LoginState::Ignored | LoginState::Refused) => " (account recognised: no)",
+        },
         // Sent on to another address by the site: that would count twice.
         if moved { " (redirected)" } else { "" },
         if rules.is_empty() { "no limits given".into() } else { rules.join("; ") },
@@ -283,18 +290,41 @@ fn with_login(request: reqwest::RequestBuilder, login: &str) -> Result<reqwest::
 
 /// A search, its listings or offers. With the login when there is one to send (`trade_session::usable`):
 /// the listings then carry their travel ticket. Sent once, whatever the answer.
-async fn send(login: Option<&str>, kind: Kind, request: impl FnOnce(reqwest::Client) -> reqwest::RequestBuilder) -> Result<Value, String> {
+async fn send(app: &AppHandle, login: Option<&str>, kind: Kind, request: impl FnOnce(reqwest::Client) -> reqwest::RequestBuilder) -> Result<Value, String> {
     let (status, body) = ask(kind, login.is_some(), prepare(login, request)?).await?;
-    answer(login.is_some(), status, &body)
-}
-
-/// 401 or 403 to a request that had the login: it isn't sent any more, and the user is told.
-fn answer(account: bool, status: reqwest::StatusCode, body: &[u8]) -> Result<Value, String> {
-    if account && is_refusal(status) {
-        trade_session::refused();
+    // 401 or 403 to a request that had the login: it isn't sent any more, and the user is told.
+    if let Some(login) = login.filter(|_| is_refusal(status)) {
+        learned(app, login, LoginState::Refused);
         return Err(trade_session::REFUSED.into());
     }
-    read(status, body)
+    read(status, &body)
+}
+
+/// Every window hears of a change, for its notice and Options.
+fn learned(app: &AppHandle, login: &str, state: LoginState) {
+    if trade_session::learned(login, state) {
+        trade_session::tell(app);
+    }
+}
+
+/// Whether the site knew the account, from listings asked for with the login (nothing more is sent to
+/// find out). It answers an expired login as if there were none: 200, without any ticket.
+///
+/// - One ticket is enough for yes: without an account there is none.
+/// - No takes several Instant Buyout offers (`instant`: the search asked for these only), of several
+///   sellers, and not one ticket. In-person offers, or a few of one seller (the user's own can't be
+///   travelled to), say nothing.
+fn recognised(listings: &Value, instant: bool) -> LoginState {
+    let listings: Vec<&Value> = listings.as_array().into_iter().flatten().map(|entry| &entry["listing"]).filter(|l| l.is_object()).collect();
+    let ticket = |l: &&Value| ["hideout_token", "whisper_token"].iter().any(|name| l[name].as_str().is_some_and(|t| !t.is_empty()));
+    if listings.iter().any(ticket) {
+        return LoginState::Recognised;
+    }
+    let mut sellers: Vec<_> = listings.iter().filter_map(|l| l["account"]["name"].as_str()).collect();
+    let enough = sellers.len() >= 3;
+    sellers.sort_unstable();
+    sellers.dedup();
+    if instant && enough && sellers.len() >= 2 { LoginState::Ignored } else { LoginState::Unknown }
 }
 
 fn prepare(login: Option<&str>, request: impl FnOnce(reqwest::Client) -> reqwest::RequestBuilder) -> Result<reqwest::RequestBuilder, String> {
@@ -326,7 +356,7 @@ async fn ask(kind: Kind, account: bool, request: reqwest::RequestBuilder) -> Res
     let status = response.status();
     if matches!(kind, Kind::Search) {
         // At most one line per search really sent, which the limits themselves keep few.
-        crate::log::line(measure(account, status.as_u16(), asked.is_some_and(|url| url != *response.url()), response.headers()));
+        crate::log::line(measure(account, trade_session::state(), status.as_u16(), asked.is_some_and(|url| url != *response.url()), response.headers()));
     }
     let wait = with_limiter(kind, |l| {
         l.learn(account, response.headers(), now);
@@ -360,7 +390,7 @@ pub async fn trade_search(app: AppHandle, league: String, query: Value, fresh: b
     }
     let Key::Search { league, query, .. } = &key else { unreachable!() };
     crate::debug::line(format!("[trade] search in {league}"));
-    let result = send(login.as_deref(), Kind::Search, |client| search_request(client, league, query)).await?;
+    let result = send(&app, login.as_deref(), Kind::Search, |client| search_request(client, league, query)).await?;
     crate::debug::line(format!("[trade] {} results", result["total"]));
     trade_cache::put(key, &result);
     Ok(result)
@@ -373,14 +403,15 @@ pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Res
     let url = format!("{API}/exchange/poe2/{}", urlencode(&league));
     crate::debug::line(format!("[trade] exchange in {league}"));
     let request = |client: reqwest::Client| client.post(&url).header("Content-Type", "application/json").body(query.to_string());
-    let result = send(trade_session::usable(&app).as_deref(), Kind::Exchange, request).await?;
+    let result = send(&app, trade_session::usable(&app).as_deref(), Kind::Exchange, request).await?;
     crate::debug::line(format!("[trade] {} exchange offers", result["total"]));
     Ok(result)
 }
 
-/// The listings (price, seller, item) of up to 10 ids of a search.
+/// The listings (price, seller, item) of up to 10 ids of a search. `instant`: it only asked for Instant
+/// Buyout offers.
 #[tauri::command]
-pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) -> Result<Value, String> {
+pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>, instant: bool) -> Result<Value, String> {
     if ids.is_empty() || ids.len() > FETCH_MAX || !ids.iter().chain([&search_id]).all(|s| s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
         return Err("bad listing ids".into());
     }
@@ -391,7 +422,13 @@ pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) ->
     if let Some((listings, _)) = key.as_ref().and_then(trade_cache::get) {
         return Ok(listings);
     }
-    let listings = send(login.as_deref(), Kind::Fetch, |client| client.get(&url)).await?["result"].take();
+    let listings = send(&app, login.as_deref(), Kind::Fetch, |client| client.get(&url)).await?["result"].take();
+    if let Some(login) = &login {
+        match recognised(&listings, instant) {
+            LoginState::Unknown => {}
+            state => learned(&app, login, state),
+        }
+    }
     if let Some(key) = key {
         trade_cache::put(key, &listings);
     }
@@ -447,8 +484,8 @@ fn travel_answer(status: reqwest::StatusCode, body: &[u8]) -> Result<(), String>
 #[tauri::command]
 pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
     let _one = OneTravel::begin(&TRAVELLING)?;
-    if trade_session::is_refused() {
-        return Err(trade_session::REFUSED.into());
+    if let Some(why) = trade_session::stopped(trade_session::state()) {
+        return Err(why.into());
     }
     let login = trade_session::usable(&app).ok_or(NO_LOGIN)?;
     if token.is_empty() {
@@ -458,7 +495,7 @@ pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
         Ok((status, body)) => {
             crate::debug::line(format!("[trade] travel to hideout: the site answered {}", status.as_u16()));
             if is_refusal(status) {
-                trade_session::refused();
+                learned(&app, &login, LoginState::Refused);
             }
             travel_answer(status, &body)
         }
@@ -519,7 +556,7 @@ mod tests {
         assert_eq!(limiter.wait(false, now + secs(80)), None);
     }
 
-    /// The limits given on 27 December 2026, the same with and without a login, and two counted after one search.
+    /// The limits given without a login on 27 December 2026, and two counted after one search.
     #[test]
     fn follows_the_count_of_the_site_when_it_is_higher() {
         let rules = [("X-Rate-Limit-Rules", "Ip"), ("X-Rate-Limit-Ip", "5:10:60,15:60:300,30:300:1800,600:21600:3600")];
@@ -639,14 +676,15 @@ mod tests {
             ("X-Rate-Limit-Ip-State", "1:10:0,1:60:0"),
         ];
         assert_eq!(
-            measure(true, 200, false, &headers(&given)),
-            "Trade search WITH login: answer 200; account limits 3:5:60 state 1:5:0; ip limits 5:10:60,15:60:300 state 1:10:0,1:60:0; retry-after none"
+            measure(true, LoginState::Recognised, 200, false, &headers(&given)),
+            "Trade search WITH login (account recognised: yes): answer 200; account limits 3:5:60 state 1:5:0; ip limits 5:10:60,15:60:300 state 1:10:0,1:60:0; retry-after none"
         );
-        assert_eq!(measure(false, 429, true, &headers(&[("Retry-After", "77")])), "Trade search WITHOUT login: answer 429 (redirected); no limits given; retry-after 77");
+        assert_eq!(measure(false, LoginState::Unknown, 429, true, &headers(&[("Retry-After", "77")])), "Trade search WITHOUT login: answer 429 (redirected); no limits given; retry-after 77");
         // Whatever the site would put there: only digits and separators, and short.
         let long = "9".repeat(5000);
         let odd = measure(
             true,
+            LoginState::Unknown,
             200,
             false,
             &headers(&[("X-Rate-Limit-Rules", "Ip,Name#1234"), ("X-Rate-Limit-Ip", "Seller POESESSID=zz"), ("X-Rate-Limit-Ip-State", &long), ("Set-Cookie", LOGIN), ("X-Account", "Name")]),
@@ -656,14 +694,19 @@ mod tests {
     }
 
     #[test]
-    fn a_refusal_stops_the_login_only_when_it_was_sent() {
-        let told = |account, status| answer(account, reqwest::StatusCode::from_u16(status).unwrap(), br#"{"error":{"message":"Forbidden"}}"#).unwrap_err();
-        assert_eq!(told(false, 403), "the trade site answered 403 Forbidden: Forbidden");
-        assert_eq!(told(true, 400), "the trade site answered 400 Bad Request: Forbidden");
-        assert!(!trade_session::is_refused());
-        for status in [401, 403] {
-            assert_eq!(told(true, status), trade_session::REFUSED);
-            assert!(trade_session::is_refused());
+    fn tells_an_ignored_login_from_the_listings_only_when_sure() {
+        let offer = |seller: &str, ticket: Value| json!({ "id": "x", "listing": { "account": { "name": seller }, "hideout_token": ticket }, "item": {} });
+        let none = |seller: &str| offer(seller, Value::Null);
+        let without = json!([none("A#1"), none("B#2"), none("C#3")]);
+        assert_eq!(recognised(&without, true), LoginState::Ignored);
+        // One ticket among them, on an offer to buy at once or in person: the account is known.
+        assert_eq!(recognised(&json!([none("A#1"), none("B#2"), offer("C#3", "ticket".into())]), true), LoginState::Recognised);
+        let in_person = json!({ "listing": { "account": { "name": "D#4" }, "whisper_token": "ticket" } });
+        assert_eq!(recognised(&json!([none("A#1"), in_person]), false), LoginState::Recognised);
+        // Nothing sure: a search that isn't only of Instant Buyout, no listing left, too few, or one seller.
+        assert_eq!(recognised(&without, false), LoginState::Unknown);
+        for unsure in [json!([]), Value::Null, json!([null, null, null]), json!([none("A#1"), none("B#2"), null]), json!([none("A#1"), none("A#1"), none("A#1"), none("A#1")]), json!([{}, {}, {}])] {
+            assert_eq!(recognised(&unsure, true), LoginState::Unknown, "{unsure}");
         }
     }
 

@@ -92,7 +92,7 @@ describe("the code keeps the limits", () => {
     // Searches, listings and offers: one way to send them, with the login only if it may be.
     expect(rust["trade.rs"]!.match(/with_login\(/g)).toHaveLength(3);
     expect(rust["trade.rs"]!.match(/trade_session::usable\(&app\)/g)).toHaveLength(4);
-    expect(found(rust, /\bsend\((?:login|trade_session)[^,]*, (Kind::\w+)/g)).toEqual(["Exchange", "Fetch", "Search"].map((k) => `trade.rs: Kind::${k}`));
+    expect(found(rust, /\bsend\(&app, (?:login|trade_session)[^,]*, (Kind::\w+)/g)).toEqual(["Exchange", "Fetch", "Search"].map((k) => `trade.rs: Kind::${k}`));
   });
 
   it("the login and the ticket are in no log, no file but their own, and no answer to a window", () => {
@@ -103,7 +103,7 @@ describe("the code keeps the limits", () => {
     }
     expect(filesWith(rust, /travel-login/)).toEqual(["trade_session.rs"]);
     expect(filesWith(rust, /trade_session::(?:usable|saved)/)).toEqual(["trade.rs"]);
-    expect(rust["trade_session.rs"]).toMatch(/struct TravelStatus \{\s*pub on: bool,\s*pub login: bool,\s*\}/);
+    expect(rust["trade_session.rs"]).toMatch(/struct TravelStatus \{\s*pub on: bool,\s*pub login: bool,\s*pub state: LoginState,\s*\}/);
     for (const file of ["backup.rs", "diagnostics.rs"]) expect(rust[file], file).not.toMatch(/poesessid|travel-login|usable/i);
     expect(filesWith(ui, /debugLog\([^\n]*(?:hideoutToken|ticket|login)/)).toEqual([]);
   });
@@ -127,7 +127,9 @@ describe("the warning and its explanation", () => {
     expect(ui["components/TravelSettings.vue"]).toContain("t(TRAVEL_SEARCHES)");
     expect(ui["components/HelpPage.vue"]).toContain("your login also goes to the trade site with your price checks and searches");
     expect(ui["components/HelpGuide.vue"]).toContain("which then also goes with your searches");
-    const texts = [info.TRAVEL_WARNING, info.TRAVEL_SEARCHES, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
+    expect(info.TRAVEL_SEARCHES).toContain("To avoid it, sign out or turn this off");
+    expect(rust["trade_session.rs"]).toContain(`const IGNORED: &str = "${info.LOGIN_STOPPED}";`);
+    const texts = [info.TRAVEL_WARNING, info.LOGIN_STOPPED, info.TRAVEL_SEARCHES, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
     const french = new Set(dictionaryKeys(frenchSource, "FR"));
     expect(texts.filter((text) => !french.has(text) || !ES[text] || !RU[text] || !KO[text] || !ZH_HANT[text])).toEqual([]);
     // A higher limit isn't promised: it isn't measured.
@@ -170,7 +172,7 @@ describe("the views", () => {
   });
 
   /** A list of offers, with travel as the app says it is. */
-  async function open(view: "TradeListings" | "ExchangeOffers" | "TravelSettings", status: { on: boolean; login: boolean }) {
+  async function open(view: "TradeListings" | "ExchangeOffers" | "TravelSettings", status: { on: boolean; login: boolean; state?: string }) {
     calls.invoke.mockImplementation(async (command: string) => {
       if (command === "travel_status") return status;
       if (command === "trade_travel") return answerTravel();
@@ -235,6 +237,19 @@ describe("the views", () => {
     expect(sent("trade_travel")).toHaveLength(1);
     expect(sent("hide_overlay")).toEqual([]);
     expect(houses()).toHaveLength(2);
+  });
+
+  it.each([
+    [{ on: false, login: false }, "Searches: without an account."],
+    [{ on: true, login: false }, "Searches: without an account."],
+    [{ on: true, login: true, state: "unknown" }, "Searches: with your account."],
+    [{ on: true, login: true, state: "recognised" }, "Searches: with your account, recognised by the trade site."],
+    [{ on: true, login: true, state: "ignored" }, "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check."],
+    [{ on: true, login: true, state: "refused" }, "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check."],
+  ])("the options say how the searches go: %o", async (status, shown) => {
+    const { root } = await open("TravelSettings", status);
+    expect(root.all("p").filter((p) => String(p.props.class ?? "").includes("searches-state")).map((p) => p.text)).toEqual([shown]);
+    expect(calls.invoke.mock.calls.map(([c]) => c)).toEqual(["travel_status"]);
   });
 
   it("without a login, the click only says where to add it", async () => {

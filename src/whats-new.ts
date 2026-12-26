@@ -26,6 +26,64 @@ const sameEverywhere = (text: string): Text => ({ en: text, fr: text, es: text }
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
 {
+  "version": "0.3.47",
+  "kind": "features",
+  "title": {
+    "en": "Fewer wasted trade searches",
+    "fr": "Moins de recherches gaspillées sur le site d’échange",
+    "es": "Menos búsquedas desperdiciadas en el sitio de comercio",
+    "ru": "Меньше лишних запросов к торговому сайту",
+    "ko": "낭비되는 거래소 검색 감소",
+    "zh-Hant": "減少浪費的交易搜尋"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Your trade-site login, if you saved one for Travel to a seller’s hideout, now also goes with your price checks and searches, so the site can link them to your account. To avoid it, sign out or turn travel off in Options → Price check: searches then go without an account. No login saved: nothing changes.",
+          "fr": "Votre connexion au site d’échange, si vous en avez enregistré une pour le voyage au repaire d’un vendeur, part maintenant aussi avec vos vérifications de prix et vos recherches, que le site peut donc relier à votre compte. Pour l’éviter, déconnectez-vous ou désactivez le voyage dans Options → Prix : les recherches partent alors sans compte. Aucune connexion enregistrée : rien ne change.",
+          "es": "Su sesión del sitio de comercio, si guardó una para el viaje a la guarida de un vendedor, ahora también se envía con sus consultas de precio y búsquedas, así que el sitio puede vincularlas a su cuenta. Para evitarlo, cierre la sesión o desactive el viaje en Opciones → Consulta de precio: las búsquedas se envían entonces sin cuenta. Sin sesión guardada, nada cambia.",
+          "ru": "Если вы сохранили вход на торговый сайт для перехода в убежище продавца, теперь он отправляется и с проверками цены, и с поисками, поэтому сайт может связать их с вашим аккаунтом. Чтобы этого не было, выйдите или выключите переход в «Настройки → Проверка цены»: тогда поиск идёт без аккаунта. Если вход не сохранён, ничего не меняется.",
+          "ko": "판매자의 은신처로 이동하기 위해 거래소 로그인을 저장했다면, 이제 가격 확인과 검색을 할 때도 로그인을 함께 보내므로 사이트가 이를 내 계정과 연결할 수 있습니다. 원하지 않으면 옵션 → 가격 확인에서 로그아웃하거나 이동 기능을 끄세요. 그러면 계정 없이 검색합니다. 저장된 로그인이 없으면 달라지는 것이 없습니다.",
+          "zh-Hant": "若您為了前往賣家的藏身處而儲存了交易網站的登入，現在查價與搜尋時也會一併傳送，因此網站可以將它們與您的帳號連結。若要避免，請在「選項 → 查價」中登出或關閉前往功能：之後的搜尋就不會使用帳號。未儲存登入時，一切不變。"
+        },
+        {
+          "en": "If the site no longer recognises this login, LazyPoe2 stops sending it and says so; save a new one to use it again.",
+          "fr": "Si le site ne reconnaît plus cette connexion, LazyPoe2 cesse de l’envoyer et le dit ; enregistrez-en une nouvelle pour l’utiliser de nouveau.",
+          "es": "Si el sitio ya no reconoce esta sesión, LazyPoe2 deja de enviarla y lo dice; guarde una nueva para volver a usarla.",
+          "ru": "Если сайт больше не распознаёт этот вход, LazyPoe2 перестаёт его отправлять и сообщает об этом; сохраните новый, чтобы снова его использовать.",
+          "ko": "사이트가 이 로그인을 더 이상 인식하지 못하면 LazyPoe2는 전송을 멈추고 이를 알려 줍니다. 다시 사용하려면 새로 저장하세요.",
+          "zh-Hant": "若網站不再識別此登入，LazyPoe2 會停止傳送並告知您；儲存新的登入即可再次使用。"
+        },
+        {
+          "en": "The same search asked again within two minutes shows the same result, with its age, and sends nothing. The Refresh button asks the trade site again.",
+          "fr": "La même recherche refaite dans les deux minutes montre le même résultat, avec son âge, et n’envoie rien. Le bouton Actualiser interroge de nouveau le site d’échange.",
+          "es": "La misma búsqueda repetida en menos de dos minutos muestra el mismo resultado, con su antigüedad, y no envía nada. El botón Actualizar vuelve a preguntar al sitio de comercio.",
+          "ru": "Тот же поиск, повторённый в течение двух минут, показывает тот же результат и его возраст и ничего не отправляет. Кнопка «Обновить» снова запрашивает торговый сайт.",
+          "ko": "같은 검색을 2분 안에 다시 하면 같은 결과를 경과 시간과 함께 보여 주고 아무것도 보내지 않습니다. 새로 고침 버튼을 누르면 거래소에 다시 요청합니다.",
+          "zh-Hant": "兩分鐘內再次進行相同的搜尋，會顯示相同的結果及其經過時間，且不會傳送任何內容。「重新整理」按鈕會再次詢問交易網站。"
+        },
+        {
+          "en": "When the trade site asks to wait, the time left is counted down.",
+          "fr": "Quand le site d’échange demande d’attendre, le temps restant s’affiche en compte à rebours.",
+          "es": "Cuando el sitio de comercio pide esperar, se muestra la cuenta atrás del tiempo restante.",
+          "ru": "Когда торговый сайт просит подождать, показан обратный отсчёт оставшегося времени.",
+          "ko": "거래소가 대기를 요구하면 남은 시간이 카운트다운으로 표시됩니다.",
+          "zh-Hant": "交易網站要求等待時，會倒數顯示剩餘時間。"
+        },
+        {
+          "en": "Fixed: a missing price no longer hides the modifier guaranteed by an essence, an alloy or a liquid emotion.",
+          "fr": "Corrigé : un prix manquant ne cache plus le modificateur garanti par une essence, un alliage ou une émotion liquide.",
+          "es": "Corregido: un precio que falta ya no oculta el modificador garantizado por una esencia, una aleación o una emoción líquida.",
+          "ru": "Исправлено: отсутствующая цена больше не скрывает свойство, которое гарантирует сущность, сплав или жидкая эмоция.",
+          "ko": "수정: 가격이 없어도 에센스, 합금, 액체 감정이 보장하는 속성이 더 이상 가려지지 않습니다.",
+          "zh-Hant": "已修正：缺少價格時，不再遮住精髓、合金或液態情緒所保證的詞綴。"
+        }
+      ]
+    }
+  ]
+},
+{
   "version": "0.3.46",
   "kind": "features",
   "title": {

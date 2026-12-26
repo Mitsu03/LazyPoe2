@@ -1127,8 +1127,16 @@ export const RU: Record<string, string> = {
     "Поиск выполнен {age} назад.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Снова отправляет этот поиск на торговый сайт, чтобы получить текущие предложения. Он учитывается в лимите сайта.",
-  "While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.":
-    "Пока это включено, ваш вход отправляется не только при переходе: он уходит на www.pathofexile.com и с каждой проверкой цены, и с каждым поиском, поэтому сайт может связать их с вашим аккаунтом.",
+  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
+    "Пока здесь сохранён вход, он отправляется не только при переходе: он уходит на www.pathofexile.com и с каждой проверкой цены, и с каждым поиском, поэтому сайт может связать их с вашим аккаунтом. Чтобы этого не было, выйдите или выключите функцию: тогда поиск идёт без аккаунта.",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "Вход не распознан или устарел: поиск идёт без вашего аккаунта. Сохраните новый в «Настройки → Проверка цены».",
+  "Searches: with your account.":
+    "Поиск: с вашим аккаунтом.",
+  "Searches: with your account, recognised by the trade site.":
+    "Поиск: с вашим аккаунтом, торговый сайт его распознал.",
+  "Searches: without an account.":
+    "Поиск: без аккаунта.",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "Пока функция включена и вход сохранён, он отправляется на торговый сайт и с вашими проверками цены и поисками, а не только при переходе.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":

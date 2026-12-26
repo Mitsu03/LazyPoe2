@@ -94,7 +94,8 @@ describe("screen read", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(300);
-  });
+    // Some 1900 bases, twice: 1.5 s alone, over the usual 5 s while the game uses the processor.
+  }, 20_000);
 
   it("finds priced items by name, OCR slips and stacks included", () => {
     const names = ["Greater Rune of Leadership", "Rune of Leadership", "Exalted Orb", "Divine Orb"];

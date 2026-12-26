@@ -13,7 +13,6 @@
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -32,16 +31,33 @@ const OLD_FILES: [&str; 2] = ["trade-login.bin", "trade-login.bin.tmp"];
 
 pub const REFUSED: &str = "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.";
 
+pub const IGNORED: &str = "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.";
+
 /// Read once, kept in memory while the app runs.
 static SESSION: Mutex<Option<Option<String>>> = Mutex::new(None);
-/// The site answered 401 or 403 to this login: not sent again until another one is saved.
-static WAS_REFUSED: AtomicBool = AtomicBool::new(false);
+/// What the site's answers say of the saved login. In memory only: asked again at the next start.
+static STATE: Mutex<LoginState> = Mutex::new(LoginState::Unknown);
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LoginState {
+    /// Nothing said it yet.
+    Unknown,
+    /// The site gave tickets, which only a logged-in account gets.
+    Recognised,
+    /// The site ignored it (expired, most likely): not sent again until another one is saved.
+    Ignored,
+    /// 401 or 403: not sent again until another one is saved.
+    Refused,
+}
 
 #[derive(Clone, Debug, Serialize)]
 pub struct TravelStatus {
     pub on: bool,
     /// Whether a login is saved (the value itself never leaves the backend).
     pub login: bool,
+    /// What the site made of it.
+    pub state: LoginState,
 }
 
 fn accepted(settings: &Settings) -> bool {
@@ -83,23 +99,47 @@ fn saved(app: &AppHandle) -> Option<String> {
         .clone()
 }
 
-/// The login to send: none while travel is off, nor once the site refused it.
+/// The login to send: none while travel is off, nor once the site refused or ignored it.
 pub fn usable(app: &AppHandle) -> Option<String> {
-    to_send(on(app), is_refused(), || saved(app))
+    to_send(on(app), stopped(state()).is_some(), || saved(app))
 }
 
-fn to_send(on: bool, refused: bool, saved: impl FnOnce() -> Option<String>) -> Option<String> {
-    if on && !refused { saved() } else { None }
+fn to_send(on: bool, stopped: bool, saved: impl FnOnce() -> Option<String>) -> Option<String> {
+    if on && !stopped { saved() } else { None }
 }
 
-pub fn is_refused() -> bool {
-    WAS_REFUSED.load(Ordering::SeqCst)
+pub fn state() -> LoginState {
+    *STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The site refused the login: it isn't sent any more.
-pub fn refused() {
-    WAS_REFUSED.store(true, Ordering::SeqCst);
-    crate::log::line("Travel to hideout: the trade site refused the login, not sent again: searches go without it.");
+/// Why this login isn't sent any more, in words.
+pub fn stopped(state: LoginState) -> Option<&'static str> {
+    match state {
+        LoginState::Refused => Some(REFUSED),
+        LoginState::Ignored => Some(IGNORED),
+        LoginState::Unknown | LoginState::Recognised => None,
+    }
+}
+
+/// What an answer to a request that carried `login` says of it. Whether that changed something: an
+/// answer that comes after another login was saved doesn't count.
+pub fn learned(login: &str, now: LoginState) -> bool {
+    let session = SESSION.lock().unwrap_or_else(|e| e.into_inner());
+    if matches!(&*session, Some(saved) if saved.as_deref() != Some(login)) {
+        return false;
+    }
+    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    if *state == now || stopped(*state).is_some() {
+        return false;
+    }
+    *state = now;
+    crate::log::line(match now {
+        LoginState::Recognised => "Trade login: account recognised YES.",
+        LoginState::Ignored => "Trade login: account recognised NO, not sent again: searches go without it.",
+        LoginState::Refused => "Trade login: REFUSED by the trade site, not sent again: searches go without it.",
+        LoginState::Unknown => "Trade login: account recognised unknown.",
+    });
+    true
 }
 
 /// Writes `bytes` to a temporary file, then moves it over `file`: a write that fails leaves the
@@ -144,17 +184,17 @@ pub fn delete_unused_logins(app: &AppHandle) {
 fn delete_login(app: &AppHandle) -> Result<(), String> {
     // Forgotten at once, even if the file can't be deleted.
     *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(None);
-    WAS_REFUSED.store(false, Ordering::SeqCst);
+    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = LoginState::Unknown;
     delete_in(&folder(app).ok_or("no settings folder")?, &FILES).map(drop).map_err(|e| e.to_string())
 }
 
 fn status(app: &AppHandle) -> TravelStatus {
     let on = on(app);
-    TravelStatus { on, login: on && saved(app).is_some() }
+    TravelStatus { on, login: on && saved(app).is_some(), state: state() }
 }
 
 /// Every window hears of it: the buttons come and go at once.
-fn tell(app: &AppHandle) -> TravelStatus {
+pub fn tell(app: &AppHandle) -> TravelStatus {
     let status = status(app);
     let _ = app.emit("travel-changed", &status);
     status
@@ -217,7 +257,7 @@ pub fn travel_sign_in(app: AppHandle, id: String) -> Result<TravelStatus, String
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     replace_file(&dir.join(FILE), &encrypted)?;
     *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(id));
-    WAS_REFUSED.store(false, Ordering::SeqCst);
+    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = LoginState::Unknown;
     Ok(tell(&app))
 }
 
@@ -261,9 +301,36 @@ mod tests {
         assert_eq!(to_send(true, false, saved), saved());
         assert_eq!(to_send(true, false, || None), None);
         // Not even read otherwise.
-        for (on, refused) in [(false, false), (false, true), (true, true)] {
-            assert_eq!(to_send(on, refused, || panic!("read")), None);
+        for (on, stopped) in [(false, false), (false, true), (true, true)] {
+            assert_eq!(to_send(on, stopped, || panic!("read")), None);
         }
+    }
+
+    /// The one test that changes the state of the login (shared by the whole app).
+    #[test]
+    fn a_login_the_site_ignores_or_refuses_stops_until_another_is_saved() {
+        use LoginState::*;
+        let save = |login: &str| {
+            *SESSION.lock().unwrap() = Some(Some(login.into()));
+            *STATE.lock().unwrap() = Unknown;
+        };
+        for (end, why) in [(Ignored, IGNORED), (Refused, REFUSED)] {
+            save(LOGIN);
+            assert!(learned(LOGIN, Recognised));
+            // Recognised, then expired.
+            assert!(learned(LOGIN, end));
+            assert_eq!(stopped(state()), Some(why));
+            // An answer still on its way changes nothing, and the login is still saved.
+            assert!(!learned(LOGIN, Recognised));
+            assert_eq!(state(), end);
+            assert!(SESSION.lock().unwrap().as_ref().unwrap().is_some());
+            // Another one: sent again. A late answer about the old one says nothing of it.
+            save("another");
+            assert_eq!(stopped(state()), None);
+            assert!(!learned(LOGIN, end));
+            assert_eq!(state(), Unknown);
+        }
+        *SESSION.lock().unwrap() = None;
     }
 
     #[test]

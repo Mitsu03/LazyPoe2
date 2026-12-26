@@ -859,8 +859,16 @@ export const ES: Record<string, string> = {
     "Búsqueda hecha hace {age}.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Envía de nuevo esta búsqueda al sitio de comercio, para ver las ofertas actuales. Cuenta para el límite del sitio.",
-  "While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.":
-    "Mientras esto esté activado, su sesión no solo se envía con un viaje: también se envía a www.pathofexile.com con cada consulta de precio y cada búsqueda, así que el sitio puede vincularlas a su cuenta.",
+  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
+    "Mientras haya una sesión guardada aquí, no solo se envía con un viaje: también se envía a www.pathofexile.com con cada consulta de precio y cada búsqueda, así que el sitio puede vincularlas a su cuenta. Para evitarlo, cierre la sesión o desactive esto: las búsquedas se envían entonces sin cuenta.",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "Sesión no reconocida o caducada: las búsquedas se envían sin su cuenta. Guarde una nueva en Opciones → Consulta de precio.",
+  "Searches: with your account.":
+    "Búsquedas: con su cuenta.",
+  "Searches: with your account, recognised by the trade site.":
+    "Búsquedas: con su cuenta, reconocida por el sitio de comercio.",
+  "Searches: without an account.":
+    "Búsquedas: sin cuenta.",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "Mientras esté activado y haya una sesión guardada, esta también se envía al sitio de comercio con sus consultas de precio y búsquedas, no solo con un viaje.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":

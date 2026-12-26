@@ -10,6 +10,7 @@ import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
 import { answeredAt, isOwnAccount, toListing, type Listing, type SearchAnswer } from "../item/trade-listing";
+import LoginNote from "./LoginNote.vue";
 import SearchAge from "./SearchAge.vue";
 import TradeError from "./TradeError.vue";
 import TradeListings from "./TradeListings.vue";
@@ -253,7 +254,7 @@ async function fetchMore() {
   if (!next.length) return;
   loading.value = true;
   try {
-    const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
+    const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next, instant: !!instantBuyoutFromSearch(r.query) });
     // Another item's search started meanwhile: this reply is no longer wanted.
     if (results.value !== r) return;
     r.fetched += next.length;
@@ -480,6 +481,7 @@ watch([found, () => props.league], () => {
     </footer>
 
     <section v-if="results || priceError" class="prices">
+      <LoginNote />
       <TradeError v-if="priceError" :key="priceError" :error="priceError" />
       <template v-if="results">
         <p class="total">

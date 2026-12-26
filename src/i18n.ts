@@ -698,8 +698,16 @@ const FR: Record<string, string> = {
     "Recherche faite il y a {age}.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Renvoie cette recherche au site d'échange, pour les offres actuelles. Elle compte dans la limite du site.",
-  "While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.":
-    "Tant que ceci est activé, votre connexion ne part pas seulement avec un voyage : elle part aussi vers www.pathofexile.com avec chaque vérification de prix et chaque recherche, que le site peut donc relier à votre compte.",
+  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
+    "Tant qu'une connexion est enregistrée ici, elle ne part pas seulement avec un voyage : elle part aussi vers www.pathofexile.com avec chaque vérification de prix et chaque recherche, que le site peut donc relier à votre compte. Pour l'éviter, déconnectez-vous ou désactivez ceci : les recherches partent alors sans compte.",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "Connexion non reconnue ou expirée : les recherches partent sans votre compte. Enregistrez-en une nouvelle dans Options → Prix.",
+  "Searches: with your account.":
+    "Recherches : avec votre compte.",
+  "Searches: with your account, recognised by the trade site.":
+    "Recherches : avec votre compte, reconnu par le site d'échange.",
+  "Searches: without an account.":
+    "Recherches : sans compte.",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "Tant que c'est activé et qu'une connexion est enregistrée, elle part aussi vers le site d'échange avec vos vérifications de prix et vos recherches, pas seulement avec un voyage.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
