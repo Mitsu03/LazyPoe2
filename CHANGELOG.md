@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.47
 
 **A listing compared with your item**
 
