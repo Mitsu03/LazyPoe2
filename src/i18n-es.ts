@@ -869,6 +869,8 @@ export const ES: Record<string, string> = {
     "Búsquedas: con su cuenta, reconocida por el sitio de comercio.",
   "Searches: without an account.":
     "Búsquedas: sin cuenta.",
+  "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.":
+    "Cuando el sitio reconoce la cuenta, permite más búsquedas: hasta 60 en 5 minutos en lugar de 30, pero siguen siendo 15 por minuto (medido el 27 de diciembre de 2026). No está garantizado: GGG puede cambiar estos límites y es posible que aún tenga que esperar. El viaje sigue siendo bajo su propia responsabilidad: no lo active solo para esto.",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "Mientras esté activado y haya una sesión guardada, esta también se envía al sitio de comercio con sus consultas de precio y búsquedas, no solo con un viaje.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":

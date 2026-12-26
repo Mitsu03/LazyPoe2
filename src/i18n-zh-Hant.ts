@@ -1020,6 +1020,8 @@ export const ZH_HANT: Record<string, string> = {
     "搜尋：使用您的帳號，交易網站已識別。",
   "Searches: without an account.":
     "搜尋：不使用帳號。",
+  "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.":
+    "網站識別帳號時，會允許更多搜尋：5 分鐘內最多 60 次，而非 30 次，但每分鐘仍為 15 次（2026 年 12 月 27 日測得）。這並非保證：GGG 可能會更改這些限制，您仍可能需要等待。前往功能的風險仍由您自負：請勿只為此而開啟。",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "此功能開啟且已儲存登入時，您的登入也會隨查價與搜尋傳送到交易網站，而不只是在前往時。",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":

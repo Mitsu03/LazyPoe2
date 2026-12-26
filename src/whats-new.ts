@@ -40,22 +40,6 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
     {
       "items": [
         {
-          "en": "Your trade-site login, if you saved one for Travel to a seller’s hideout, now also goes with your price checks and searches, so the site can link them to your account. To avoid it, sign out or turn travel off in Options → Price check: searches then go without an account. No login saved: nothing changes.",
-          "fr": "Votre connexion au site d’échange, si vous en avez enregistré une pour le voyage au repaire d’un vendeur, part maintenant aussi avec vos vérifications de prix et vos recherches, que le site peut donc relier à votre compte. Pour l’éviter, déconnectez-vous ou désactivez le voyage dans Options → Prix : les recherches partent alors sans compte. Aucune connexion enregistrée : rien ne change.",
-          "es": "Su sesión del sitio de comercio, si guardó una para el viaje a la guarida de un vendedor, ahora también se envía con sus consultas de precio y búsquedas, así que el sitio puede vincularlas a su cuenta. Para evitarlo, cierre la sesión o desactive el viaje en Opciones → Consulta de precio: las búsquedas se envían entonces sin cuenta. Sin sesión guardada, nada cambia.",
-          "ru": "Если вы сохранили вход на торговый сайт для перехода в убежище продавца, теперь он отправляется и с проверками цены, и с поисками, поэтому сайт может связать их с вашим аккаунтом. Чтобы этого не было, выйдите или выключите переход в «Настройки → Проверка цены»: тогда поиск идёт без аккаунта. Если вход не сохранён, ничего не меняется.",
-          "ko": "판매자의 은신처로 이동하기 위해 거래소 로그인을 저장했다면, 이제 가격 확인과 검색을 할 때도 로그인을 함께 보내므로 사이트가 이를 내 계정과 연결할 수 있습니다. 원하지 않으면 옵션 → 가격 확인에서 로그아웃하거나 이동 기능을 끄세요. 그러면 계정 없이 검색합니다. 저장된 로그인이 없으면 달라지는 것이 없습니다.",
-          "zh-Hant": "若您為了前往賣家的藏身處而儲存了交易網站的登入，現在查價與搜尋時也會一併傳送，因此網站可以將它們與您的帳號連結。若要避免，請在「選項 → 查價」中登出或關閉前往功能：之後的搜尋就不會使用帳號。未儲存登入時，一切不變。"
-        },
-        {
-          "en": "If the site no longer recognises this login, LazyPoe2 stops sending it and says so; save a new one to use it again.",
-          "fr": "Si le site ne reconnaît plus cette connexion, LazyPoe2 cesse de l’envoyer et le dit ; enregistrez-en une nouvelle pour l’utiliser de nouveau.",
-          "es": "Si el sitio ya no reconoce esta sesión, LazyPoe2 deja de enviarla y lo dice; guarde una nueva para volver a usarla.",
-          "ru": "Если сайт больше не распознаёт этот вход, LazyPoe2 перестаёт его отправлять и сообщает об этом; сохраните новый, чтобы снова его использовать.",
-          "ko": "사이트가 이 로그인을 더 이상 인식하지 못하면 LazyPoe2는 전송을 멈추고 이를 알려 줍니다. 다시 사용하려면 새로 저장하세요.",
-          "zh-Hant": "若網站不再識別此登入，LazyPoe2 會停止傳送並告知您；儲存新的登入即可再次使用。"
-        },
-        {
           "en": "The same search asked again within two minutes shows the same result, with its age, and sends nothing. The Refresh button asks the trade site again.",
           "fr": "La même recherche refaite dans les deux minutes montre le même résultat, avec son âge, et n’envoie rien. Le bouton Actualiser interroge de nouveau le site d’échange.",
           "es": "La misma búsqueda repetida en menos de dos minutos muestra el mismo resultado, con su antigüedad, y no envía nada. El botón Actualizar vuelve a preguntar al sitio de comercio.",
@@ -72,12 +56,44 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           "zh-Hant": "交易網站要求等待時，會倒數顯示剩餘時間。"
         },
         {
+          "en": "If travel to a seller’s hideout is on and your trade-site login is saved, your price checks and searches now use that login automatically, so the site can link them to your account. To avoid it, sign out or turn travel off in Options → Price check: searches then go without an account. No login saved: nothing changes.",
+          "fr": "Si le voyage au repaire d’un vendeur est activé et votre connexion au site d’échange enregistrée, vos vérifications de prix et vos recherches utilisent maintenant cette connexion automatiquement : le site peut donc les relier à votre compte. Pour l’éviter, déconnectez-vous ou désactivez le voyage dans Options → Prix : les recherches partent alors sans compte. Aucune connexion enregistrée : rien ne change.",
+          "es": "Si el viaje a la guarida de un vendedor está activado y su sesión del sitio de comercio está guardada, sus consultas de precio y búsquedas usan ahora esa sesión automáticamente, así que el sitio puede vincularlas a su cuenta. Para evitarlo, cierre la sesión o desactive el viaje en Opciones → Consulta de precio: las búsquedas se envían entonces sin cuenta. Sin sesión guardada, nada cambia.",
+          "ru": "Если переход в убежище продавца включён и вход на торговый сайт сохранён, проверки цены и поиски теперь автоматически используют этот вход, поэтому сайт может связать их с вашим аккаунтом. Чтобы этого не было, выйдите или выключите переход в «Настройки → Проверка цены»: тогда поиск идёт без аккаунта. Если вход не сохранён, ничего не меняется.",
+          "ko": "판매자의 은신처로 이동하는 기능이 켜져 있고 거래소 로그인이 저장되어 있으면, 이제 가격 확인과 검색에 그 로그인이 자동으로 사용되므로 사이트가 이를 내 계정과 연결할 수 있습니다. 원하지 않으면 옵션 → 가격 확인에서 로그아웃하거나 이동 기능을 끄세요. 그러면 계정 없이 검색합니다. 저장된 로그인이 없으면 달라지는 것이 없습니다.",
+          "zh-Hant": "若已開啟前往賣家藏身處的功能並儲存了交易網站的登入，現在查價與搜尋會自動使用該登入，因此網站可以將它們與您的帳號連結。若要避免，請在「選項 → 查價」中登出或關閉前往功能：之後的搜尋就不會使用帳號。未儲存登入時，一切不變。"
+        },
+        {
+          "en": "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn’t guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don’t turn it on just for this.",
+          "fr": "Quand le site reconnaît le compte, il laisse faire plus de recherches : jusqu’à 60 en 5 minutes au lieu de 30, mais toujours 15 par minute (mesuré le 27 décembre 2026). Ce n’est pas garanti : GGG peut changer ces limites, et il faudra parfois encore attendre. Le voyage reste à vos risques : ne l’activez pas seulement pour cela.",
+          "es": "Cuando el sitio reconoce la cuenta, permite más búsquedas: hasta 60 en 5 minutos en lugar de 30, pero siguen siendo 15 por minuto (medido el 27 de diciembre de 2026). No está garantizado: GGG puede cambiar estos límites y es posible que aún tenga que esperar. El viaje sigue siendo bajo su propia responsabilidad: no lo active solo para esto.",
+          "ru": "Когда сайт распознаёт аккаунт, он разрешает больше поисков: до 60 за 5 минут вместо 30, но по-прежнему 15 в минуту (измерено 27 декабря 2026 года). Это не гарантировано: GGG может изменить эти лимиты, и иногда всё равно придётся ждать. Переход остаётся на ваш страх и риск: не включайте его только ради этого.",
+          "ko": "사이트가 계정을 인식하면 더 많은 검색을 허용합니다. 5분에 30회 대신 최대 60회이지만, 분당 15회는 그대로입니다(2026년 12월 27일 측정). 보장되는 것은 아닙니다. GGG가 이 제한을 바꿀 수 있으며 여전히 기다려야 할 수도 있습니다. 이동 기능의 위험은 여전히 본인 부담이므로 이것만을 위해 켜지 마세요.",
+          "zh-Hant": "網站識別帳號時，會允許更多搜尋：5 分鐘內最多 60 次，而非 30 次，但每分鐘仍為 15 次（2026 年 12 月 27 日測得）。這並非保證：GGG 可能會更改這些限制，您仍可能需要等待。前往功能的風險仍由您自負：請勿只為此而開啟。"
+        },
+        {
+          "en": "If the site no longer recognises this login, LazyPoe2 stops sending it and says so; save a new one to use it again.",
+          "fr": "Si le site ne reconnaît plus cette connexion, LazyPoe2 cesse de l’envoyer et le dit ; enregistrez-en une nouvelle pour l’utiliser de nouveau.",
+          "es": "Si el sitio ya no reconoce esta sesión, LazyPoe2 deja de enviarla y lo dice; guarde una nueva para volver a usarla.",
+          "ru": "Если сайт больше не распознаёт этот вход, LazyPoe2 перестаёт его отправлять и сообщает об этом; сохраните новый, чтобы снова его использовать.",
+          "ko": "사이트가 이 로그인을 더 이상 인식하지 못하면 LazyPoe2는 전송을 멈추고 이를 알려 줍니다. 다시 사용하려면 새로 저장하세요.",
+          "zh-Hant": "若網站不再識別此登入，LazyPoe2 會停止傳送並告知您；儲存新的登入即可再次使用。"
+        },
+        {
           "en": "Fixed: a missing price no longer hides the modifier guaranteed by an essence, an alloy or a liquid emotion.",
           "fr": "Corrigé : un prix manquant ne cache plus le modificateur garanti par une essence, un alliage ou une émotion liquide.",
           "es": "Corregido: un precio que falta ya no oculta el modificador garantizado por una esencia, una aleación o una emoción líquida.",
           "ru": "Исправлено: отсутствующая цена больше не скрывает свойство, которое гарантирует сущность, сплав или жидкая эмоция.",
           "ko": "수정: 가격이 없어도 에센스, 합금, 액체 감정이 보장하는 속성이 더 이상 가려지지 않습니다.",
           "zh-Hant": "已修正：缺少價格時，不再遮住精髓、合金或液態情緒所保證的詞綴。"
+        },
+        {
+          "en": "The search of the crafting methods is faster.",
+          "fr": "La recherche des méthodes de craft est plus rapide.",
+          "es": "La búsqueda de los métodos de fabricación es más rápida.",
+          "ru": "Поиск способов создания работает быстрее.",
+          "ko": "제작 방법 검색이 더 빨라졌습니다.",
+          "zh-Hant": "製作方法的搜尋更快了。"
         }
       ]
     }

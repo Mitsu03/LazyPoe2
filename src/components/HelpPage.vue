@@ -116,6 +116,7 @@ const sections = computed<Section[]>(() => {
         "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.",
         "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.",
         "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.",
+        "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.",
         "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.",
         "Turn off, in the same place, removes the buttons and deletes your login from this PC.",
       ].map((step) => t(step)),

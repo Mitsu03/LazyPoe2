@@ -708,6 +708,8 @@ const FR: Record<string, string> = {
     "Recherches : avec votre compte, reconnu par le site d'échange.",
   "Searches: without an account.":
     "Recherches : sans compte.",
+  "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.":
+    "Quand le site reconnaît le compte, il laisse faire plus de recherches : jusqu'à 60 en 5 minutes au lieu de 30, mais toujours 15 par minute (mesuré le 27 décembre 2026). Ce n'est pas garanti : GGG peut changer ces limites, et il faudra parfois encore attendre. Le voyage reste à vos risques : ne l'activez pas seulement pour cela.",
   "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
     "Tant que c'est activé et qu'une connexion est enregistrée, elle part aussi vers le site d'échange avec vos vérifications de prix et vos recherches, pas seulement avec un voyage.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":

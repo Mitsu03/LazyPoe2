@@ -105,7 +105,7 @@ fn retry_after(headers: &HeaderMap) -> Option<u64> {
 
 /// One line for the log: the mode, the limits and where they stand. Only names, digits and separators
 /// of these headers: nothing of the login, the account or the search.
-fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: &HeaderMap) -> String {
+fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: &HeaderMap, took: Duration) -> String {
     let numbers = |text: &str| {
         let kept: String = text.chars().filter(|c| c.is_ascii_digit() || matches!(c, ':' | ',')).take(120).collect();
         if kept.is_empty() { "none".to_string() } else { kept }
@@ -116,8 +116,8 @@ fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: 
         .map(|p| format!("{} limits {} state {}", p.name.chars().take(20).collect::<String>(), numbers(&p.limits), numbers(&p.state)))
         .collect();
     format!(
-        "Trade search {} login{}: answer {status}{}; {}; retry-after {}",
-        if account { "WITH" } else { "WITHOUT" },
+        "Trade search {} login{}: answer {status}{}; {}; retry-after {}; {} ms",
+        with_or_without(account),
         // As known before this search: its own listings tell, just after.
         match (account, known) {
             (false, _) => "",
@@ -129,7 +129,17 @@ fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: 
         if moved { " (redirected)" } else { "" },
         if rules.is_empty() { "no limits given".into() } else { rules.join("; ") },
         retry_after(headers).map_or("none".into(), |secs| secs.to_string()),
+        took.as_millis(),
     )
+}
+
+fn with_or_without(account: bool) -> &'static str {
+    if account { "WITH" } else { "WITHOUT" }
+}
+
+/// The same for the listings of a search, shorter: how long the site took.
+fn measure_listings(account: bool, status: u16, took: Duration) -> String {
+    format!("Trade offers {} login: answer {status}; {} ms", with_or_without(account), took.as_millis())
 }
 
 /// A wait longer than this is a mistake (and would overflow the clock).
@@ -149,6 +159,14 @@ impl Limiter {
     fn new(rules: &[(usize, u64)]) -> Self {
         let rules: Vec<_> = rules.iter().map(|&(max, secs)| Rule { max, period: Duration::from_secs(secs), account: false, counted: None }).collect();
         Self { rules: [rules.clone(), rules], sent: VecDeque::new(), blocked_until: None }
+    }
+
+    /// The searches, before the site's first answer: what it allows without an account (the higher limits
+    /// of a recognised one are only used once the site has given them), and by account at most 3 in 5 s.
+    fn for_searches() -> Self {
+        let mut limiter = Self::new(&[(5, 10), (15, 60), (30, 300)]);
+        limiter.rules[1].push(Rule { max: 3, period: Duration::from_secs(5), account: true, counted: None });
+        limiter
     }
 
     /// Seconds to wait before the next request, or None when it can go now.
@@ -232,7 +250,7 @@ fn with_limiter<T>(kind: Kind, f: impl FnOnce(&mut Limiter) -> T) -> T {
     let mut limits = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
     // Until the site tells its own: about what it allows today, on the safe side.
     let limits = limits.get_or_insert_with(|| Limits {
-        search: Limiter::new(&[(5, 10), (15, 60), (30, 300)]),
+        search: Limiter::for_searches(),
         fetch: Limiter::new(&[(12, 4), (16, 12)]),
         exchange: Limiter::new(&[(5, 15), (10, 90), (30, 300)]),
         travel: Limiter::new(&[(10, 10)]),
@@ -351,25 +369,33 @@ fn read(status: reqwest::StatusCode, body: &[u8]) -> Result<Value, String> {
 async fn ask(kind: Kind, account: bool, request: reqwest::RequestBuilder) -> Result<(reqwest::StatusCode, Vec<u8>), String> {
     with_limiter(kind, |l| l.leave(account, Instant::now())).map_err(|secs| format!("wait:{secs}"))?;
     let asked = request.try_clone().and_then(|r| r.build().ok()).map(|r| r.url().clone());
+    let started = Instant::now();
     let response = request.send().await.map_err(|e| e.to_string())?;
     let now = Instant::now();
     let status = response.status();
-    if matches!(kind, Kind::Search) {
-        // At most one line per search really sent, which the limits themselves keep few.
-        crate::log::line(measure(account, trade_session::state(), status.as_u16(), asked.is_some_and(|url| url != *response.url()), response.headers()));
-    }
+    let moved = asked.is_some_and(|url| url != *response.url());
+    let headers = response.headers().clone();
     let wait = with_limiter(kind, |l| {
-        l.learn(account, response.headers(), now);
+        l.learn(account, &headers, now);
         // Too many requests, and no time given.
         if status.as_u16() == 429 && l.blocked_until.is_none_or(|until| until <= now) {
             l.block(60, now);
         }
         l.blocked_until.map(|until| until.saturating_duration_since(now).as_secs())
     });
+    let body = response.bytes().await;
+    // From the sending to the whole answer. At most one line per request really sent, which the limits
+    // themselves keep few.
+    let took = started.elapsed();
+    match kind {
+        Kind::Search => crate::log::line(measure(account, trade_session::state(), status.as_u16(), moved, &headers, took)),
+        Kind::Fetch => crate::log::line(measure_listings(account, status.as_u16(), took)),
+        Kind::Exchange | Kind::Travel => {}
+    }
     if status.as_u16() == 429 {
         return Err(format!("wait:{}", wait.unwrap_or(60)));
     }
-    Ok((status, response.bytes().await.map_err(|e| e.to_string())?.to_vec()))
+    Ok((status, body.map_err(|e| e.to_string())?.to_vec()))
 }
 
 fn search_request(client: reqwest::Client, league: &str, query: &str) -> reqwest::RequestBuilder {
@@ -580,6 +606,51 @@ mod tests {
         assert_eq!(limiter.leave(false, start + secs(2)), Ok(()));
     }
 
+    /// The limits given to a recognised account on 27 December 2026.
+    #[test]
+    fn keeps_within_every_limit_of_a_recognised_account_at_once() {
+        let given = headers(&[
+            ("X-Rate-Limit-Rules", "Account,Ip"),
+            ("X-Rate-Limit-Account", "3:5:60"),
+            ("X-Rate-Limit-Account-State", "1:5:0"),
+            ("X-Rate-Limit-Ip", "8:10:60,15:60:120,60:300:1800,600:10800:3600"),
+            ("X-Rate-Limit-Ip-State", "1:10:0,1:60:0,1:300:0,1:10800:0"),
+        ]);
+        let start = Instant::now();
+        let mut limiter = Limiter::for_searches();
+        assert_eq!(limiter.leave(true, start), Ok(()));
+        limiter.learn(true, &given, start);
+        let rules: Vec<_> = limiter.rules[1].iter().map(|r| (r.max, r.period.as_secs(), r.account)).collect();
+        assert_eq!(rules, [(3, 5, true), (8, 10, false), (15, 60, false), (60, 300, false), (600, 10800, false)]);
+        // Searches as fast as it lets them go, for more than three hours.
+        let (mut now, mut left) = (start, vec![start]);
+        while now < start + secs(12_000) {
+            match limiter.leave(true, now) {
+                Ok(()) => left.push(now),
+                Err(wait) => now += secs(wait),
+            }
+        }
+        let most = |period: u64| left.iter().map(|&from| left.iter().filter(|&&t| t >= from && t < from + secs(period)).count()).max().unwrap();
+        // One of margin under each limit; the account's own (3 in 5 s) also keeps under 8 in 10 s.
+        assert_eq!([5, 10, 60, 300, 10800].map(most), [2, 4, 14, 59, 599]);
+        // The login gone, or not recognised any more: the lower limits hold at once, with all these counted.
+        assert!(limiter.leave(false, now).is_err());
+    }
+
+    #[test]
+    fn starts_carefully_with_and_without_the_login() {
+        let now = Instant::now();
+        for (login, at_once, wait) in [(false, 4, 11), (true, 2, 6)] {
+            let mut limiter = Limiter::for_searches();
+            for _ in 0..at_once {
+                assert_eq!(limiter.leave(login, now), Ok(()));
+            }
+            assert_eq!(limiter.leave(login, now), Err(wait));
+            // Never more than the site gives without an account.
+            assert!(limiter.rules[usize::from(login)].contains(&Rule { max: 30, period: secs(300), account: false, counted: None }));
+        }
+    }
+
     #[test]
     fn reads_several_rules_whatever_their_case_and_spaces() {
         let now = Instant::now();
@@ -676,10 +747,12 @@ mod tests {
             ("X-Rate-Limit-Ip-State", "1:10:0,1:60:0"),
         ];
         assert_eq!(
-            measure(true, LoginState::Recognised, 200, false, &headers(&given)),
-            "Trade search WITH login (account recognised: yes): answer 200; account limits 3:5:60 state 1:5:0; ip limits 5:10:60,15:60:300 state 1:10:0,1:60:0; retry-after none"
+            measure(true, LoginState::Recognised, 200, false, &headers(&given), Duration::from_micros(431_900)),
+            "Trade search WITH login (account recognised: yes): answer 200; account limits 3:5:60 state 1:5:0; ip limits 5:10:60,15:60:300 state 1:10:0,1:60:0; retry-after none; 431 ms"
         );
-        assert_eq!(measure(false, LoginState::Unknown, 429, true, &headers(&[("Retry-After", "77")])), "Trade search WITHOUT login: answer 429 (redirected); no limits given; retry-after 77");
+        assert_eq!(measure(false, LoginState::Unknown, 429, true, &headers(&[("Retry-After", "77")]), secs(2)), "Trade search WITHOUT login: answer 429 (redirected); no limits given; retry-after 77; 2000 ms");
+        assert_eq!(measure_listings(true, 200, Duration::from_millis(98)), "Trade offers WITH login: answer 200; 98 ms");
+        assert_eq!(measure_listings(false, 429, Duration::ZERO), "Trade offers WITHOUT login: answer 429; 0 ms");
         // Whatever the site would put there: only digits and separators, and short.
         let long = "9".repeat(5000);
         let odd = measure(
@@ -688,6 +761,7 @@ mod tests {
             200,
             false,
             &headers(&[("X-Rate-Limit-Rules", "Ip,Name#1234"), ("X-Rate-Limit-Ip", "Seller POESESSID=zz"), ("X-Rate-Limit-Ip-State", &long), ("Set-Cookie", LOGIN), ("X-Account", "Name")]),
+            secs(1),
         );
         assert!(!odd.contains(LOGIN) && !odd.contains("Name") && !odd.contains("Seller") && !odd.contains("POESESSID"), "{odd}");
         assert!(odd.len() < 300, "{odd}");
@@ -714,9 +788,10 @@ mod tests {
     fn a_refused_or_limited_search_is_sent_once() {
         let end = "Connection: close\r\nContent-Length: 0\r\n\r\n";
         let client = builder().redirect(reqwest::redirect::Policy::none()).retry(reqwest::retry::never()).build().unwrap();
-        for (status, refused) in [("401 Unauthorized", true), ("403 Forbidden", true), ("500 Internal Server Error", false)] {
+        // Not three searches with the login at once: the limits before the first answer hold the third back.
+        for (kind, status, refused) in [(Kind::Search, "401 Unauthorized", true), (Kind::Fetch, "403 Forbidden", true), (Kind::Exchange, "500 Internal Server Error", false)] {
             let (url, count) = fake_site(Box::leak(format!("HTTP/1.1 {status}\r\n{end}").into_boxed_str()));
-            let (code, _) = tauri::async_runtime::block_on(ask(Kind::Search, true, client.post(&url).body("{}"))).unwrap();
+            let (code, _) = tauri::async_runtime::block_on(ask(kind, true, client.post(&url).body("{}"))).unwrap();
             assert_eq!(is_refusal(code), refused);
             std::thread::sleep(Duration::from_millis(50));
             assert_eq!(count.load(Ordering::SeqCst), 1, "{status}");
