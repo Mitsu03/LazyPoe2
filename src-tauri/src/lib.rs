@@ -19,6 +19,7 @@ mod saved;
 mod settings;
 mod supporter;
 mod trade;
+mod trade_cache;
 mod trade_session;
 mod tray;
 mod win;

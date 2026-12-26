@@ -11,9 +11,13 @@ export interface TravelStatus {
   on: boolean;
   /** Whether a trade-site login is saved (its value never comes here). */
   login: boolean;
+  /** What the trade site made of it: "ignored" (it answers as if there were none) and "refused" aren't sent any more. */
+  state: "unknown" | "recognised" | "ignored" | "refused";
 }
 
-export const travelState = reactive<TravelStatus>({ on: false, login: false });
+export const travelState = reactive<TravelStatus>({ on: false, login: false, state: "unknown" });
+/** The saved login no longer works: the searches go without it. */
+export const loginStopped = () => travelState.on && travelState.login && (travelState.state === "ignored" || travelState.state === "refused");
 /** A travel of this window is waiting for its answer: every house button waits. */
 export const travelling = ref(false);
 

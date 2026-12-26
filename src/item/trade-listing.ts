@@ -23,6 +23,11 @@ export interface Listing {
   item?: ListingItem;
 }
 
+/** What trade_search answers; `age` (seconds): the answer to the same search, reused. */
+export interface SearchAnswer { id: string; total: number; result: string[]; age?: number }
+/** When the trade site answered this search, and whether it was reused. */
+export const answeredAt = (r: SearchAnswer) => ({ at: Date.now() - (r.age ?? 0) * 1000, reused: r.age !== undefined });
+
 /** One entry of a fetch answer. `instant`: the search it comes from only had Instant Buyout listings. */
 export function toListing(x: any, instant?: boolean): Listing {
   const priced = hasListingPrice(x);

@@ -1003,11 +1003,12 @@ onUnmounted(() => headObserver.disconnect());
     </template>
     <template v-if="essences.length && !hidden.includes('essences')">
       <h3 class="tab-label" data-role="plain">{{ t("Guaranteed modifiers ({n})", { n: essences.length }) }}</h3>
-      <ul class="possible">
+      <ul class="possible guaranteed">
         <li v-for="e in essences" :key="e.name + e.text" :title="gameName(e.name)">
           <img class="essence-icon" :src="e.icon" alt="" />
           <span class="essence-name">{{ essenceLabel(e.name) }}</span>
-          <span v-if="props.priceUnits?.length" class="price">{{ guaranteedCost(e) ? t("Total: {price}", { price: guaranteedCost(e) }) : t("Total unavailable: one or more prices are missing.") }}</span>
+          <span v-if="props.priceUnits?.length && guaranteedCost(e)" class="price">{{ t("Total: {price}", { price: guaranteedCost(e) }) }}</span>
+          <span v-else-if="props.priceUnits?.length" class="price unknown" :title="t('Total unavailable: one or more prices are missing.')">{{ t("price unknown") }}</span>
           <span class="range">{{ t(e.kind ?? "special") }}</span>
           <span class="mod-lines">{{ modText(e.text) }}</span>
         </li>
@@ -1194,6 +1195,11 @@ p.grades { gap: 0.1em 0.8em; font-weight: 700; font-size: 0.93em; }
 .by-chance .chance { min-width: 0; flex: 1; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
 .essence-name { color: var(--muted); font-size: 0.87em; min-width: 8.5em; padding-top: 0.08em; }
+/* Name, price, side, then the modifier: under them when too little room is left beside them. */
+.guaranteed li { flex-wrap: wrap; column-gap: 0.5em; row-gap: 0; }
+.guaranteed li + li { margin-top: 0.2em; }
+.guaranteed .mod-lines { flex: 1 1 13em; min-width: 0; }
+.guaranteed .price.unknown { color: var(--muted); font-weight: 400; }
 .source { color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; padding: 0.1em 0.9em 0.2em; }
 .source button.link { font-size: 1em; font-weight: 400; color: inherit; text-decoration-style: dotted; }
 </style>

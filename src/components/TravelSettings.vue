@@ -8,8 +8,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
 import TravelInfo from "./TravelInfo.vue";
 import { t } from "../i18n";
-import { travelState, watchTravel, type TravelStatus } from "../travel";
-import { TRAVEL_ACCEPT, TRAVEL_WARNING } from "../travel-info";
+import { loginStopped, travelState, watchTravel, type TravelStatus } from "../travel";
+import { LOGIN_STOPPED, TRAVEL_ACCEPT, TRAVEL_SEARCHES, TRAVEL_WARNING } from "../travel-info";
 
 watchTravel();
 const accepted = ref(false);
@@ -51,6 +51,7 @@ const signOut = () => run(() => invoke<TravelStatus>("travel_sign_out"), "Login 
     <div class="note-bad danger">
       <p class="rule">{{ t(TRAVEL_WARNING) }}</p>
       <p>{{ t("It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.") }}</p>
+      <p class="searches">{{ t(TRAVEL_SEARCHES) }}</p>
       <template v-if="!travelState.on">
         <label class="accept"><input v-model="accepted" type="checkbox" /> <span>{{ t(TRAVEL_ACCEPT) }}</span></label>
         <button class="turn-on" :disabled="!accepted || busy" @click="turnOn">{{ t("Turn on") }}</button>
@@ -59,6 +60,8 @@ const signOut = () => run(() => invoke<TravelStatus>("travel_sign_out"), "Login 
     </div>
     <TravelInfo />
 
+    <!-- What the searches do now, whatever is on. -->
+    <p class="searches-state" :class="{ stopped: loginStopped() }" role="status">{{ loginStopped() ? t(LOGIN_STOPPED) : !travelState.on || !travelState.login ? t("Searches: without an account.") : travelState.state === "recognised" ? t("Searches: with your account, recognised by the trade site.") : t("Searches: with your account.") }}</p>
     <template v-if="travelState.on">
       <div class="row">
         <template v-if="travelState.login && !editing">
@@ -93,6 +96,8 @@ const signOut = () => run(() => invoke<TravelStatus>("travel_sign_out"), "Login 
 .travel-settings { margin-top: 0.8em; }
 .state { margin-left: 0.3em; padding: 0 0.45em; border: 1px solid var(--line2); border-radius: 0.4em; color: var(--text2); font-size: 0.85em; }
 .state.on { background: var(--bad-pane); border-color: var(--bad-line); color: var(--bad-text); }
+.searches-state { margin: 0.4em 0; color: var(--text2); font-weight: 600; }
+.searches-state.stopped { color: var(--warn); }
 .secret { width: 16em; font-family: monospace; }
 .danger { font-weight: 400; font-size: calc(var(--u) * 0.93); }
 .danger p { margin: 0.25em 0 0.4em; }
