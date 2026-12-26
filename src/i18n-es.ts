@@ -653,6 +653,10 @@ export const ES: Record<string, string> = {
   "Colour of the highlight": "Color del resaltado",
   "Its price label is drawn in this colour, so the best reward of a list (tome, stash tab…) shows at a glance.": "Su etiqueta de precio se dibuja en este color, para ver de un vistazo la mejor recompensa de una lista (tomo, pestaña de alijo…).",
   "Rarity searched at first (it can be changed in the price check)": "Rareza buscada al inicio (se puede cambiar en la consulta de precio)",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "Objetos normales como Normal, objetos mágicos como Mágico; objetos raros: sin filtro de rareza",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "Los objetos normales (blancos) y mágicos (azules) se buscan entre los objetos de la misma rareza; los raros, sea cual sea la rareza. Cámbielo en la lista Rareza o en Opciones → Consulta de precio.",
   "No rarity filter: magic and rare items alike": "Sin filtro de rareza: objetos mágicos y raros por igual",
   "The item's own rarity (a magic item: magic items only)": "La rareza del propio objeto (un objeto mágico: solo objetos mágicos)",
   "no key": "sin tecla",

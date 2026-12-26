@@ -572,13 +572,14 @@ pub struct TradeSettings {
     pub start_ticks: String,
     /// The user's account ("Name#1234"): their own listings are left out of the prices.
     pub account: String,
-    /// The rarity searched at first: "none" (every rarity but unique) or "item" (the item's own).
+    /// The rarity searched at first: "normal-magic" (the item's own when it is Normal or Magic, else every
+    /// rarity but unique), "none" (every rarity but unique) or "item" (the item's own, Rare included).
     pub rarity_filter: String,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "none".into() }
+        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "normal-magic".into() }
     }
 }
 
@@ -594,6 +595,9 @@ pub struct Settings {
     /// Amethyst was the default until 0.3.38: moved to Stained glass once, after which a choice of it stays.
     #[serde(default)]
     pub glass_migrated: bool,
+    /// "none" was the default rarity filter until 0.3.46: moved to "normal-magic" once, after which a choice of it stays.
+    #[serde(default)]
+    pub rarity_migrated: bool,
     /// User text, stored locally without interpretation. Never included in diagnostics.
     pub notepad: Vec<String>,
     pub note_details: Vec<crate::note_overlay::NoteDetails>,
@@ -669,6 +673,7 @@ impl Default for Settings {
             theme: "glass".into(),
             theme_migrated: true,
             glass_migrated: true,
+            rarity_migrated: true,
             notepad: Vec::new(),
             note_details: Vec::new(),
             shortcuts: Shortcuts::default(),
@@ -821,6 +826,18 @@ impl Settings {
         self.glass_migrated = true;
         before != (self.theme.clone(), true, true)
     }
+
+    /// True when something changed. Also run on imported settings.
+    pub fn migrate_rarity(&mut self) -> bool {
+        if self.rarity_migrated {
+            return false;
+        }
+        if self.trade.rarity_filter == "none" {
+            self.trade.rarity_filter = TradeSettings::default().rarity_filter;
+        }
+        self.rarity_migrated = true;
+        true
+    }
 }
 
 /// Weapons saved by 0.3.19 and 0.3.20 under their own type ("Daggers", "Daggers #2") move to the
@@ -850,8 +867,9 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
                 let keys_changed = settings.migrate_keys();
+                let rarity_changed = settings.migrate_rarity();
                 // Read correctly: used even if the converted copy can't be written (done again at the next start).
-                if (theme_changed || keys_changed) && let Err(e) = write_settings(path, &settings) {
+                if (theme_changed || keys_changed || rarity_changed) && let Err(e) = write_settings(path, &settings) {
                     log::line(format!("Settings: converted settings not saved yet ({e})."));
                 }
                 return Ok(settings);
@@ -1251,6 +1269,37 @@ mod update_tests {
         fs::remove_dir(path.with_extension("json.tmp")).unwrap();
         read_settings(&path).unwrap();
         assert!(fs::read_to_string(&path).unwrap().contains("\"themeMigrated\": true"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_rarity_filter_moves_once_from_its_former_default() {
+        let dir = folder("rarity");
+        let path = dir.join("settings.json");
+        let after = |old: &str| {
+            fs::write(&path, old).unwrap();
+            let filter = read_settings(&path).unwrap().trade.rarity_filter;
+            assert!(fs::read_to_string(&path).unwrap().contains("\"rarityMigrated\": true"), "{old}");
+            filter
+        };
+        fs::create_dir_all(&dir).unwrap();
+        // The former default, or settings from before it: the new one. "item" could only be a choice.
+        for (old, expected) in [
+            (r#"{"trade":{"rarityFilter":"none","listings":20}}"#, "normal-magic"),
+            (r#"{"trade":{"listings":20}}"#, "normal-magic"),
+            (r#"{"trade":{"rarityFilter":"item","listings":20}}"#, "item"),
+        ] {
+            assert_eq!(after(old), expected, "{old}");
+            assert_eq!(read_settings(&path).unwrap().trade.listings, 20);
+        }
+        // "none" chosen since, as Options saves it: it stays at every start.
+        let state = SettingsState::default();
+        state.update(|| read_settings(&path).unwrap(), |s| apply_changes(s, json!({"trade": {"rarityFilter": "none"}})), |s| write_settings(&path, s), |_| {}).unwrap();
+        for _ in 0..2 {
+            assert_eq!(read_settings(&path).unwrap().trade.rarity_filter, "none");
+        }
+        assert_eq!(Settings::default().trade.rarity_filter, "normal-magic");
+        assert!(!Settings::default().migrate_rarity());
         let _ = fs::remove_dir_all(&dir);
     }
 

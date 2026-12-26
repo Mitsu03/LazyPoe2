@@ -751,6 +751,10 @@ export const ZH_HANT: Record<string, string> = {
   "Its price label is drawn in this colour, so the best reward of a list (tome, stash tab…) shows at a glance.":
     "它的價格標籤會以此顏色繪製，讓清單（典籍、倉庫頁…）中最好的獎勵一目了然。",
   "Rarity searched at first (it can be changed in the price check)": "一開始搜尋的稀有度（可在查價中變更）",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "普通物品搜尋普通，魔法物品搜尋魔法；稀有物品：不篩選稀有度",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "普通（白色）與魔法（藍色）物品會在相同稀有度的物品中搜尋；稀有物品則不限稀有度。可在「稀有度」清單或「選項 → 查價」中變更。",
   "No rarity filter: magic and rare items alike": "不篩選稀有度：魔法與稀有物品皆可",
   "The item's own rarity (a magic item: magic items only)": "物品本身的稀有度（魔法物品：僅限魔法物品）",
   "no key": "無按鍵",

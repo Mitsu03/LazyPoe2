@@ -770,6 +770,10 @@ export const KO: Record<string, string> = {
     "가격 표시가 이 색으로 그려져 목록(고서, 보관함 탭…)에서 가장 좋은 보상이 한눈에 보입니다.",
   "Rarity searched at first (it can be changed in the price check)":
     "처음에 검색되는 희귀도 (가격 확인에서 바꿀 수 있음)",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "일반 아이템은 일반으로, 마법 아이템은 마법으로; 희귀 아이템: 희귀도 필터 없음",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "일반(흰색) 및 마법(파란색) 아이템은 같은 희귀도의 아이템 중에서 검색하고, 희귀 아이템은 희귀도와 관계없이 검색합니다. 희귀도 목록이나 옵션 → 가격 확인에서 바꿀 수 있습니다.",
   "No rarity filter: magic and rare items alike": "희귀도 필터 없음: 마법과 희귀 아이템 모두",
   "The item's own rarity (a magic item: magic items only)": "아이템 자신의 희귀도 (마법 아이템: 마법 아이템만)",
   "no key": "키 없음",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type AlwaysTick, type TradeOptions, type TradeRow } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type AlwaysTick, type TradeOptions, type TradeRow } from "./trade";
 
 /** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
@@ -335,11 +335,26 @@ describe("rarity filter", () => {
     expect(rarityOf("any")).toBe("nonunique");
     expect(rarityOf(undefined)).toBe("nonunique");
   });
-  it("starts with no rarity filter, or the item's own when the options say so", () => {
-    const magic = { ...rare, rarity: "Magic" as const };
-    const option = (q: object) => (q as { query: { filters: { type_filters: { filters: { rarity: { option: string } } } } } }).query.filters.type_filters.filters.rarity.option;
-    expect(option(tradeSearch(magic, modData as unknown as ModData).query)).toBe("nonunique");
-    expect(option(tradeSearch(magic, modData as unknown as ModData, { rarityFilter: "item" }).query)).toBe("magic");
+  const option = (q: object) => (q as { query: { filters: { type_filters: { filters: { rarity: { option: string } } } } } }).query.filters.type_filters.filters.rarity.option;
+  it("starts with a Normal or Magic item's own rarity, or as the options say", () => {
+    const start = (rarity: "Normal" | "Magic" | "Rare", rarityFilter?: TradeOptions["rarityFilter"]) =>
+      option(tradeSearch({ ...rare, rarity }, modData as unknown as ModData, rarityFilter && { rarityFilter }).query);
+    for (const filter of [undefined, "normal-magic"] as const)
+      expect([start("Normal", filter), start("Magic", filter), start("Rare", filter)]).toEqual(["normal", "magic", "nonunique"]);
+    expect([start("Normal", "none"), start("Magic", "none"), start("Rare", "none")]).toEqual(["nonunique", "nonunique", "nonunique"]);
+    expect([start("Normal", "item"), start("Magic", "item"), start("Rare", "item")]).toEqual(["normal", "magic", "rare"]);
+    // A unique stays searched as one, and the rarity picked by the user comes first.
+    expect(option(tradeSearch(item, modData as unknown as ModData).query)).toBe("unique");
+    expect(option(tradeSearch({ ...rare, rarity: "Normal" }, modData as unknown as ModData, { rarity: "any" }).query)).toBe("nonunique");
+  });
+  it("filters each kind of item that comes in several rarities, and no other", () => {
+    const kinds = ["Body Armours", "Boots", "Two Hand Maces", "Crossbows", "Foci", "Talismans", "Quivers", "Amulets", "Rings", "Belts", "Jewels", "Mana Flasks", "Charms", "Waystones", "Tablet", "Relics"];
+    for (const itemClass of kinds) {
+      expect(startRarity({ ...rare, itemClass, rarity: "Normal" }, "normal-magic"), itemClass).toBe("normal");
+      expect(startRarity({ ...rare, itemClass, rarity: "Magic" }, "normal-magic"), itemClass).toBe("magic");
+    }
+    for (const itemClass of ["Stackable Currency", "Skill Gems", "Support Gems", "Coins", "Trial Coins", "Inscribed Ultimatum", "Pinnacle Keys", "Map Fragments", "Augment", "Omen"])
+      expect(startRarity({ ...rare, itemClass, rarity: "Normal" }, "normal-magic"), itemClass).toBe("any");
   });
 });
 

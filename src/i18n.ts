@@ -293,6 +293,10 @@ const FR: Record<string, string> = {
   "Any rarity (no filter)": "Toutes raretés (pas de filtre)",
   "Only items of this rarity, as on the trade site": "Seulement les objets de cette rareté, comme sur le site de trade",
   "Rarity searched at first (it can be changed in the price check)": "Rareté recherchée au départ (modifiable dans la recherche de prix)",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "Objets normaux en Normal, objets magiques en Magique ; objets rares : pas de filtre de rareté",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "Les objets normaux (blancs) et magiques (bleus) sont recherchés parmi les objets de la même rareté ; les rares, quelle que soit la rareté. Changez-le dans la liste Rareté, ou dans Options → Prix.",
   "No rarity filter: magic and rare items alike": "Pas de filtre de rareté : objets magiques et rares confondus",
   "The item's own rarity (a magic item: magic items only)": "La rareté de l'objet (un objet magique : seulement les objets magiques)",
   "no price": "pas de prix",

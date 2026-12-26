@@ -839,6 +839,10 @@ export const RU: Record<string, string> = {
     "Её цена выводится этим цветом, чтобы лучшая награда списка (том, вкладка тайника…) была видна сразу.",
   "Rarity searched at first (it can be changed in the price check)":
     "Редкость в начале поиска (её можно сменить в проверке цены)",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "Обычные предметы — среди обычных, волшебные — среди волшебных; редкие: без фильтра редкости",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "Обычные (белые) и волшебные (синие) предметы ищутся среди предметов той же редкости, редкие — среди любой редкости. Это можно изменить в списке «Редкость» или в «Настройки → Проверка цены».",
   "No rarity filter: magic and rare items alike":
     "Без фильтра редкости: и волшебные, и редкие предметы",
   "The item's own rarity (a magic item: magic items only)":

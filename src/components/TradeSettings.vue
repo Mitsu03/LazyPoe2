@@ -158,7 +158,11 @@ onUnmounted(() => unlisten?.());
 
     <p class="name next">{{ t("Rarity searched at first (it can be changed in the price check)") }}</p>
     <label class="check">
-      <input type="radio" name="trade-rarity" :checked="(trade().rarityFilter ?? 'none') === 'none'" @change="update({ rarityFilter: 'none' })" />
+      <input type="radio" name="trade-rarity" :checked="trade().rarityFilter === 'normal-magic'" @change="update({ rarityFilter: 'normal-magic' })" />
+      {{ t("Normal items as Normal, magic items as Magic; rare items: no rarity filter") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-rarity" :checked="trade().rarityFilter === 'none'" @change="update({ rarityFilter: 'none' })" />
       {{ t("No rarity filter: magic and rare items alike") }}
     </label>
     <label class="check">

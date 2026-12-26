@@ -101,6 +101,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     let value = backup.settings.clone().ok_or("This file holds no settings.")?;
     let mut next: Settings = serde_json::from_value(value).map_err(|_| "This file's settings can't be read.".to_string())?;
     next.migrate_keys();
+    next.migrate_rarity();
     next.notepad = current.notepad.clone();
     next.note_details = current.note_details.clone();
     next.travel_accepted = current.travel_accepted;
@@ -235,6 +236,19 @@ mod tests {
         assert_eq!(next.language, "fr");
         assert_eq!(next.trade.account, "Me#1234");
         assert_eq!(next.last_seen_version, "0.3.12");
+    }
+
+    #[test]
+    fn an_older_file_gets_the_new_rarity_filter_and_a_newer_one_keeps_its_choice() {
+        for (settings, expected) in [
+            (serde_json::json!({"trade": {"rarityFilter": "none"}}), "normal-magic"),
+            (serde_json::json!({"trade": {"rarityFilter": "item"}}), "item"),
+            (serde_json::json!({"trade": {"rarityFilter": "none"}, "rarityMigrated": true}), "none"),
+        ] {
+            let backup = Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(settings), ..Default::default() };
+            let next = merged(&Settings::default(), &backup).unwrap();
+            assert_eq!((next.trade.rarity_filter.as_str(), next.rarity_migrated), (expected, true));
+        }
     }
 
     #[test]
