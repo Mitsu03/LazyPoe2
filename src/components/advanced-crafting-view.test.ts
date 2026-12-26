@@ -21,10 +21,15 @@ vi.hoisted(() => {
 });
 
 // The view itself, without a browser.
-beforeAll(() => { vi.stubGlobal("document", { activeElement: null }); });
+beforeAll(() => { vi.stubGlobal("document", { activeElement: null }); vi.stubGlobal("Document", class {}); vi.stubGlobal("ShadowRoot", class {}); });
 afterAll(() => { vi.unstubAllGlobals(); });
 
-function open(copy: string) {
+/** The box "Only what works on this item", ticked at first. */
+async function untick(root: ViewNode) {
+  (root.all("div", "search")[0]!.all("input")[1]!.props["onUpdate:modelValue"] as (on: boolean) => void)(false);
+  await nextTick();
+}
+async function open(copy: string, everything = true) {
   const root = new ViewNode("root");
   const app = createViewApp(AdvancedCrafting as Component, { item: parseItem(copy)!, units: ["exalted"], showChances: true });
   const problems: string[] = [];
@@ -32,6 +37,7 @@ function open(copy: string) {
   app.config.errorHandler = (error) => problems.push(String(error));
   app.mount(root);
   if (problems.length) throw new Error(problems[0]);
+  if (everything) await untick(root);
   return { root, problems, close: () => app.unmount() };
 }
 /** Those with a method: the others aren't shown. */
@@ -39,7 +45,7 @@ const FAMILIES = CRAFT_FAMILIES.filter((f) => craftMethods(modData).some((m) => 
 const names = craftMethods(modData).map((m) => m.name).sort();
 
 it("every crafting method of the catalogue is in the view, one click from its family, and opens", async () => {
-  const { root, problems, close } = open(rareGloves);
+  const { root, problems, close } = await open(rareGloves);
   expect(root.all("button", "family")).toHaveLength(FAMILIES.length);
   for (let i = 0; i < FAMILIES.length; i++) await click(root.all("button", "family")[i]!);
   const shown = root.all("button", "method").map((b) => b.all("span", "text")[0]!.children[0]!.text.trim());
@@ -54,7 +60,7 @@ it("every crafting method of the catalogue is in the view, one click from its fa
 }, 120_000);
 
 it.each([["magic", magicSword], ["normal", normalFlask], ["unique", uniqueBelt], ["waystone", rareWaystone], ["relic", normalRelic], ["currency", currency]])("the view lists every method on a %s item too", async (_, copy) => {
-  const { root, problems, close } = open(copy);
+  const { root, problems, close } = await open(copy);
   for (let i = 0; i < FAMILIES.length; i++) await click(root.all("button", "family")[i]!);
   expect(root.all("button", "method")).toHaveLength(names.length);
   expect(problems).toEqual([]);
@@ -62,7 +68,7 @@ it.each([["magic", magicSword], ["normal", normalFlask], ["unique", uniqueBelt],
 });
 
 it("a method that removes a modifier gives no result until one is clicked on the item", async () => {
-  const { root, problems, close } = open(rareGloves);
+  const { root, problems, close } = await open(rareGloves);
   const side = () => root.all("div", "side")[0]!;
   const picks = () => side().all("button", "mod-pick");
   const marked = () => picks().filter((b) => b.props["aria-pressed"] === true);
@@ -113,7 +119,7 @@ it("a method that removes a modifier gives no result until one is clicked on the
 }, 120_000);
 
 it("an enchantment or a skill level a step changes is tagged on the item, not the copied ones", async () => {
-  const { root, problems, close } = open(rareGloves);
+  const { root, problems, close } = await open(rareGloves);
   const extra = () => root.all("div", "side")[0]!.all("li", "extra").map((x) => x.all("span", "change").map((c) => c.text).join());
   expect(extra()).toEqual([""]);
   await click(root.all("button", "family").find((b) => b.text.includes("Corruption"))!);
@@ -127,7 +133,7 @@ it("an enchantment or a skill level a step changes is tagged on the item, not th
 });
 
 it("a guaranteed modifier shows its side and the free slots, at each step", async () => {
-  const { root, problems, close } = open(rareGloves);
+  const { root, problems, close } = await open(rareGloves);
   const kinds = (cls: string) => root.all("div", cls)[0]!.all("span", "kind").map((x) => x.text);
   const bad = () => root.all("div", "detail")[0]!.all("p", "bad").map((x) => x.text).join();
   const show = async (family: string, name: string) => {
@@ -154,7 +160,7 @@ it("a guaranteed modifier shows its side and the free slots, at each step", asyn
 });
 
 it("a step is added, undone, and nothing changes the copied item", async () => {
-  const { root, problems, close } = open(normalFlask);
+  const { root, problems, close } = await open(normalFlask);
   await click(root.all("button", "family")[0]!);
   await click(root.all("button", "method").find((b) => b.text.includes("Orb of Transmutation"))!);
   await click(root.all("button", "tier")[0]!);
@@ -169,7 +175,7 @@ it("a step is added, undone, and nothing changes the copied item", async () => {
 });
 
 it("instils an amulet: by effect, by emotions, replaced, then undone", async () => {
-  const { root, problems, close } = open(`Item Class: Amulets\nRarity: Rare\nTest Charm\nGold Amulet\n--------\nItem Level: 75\n--------\nAllocates Something New (enchant)\n--------\n{ Prefix Modifier "Virile" (Tier: 3) — Life }\n+92(85-99) to maximum Life`);
+  const { root, problems, close } = await open(`Item Class: Amulets\nRarity: Rare\nTest Charm\nGold Amulet\n--------\nItem Level: 75\n--------\nAllocates Something New (enchant)\n--------\n{ Prefix Modifier "Virile" (Tier: 3) — Life }\n+92(85-99) to maximum Life`);
   const family = root.all("button", "family")[FAMILIES.findIndex((f) => f.id === "instilling")]!;
   await click(family);
   await click(root.all("button", "method")[0]!);
@@ -197,7 +203,7 @@ it("instils an amulet: by effect, by emotions, replaced, then undone", async () 
 });
 
 it("Artificer's Orb starts with the usual socket limit, which can be changed even when it refuses the orb", async () => {
-  const { root, problems, close } = open(rareGloves.replace(/^Sockets:.*$/m, "Sockets: S "));
+  const { root, problems, close } = await open(rareGloves.replace(/^Sockets:.*$/m, "Sockets: S "));
   for (let i = 0; i < FAMILIES.length; i++) await click(root.all("button", "family")[i]!);
   await click(root.all("button", "method").find((b) => b.all("span", "text")[0]!.children[0]!.text.trim() === "Artificer's Orb")!);
   const box = () => root.all("div", "assumptions")[0]!;
@@ -255,4 +261,29 @@ it("the same item copied again keeps its steps and the one being prepared; anoth
   await settle();
   expect(third.root.all("ol", "steps")[0]!.all("li")).toHaveLength(1);
   third.close();
+});
+
+it("lists only what works at first, and says how many methods are hidden, even when it hides all a search finds", async () => {
+  const { root, problems, close } = await open(rareGloves, false);
+  const box = root.all("div", "search")[0]!;
+  const count = () => root.all("button", "method").length;
+  const hidden = () => root.all("p", "hidden-methods").map((p) => Number(/\d+/.exec(p.text)![0]));
+  const type = async (text: string) => { (box.all("input")[0]!.props["onUpdate:modelValue"] as (text: string) => void)(text); await nextTick(); };
+  for (let i = 0; i < root.all("button", "family").length; i++) await click(root.all("button", "family")[i]!);
+  expect(count()).toBeGreaterThan(0);
+  expect(count() + hidden()[0]!).toBe(names.length);
+  expect(root.all("button", "method").some((b) => b.hasClass("off"))).toBe(false);
+  // A Transmutation Orb does nothing on a rare item.
+  await type("Orb of Transmutation");
+  expect(count()).toBe(0);
+  expect(hidden()[0]).toBeGreaterThan(0);
+  expect(root.all("p", "hidden-methods")[0]!.hasClass("warn")).toBe(true);
+  await untick(root);
+  expect(count()).toBeGreaterThan(0);
+  expect(hidden()).toEqual([]);
+  // Nothing at all: said as before.
+  await type("zzzz");
+  expect(root.all("p", "warn").map((p) => p.text)).toContain("Nothing matches this search.");
+  expect(problems).toEqual([]);
+  close();
 });

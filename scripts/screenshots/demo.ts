@@ -337,10 +337,13 @@ mockIPC(
             ilvl: 80,
             name: ["Eagle Core", "Storm Bolt", "Dread Thirst"][i % 3],
             typeLine: "Siege Crossbow",
+            baseType: "Siege Crossbow",
+            rarity: "Rare",
             properties: [
               { name: "[Crossbow]", values: [] },
               { name: "[Quality]", values: [["+20%", 1]] },
               { name: "[Physical] Damage", values: [["48-191", 1]] },
+              { name: "[Critical|Critical Hit] Chance", values: [["5.00%", 0]] },
               { name: "Attacks per Second", values: [["1.65", 0]] },
             ],
             implicitMods: ["Grenade Skills have +1 Cooldown Use"],

@@ -226,3 +226,61 @@ describe("nothing that can be removed: refused, never a chance divided by zero",
       }
   }, 60_000);
 });
+
+describe("a guaranteed modifier and one of its family already on the item", () => {
+  const magic = (cls: string, base: string, mods: ParsedMod[]) => item(cls, base, mods, { rarity: "Magic", name: undefined, baseType: base });
+  const named = (kind: "prefix" | "suffix", type: string, qualifier?: string): ParsedMod => {
+    const def = data.mods.find((m) => m.type === type && m.kind === kind)!;
+    return { ...mod(kind, def.text, qualifier), name: def.name };
+  };
+  const SAME = "The item already has a modifier of the guaranteed one's family.";
+  const state = (x: ParsedItem, name: string) => { const s = methodStatus(method(name), craftContext(x, data)); return [s.state, s.reason]; };
+  const opulence = ["Lesser Essence of Opulence", "Essence of Opulence", "Greater Essence of Opulence"];
+
+  it("a magic ring with an item rarity suffix refuses Opulence; the prefix is another family", () => {
+    const suffix = magic("Rings", "Gold Ring", [named("suffix", "ItemFoundRarityIncrease")]);
+    const prefix = magic("Rings", "Gold Ring", [named("prefix", "ItemFoundRarityIncreasePrefix")]);
+    const other = magic("Rings", "Gold Ring", [named("prefix", "IncreasedLife")]);
+    for (const name of opulence) {
+      expect(state(suffix, name), name).toEqual(["no", SAME]);
+      expect(state(prefix, name), name).toEqual(["yes", undefined]);
+      expect(state(other, name), name).toEqual(["yes", undefined]);
+    }
+    // The currency bar: the other essences of the item stay.
+    const listed = (x: ParsedItem) => apply(x, "essence").essences!.map((e) => e.name);
+    expect(listed(other)).toEqual(expect.arrayContaining(opulence));
+    expect(listed(suffix).filter((n) => /Opulence/.test(n))).toEqual([]);
+    expect(listed(suffix)).toContain("Essence of the Body");
+    expect(listed(other).filter((n) => /of the Body/.test(n))).toEqual([]);
+  });
+  it("neither the base's implicit nor a modifier the data doesn't name counts", () => {
+    const implicit = magic("Rings", "Gold Ring", [mod("implicit", "15(6-15)% increased Rarity of Items found")]);
+    const unknown = magic("Rings", "Gold Ring", [{ ...mod("suffix", "12% increased Rarity of Items found"), name: "of Something New" }]);
+    for (const x of [implicit, unknown]) expect(state(x, "Greater Essence of Opulence")).toEqual(["yes", undefined]);
+  });
+  it("every Lesser, normal and Greater essence, on each kind of item it is for", () => {
+    let tried = 0;
+    const bases = new Map<string, string | undefined>();
+    for (const e of data.essences.filter((e) => ["lesser", "normal", "greater"].includes(e.tier) && (e.category ?? "essence") === "essence"))
+      for (const target of e.targets) {
+        if (!target.type || !target.kind) continue;
+        for (const cls of target.classes) {
+          // Lesser, normal and Greater share their kinds of item: each family is looked for once.
+          const key = `${cls} ${target.kind} ${target.type}`;
+          if (!bases.has(key)) bases.set(key, Object.keys(data.bases).find((b) => data.bases[b]!.itemClass === cls && possibleMods({ ...magic("Rings", b, []), itemLevel: 100 }, data)?.[target.kind === "prefix" ? "prefixes" : "suffixes"].some((f) => f.type === target.type)));
+          const base = bases.get(key);
+          if (!base) continue;
+          tried++;
+          expect(state(magic("Rings", base, [named(target.kind, target.type)]), e.name), `${e.name} ${base}`).toEqual(["no", SAME]);
+          expect(state(magic("Rings", base, []), e.name)[0], `${e.name} ${base}`).toBe("yes");
+        }
+      }
+    expect(tried).toBeGreaterThan(200);
+  }, 60_000);
+  it("on a rare item, only when it can't be the one removed", () => {
+    const name = "Essence of Hysteria", base = Object.keys(data.bases).find((b) => data.bases[b]!.itemClass === "Boots")!;
+    const x = (qualifier?: string) => item("Boots", base, [named("prefix", "MovementVelocity", qualifier), named("prefix", "IncreasedMana")]);
+    expect(state(x("Fractured"), name)).toEqual(["no", SAME]);
+    expect(state(x(), name)[0]).toBe("yes");
+  });
+});

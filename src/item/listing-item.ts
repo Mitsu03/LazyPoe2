@@ -2,6 +2,7 @@
  * A trade-site listing's item (from the fetch answer the price check already has), as lines to
  * show in the overlay: no extra request.
  */
+import { listingCopy, type ListingCopy } from "./listing-copy";
 
 export interface ListingLine {
   text: string;
@@ -22,6 +23,8 @@ export interface ListingItem {
   /** "Quality: +12%", "Evasion Rating: 422"… */
   properties: string[];
   sections: ListingSection[];
+  /** The same item as a copied one, to compare with yours (undefined: unidentified, or not gear). */
+  copy?: ListingCopy;
 }
 
 /** "[Evasion|Evasion] Rating" → "Evasion Rating", "[Physical] Damage" → "Physical Damage". */
@@ -63,12 +66,15 @@ function property(p: any): string | undefined {
 export function listingItem(item: any): ListingItem | undefined {
   if (!item || typeof item !== "object") return undefined;
   const base = plainText(String(item.typeLine || item.baseType || ""));
+  const properties = (Array.isArray(item.properties) ? item.properties : []).map(property).filter((x: string | undefined): x is string => !!x);
+  const mods = SECTIONS.map(([kind, key]) => ({ kind, raw: Array.isArray(item[key]) ? item[key] : [] }));
   return {
     name: plainText(String(item.name || "")),
     base,
     ilvl: typeof item.ilvl === "number" ? item.ilvl : undefined,
     corrupted: !!item.corrupted,
-    properties: (Array.isArray(item.properties) ? item.properties : []).map(property).filter((x: string | undefined): x is string => !!x),
+    properties,
     sections: SECTIONS.map(([kind, key]) => ({ kind, lines: modLines(item[key]) })).filter((s) => s.lines.length),
+    copy: listingCopy(item, mods, plainText, properties),
   };
 }

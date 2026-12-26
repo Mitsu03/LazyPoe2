@@ -30,7 +30,7 @@ const emit = defineEmits<{ layout: []; back: [] }>();
 const session = shallowRef<CraftSession>(craftSessions.get(workOf(props.item)) ?? newSession(props.item));
 const omens = ref<string[]>([]);
 const query = ref("");
-const onlyUsable = ref(false);
+const onlyUsable = ref(true);
 const opened = ref<CraftFamilyId[]>([]);
 const chosen = ref<string | null>(null);
 const showRecipes = ref(false);
@@ -62,7 +62,8 @@ const ORDER = { yes: 0, maybe: 1, no: 2, info: 3 };
 
 /** A method's name: the game's, or LazyPoe2's own. */
 const methodName = (name: string) => (name === INSTILLING ? t(name) : gameName(name));
-const found = computed(() => searchMethods(methods.value, query.value, methodName).filter((m) => !onlyUsable.value || usable(m)));
+const matching = computed(() => searchMethods(methods.value, query.value, methodName));
+const found = computed(() => (onlyUsable.value ? matching.value.filter(usable) : matching.value));
 const families = computed(() =>
   CRAFT_FAMILIES.map((f) => {
     const list = found.value.filter((m) => m.family === f.id);
@@ -563,7 +564,8 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <label><input v-model="onlyUsable" type="checkbox" /> {{ t("Only what works on this item") }}</label>
           </div>
           <p class="hint">{{ t("{n} methods and materials. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work, i for information.", { n: found.length }) }}</p>
-          <p v-if="!found.length" class="warn">{{ t("Nothing matches this search.") }}</p>
+          <p v-if="!matching.length" class="warn">{{ t("Nothing matches this search.") }}</p>
+          <p v-else-if="found.length < matching.length" class="hidden-methods" :class="found.length ? 'hint' : 'warn'">{{ t("Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.", { n: matching.length - found.length }) }}</p>
           <div v-for="f in families" :key="f.id">
             <button type="button" class="family" :aria-expanded="isOpen(f.id)" :disabled="!!query.trim()" @click="toggleFamily(f.id)">
               <AppIcon :name="isOpen(f.id) ? 'chevron-down' : 'chevron-right'" /> {{ t(f.name) }}

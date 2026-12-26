@@ -2,10 +2,24 @@
 
 ## Unreleased
 
+**A listing compared with your item**
+
+- Price check and Advanced Trading: once a listing's item is opened with the eye, "Compare with my item" puts it side by side with the item you copied; a second click closes it. What you gain, lose or change by taking the listing: damage and defences (at 20% quality on both sides while the item can still be improved), attack speed, critical hit chance, block, Runic Ward, sockets, life, mana, attributes and resistances, every other line of the modifiers, runes, enchantments, implicits and granted skills, and both gear scores when the score is on. The site adds up the lines of a same stat: your item's are added up the same way, and lines are matched by the trade site's own number for the stat, so an item copied in another language is compared too. The lines of your item LazyPoe2 can't name are listed as not compared, never as lost.
+- It reads the answer the overlay already has: no request to the trade site. No button without a copied item, for currency and gems, nor with an unidentified item or a simple copy (Ctrl + C, without the modifiers).
+- The gear score of a listing counts each modifier once, as on your own item: a modifier the site writes on two lines counted twice, and two modifiers added up in one line counted as one.
+
 **Normal and magic items searched in their own rarity**
 
 - A normal (white) item is now searched among normal items, and a magic (blue) one among magic items, everywhere a search starts from a copied item: the price check, the trade site, Advanced Trading. Rare items are searched as before (every rarity but unique), and uniques don't change. The kinds of items that don't come in several rarities (currency, gems, keys, coins…) get no filter.
 - A third choice in Options → Price check → Rarity searched at first, on by default. It is also turned on once for existing players who had "No rarity filter", the former default; "The item's own rarity" is kept, and a "No rarity filter" chosen from now on stays. The rarity can still be changed for each search.
+
+**The bases of the same type, in the price check too**
+
+- Price check (Alt + F): hovering the item's name lists the bases of the same type with their level and base values, the item's own marked, as in the mod check (Alt + V). Items without a known base (gems, currency…) have no list.
+
+**Advanced Crafting lists what works first**
+
+- "Only what works on this item" is now ticked at first. How many methods it hides is written above the list, also when a search only finds methods that don't work on the item: untick the box to see them, each with the reason.
 
 **Fewer wasted trade searches**
 
@@ -20,6 +34,7 @@
 
 **Other fixes**
 
+- Fixed: Lesser, normal and Greater essences were offered on a magic item that already has a modifier of the guaranteed one's family, though the game refuses them (Greater Essence of Opulence on a ring with an item rarity suffix; the rarity prefix is another family and doesn't prevent it). The same for a Perfect or Corrupted essence, an alloy or an emotion when that modifier can't be the one removed (Fractured, for example). Advanced Crafting and the currency bar say why.
 - Fixed: when the price of an essence, an alloy or a liquid emotion was missing (poe.ninja unavailable, or no price known), a long message squeezed the modifier it guarantees out of its frame. The list now says "price unknown", and in a narrow window the modifier goes under its name. The same happened with prices shown in several currencies.
 
 ## 0.3.46

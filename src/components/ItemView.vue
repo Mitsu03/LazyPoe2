@@ -3,21 +3,21 @@ import GameTerms from "./GameTerms.vue";
 import { tierClass } from "../glass";
 import { readable } from "../readable-color";
 import UtilityCrafts from "./UtilityCrafts.vue";
+import ItemCompare from "./ItemCompare.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
-import { compareEffects, compareTotals, groupEffects } from "../item/compare-effects";
-import { short, gameName, itemModText, t } from "../i18n";
+import { compareEffects, compareTotals } from "../item/compare-effects";
+import { gameName, itemModText, t } from "../i18n";
 import { extraLines } from "../item/extra-lines";
 import { instilledOn } from "../item/instilling";
 import type { ItemSection } from "../settings";
 import { chanceText, chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
 import { affixSlots, canBeRare, changesLimits, isFractured, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
-import { TOOLTIP_HIGHLIGHT } from "../tooltip";
 import { gearSlotsFor, inactiveSlot, slotTitle } from "../item/gear-slots";
+import { basesTooltip, formatDps } from "../item/bases-tooltip";
 import { tiersTooltip as sharedTiersTooltip } from "../item/tiers-tooltip";
 import {
-  baseTiers,
   corruptionFamilies,
   currentModTiers,
   desecratedMods,
@@ -27,7 +27,6 @@ import {
   possibleMods,
   weightsDated,
   weightsEstimated,
-  type BaseProps,
   type ModFamily,
   type ModTier,
 } from "../item/possible-mods";
@@ -143,7 +142,6 @@ const mine = computed(() => {
 /** Passives the item allocates, its own or anointed, outside the modifiers. */
 const allocated = computed(() => [...(props.item.allocations ?? []), ...instilledOn(props.item).map((i) => props.item.enchants[i.index]!)]);
 const effectRows = computed(() => mine.value ? compareEffects(props.item, mine.value, modData) : []);
-const effectGroups = computed(() => groupEffects(effectRows.value));
 const mineScore = computed(() => (mine.value && score.value && props.rules ? itemScore(mine.value, modData, props.rules) : undefined));
 /** Weapon, defence and total values of both items, side by side (the price check's rows). */
 const compareRows = computed(() => (mine.value ? compareTotals(props.item, mine.value, modData) : []));
@@ -175,7 +173,6 @@ function toggleCompare(slot: string) {
 }
 const MANUAL =
   "Your gear is saved by hand: copy your own item in game, then click \"This is my gear\". LazyPoe2 never reads what your character wears: doing it automatically would break GGG's rules.";
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `${n}` : "=");
 
 // Item check: each modifier coloured by the profile's rule on its family; its tier, a button
 // that opens the rule's editor under it.
@@ -648,37 +645,12 @@ const defenceType = computed(() => {
 /** Hover text listing every tier of a mod family. */
 const tiersTooltip = (tiers: ModTier[] | undefined, currentTier?: number) => sharedTiersTooltip(props.item, tiers, currentTier);
 
-function formatBaseProps(p: BaseProps): string {
-  const parts: string[] = [];
-  if (p.armour) parts.push(`${p.armour} ${short("Armour")}`);
-  if (p.evasion) parts.push(`${p.evasion} ${short("Evasion")}`);
-  if (p.energyShield) parts.push(`${p.energyShield} ${short("ES")}`);
-  if (p.physical) parts.push(`${p.physical[0]}-${p.physical[1]} ${short("Phys")}`);
-  if (p.attacksPerSecond) parts.push(`${p.attacksPerSecond} ${short("APS")}`);
-  if (p.critChance) parts.push(`${p.critChance}% ${short("Crit")}`);
-  return parts.join(", ");
-}
-
 /** Hover text listing the bases of the same kind, by level. */
-const baseTooltip = computed(() => {
-  const list = baseTiers(baseName.value, data);
-  if (list.length === 0) return "";
-  const lines = list.map(({ name, base }) => {
-    const mark = name === baseName.value ? `  ${t("◀ this item")}` : "";
-    const p = base.props;
-    const stats = [formatBaseProps(p), p.physical && p.attacksPerSecond ? `${formatDps(((p.physical[0] + p.physical[1]) / 2) * p.attacksPerSecond)} ${t("DPS")}` : ""]
-      .filter(Boolean)
-      .join(", ");
-    const line = `Lv ${base.level}  ${baseLabel(name)}${stats ? `:  ${stats}` : ""}${mark}`;
-    return name === baseName.value ? TOOLTIP_HIGHLIGHT + line : line;
-  });
-  return [t("{n} bases of this type (base values, before quality and mods)", { n: list.length }), ...lines].join("\n");
-});
+const baseTooltip = computed(() => basesTooltip(props.item, data));
 
 const tierRange = (family: ModFamily) => tierSpan(family.tiers);
 
 const dps = computed(() => weaponDps(props.item));
-const formatDps = (n: number) => (n >= 10 ? Math.round(n).toString() : n.toFixed(1));
 const dpsTitle = computed(() =>
   t("Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included)."),
 );
@@ -769,32 +741,14 @@ onUnmounted(() => headObserver.disconnect());
       <span v-if="!anySaved && !noGearSaved" class="manual">{{ t(MANUAL) }}</span>
     </div>
     </div>
-    <div v-if="comparing && mine" class="pane compare">
-      <p class="compare-head">
-        <span>{{ t("This item") }}</span>
-        <span>{{ t("Mine: {name}", { name: mine.name || mine.baseType }) }}</span>
-      </p>
-      <p v-if="score && mineScore" class="compare-row score-row">
-        <span class="label">{{ t("Gear score") }}</span>
-        <b>{{ score.total }}</b><b>{{ mineScore.total }}</b>
-        <span class="diff" :class="{ up: score.total > mineScore.total, down: score.total < mineScore.total }">{{ signed(Math.round((score.total - mineScore.total) * 10) / 10) }}</span>
-      </p>
-      <p v-for="r in compareRows" :key="r.id" class="compare-row" :class="{ part: r.part }">
-        <span class="label">{{ t(r.label) }}</span>
-        <span>{{ r.here }}</span><span>{{ r.mine }}</span>
-        <span class="diff" :class="{ up: r.diff > 0, down: r.diff < 0 }">{{ signed(r.diff) }}</span>
-      </p>
-      <section v-for="group in effectGroups" :key="group.kind" class="effect-group" :class="group.kind">
-        <h4>{{ t(group.title) }}</h4>
-        <p v-for="(r, i) in group.rows" :key="i" class="effect-line">
-          <span>{{ group.kind === 'added' ? '+ ' : group.kind === 'removed' ? '− ' : '' }}{{ r.line }}</span>
-          <span v-if="r.kind === 'changed'" class="effect-change"> — {{ r.diff }} {{ t("(was {value})", { value: r.mine }) }}</span>
-        </p>
-      </section>
+    <ItemCompare
+      v-if="comparing && mine" class="pane" :here="t('This item')" :mine="t('Mine: {name}', { name: mine.name || mine.baseType })"
+      :scores="score && mineScore ? { here: score.total, mine: mineScore.total } : undefined" :rows="compareRows" :effects="effectRows"
+    >
       <p v-if="effectRows.length" class="manual">{{ t("Changes show This item − Mine, not whether an effect is better. No character DPS or recovery is inferred.") }}</p>
       <p v-if="!compareRows.length && !effectRows.length && !mineScore" class="effect">{{ t("Nothing to compare on these two items.") }}</p>
       <p class="manual">{{ t(MANUAL) }}</p>
-    </div>
+    </ItemCompare>
     <p v-if="dps && !hidden.includes('dps')" class="pane dps" :title="dpsTitle">
       <span class="dps-total">{{ t("DPS") }} {{ formatDps(dps.total) }}</span>
       <span v-if="dps.physical"> · {{ t("Physical") }} <b class="phys">{{ formatDps(dps.physical) }}</b></span>
@@ -1098,28 +1052,11 @@ p.grades { gap: 0.1em 0.8em; font-weight: 700; font-size: 0.93em; }
 .my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; }
 .my-gear button { font-size: calc(var(--u) * 0.87); padding: 0.15em 0.6em; }
 .my-gear .no-gear { flex-basis: 100%; color: var(--warn); font-size: 0.87em; }
-.my-gear .manual, .compare .manual { flex-basis: 100%; color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; }
+.my-gear .manual { flex-basis: 100%; color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; }
 .my-gear .saved-here { color: var(--good); font-weight: 600; }
 .my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3em; align-items: center; }
 .my-gear .slot-pick .label { color: var(--text2); font-size: 0.93em; }
 .my-gear .slot-pick .replaces { font-weight: 400; }
-
-.compare { font-size: calc(var(--u) * 0.93); }
-.compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; padding: 0.08em 0; }
-.compare-head { grid-template-columns: 1fr 1fr; font-weight: 700; }
-.compare-row + .compare-row { border-top: 1px solid var(--line); }
-.compare-row span:not(.label), .compare-row b { text-align: right; overflow-wrap: anywhere; }
-.compare-row.part { font-size: 0.93em; }
-.compare-row.part .label { margin-left: 0.4em; padding-left: 0.8em; border-left: 2px solid var(--line2); }
-.compare .label { overflow-wrap: anywhere; color: var(--text2); }
-.compare .diff { color: var(--muted); font-weight: 700; }
-.compare .diff.up, .effect-group.added { color: var(--good); }
-.compare .diff.down, .effect-group.removed { color: var(--bad); }
-.effect-group { margin-top: 0.4em; border-top: 1px solid var(--line); padding-top: 0.3em; }
-.effect-group h4 { color: inherit; font-size: 1em; }
-.effect-group.changed { color: var(--text2); }
-.compare .effect-line { white-space: pre-line; overflow-wrap: break-word; margin: 0.2em 0; }
-.effect-change { color: var(--accent); }
 
 .dps { color: var(--text2); }
 .dps-total { color: var(--text); font-weight: 800; }

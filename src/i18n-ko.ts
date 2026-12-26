@@ -254,6 +254,16 @@ export const KO: Record<string, string> = {
   "Ring 1": "반지 1",
   "Ring 2": "반지 2",
   "Ring 3": "반지 3",
+  "Open a listing's item with the eye, then “Compare with my item”: what you gain, lose or change by taking it instead of the item you copied. Nothing more is sent to the trade site.": "눈 버튼으로 매물의 아이템을 연 뒤 ‘내 아이템과 비교’를 누르세요. 복사한 아이템 대신 선택하면 무엇을 얻고 잃고 바뀌는지 보여 줍니다. 거래 사이트에 추가로 보내는 것은 없습니다.",
+  "Compare with my item": "내 아이템과 비교",
+  "Compare this listing with the item you copied: what you gain and lose by taking it.": "이 매물을 복사한 아이템과 비교합니다. 선택하면 무엇을 얻고 잃는지 보여 줍니다.",
+  "This listing": "이 매물",
+  "Your item: {name}": "내 아이템: {name}",
+  "No difference between these two items.": "두 아이템 사이에 차이가 없습니다.",
+  "Not compared: lines of your item LazyPoe2 doesn't recognise. A gain above can be one of them.": "비교하지 않음: LazyPoe2가 인식하지 못한 내 아이템의 줄입니다. 위의 이득이 그중 하나일 수 있습니다.",
+  "The difference is this listing − your item. Defences and DPS are those at 20% quality while the item can still be improved. Nothing here says which one is better for your character.": "차이는 이 매물 − 내 아이템입니다. 방어 수치와 DPS는 아이템을 아직 개선할 수 있으면 퀄리티 20% 기준입니다. 어느 쪽이 내 캐릭터에 더 좋은지는 알려 주지 않습니다.",
+  "Critical Hit Chance": "치명타 명중 확률",
+  "Block Chance": "막기 확률",
   "Compare with my gear ({slot})": "내 장비와 비교 ({slot})",
   "Replace my gear ({slot})": "내 장비 교체 ({slot})",
   "This is my gear ({slot})": "이것이 내 장비 ({slot})",
@@ -2082,6 +2092,10 @@ export const KO: Record<string, string> = {
   "Omens": "징조",
   "Omens that change it": "이 방법을 바꾸는 징조",
   "Only a suffix can take a Bloodmark.": "피의 징표는 접미어에만 쓸 수 있습니다.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "숨김: {n}. 현재 상태의 이 아이템에 쓸 수 없거나 정보용입니다. 보려면 “이 아이템에 쓸 수 있는 것만”을 선택 해제하세요.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "처음에는 현재 상태의 아이템에 쓸 수 있는 방법만 표시됩니다. 나머지를 이유와 함께 보려면 “이 아이템에 쓸 수 있는 것만”을 선택 해제하세요.",
   "Only what works on this item": "이 아이템에 쓸 수 있는 것만",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.":
     "종류를 열거나 방법을 검색하세요. ✓는 지금 상태의 아이템에 작용함, ?는 복사본에 없는 정보에 달려 있음, ✗는 작용하지 않으며 이유가 나옵니다.",

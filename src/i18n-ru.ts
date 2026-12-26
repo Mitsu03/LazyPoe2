@@ -265,6 +265,16 @@ export const RU: Record<string, string> = {
   "Ring 1": "Кольцо 1",
   "Ring 2": "Кольцо 2",
   "Ring 3": "Кольцо 3",
+  "Open a listing's item with the eye, then “Compare with my item”: what you gain, lose or change by taking it instead of the item you copied. Nothing more is sent to the trade site.": "Откройте предмет лота кнопкой с глазом, затем «Сравнить с моим предметом»: что вы получите, потеряете или измените, взяв его вместо скопированного. Сайту торговли больше ничего не отправляется.",
+  "Compare with my item": "Сравнить с моим предметом",
+  "Compare this listing with the item you copied: what you gain and lose by taking it.": "Сравнить этот лот со скопированным предметом: что вы получите и потеряете, взяв его.",
+  "This listing": "Этот лот",
+  "Your item: {name}": "Ваш предмет: {name}",
+  "No difference between these two items.": "Между этими двумя предметами нет разницы.",
+  "Not compared: lines of your item LazyPoe2 doesn't recognise. A gain above can be one of them.": "Не сравнивалось: строки вашего предмета, которые LazyPoe2 не распознаёт. Прибавка выше может быть одной из них.",
+  "The difference is this listing − your item. Defences and DPS are those at 20% quality while the item can still be improved. Nothing here says which one is better for your character.": "Разница — это этот лот − ваш предмет. Защита и DPS указаны при качестве 20%, пока предмет ещё можно улучшить. Здесь не говорится, что лучше для вашего персонажа.",
+  "Critical Hit Chance": "Шанс критического удара",
+  "Block Chance": "Шанс блока",
   "Compare with my gear ({slot})": "Сравнить с моей экипировкой ({slot})",
   "Replace my gear ({slot})": "Заменить мою экипировку ({slot})",
   "This is my gear ({slot})": "Это моя экипировка ({slot})",
@@ -2241,6 +2251,10 @@ export const RU: Record<string, string> = {
   "Omens": "Предзнаменования",
   "Omens that change it": "Предзнаменования, которые это меняют",
   "Only a suffix can take a Bloodmark.": "Кровавую метку может получить только суффикс.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "Скрыто: {n}. Они не действуют на этот предмет в его нынешнем виде или даны только для сведения. Снимите отметку «Только то, что действует на этот предмет», чтобы их увидеть.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "Сначала показаны только способы, которые действуют на предмет в его нынешнем виде. Снимите отметку «Только то, что действует на этот предмет», чтобы увидеть остальные, каждый с причиной.",
   "Only what works on this item": "Только то, что действует на этот предмет",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.":
     "Откройте семейство или найдите метод. ✓ действует на предмет в его нынешнем виде, ? зависит от того, чего нет в копии, ✗ не действует, и указано почему.",
