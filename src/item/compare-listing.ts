@@ -148,7 +148,7 @@ function change(here: Stat, mine: Stat): EffectChange | undefined {
 }
 
 /** The item's own values first; the totals after them, as compareTotals gives them. */
-const ORDER = [/^[pe]?dps/, /^aps$/, /^crit$/, /^(?:ar|ev|es)$/, /^block$/, /^ward$/, /^sockets$/];
+const ORDER = [/^pdps$/, /^edps/, /^dps$/, /^aps$/, /^crit$/, /^(?:ar|ev|es)$/, /^block$/, /^ward$/, /^sockets$/];
 
 /** What the listing has more, less or changed: `here` is the listing, `mine` the copied item. */
 export function compareListing(listing: ParsedItem, item: ParsedItem, data: ModData): ListingComparison {
@@ -164,6 +164,8 @@ export function compareListing(listing: ParsedItem, item: ParsedItem, data: ModD
     for (const p of PROPERTIES) {
       const [here, mine] = [listing, item].map((x) => x.properties?.map((l) => p.re.exec(l)?.[1]).find(Boolean));
       if (here === undefined && mine === undefined) continue;
+      // Every weapon has a critical hit chance: one that doesn't say it is unknown, not zero.
+      if (p.id === "crit" && [[listing, here], [item, mine]].some(([x, v]) => v === undefined && (x as ParsedItem).weapon)) continue;
       extra(p.id, p.label, Number(here ?? 0), Number(mine ?? 0));
       if ([listing, item].every((x) => tagsOf(x).includes(p.on))) counted.push(p.counted);
     }

@@ -99,8 +99,8 @@
   :has(> .tab-label) { overflow-x: clip; }
 
   /* ---- Gold lines: around the large parts only. Real borders, so they stay on whole pixels at any scale. ---- */
-  :is(.listed, .payment, .trade .filters, .side, .main, .trading .filters, .right, .market .quote, .compare, .map-check .summary, .option) { position: relative; }
-  :is(.listed, .payment, .trade .filters, .side, .main, .trading .filters, .right, .market .quote, .compare, .map-check .summary, .option:not(.collapsed))::before { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid var(--rule); border-radius: inherit; }
+  :is(.listed, .payment, .trade .filters, .side, .main, .trading .filters, .right, .market .quote, .compare:not(.against), .map-check .summary, .option) { position: relative; }
+  :is(.listed, .payment, .trade .filters, .side, .main, .trading .filters, .right, .market .quote, .compare:not(.against), .map-check .summary, .option:not(.collapsed))::before { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid var(--rule); border-radius: inherit; }
   /* A part inside such a part: no second frame. */
   :is(.main, .filters) .side { background: none; box-shadow: none; }
   :is(.main, .filters) .side::before { content: none; }

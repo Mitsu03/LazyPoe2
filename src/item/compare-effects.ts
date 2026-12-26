@@ -69,7 +69,7 @@ function resistancesOf(item: ParsedItem, data: ModData): Map<Resistance, number>
  * the elemental total with each element under it, and chaos on its own (it isn't in that total). */
 export function compareTotals(here: ParsedItem, mine: ParsedItem, data: ModData): CompareRow[] {
   const round = (n: number) => Math.round(n * 10) / 10;
-  const row = (id: string, label: string, a: number, b: number): CompareRow => ({ id, label, here: round(a), mine: round(b), diff: round(a - b) });
+  const row = (id: string, label: string, a: number, b: number): CompareRow => ({ id, label, here: round(a), mine: round(b), diff: round(round(a) - round(b)) });
   const pick = (item: ParsedItem) =>
     tradeRows(item, data).rows.filter((r) => /^(?:weapon|defence|total)$/.test(r.group) && !/_resistance$/.test(r.target.id));
   const [a, b] = [pick(here), pick(mine)];
