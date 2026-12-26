@@ -12,7 +12,7 @@ const calls = vi.hoisted(() => {
   return { invoke: vi.fn(), openUrl: vi.fn(), changed: new Set<() => void>() };
 });
 vi.mock("@tauri-apps/api/core", () => ({ invoke: calls.invoke }));
-vi.mock("@tauri-apps/api/event", () => ({ listen: async (_: string, f: () => void) => { calls.changed.add(f); return () => calls.changed.delete(f); } }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: async (name: string, f: () => void) => { if (name !== "travel-changed") calls.changed.add(f); return () => calls.changed.delete(f); } }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: calls.openUrl }));
 beforeAll(() => { vi.stubGlobal("document", { activeElement: null }); });
 afterAll(() => { vi.unstubAllGlobals(); });

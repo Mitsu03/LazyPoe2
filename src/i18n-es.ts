@@ -847,11 +847,29 @@ export const ES: Record<string, string> = {
   "Leave it off, and use the button on the official trade site.": "Déjelo desactivado y use el botón del sitio de comercio oficial.",
   "What LazyPoe2 does with your login": "Qué hace LazyPoe2 con su sesión",
   "It is encrypted on this PC: only your Windows account can read it.": "Está cifrada en este PC: solo su cuenta de Windows puede leerla.",
-  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with the offers of your price checks and searches, because the site only gives the travel ticket to a logged-in account.": "Solo se envía a www.pathofexile.com, por HTTPS: cuando viaja y, mientras esto esté activado, cuando sus consultas de precio y búsquedas piden las ofertas, porque el sitio solo da el boleto de viaje a una cuenta con la sesión iniciada.",
+  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with each of your price checks and searches and the offers they ask for. The site only gives the travel ticket to a logged-in account.":
+    "Solo se envía a www.pathofexile.com, por HTTPS: cuando viaja y, mientras esto esté activado, con cada una de sus consultas de precio y búsquedas y con las ofertas que piden. El sitio solo da el boleto de viaje a una cuenta con la sesión iniciada.",
+  "The trade site limits searches: try again in {min} min {secs} s.":
+    "El sitio de comercio limita las búsquedas: inténtelo de nuevo en {min} min {secs} s.",
+  "The wait asked by the trade site is over: you can search again.":
+    "La espera pedida por el sitio de comercio ha terminado: puede buscar de nuevo.",
+  "Same search as {age} ago: result reused, nothing sent.":
+    "La misma búsqueda que hace {age}: resultado reutilizado, no se ha enviado nada.",
+  "Searched {age} ago.":
+    "Búsqueda hecha hace {age}.",
+  "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
+    "Envía de nuevo esta búsqueda al sitio de comercio, para ver las ofertas actuales. Cuenta para el límite del sitio.",
+  "While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.":
+    "Mientras esto esté activado, su sesión no solo se envía con un viaje: también se envía a www.pathofexile.com con cada consulta de precio y cada búsqueda, así que el sitio puede vincularlas a su cuenta.",
+  "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
+    "Mientras esté activado y haya una sesión guardada, esta también se envía al sitio de comercio con sus consultas de precio y búsquedas, no solo con un viaje.",
+  "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
+    "La misma búsqueda repetida poco después muestra el mismo resultado, con su antigüedad, y no envía nada: Actualizar vuelve a preguntar al sitio de comercio. Cuando el sitio pide esperar, se muestran los segundos restantes.",
   "It is never written in the logs, the exported files or the diagnostic info.": "Nunca se escribe en los registros, los archivos exportados ni la información de diagnóstico.",
   "“Turn off” and “Sign out” delete it from this PC.": "«Desactivar» y «Cerrar sesión» la eliminan de este PC.",
   "Official pages read on 23 December 2026: they may have changed since.": "Páginas oficiales leídas el 23 de diciembre de 2026: pueden haber cambiado desde entonces.",
-  "Optional, off by default, at your own risk: a house button next to the offers. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "Opcional, desactivado de forma predeterminada, bajo su propia responsabilidad: un botón con una casa junto a las ofertas. GGG no lo ha documentado para otras aplicaciones y su cuenta podría ser sancionada. Lea Opciones → Consulta de precio antes de activarlo.",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, which then also goes with your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.":
+    "Opcional, desactivado de forma predeterminada, bajo su propia responsabilidad: un botón con una casa junto a las ofertas. Requiere su sesión del sitio de comercio, que entonces también se envía con sus búsquedas. GGG no lo ha documentado para otras aplicaciones y su cuenta podría ser sancionada. Lea Opciones → Consulta de precio antes de activarlo.",
   "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.": "Desactivado de forma predeterminada y bajo su propia responsabilidad: lea la advertencia y «Más información sobre esto» en Opciones → Consulta de precio. Marque la casilla, actívelo y guarde su sesión del sitio de comercio.",
   "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.": "Entonces aparece un botón con una casa junto a las ofertas de Compra inmediata y a los vendedores del intercambio. Un clic envía una solicitud de viaje; ninguna sale sin su clic.",
   "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.": "Cuando el sitio de comercio rechaza o pide esperar, LazyPoe2 lo dice y no vuelve a intentarlo por sí solo.",

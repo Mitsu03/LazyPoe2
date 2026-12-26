@@ -10,6 +10,7 @@ import type { ParsedItem } from "../item/parser";
 import { exchangeOffers, exchangeQuery, exchangeRates, exchangeUrl, sortOffers, type Offer } from "../item/market";
 import ExchangeOffers from "./ExchangeOffers.vue";
 import { errorText } from "../item/listing";
+import TradeError from "./TradeError.vue";
 import { isOwnAccount } from "../item/trade-listing";
 import { LEAGUE_UNKNOWN } from "../league";
 import { CATEGORY_NAMES, ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
@@ -156,7 +157,7 @@ watch([one, stack, sparkline], layout);
     </p>
 
     <section v-if="sellers" class="prices">
-      <p v-if="error" class="error note-bad">{{ error }}</p>
+      <TradeError v-if="error" :key="error" :error="error" />
       <p v-if="loading" class="total">{{ t("Searching…") }}</p>
       <template v-else-if="offers">
         <p class="total">{{ t("{n} sellers on the exchange", { n: total.toLocaleString() }) }}</p>

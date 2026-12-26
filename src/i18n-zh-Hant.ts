@@ -998,15 +998,31 @@ export const ZH_HANT: Record<string, string> = {
   "What LazyPoe2 does with your login": "LazyPoe2 如何處理您的登入",
   "It is encrypted on this PC: only your Windows account can read it.":
     "它在這台電腦上加密：只有您的 Windows 帳戶能讀取。",
-  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with the offers of your price checks and searches, because the site only gives the travel ticket to a logged-in account.":
-    "它只會透過 HTTPS 傳送到 www.pathofexile.com：在您前往時，以及此功能開啟期間隨查價與搜尋的刊登一起傳送，因為網站只向已登入的帳號提供前往憑證。",
+  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with each of your price checks and searches and the offers they ask for. The site only gives the travel ticket to a logged-in account.":
+    "它只會透過 HTTPS 傳送到 www.pathofexile.com：在您前往時，以及此功能開啟期間，隨您的每次查價與搜尋及其刊登一起傳送。網站只向已登入的帳號提供前往憑證。",
+  "The trade site limits searches: try again in {min} min {secs} s.":
+    "交易網站限制搜尋次數：請在 {min} 分 {secs} 秒後再試。",
+  "The wait asked by the trade site is over: you can search again.":
+    "交易網站要求的等待已結束：您可以再次搜尋。",
+  "Same search as {age} ago: result reused, nothing sent.":
+    "與 {age}前的搜尋相同：沿用原結果，未傳送任何內容。",
+  "Searched {age} ago.":
+    "{age}前搜尋。",
+  "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
+    "將此搜尋再次傳送到交易網站，以取得目前的刊登。這會計入網站的次數限制。",
+  "While this is on, your login doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account.":
+    "此功能開啟期間，您的登入不只在前往時傳送：每次查價與每次搜尋也會一併傳送到 www.pathofexile.com，因此網站可以將它們與您的帳號連結。",
+  "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
+    "此功能開啟且已儲存登入時，您的登入也會隨查價與搜尋傳送到交易網站，而不只是在前往時。",
+  "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
+    "短時間內再次進行相同的搜尋，會顯示相同的結果及其經過時間，且不會傳送任何內容：「重新整理」會再次詢問交易網站。網站要求等待時，會顯示剩餘秒數。",
   "It is never written in the logs, the exported files or the diagnostic info.":
     "它絕不會寫入記錄檔、匯出的檔案或診斷資訊。",
   "“Turn off” and “Sign out” delete it from this PC.": "「關閉」與「登出」會將它從這台電腦刪除。",
   "Official pages read on 23 December 2026: they may have changed since.":
     "官方頁面閱讀於 2026 年 12 月 23 日：之後可能已有變更。",
-  "Optional, off by default, at your own risk: a house button next to the offers. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.":
-    "選用功能，預設關閉，風險自負：刊登旁的房屋按鈕。GGG 未向其他應用程式公開說明此功能，您的帳號可能受到處分。開啟前請先閱讀「選項 → 查價」。",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, which then also goes with your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.":
+    "選用功能，預設關閉，風險自負：刊登旁的房屋按鈕。這需要您的交易網站登入，該登入也會隨您的搜尋一起傳送。GGG 未向其他應用程式公開說明此功能，您的帳號可能受到處分。開啟前請先閱讀「選項 → 查價」。",
   "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.":
     "預設關閉，風險自負：請閱讀「選項 → 查價」中的警告與「關於此事的更多資訊」。勾選方塊、開啟功能，然後儲存您的交易網站登入。",
   "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.":

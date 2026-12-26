@@ -6,7 +6,8 @@
 //! - The login is encrypted with Windows (DPAPI, this Windows user only), in its own file: never in
 //!   settings.json, a backup, the logs or the diagnostic info, and never sent to the windows, which
 //!   only know whether there is one.
-//! - Sent only to www.pathofexile.com (`with_login` in trade.rs).
+//! - Sent only to www.pathofexile.com (`with_login` in trade.rs): with a travel, and with every search
+//!   and its listings while this is on.
 //! - Turning it off or signing out deletes it. While it is off, none is kept.
 
 use std::io::ErrorKind;
@@ -84,7 +85,11 @@ fn saved(app: &AppHandle) -> Option<String> {
 
 /// The login to send: none while travel is off, nor once the site refused it.
 pub fn usable(app: &AppHandle) -> Option<String> {
-    if on(app) && !is_refused() { saved(app) } else { None }
+    to_send(on(app), is_refused(), || saved(app))
+}
+
+fn to_send(on: bool, refused: bool, saved: impl FnOnce() -> Option<String>) -> Option<String> {
+    if on && !refused { saved() } else { None }
 }
 
 pub fn is_refused() -> bool {
@@ -94,7 +99,7 @@ pub fn is_refused() -> bool {
 /// The site refused the login: it isn't sent any more.
 pub fn refused() {
     WAS_REFUSED.store(true, Ordering::SeqCst);
-    crate::log::line("Travel to hideout: the trade site refused the login, not sent again.");
+    crate::log::line("Travel to hideout: the trade site refused the login, not sent again: searches go without it.");
 }
 
 /// Writes `bytes` to a temporary file, then moves it over `file`: a write that fails leaves the
@@ -248,6 +253,17 @@ mod tests {
         assert!(!accepted(&settings));
         // The settings of 0.3.34, where a saved login was enough: off.
         assert!(!accepted(&serde_json::from_str(r#"{"trade":{"account":"Me#1234"}}"#).unwrap()));
+    }
+
+    #[test]
+    fn the_login_is_sent_only_while_on_saved_and_not_refused() {
+        let saved = || Some(LOGIN.to_string());
+        assert_eq!(to_send(true, false, saved), saved());
+        assert_eq!(to_send(true, false, || None), None);
+        // Not even read otherwise.
+        for (on, refused) in [(false, false), (false, true), (true, true)] {
+            assert_eq!(to_send(on, refused, || panic!("read")), None);
+        }
     }
 
     #[test]

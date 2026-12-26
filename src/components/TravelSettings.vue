@@ -9,7 +9,7 @@ import AppIcon from "./AppIcon.vue";
 import TravelInfo from "./TravelInfo.vue";
 import { t } from "../i18n";
 import { travelState, watchTravel, type TravelStatus } from "../travel";
-import { TRAVEL_ACCEPT, TRAVEL_WARNING } from "../travel-info";
+import { TRAVEL_ACCEPT, TRAVEL_SEARCHES, TRAVEL_WARNING } from "../travel-info";
 
 watchTravel();
 const accepted = ref(false);
@@ -51,6 +51,7 @@ const signOut = () => run(() => invoke<TravelStatus>("travel_sign_out"), "Login 
     <div class="note-bad danger">
       <p class="rule">{{ t(TRAVEL_WARNING) }}</p>
       <p>{{ t("It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.") }}</p>
+      <p class="searches">{{ t(TRAVEL_SEARCHES) }}</p>
       <template v-if="!travelState.on">
         <label class="accept"><input v-model="accepted" type="checkbox" /> <span>{{ t(TRAVEL_ACCEPT) }}</span></label>
         <button class="turn-on" :disabled="!accepted || busy" @click="turnOn">{{ t("Turn on") }}</button>

@@ -318,6 +318,9 @@ mockIPC(
           ),
         };
       case "trade_search":
+        // &wait=…: the trade site asks to wait. &age=…: the same search, reused (Refresh sends it).
+        if (params.get("wait")) throw `wait:${params.get("wait")}`;
+        if (params.get("age") && !(args as { fresh: boolean }).fresh) return { id: "demo", total: 1234, result: Array.from({ length: 30 }, (_, i) => `l${i}`), age: Number(params.get("age")) };
         return { id: "demo", total: 1234, result: Array.from({ length: 30 }, (_, i) => `l${i}`) };
       case "trade_fetch":
         return (args as { ids: string[] }).ids.map((id, i) => ({

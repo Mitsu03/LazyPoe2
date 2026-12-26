@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+**Fewer wasted trade searches**
+
+- The same search asked again within two minutes (the price check closed and opened again on the same item, a view left and opened again, Search pressed twice) is no longer sent to the trade site: the result is shown again, with its age. The new Refresh button, above the listings, sends it for real. Nothing is refreshed by itself.
+- When the trade site asks to wait, the time left is counted down, in minutes and seconds. A wait is never shortened by a later answer, nor by signing in or out.
+- LazyPoe2 now follows the trade site's own count of your requests when it is higher than its own, to stop before the site blocks searches for minutes. Several limits in one answer (by account, by internet address) are read whatever their case and spaces.
+- Travel to a seller's hideout (optional, off by default): while it is on and a login is saved, your login now also goes with the searches, no longer only with a travel and the offers. The warning, the explanation, the help and the README say so. Without it, searches still go without any login. No higher limit is promised: in a first reading, the trade site gave the same limits with and without a login, all by internet address. The log now has one line per search sent, with these limits and nothing about you or your search. Idea: FXKrueger (pull request 14).
+- If the trade site refuses the login (401 or 403), it isn't sent any more, and the message says so.
+
+**Other fixes**
+
 - Fixed: when the price of an essence, an alloy or a liquid emotion was missing (poe.ninja unavailable, or no price known), a long message squeezed the modifier it guarantees out of its frame. The list now says "price unknown", and in a narrow window the modifier goes under its name. The same happened with prices shown in several currencies.
 
 ## 0.3.46

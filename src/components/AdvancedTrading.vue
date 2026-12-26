@@ -17,7 +17,7 @@ interface Session {
   saved: string;
   /** The price check's search it started from, to tell when that one changed since. */
   origin: string;
-  results: { id: string; total: number; ids: string[]; fetched: number; own: number; listings: Row[]; query: string; league: string } | null;
+  results: { id: string; total: number; ids: string[]; fetched: number; own: number; listings: Row[]; query: string; league: string; at: number; reused: boolean } | null;
   offers: { total: number; list: ExchangeOffer[]; shown: number; query: string; league: string } | null;
 }
 /** The search of each item (found again when it is copied again), and the one without an item, kept while the overlay shows something else. */
@@ -28,7 +28,8 @@ let blank: Session | undefined;
 <script setup lang="ts">
 // Advanced Trading: the official trade site's search form, with every filter it offers, and its
 // bulk exchange. A search is sent only when the user presses Search (or Load more), never by
-// itself; the trade site's own page opens with the same filters.
+// itself; the trade site's own page opens with the same filters. The same search pressed again within
+// two minutes shows the same result, with its age: Refresh sends it again.
 import { computed, nextTick, onUnmounted, reactive, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -50,8 +51,11 @@ import type { ItemRules } from "../item/item-rules";
 import { SALE_TYPES, type TradeOptions } from "../item/trade";
 import { exchangeOffers, exchangeRates, marketName, payingWith, sortOffers } from "../item/market";
 import { errorText } from "../item/listing";
+import SearchAge from "./SearchAge.vue";
+import TradeError from "./TradeError.vue";
+import { travelState, watchTravel } from "../travel";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
-import { isOwnAccount, toListing } from "../item/trade-listing";
+import { answeredAt, isOwnAccount, toListing, type SearchAnswer } from "../item/trade-listing";
 import { latestSearch } from "../item/latest-search";
 import { workOf } from "../item/item-work";
 import { aboutTrade, openTrade, packTrade, tradeLabel, type SavedEntry, type TradeForm } from "../item/saved-work";
@@ -84,9 +88,10 @@ const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 // --- Searching ---------------------------------------------------------------------------------
 const loading = ref(false);
 const error = ref("");
+watchTravel();
 /** The trade site refuses heavy searches without a login: said in words, with what to do. */
 const tradeError = (e: unknown) =>
-  /too complex/i.test(String(e))
+  /too complex/i.test(String(e)) && !(travelState.on && travelState.login)
     ? t("The trade site finds this search too heavy to answer without a login. Use fewer modifiers here, or press Trade site: it opens the same search there, where your login raises the limit.")
     : errorText(e);
 const run = latestSearch();
@@ -292,7 +297,8 @@ async function fetchNext(own: Session) {
   r.own += answer.length - kept.length;
   r.listings.push(...kept.map((x) => toListing(x, instantBuyoutFromSearch(r.query))));
 }
-async function searchItems() {
+/** `fresh`: sent even if the same search was just answered (the Refresh button). */
+async function searchItems(fresh = false) {
   if (noLeague()) return;
   // Always refused without a login: not sent.
   if (needsLogin(search.value)) {
@@ -304,9 +310,9 @@ async function searchItems() {
   const where = league.value;
   debugLog(`advanced trading search in ${where}: ${JSON.stringify(sent)}`);
   await run(
-    () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: where, query: sent }),
+    () => invoke<SearchAnswer>("trade_search", { league: where, query: sent, fresh }),
     async (r) => {
-      own.results = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, own: 0, listings: [], query: JSON.stringify(sent), league: where };
+      own.results = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, own: 0, listings: [], query: JSON.stringify(sent), league: where, ...answeredAt(r) };
       const res = own.results;
       await fetchNext(own);
       // The number of listings chosen in the options.
@@ -408,13 +414,13 @@ watch(
 
     <template v-if="session.tab === 'items'">
       <footer class="actions">
-        <button type="button" class="primary" :disabled="loading" @click="searchItems">{{ loading ? t("Searching…") : t("Search") }}</button>
+        <button type="button" class="primary" :disabled="loading" @click="searchItems()">{{ loading ? t("Searching…") : t("Search") }}</button>
         <button type="button" class="site" :title="t('Opens the same search on the official trade site, in your browser')" @click="openSite">{{ t("Trade site") }} <AppIcon name="external-link" /></button>
         <button v-if="item && !market" type="button" class="from-item" :title="t('Forget the changes and start again from the item')" @click="reset(true)">{{ t("Restart from the item") }}</button>
         <button type="button" class="clear" :title="t('Remove every filter')" @click="reset(false)">{{ t("Clear all") }}</button>
         <button type="button" class="back" @click="emit('back')">{{ back }}</button>
       </footer>
-      <p v-if="error" class="error note-bad" role="alert">{{ error }}</p>
+      <TradeError v-if="error" :key="error" :error="error" />
 
       <div class="pane active-list">
         <strong>{{ active.length ? t("Active filters ({n})", { n: active.length }) : t("No filter yet: every item on sale matches.") }}</strong>
@@ -528,6 +534,7 @@ watch(
               <span v-if="session.results.own"> · {{ t("{n} of your own left out", { n: session.results.own }) }}</span>
               <span v-if="stale" class="stale"> · {{ t("the search changed: press Search again") }}</span>
             </p>
+            <SearchAge :at="session.results.at" :reused="session.results.reused" :busy="loading" :stale="stale" @refresh="searchItems(true)" />
             <TradeListings
               v-if="session.results.listings.length" :listings="session.results.listings" :league="session.results.league" :query="query"
               :rules="item ? rules : undefined" :item-class="item?.itemClass" :score-levels="scoreLevels" @layout="layout" @error="(text) => (error = text)"
@@ -550,7 +557,7 @@ watch(
         <button type="button" class="clear" :title="t('Remove every filter')" @click="resetExchange">{{ t("Clear all") }}</button>
         <button type="button" class="back" @click="emit('back')">{{ back }}</button>
       </footer>
-      <p v-if="error" class="error note-bad" role="alert">{{ error }}</p>
+      <TradeError v-if="error" :key="error" :error="error" />
       <div class="columns">
         <div class="filters">
           <ExchangePicker class="want" :title="t('What I want')" :chosen="exchange.want" @change="(ids) => (exchange.want = ids)" @layout="layout" />

@@ -28,9 +28,14 @@ export function age(iso: string) {
   return `${Math.round(mins / 1440)} ${short("d")}`;
 }
 
-/** A trade-site error as the user reads it (its rate limit: how long to wait). */
+/** "45 s", then as `age`: how long ago, from milliseconds. */
+export const elapsed = (ms: number) => (ms < 60_000 ? `${Math.max(0, Math.floor(ms / 1000))} ${short("s")}` : age(new Date(Date.now() - ms).toISOString()));
+
+/** A trade-site error for TradeError.vue: as the user reads it, or when the wait the site asks for ends. */
 export function errorText(e: unknown) {
   const text = String(e);
   const wait = /^wait:(\d+)/.exec(text);
-  return wait ? t("The trade site limits searches: try again in {secs} s.", { secs: wait[1] }) : t("Prices unavailable: {error}", { error: text });
+  return wait ? `until:${Date.now() + Number(wait[1]) * 1000}` : t("Prices unavailable: {error}", { error: t(text) });
 }
+/** The end of the wait in an errorText (ms); undefined for any other error. */
+export const waitEnd = (error: string) => (/^until:\d+$/.test(error) ? Number(error.slice(6)) : undefined);

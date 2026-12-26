@@ -9,7 +9,9 @@ import { readable } from "../readable-color";
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
-import { isOwnAccount, toListing, type Listing } from "../item/trade-listing";
+import { answeredAt, isOwnAccount, toListing, type Listing, type SearchAnswer } from "../item/trade-listing";
+import SearchAge from "./SearchAge.vue";
+import TradeError from "./TradeError.vue";
 import TradeListings from "./TradeListings.vue";
 import { gradeColourOf, itemGrades, itemVerdict, type ItemRules } from "../item/item-rules";
 import { tiersTooltip } from "../item/tiers-tooltip";
@@ -234,7 +236,7 @@ async function search() {
 }
 
 // Prices: the same search, sent from the app to the trade site, cheapest first.
-type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number };
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number; at:number; reused:boolean };
 const results = ref<SearchResults | null>(null);
 const loading = ref(false);
 const priceError = ref("");
@@ -273,15 +275,16 @@ async function fetchMore() {
 
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
 const runSearch = latestSearch();
-async function searchPrices() {
+/** `fresh`: sent even if the same search was just answered (the Refresh button). */
+async function searchPrices(fresh = false) {
   if (refused()) return;
   const query = currentQuery();
   const currency = priceCurrency.value;
   const exclusions=[...excludedCurrencies.value];
   await runSearch(
-    () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
+    () => invoke<SearchAnswer>("trade_search", { league: props.league, query, fresh }),
     async (r) => {
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0 };
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0, ...answeredAt(r) };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
     // The listings chosen in the options: 10 a request.
@@ -294,7 +297,8 @@ async function searchPrices() {
   );
   nextTick(() => emit("layout"));
 }
-// Each new item: its prices searched once, right away (two requests).
+// Each new item: its prices searched once, right away (two requests; none when the same search was
+// answered less than two minutes ago, see trade_cache.rs).
 onUnmounted(() => { runSearch.invalidate(); results.value = null; });
 watch([found, () => props.league], () => {
   runSearch.invalidate();
@@ -468,7 +472,7 @@ watch([found, () => props.league], () => {
       </div>
     </section>
     <footer class="actions">
-      <button class="primary" :disabled="loading" @click="searchPrices">
+      <button class="primary" :disabled="loading" @click="searchPrices()">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
       </button>
       <button :title="t('Search on the trade site (opens your browser)')" @click="search">{{ t("Trade site") }} <AppIcon name="external-link" /></button>
@@ -476,7 +480,7 @@ watch([found, () => props.league], () => {
     </footer>
 
     <section v-if="results || priceError" class="prices">
-      <p v-if="priceError" class="error note-bad">{{ priceError }}</p>
+      <TradeError v-if="priceError" :key="priceError" :error="priceError" />
       <template v-if="results">
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
@@ -484,6 +488,7 @@ watch([found, () => props.league], () => {
           <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
+        <SearchAge :at="results.at" :reused="results.reused" :busy="loading" :stale="stale" @refresh="searchPrices(true)" />
         <TradeListings
           v-if="results.listings.length"
           :listings="results.listings"
@@ -549,5 +554,6 @@ p { margin: 0; }
 .actions .primary { flex: 1; font-size: calc(var(--u) * 1.03); padding-block: 0.4em; }
 .prices { display: flex; flex-direction: column; gap: 0.2em; }
 .prices .total { padding: 0.15em 0.9em 0; font-weight: 700; }
+.prices .search-age { padding: 0 0.9em; }
 .prices .stale { color: var(--warn); }
 </style>

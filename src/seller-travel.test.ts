@@ -89,6 +89,10 @@ describe("the code keeps the limits", () => {
     expect(new Set(found(rust, /https?:\/\/[^"\s/]*pathofexile\.com/g))).toEqual(new Set(["trade.rs: https://www.pathofexile.com"]));
     expect(found(rust, /Mozilla|AppleWebKit|Chrome\//g)).toEqual([]);
     expect(found(ui, /pathofexile\.com\/api[^"'`\s]*/g)).toEqual([]);
+    // Searches, listings and offers: one way to send them, with the login only if it may be.
+    expect(rust["trade.rs"]!.match(/with_login\(/g)).toHaveLength(3);
+    expect(rust["trade.rs"]!.match(/trade_session::usable\(&app\)/g)).toHaveLength(4);
+    expect(found(rust, /\bsend\((?:login|trade_session)[^,]*, (Kind::\w+)/g)).toEqual(["Exchange", "Fetch", "Search"].map((k) => `trade.rs: Kind::${k}`));
   });
 
   it("the login and the ticket are in no log, no file but their own, and no answer to a window", () => {
@@ -117,9 +121,17 @@ describe("the warning and its explanation", () => {
     const info = await import("./travel-info");
     expect(info.TRAVEL_WARNING).toBe("⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.");
     expect(info.TRAVEL_ACCEPT).toBe("I understand that my account could be sanctioned or banned, and I turn this on at my own risk.");
-    const texts = [info.TRAVEL_WARNING, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
+    // The login also goes with the searches: said under the warning, in the explanation and in the help.
+    expect(info.TRAVEL_SEARCHES).toContain("with each price check and each search");
+    expect(info.LOGIN_FACTS.join(" ")).toContain("with each of your price checks and searches");
+    expect(ui["components/TravelSettings.vue"]).toContain("t(TRAVEL_SEARCHES)");
+    expect(ui["components/HelpPage.vue"]).toContain("your login also goes to the trade site with your price checks and searches");
+    expect(ui["components/HelpGuide.vue"]).toContain("which then also goes with your searches");
+    const texts = [info.TRAVEL_WARNING, info.TRAVEL_SEARCHES, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
     const french = new Set(dictionaryKeys(frenchSource, "FR"));
     expect(texts.filter((text) => !french.has(text) || !ES[text] || !RU[text] || !KO[text] || !ZH_HANT[text])).toEqual([]);
+    // A higher limit isn't promised: it isn't measured.
+    expect(texts.filter((text) => /(?:higher|raise|more) .*(?:limit|searches)/i.test(text))).toEqual([]);
     // Nothing that plays the risk down.
     expect(texts.filter((text) => /gr[ae]y area|tolerat|\bsafe\b|without (?:being )?ban|reddit|PoE Overlay|temporary/i.test(text))).toEqual([]);
   });

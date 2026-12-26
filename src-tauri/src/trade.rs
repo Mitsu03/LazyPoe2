@@ -2,7 +2,11 @@
 //! the addresses its own pages use: they aren't in GGG's list of documented APIs.
 //! Called from here and not from the webview, which the trade site doesn't
 //! allow (no CORS). Only on the user's request (opening the price check, or its Search button),
-//! two requests a check, within the limits the trade site sends back in its headers.
+//! two requests a check, within the limits the trade site sends back in its headers. The same search
+//! asked again within two minutes isn't sent again (trade_cache.rs).
+//!
+//! While travel is on and a login is saved, searches and listings go with that login. The trade site's
+//! limits are kept apart with and without it, but a wait it imposed always holds for both.
 //!
 //! Travel to a seller's hideout (opt-in, trade_session.rs): once turned on, with the user's login,
 //! listings come with a ticket, and one click sends one ticket, as the trade site's button does.
@@ -16,8 +20,9 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use tauri::AppHandle;
 use tauri_plugin_http::reqwest;
-use tauri_plugin_http::reqwest::header::{COOKIE, HeaderValue};
+use tauri_plugin_http::reqwest::header::{COOKIE, HeaderMap, HeaderValue};
 
+use crate::trade_cache::{self, Key};
 use crate::trade_session;
 
 const API: &str = "https://www.pathofexile.com/api/trade2";
@@ -25,74 +30,175 @@ const API: &str = "https://www.pathofexile.com/api/trade2";
 const FETCH_MAX: usize = 10;
 
 /// One limit: at most `max` requests in `period`.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Rule {
     max: usize,
     period: Duration,
+    /// Counted by account: only the requests sent with the login. Any other (by address) counts them all.
+    account: bool,
+    /// What the site had counted, and when it said so.
+    counted: Option<(Instant, u64)>,
 }
+
+impl Rule {
+    /// Seconds before one more request fits, from when the earlier ones left.
+    ///
+    /// The site's own count decides when it is higher than ours: it sees the user's other tools, and
+    /// on 27 December 2026 it had counted two after one search (why isn't known). It is spread over our requests it
+    /// had counted, which leave the period one after the other.
+    fn wait(&self, sent: &VecDeque<(Instant, bool)>, now: Instant) -> Option<u64> {
+        let mine = || sent.iter().filter(|&&(_, login)| login || !self.account).map(|&(t, _)| t);
+        let share = self.counted.map_or(1.0, |(at, count)| {
+            let ours = mine().filter(|&t| t <= at && at.duration_since(t) < self.period).count().max(1);
+            (count as f64 / ours as f64).max(1.0)
+        });
+        let weight = |t: Instant| if self.counted.is_some_and(|(at, _)| t <= at) { share } else { 1.0 };
+        let recent: Vec<_> = mine().filter(|&t| now.duration_since(t) < self.period).collect();
+        let mut total: f64 = recent.iter().map(|&t| weight(t)).sum();
+        // One request of margin: other tools of the user (the trade site itself) count too.
+        let most = (self.max.max(2) - 1) as f64;
+        let mut wait = None;
+        for t in recent {
+            if total < most - 1e-6 {
+                break;
+            }
+            total -= weight(t);
+            wait = Some((self.period - now.duration_since(t)).as_secs() + 1);
+        }
+        wait
+    }
+}
+
+/// What a response says of one of its limits: "X-Rate-Limit-Rules: Account,Ip", then for each
+/// "X-Rate-Limit-Ip: 5:10:60,15:60:300" (max:period:penalty) and "X-Rate-Limit-Ip-State: 1:10:0,1:60:0"
+/// (sent:period:seconds still blocked).
+struct Policy {
+    name: String,
+    limits: String,
+    state: String,
+}
+
+fn policies(headers: &HeaderMap) -> Vec<Policy> {
+    // A header may come once with everything, or several times.
+    let text = |name: &str| headers.get_all(name).iter().filter_map(|v| v.to_str().ok()).collect::<Vec<_>>().join(",");
+    text("x-rate-limit-rules")
+        .split(',')
+        .map(|name| name.trim().to_ascii_lowercase())
+        .filter(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+        .map(|name| Policy { limits: text(&format!("x-rate-limit-{name}")), state: text(&format!("x-rate-limit-{name}-state")), name })
+        .collect()
+}
+
+/// "5:10:60, 15:60:300": three numbers each. What isn't is left out.
+fn triples(text: &str) -> Vec<[u64; 3]> {
+    text.split(',')
+        .filter_map(|triple| {
+            let numbers: Vec<u64> = triple.split(':').map(|n| n.trim().parse()).collect::<Result<_, _>>().ok()?;
+            numbers.try_into().ok()
+        })
+        .collect()
+}
+
+fn retry_after(headers: &HeaderMap) -> Option<u64> {
+    headers.get("retry-after")?.to_str().ok()?.trim().parse().ok()
+}
+
+/// One line for the log: the mode, the limits and where they stand. Only names, digits and separators
+/// of these headers: nothing of the login, the account or the search.
+fn measure(account: bool, status: u16, moved: bool, headers: &HeaderMap) -> String {
+    let numbers = |text: &str| {
+        let kept: String = text.chars().filter(|c| c.is_ascii_digit() || matches!(c, ':' | ',')).take(120).collect();
+        if kept.is_empty() { "none".to_string() } else { kept }
+    };
+    let rules: Vec<_> = policies(headers)
+        .iter()
+        .take(4)
+        .map(|p| format!("{} limits {} state {}", p.name.chars().take(20).collect::<String>(), numbers(&p.limits), numbers(&p.state)))
+        .collect();
+    format!(
+        "Trade search {} login: answer {status}{}; {}; retry-after {}",
+        if account { "WITH" } else { "WITHOUT" },
+        // Sent on to another address by the site: that would count twice.
+        if moved { " (redirected)" } else { "" },
+        if rules.is_empty() { "no limits given".into() } else { rules.join("; ") },
+        retry_after(headers).map_or("none".into(), |secs| secs.to_string()),
+    )
+}
+
+/// A wait longer than this is a mistake (and would overflow the clock).
+const LONGEST_WAIT: u64 = 30 * 24 * 3600;
 
 /// The limits of one kind of request (search or fetch), as the trade site last gave them.
 struct Limiter {
-    rules: Vec<Rule>,
-    sent: VecDeque<Instant>,
+    /// Without the login, and with it.
+    rules: [Vec<Rule>; 2],
+    /// When each request left, and whether it had the login.
+    sent: VecDeque<(Instant, bool)>,
+    /// The wait the site imposed. It holds with and without the login: signing in or out must not lift it.
     blocked_until: Option<Instant>,
 }
 
 impl Limiter {
     fn new(rules: &[(usize, u64)]) -> Self {
-        Self {
-            rules: rules.iter().map(|&(max, secs)| Rule { max, period: Duration::from_secs(secs) }).collect(),
-            sent: VecDeque::new(),
-            blocked_until: None,
-        }
+        let rules: Vec<_> = rules.iter().map(|&(max, secs)| Rule { max, period: Duration::from_secs(secs), account: false, counted: None }).collect();
+        Self { rules: [rules.clone(), rules], sent: VecDeque::new(), blocked_until: None }
     }
 
     /// Seconds to wait before the next request, or None when it can go now.
-    fn wait(&mut self, now: Instant) -> Option<u64> {
+    fn wait(&mut self, account: bool, now: Instant) -> Option<u64> {
         if let Some(until) = self.blocked_until {
             if until > now {
                 return Some((until - now).as_secs() + 1);
             }
             self.blocked_until = None;
         }
-        let longest = self.rules.iter().map(|r| r.period).max().unwrap_or_default();
-        while self.sent.front().is_some_and(|&t| now.duration_since(t) > longest) {
+        let longest = self.rules.iter().flatten().map(|r| r.period).max().unwrap_or_default();
+        while self.sent.front().is_some_and(|&(t, _)| now.duration_since(t) > longest) {
             self.sent.pop_front();
         }
-        self.rules
-            .iter()
-            .filter_map(|rule| {
-                let recent: Vec<_> = self.sent.iter().filter(|&&t| now.duration_since(t) < rule.period).collect();
-                // One request of margin: other tools of the user (the trade site itself) count too.
-                (recent.len() + 1 >= rule.max.max(2)).then(|| (rule.period - now.duration_since(*recent[0])).as_secs() + 1)
-            })
-            .max()
+        self.rules[usize::from(account)].iter().filter_map(|rule| rule.wait(&self.sent, now)).max()
     }
 
-    /// Reads the limits from a response: "X-Rate-Limit-Ip: 5:10:60,15:60:300" (max:period:penalty).
-    fn learn(&mut self, headers: &reqwest::header::HeaderMap, now: Instant) {
-        let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
-        let Some(policies) = text("x-rate-limit-rules") else { return };
+    /// Counts a request that leaves now, or says how long to wait.
+    fn leave(&mut self, account: bool, now: Instant) -> Result<(), u64> {
+        self.wait(account, now).map_or_else(
+            || {
+                self.sent.push_back((now, account));
+                Ok(())
+            },
+            Err,
+        )
+    }
+
+    /// Nothing leaves before that; a longer wait already imposed stays.
+    fn block(&mut self, secs: u64, now: Instant) {
+        self.blocked_until = self.blocked_until.max(Some(now + Duration::from_secs(secs.min(LONGEST_WAIT))));
+    }
+
+    /// Reads the limits from a response to a request sent with or without the login.
+    fn learn(&mut self, account: bool, headers: &HeaderMap, now: Instant) {
         let mut rules = Vec::new();
-        for policy in policies.split(',') {
-            let parse = |s: String| -> Vec<Vec<u64>> {
-                s.split(',').map(|r| r.split(':').filter_map(|n| n.parse().ok()).collect()).collect()
-            };
-            let limits = text(&format!("x-rate-limit-{policy}")).map(parse).unwrap_or_default();
-            let states = text(&format!("x-rate-limit-{policy}-state")).map(parse).unwrap_or_default();
-            for (i, limit) in limits.iter().enumerate() {
-                let [max, period, ..] = limit[..] else { continue };
-                rules.push(Rule { max: max as usize, period: Duration::from_secs(period) });
-                // Already restricted (state's third number): wait as long as the site says.
-                if let Some(&[_, _, restricted]) = states.get(i).map(|s| &s[..])
-                    && restricted > 0
-                {
-                    self.blocked_until = Some(now + Duration::from_secs(restricted));
+        for policy in policies(headers) {
+            let by_account = policy.name == "account";
+            let states = triples(&policy.state);
+            rules.extend(triples(&policy.limits).iter().map(|&[max, secs, _]| Rule {
+                max: max as usize,
+                period: Duration::from_secs(secs),
+                account: by_account,
+                counted: states.iter().find(|state| state[1] == secs).map(|state| (now, state[0])),
+            }));
+            // Already restricted (state's third number): wait as long as the site says.
+            for [_, _, restricted] in states {
+                if restricted > 0 {
+                    self.block(restricted, now);
                 }
             }
         }
         if !rules.is_empty() {
-            self.rules = rules;
+            self.rules[usize::from(account)] = rules;
+        }
+        if let Some(secs) = retry_after(headers).filter(|&secs| secs > 0) {
+            self.block(secs, now);
         }
     }
 }
@@ -175,20 +281,27 @@ fn with_login(request: reqwest::RequestBuilder, login: &str) -> Result<reqwest::
     Ok(request.header(COOKIE, cookie))
 }
 
-/// Sends one request within the limits, or says how long to wait.
-async fn send(kind: Kind, request: reqwest::RequestBuilder) -> Result<Value, String> {
-    let (status, body) = ask(kind, request).await?;
-    read(status, &body)
+/// A search, its listings or offers. With the login when there is one to send (`trade_session::usable`):
+/// the listings then carry their travel ticket. Sent once, whatever the answer.
+async fn send(login: Option<&str>, kind: Kind, request: impl FnOnce(reqwest::Client) -> reqwest::RequestBuilder) -> Result<Value, String> {
+    let (status, body) = ask(kind, login.is_some(), prepare(login, request)?).await?;
+    answer(login.is_some(), status, &body)
 }
 
-/// A search's listings or offers: with the login when travel is on, so that they carry their ticket.
-async fn send_for_listings(app: &AppHandle, kind: Kind, request: impl Fn(reqwest::Client) -> reqwest::RequestBuilder) -> Result<Value, String> {
-    let Some(login) = trade_session::usable(app) else { return send(kind, request(client()?)).await };
-    let (status, body) = ask(kind, with_login(request(login_client()?), &login)?).await?;
-    if is_refusal(status) {
+/// 401 or 403 to a request that had the login: it isn't sent any more, and the user is told.
+fn answer(account: bool, status: reqwest::StatusCode, body: &[u8]) -> Result<Value, String> {
+    if account && is_refusal(status) {
         trade_session::refused();
+        return Err(trade_session::REFUSED.into());
     }
-    read(status, &body)
+    read(status, body)
+}
+
+fn prepare(login: Option<&str>, request: impl FnOnce(reqwest::Client) -> reqwest::RequestBuilder) -> Result<reqwest::RequestBuilder, String> {
+    match login {
+        Some(login) => with_login(request(login_client()?), login),
+        None => Ok(request(client()?)),
+    }
 }
 
 fn is_refusal(status: reqwest::StatusCode) -> bool {
@@ -204,30 +317,52 @@ fn read(status: reqwest::StatusCode, body: &[u8]) -> Result<Value, String> {
     Ok(json)
 }
 
-async fn ask(kind: Kind, request: reqwest::RequestBuilder) -> Result<(reqwest::StatusCode, Vec<u8>), String> {
-    if let Some(secs) = with_limiter(kind, |l| l.wait(Instant::now())) {
-        return Err(format!("wait:{secs}"));
-    }
-    with_limiter(kind, |l| l.sent.push_back(Instant::now()));
+/// `account`: the request carries the login.
+async fn ask(kind: Kind, account: bool, request: reqwest::RequestBuilder) -> Result<(reqwest::StatusCode, Vec<u8>), String> {
+    with_limiter(kind, |l| l.leave(account, Instant::now())).map_err(|secs| format!("wait:{secs}"))?;
+    let asked = request.try_clone().and_then(|r| r.build().ok()).map(|r| r.url().clone());
     let response = request.send().await.map_err(|e| e.to_string())?;
     let now = Instant::now();
-    with_limiter(kind, |l| l.learn(response.headers(), now));
     let status = response.status();
+    if matches!(kind, Kind::Search) {
+        // At most one line per search really sent, which the limits themselves keep few.
+        crate::log::line(measure(account, status.as_u16(), asked.is_some_and(|url| url != *response.url()), response.headers()));
+    }
+    let wait = with_limiter(kind, |l| {
+        l.learn(account, response.headers(), now);
+        // Too many requests, and no time given.
+        if status.as_u16() == 429 && l.blocked_until.is_none_or(|until| until <= now) {
+            l.block(60, now);
+        }
+        l.blocked_until.map(|until| until.saturating_duration_since(now).as_secs())
+    });
     if status.as_u16() == 429 {
-        let secs = response.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse().ok()).unwrap_or(60);
-        with_limiter(kind, |l| l.blocked_until = Some(now + Duration::from_secs(secs)));
-        return Err(format!("wait:{secs}"));
+        return Err(format!("wait:{}", wait.unwrap_or(60)));
     }
     Ok((status, response.bytes().await.map_err(|e| e.to_string())?.to_vec()))
 }
 
-/// Searches the trade site: { id, total, result: [listing ids, cheapest first] }.
+fn search_request(client: reqwest::Client, league: &str, query: &str) -> reqwest::RequestBuilder {
+    client.post(format!("{API}/search/poe2/{}", urlencode(league))).header("Content-Type", "application/json").body(query.to_string())
+}
+
+/// Searches the trade site: { id, total, result: [listing ids, cheapest first] }, and "age" in seconds
+/// when the answer to the same search was reused (`fresh`: never, the user asked to refresh).
 #[tauri::command]
-pub async fn trade_search(league: String, query: Value) -> Result<Value, String> {
-    let url = format!("{API}/search/poe2/{}", urlencode(&league));
+pub async fn trade_search(app: AppHandle, league: String, query: Value, fresh: bool) -> Result<Value, String> {
+    let login = trade_session::usable(&app);
+    let query = query.to_string();
+    let key = Key::Search { account: login.is_some(), league, query };
+    if !fresh && let Some((mut answer, age)) = trade_cache::get(&key) {
+        crate::debug::line(format!("[trade] same search as {} s ago: nothing sent", age.as_secs()));
+        answer["age"] = age.as_secs().into();
+        return Ok(answer);
+    }
+    let Key::Search { league, query, .. } = &key else { unreachable!() };
     crate::debug::line(format!("[trade] search in {league}"));
-    let result = send(Kind::Search, client()?.post(url).header("Content-Type", "application/json").body(query.to_string())).await?;
+    let result = send(login.as_deref(), Kind::Search, |client| search_request(client, league, query)).await?;
     crate::debug::line(format!("[trade] {} results", result["total"]));
+    trade_cache::put(key, &result);
     Ok(result)
 }
 
@@ -238,7 +373,7 @@ pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Res
     let url = format!("{API}/exchange/poe2/{}", urlencode(&league));
     crate::debug::line(format!("[trade] exchange in {league}"));
     let request = |client: reqwest::Client| client.post(&url).header("Content-Type", "application/json").body(query.to_string());
-    let result = send_for_listings(&app, Kind::Exchange, request).await?;
+    let result = send(trade_session::usable(&app).as_deref(), Kind::Exchange, request).await?;
     crate::debug::line(format!("[trade] {} exchange offers", result["total"]));
     Ok(result)
 }
@@ -250,7 +385,17 @@ pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) ->
         return Err("bad listing ids".into());
     }
     let url = format!("{API}/fetch/{}?query={search_id}", ids.join(","));
-    Ok(send_for_listings(&app, Kind::Fetch, |client| client.get(&url)).await?["result"].take())
+    let login = trade_session::usable(&app);
+    // With the login, they carry travel tickets, which expire: always asked for again.
+    let key = login.is_none().then_some(Key::Listings { search: search_id, ids });
+    if let Some((listings, _)) = key.as_ref().and_then(trade_cache::get) {
+        return Ok(listings);
+    }
+    let listings = send(login.as_deref(), Kind::Fetch, |client| client.get(&url)).await?["result"].take();
+    if let Some(key) = key {
+        trade_cache::put(key, &listings);
+    }
+    Ok(listings)
 }
 
 /// A travel request is waiting for its answer.
@@ -309,7 +454,7 @@ pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
     if token.is_empty() {
         return Err(NO_TICKET.into());
     }
-    match ask(Kind::Travel, travel_request(&login_client()?, &login, &token)?).await {
+    match ask(Kind::Travel, true, travel_request(&login_client()?, &login, &token)?).await {
         Ok((status, body)) => {
             crate::debug::line(format!("[trade] travel to hideout: the site answered {}", status.as_u16()));
             if is_refusal(status) {
@@ -339,18 +484,206 @@ fn urlencode(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tauri_plugin_http::reqwest::header::HeaderName;
+
+    const fn secs(n: u64) -> Duration {
+        Duration::from_secs(n)
+    }
+
+    fn headers(list: &[(&str, &str)]) -> HeaderMap {
+        list.iter().map(|(name, value)| (HeaderName::from_bytes(name.as_bytes()).unwrap(), HeaderValue::from_str(value).unwrap())).collect()
+    }
 
     #[test]
     fn waits_before_the_limit() {
         let now = Instant::now();
         let mut limiter = Limiter::new(&[(3, 10)]);
-        assert_eq!(limiter.wait(now), None);
-        limiter.sent.push_back(now);
-        assert_eq!(limiter.wait(now), None);
-        limiter.sent.push_back(now);
+        assert_eq!(limiter.leave(false, now), Ok(()));
+        assert_eq!(limiter.leave(false, now), Ok(()));
         // 2 sent of 3: the margin keeps the third for the user's own use of the site.
-        assert_eq!(limiter.wait(now + Duration::from_secs(1)), Some(10));
-        assert_eq!(limiter.wait(now + Duration::from_secs(11)), None);
+        assert_eq!(limiter.leave(false, now + secs(1)), Err(10));
+        assert_eq!(limiter.sent.len(), 2);
+        assert_eq!(limiter.wait(false, now + secs(11)), None);
+    }
+
+    #[test]
+    fn a_limit_that_shrank_gives_the_whole_wait_at_once() {
+        let now = Instant::now();
+        let mut limiter = Limiter::new(&[(10, 60)]);
+        for i in 0..4 {
+            assert_eq!(limiter.leave(false, now + secs(10 * i)), Ok(()));
+        }
+        limiter.learn(false, &headers(&[("X-Rate-Limit-Rules", "Ip"), ("X-Rate-Limit-Ip", "3:60:60")]), now + secs(30));
+        // At most one of the four may still count: the third (sent at 20 s) has to leave the minute.
+        assert_eq!(limiter.wait(false, now + secs(30)), Some(51));
+        assert_eq!(limiter.wait(false, now + secs(80)), None);
+    }
+
+    /// The limits given on 27 December 2026, the same with and without a login, and two counted after one search.
+    #[test]
+    fn follows_the_count_of_the_site_when_it_is_higher() {
+        let rules = [("X-Rate-Limit-Rules", "Ip"), ("X-Rate-Limit-Ip", "5:10:60,15:60:300,30:300:1800,600:21600:3600")];
+        let state = |count: u64| [10, 60, 300, 21600].map(|period| format!("{count}:{period}:0")).join(",");
+        let start = Instant::now();
+        let mut limiter = Limiter::new(&[(5, 10), (15, 60), (30, 300)]);
+        let answered = |limiter: &mut Limiter, count: u64, now: Instant| {
+            let mut given = headers(&rules);
+            given.insert("x-rate-limit-ip-state", HeaderValue::from_str(&state(count)).unwrap());
+            limiter.learn(false, &given, now);
+        };
+        assert_eq!(limiter.leave(false, start), Ok(()));
+        answered(&mut limiter, 2, start);
+        assert_eq!(limiter.leave(false, start + secs(1)), Ok(()));
+        answered(&mut limiter, 4, start + secs(1));
+        // Four of five already: a third search would be blocked for a minute. It fits once the first is 10 s old.
+        assert_eq!(limiter.leave(false, start + secs(2)), Err(9));
+        assert_eq!(limiter.wait(false, start + secs(10)), None);
+        // A count that isn't higher than ours changes nothing.
+        answered(&mut limiter, 1, start + secs(2));
+        assert_eq!(limiter.leave(false, start + secs(2)), Ok(()));
+    }
+
+    #[test]
+    fn reads_several_rules_whatever_their_case_and_spaces() {
+        let now = Instant::now();
+        let expected = [(3, 5, true), (30, 60, true), (5, 10, false), (15, 60, false)].map(|(max, period, account)| Rule { max, period: secs(period), account, counted: None });
+        for rules in ["Account,Ip", "account, ip", " ACCOUNT ,  IP "] {
+            let mut limiter = Limiter::new(&[(99, 99)]);
+            limiter.learn(
+                true,
+                &headers(&[("X-Rate-Limit-Rules", rules), ("X-Rate-Limit-Account", "3:5:60, 30:60:300"), ("x-rate-limit-ip", " 5 : 10 : 60 ,bad,15:60:300")]),
+                now,
+            );
+            assert_eq!(limiter.rules[1], expected, "{rules}");
+            // What was learned with the login says nothing of the limits without it.
+            assert_eq!(limiter.rules[0], Limiter::new(&[(99, 99)]).rules[0]);
+        }
+        // One header per rule.
+        let mut limiter = Limiter::new(&[]);
+        let mut twice = headers(&[("x-rate-limit-rules", "Account"), ("x-rate-limit-account", "3:5:60,30:60:300"), ("x-rate-limit-ip", "5:10:60,15:60:300")]);
+        twice.append("x-rate-limit-rules", HeaderValue::from_static("Ip"));
+        limiter.learn(true, &twice, now);
+        assert_eq!(limiter.rules[1], expected);
+        // Nothing readable: the limits known before stay.
+        limiter.learn(true, &headers(&[("x-rate-limit-rules", "Ip,, "), ("x-rate-limit-ip", "x")]), now);
+        assert_eq!(limiter.rules[1], expected);
+    }
+
+    #[test]
+    fn keeps_the_longest_wait_with_and_without_the_login() {
+        let now = Instant::now();
+        // The longest isn't the last one, nor of the last rule.
+        let blocked = headers(&[
+            ("X-Rate-Limit-Rules", "Account, Ip"),
+            ("X-Rate-Limit-Account", "3:5:60,30:60:300"),
+            ("X-Rate-Limit-Account-State", "4:5:20,31:60:300"),
+            ("X-Rate-Limit-Ip", "5:10:60"),
+            ("X-Rate-Limit-Ip-State", "6:10:60"),
+            ("Retry-After", "45"),
+        ]);
+        for (sent_with, asked_with) in [(true, true), (true, false), (false, true), (false, false)] {
+            let mut limiter = Limiter::new(&[(5, 10)]);
+            limiter.learn(sent_with, &blocked, now);
+            assert_eq!(limiter.wait(asked_with, now), Some(301));
+            // A later, quieter answer in the other mode, or a shorter wait, doesn't lift it.
+            limiter.learn(asked_with, &headers(&[("X-Rate-Limit-Rules", "Ip"), ("X-Rate-Limit-Ip", "5:10:60"), ("X-Rate-Limit-Ip-State", "1:10:0"), ("Retry-After", "3")]), now);
+            assert_eq!(limiter.wait(asked_with, now + secs(100)), Some(201));
+            assert_eq!(limiter.wait(asked_with, now + secs(300)), None);
+        }
+        // An absurd value doesn't overflow the clock.
+        let mut limiter = Limiter::new(&[]);
+        limiter.block(u64::MAX, now);
+        assert_eq!(limiter.wait(false, now), Some(LONGEST_WAIT + 1));
+    }
+
+    #[test]
+    fn the_address_counts_every_request_and_the_account_only_its_own() {
+        let now = Instant::now();
+        let mut limiter = Limiter::new(&[(100, 60)]);
+        limiter.learn(false, &headers(&[("X-Rate-Limit-Rules", "Ip"), ("X-Rate-Limit-Ip", "4:60:60")]), now);
+        limiter.learn(true, &headers(&[("X-Rate-Limit-Rules", "Account"), ("X-Rate-Limit-Account", "3:60:60")]), now);
+        assert_eq!(limiter.leave(false, now), Ok(()));
+        assert_eq!(limiter.leave(false, now), Ok(()));
+        // Neither of those had the login: the account still has its two.
+        assert_eq!(limiter.leave(true, now), Ok(()));
+        // Signing out doesn't forget the request sent with the login: the address has sent three.
+        assert_eq!(limiter.leave(false, now), Err(61));
+        assert_eq!(limiter.leave(true, now), Ok(()));
+        assert_eq!(limiter.leave(true, now), Err(61));
+    }
+
+    #[test]
+    fn a_search_carries_the_login_only_when_there_is_one() {
+        let build = |login| prepare(login, |client| search_request(client, "Fate of the Vaal", r#"{"query":{}}"#)).unwrap().build().unwrap();
+        let (with, without) = (build(Some(LOGIN)), build(None));
+        assert_eq!(with.headers()[COOKIE].to_str().unwrap(), format!("POESESSID={LOGIN}"));
+        assert!(!without.headers().contains_key(COOKIE));
+        for request in [&with, &without] {
+            assert_eq!(request.url().as_str(), "https://www.pathofexile.com/api/trade2/search/poe2/Fate%20of%20the%20Vaal");
+            assert_eq!(request.body().unwrap().as_bytes().unwrap(), br#"{"query":{}}"#);
+            assert!(!format!("{request:?}").contains(LOGIN));
+        }
+        // To any other address, a request with the login isn't even made.
+        let error = prepare(Some(LOGIN), |client| client.get("https://poe.ninja/")).unwrap_err();
+        assert!(!error.contains(LOGIN));
+    }
+
+    #[test]
+    fn the_log_line_has_the_limits_and_nothing_personal() {
+        let given = [
+            ("X-Rate-Limit-Policy", "trade-search-request-limit"),
+            ("X-Rate-Limit-Rules", "Account,Ip"),
+            ("X-Rate-Limit-Account", "3:5:60"),
+            ("X-Rate-Limit-Account-State", "1:5:0"),
+            ("X-Rate-Limit-Ip", "5:10:60,15:60:300"),
+            ("X-Rate-Limit-Ip-State", "1:10:0,1:60:0"),
+        ];
+        assert_eq!(
+            measure(true, 200, false, &headers(&given)),
+            "Trade search WITH login: answer 200; account limits 3:5:60 state 1:5:0; ip limits 5:10:60,15:60:300 state 1:10:0,1:60:0; retry-after none"
+        );
+        assert_eq!(measure(false, 429, true, &headers(&[("Retry-After", "77")])), "Trade search WITHOUT login: answer 429 (redirected); no limits given; retry-after 77");
+        // Whatever the site would put there: only digits and separators, and short.
+        let long = "9".repeat(5000);
+        let odd = measure(
+            true,
+            200,
+            false,
+            &headers(&[("X-Rate-Limit-Rules", "Ip,Name#1234"), ("X-Rate-Limit-Ip", "Seller POESESSID=zz"), ("X-Rate-Limit-Ip-State", &long), ("Set-Cookie", LOGIN), ("X-Account", "Name")]),
+        );
+        assert!(!odd.contains(LOGIN) && !odd.contains("Name") && !odd.contains("Seller") && !odd.contains("POESESSID"), "{odd}");
+        assert!(odd.len() < 300, "{odd}");
+    }
+
+    #[test]
+    fn a_refusal_stops_the_login_only_when_it_was_sent() {
+        let told = |account, status| answer(account, reqwest::StatusCode::from_u16(status).unwrap(), br#"{"error":{"message":"Forbidden"}}"#).unwrap_err();
+        assert_eq!(told(false, 403), "the trade site answered 403 Forbidden: Forbidden");
+        assert_eq!(told(true, 400), "the trade site answered 400 Bad Request: Forbidden");
+        assert!(!trade_session::is_refused());
+        for status in [401, 403] {
+            assert_eq!(told(true, status), trade_session::REFUSED);
+            assert!(trade_session::is_refused());
+        }
+    }
+
+    #[test]
+    fn a_refused_or_limited_search_is_sent_once() {
+        let end = "Connection: close\r\nContent-Length: 0\r\n\r\n";
+        let client = builder().redirect(reqwest::redirect::Policy::none()).retry(reqwest::retry::never()).build().unwrap();
+        for (status, refused) in [("401 Unauthorized", true), ("403 Forbidden", true), ("500 Internal Server Error", false)] {
+            let (url, count) = fake_site(Box::leak(format!("HTTP/1.1 {status}\r\n{end}").into_boxed_str()));
+            let (code, _) = tauri::async_runtime::block_on(ask(Kind::Search, true, client.post(&url).body("{}"))).unwrap();
+            assert_eq!(is_refusal(code), refused);
+            std::thread::sleep(Duration::from_millis(50));
+            assert_eq!(count.load(Ordering::SeqCst), 1, "{status}");
+        }
+        // The site's own state gives a longer wait than Retry-After: that one is told, and kept without the login.
+        let limited = format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 10\r\nX-Rate-Limit-Rules: Ip\r\nX-Rate-Limit-Ip: 5:10:60\r\nX-Rate-Limit-Ip-State: 6:10:60\r\n{end}");
+        let (url, count) = fake_site(Box::leak(limited.into_boxed_str()));
+        assert_eq!(tauri::async_runtime::block_on(ask(Kind::Search, true, client.post(&url).body("{}"))).unwrap_err(), "wait:60");
+        assert!(tauri::async_runtime::block_on(ask(Kind::Search, false, client.post(&url).body("{}"))).unwrap_err().starts_with("wait:"));
+        assert_eq!(count.load(Ordering::SeqCst), 1);
     }
 
     const LOGIN: &str = "0123456789abcdef0123456789abcdef";
@@ -389,7 +722,7 @@ mod tests {
         let client = builder().redirect(reqwest::redirect::Policy::none()).retry(reqwest::retry::never()).build().unwrap();
         let ask_once = |answer: &'static str| {
             let (url, count) = fake_site(answer);
-            let got = tauri::async_runtime::block_on(ask(Kind::Travel, client.post(&url).body("{}")));
+            let got = tauri::async_runtime::block_on(ask(Kind::Travel, true, client.post(&url).body("{}")));
             std::thread::sleep(Duration::from_millis(50));
             assert_eq!(count.load(Ordering::SeqCst), 1, "{answer}");
             (url, count, got)
@@ -401,7 +734,7 @@ mod tests {
         // 429: then nothing is sent until the time the site gave.
         let (url, count, got) = ask_once(Box::leak(format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 77\r\n{END}").into_boxed_str()));
         assert_eq!(got.unwrap_err(), "wait:77");
-        let again = tauri::async_runtime::block_on(ask(Kind::Travel, client.post(&url).body("{}")));
+        let again = tauri::async_runtime::block_on(ask(Kind::Travel, true, client.post(&url).body("{}")));
         assert!(again.unwrap_err().starts_with("wait:"));
         assert_eq!(count.load(Ordering::SeqCst), 1);
     }
