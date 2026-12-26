@@ -104,6 +104,14 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           "zh-Hant": "若網站不再識別此登入，LazyPoe2 會停止傳送並告知您；儲存新的登入即可再次使用。"
         },
         {
+          "en": "Fixed: an essence is no longer offered when the item already has a modifier of the same family, as the game refuses it (Greater Essence of Opulence on a magic ring with an item rarity suffix, for example).",
+          "fr": "Corrigé : une essence n’est plus proposée quand l’objet a déjà un modificateur de la même famille, car le jeu la refuse (Greater Essence of Opulence sur un anneau magique avec un suffixe de rareté des objets, par exemple).",
+          "es": "Corregido: ya no se ofrece una esencia cuando el objeto ya tiene un modificador de la misma familia, porque el juego la rechaza (Greater Essence of Opulence en un anillo mágico con un sufijo de rareza de objetos, por ejemplo).",
+          "ru": "Исправлено: сущность больше не предлагается, если на предмете уже есть свойство того же семейства, так как игра её не примет (например, Greater Essence of Opulence на волшебном кольце с суффиксом редкости предметов).",
+          "ko": "수정: 아이템에 같은 계열의 속성이 이미 있으면 게임이 거부하므로 에센스를 더 이상 제안하지 않습니다(예: 아이템 희귀도 접미어가 있는 마법 반지에 Greater Essence of Opulence).",
+          "zh-Hant": "已修正：物品已有相同類別的詞綴時，遊戲會拒絕使用精髓，因此不再提供該精髓（例如帶有物品稀有度後綴的魔法戒指上的 Greater Essence of Opulence）。"
+        },
+        {
           "en": "Fixed: a missing price no longer hides the modifier guaranteed by an essence, an alloy or a liquid emotion.",
           "fr": "Corrigé : un prix manquant ne cache plus le modificateur garanti par une essence, un alliage ou une émotion liquide.",
           "es": "Corregido: un precio que falta ya no oculta el modificador garantizado por una esencia, una aleación o una emoción líquida.",

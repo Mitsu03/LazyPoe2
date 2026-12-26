@@ -28,6 +28,7 @@
 
 **Other fixes**
 
+- Fixed: Lesser, normal and Greater essences were offered on a magic item that already has a modifier of the guaranteed one's family, though the game refuses them (Greater Essence of Opulence on a ring with an item rarity suffix; the rarity prefix is another family and doesn't prevent it). The same for a Perfect or Corrupted essence, an alloy or an emotion when that modifier can't be the one removed (Fractured, for example). Advanced Crafting and the currency bar say why.
 - Fixed: when the price of an essence, an alloy or a liquid emotion was missing (poe.ninja unavailable, or no price known), a long message squeezed the modifier it guarantees out of its frame. The list now says "price unknown", and in a narrow window the modifier goes under its name. The same happened with prices shown in several currencies.
 
 ## 0.3.46
