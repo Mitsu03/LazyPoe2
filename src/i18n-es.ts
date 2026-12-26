@@ -1612,6 +1612,10 @@ export const ES: Record<string, string> = {
   "Omens": "Augurios",
   "Omens that change it": "Augurios que lo cambian",
   "Only a suffix can take a Bloodmark.": "Solo un sufijo puede recibir una marca de sangre.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "Ocultos: {n}. No funcionan en este objeto tal como está, o solo son informativos. Desmarque «Solo lo que funciona en este objeto» para verlos.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "Al inicio solo se muestran los métodos que funcionan en el objeto tal como está. Desmarque «Solo lo que funciona en este objeto» para ver los demás, cada uno con el motivo.",
   "Only what works on this item": "Solo lo que funciona en este objeto",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.": "Abra una familia o busque un método. ✓ funciona en el objeto tal como está ahora, ? depende de algo que la copia no indica, ✗ no funciona e indica por qué.",
   "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.": "Ábrala con el botón del martillo de un objeto, con el botón Fabricación avanzada de su consulta de precio o con su propio atajo: no tiene ninguno hasta que usted elija uno en Opciones → Atajos.",

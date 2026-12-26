@@ -2082,6 +2082,10 @@ export const KO: Record<string, string> = {
   "Omens": "징조",
   "Omens that change it": "이 방법을 바꾸는 징조",
   "Only a suffix can take a Bloodmark.": "피의 징표는 접미어에만 쓸 수 있습니다.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "숨김: {n}. 현재 상태의 이 아이템에 쓸 수 없거나 정보용입니다. 보려면 “이 아이템에 쓸 수 있는 것만”을 선택 해제하세요.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "처음에는 현재 상태의 아이템에 쓸 수 있는 방법만 표시됩니다. 나머지를 이유와 함께 보려면 “이 아이템에 쓸 수 있는 것만”을 선택 해제하세요.",
   "Only what works on this item": "이 아이템에 쓸 수 있는 것만",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.":
     "종류를 열거나 방법을 검색하세요. ✓는 지금 상태의 아이템에 작용함, ?는 복사본에 없는 정보에 달려 있음, ✗는 작용하지 않으며 이유가 나옵니다.",

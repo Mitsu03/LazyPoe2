@@ -15,6 +15,7 @@ import SearchAge from "./SearchAge.vue";
 import TradeError from "./TradeError.vue";
 import TradeListings from "./TradeListings.vue";
 import { gradeColourOf, itemGrades, itemVerdict, type ItemRules } from "../item/item-rules";
+import { basesTooltip } from "../item/bases-tooltip";
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
@@ -80,6 +81,8 @@ onUnmounted(() => emit("frame", null));
 
 const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.options }));
 const found = computed(() => tradeRows(props.item, modData));
+/** On the item's name, as in the item view: the bases of the same kind, by level. */
+const baseTooltip = computed(() => basesTooltip(props.item, modData));
 const sameBase = ref(opts.value.sameBase);
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
@@ -313,7 +316,7 @@ watch([found, () => props.league], () => {
 <template>
   <section class="trade">
     <header class="head item-head">
-      <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
+      <h2 :class="{ hint: baseTooltip }" :title="baseTooltip || undefined">{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
     <p v-if="ownScore" class="pane own-score" :style="{ color: readable(ownScore.verdict?.color ?? 'var(--muted)') }">
@@ -511,6 +514,7 @@ watch([found, () => props.league], () => {
 .trade { display: flex; flex-direction: column; gap: 0.25em; }
 .item-head { margin: 0; }
 h2 { font-size: calc(var(--u) * 1.3); line-height: 1.12; }
+h2.hint { width: fit-content; cursor: help; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 p { margin: 0; }
 .meta { margin-top: 0.15em; font-size: calc(var(--u) * 0.87); line-height: 1.2; }
 .own-score { padding-block: 0.2em; }

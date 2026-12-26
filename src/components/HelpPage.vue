@@ -62,6 +62,7 @@ const sections = computed<Section[]>(() => {
       key: k?.advancedCrafting,
       steps: [
         "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.",
+        "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.",
         "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.",
         "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.",
         "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.",

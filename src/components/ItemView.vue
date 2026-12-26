@@ -6,18 +6,17 @@ import UtilityCrafts from "./UtilityCrafts.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
 import { compareEffects, compareTotals, groupEffects } from "../item/compare-effects";
-import { short, gameName, itemModText, t } from "../i18n";
+import { gameName, itemModText, t } from "../i18n";
 import { extraLines } from "../item/extra-lines";
 import { instilledOn } from "../item/instilling";
 import type { ItemSection } from "../settings";
 import { chanceText, chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
 import { affixSlots, canBeRare, changesLimits, isFractured, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
-import { TOOLTIP_HIGHLIGHT } from "../tooltip";
 import { gearSlotsFor, inactiveSlot, slotTitle } from "../item/gear-slots";
+import { basesTooltip, formatDps } from "../item/bases-tooltip";
 import { tiersTooltip as sharedTiersTooltip } from "../item/tiers-tooltip";
 import {
-  baseTiers,
   corruptionFamilies,
   currentModTiers,
   desecratedMods,
@@ -27,7 +26,6 @@ import {
   possibleMods,
   weightsDated,
   weightsEstimated,
-  type BaseProps,
   type ModFamily,
   type ModTier,
 } from "../item/possible-mods";
@@ -648,37 +646,12 @@ const defenceType = computed(() => {
 /** Hover text listing every tier of a mod family. */
 const tiersTooltip = (tiers: ModTier[] | undefined, currentTier?: number) => sharedTiersTooltip(props.item, tiers, currentTier);
 
-function formatBaseProps(p: BaseProps): string {
-  const parts: string[] = [];
-  if (p.armour) parts.push(`${p.armour} ${short("Armour")}`);
-  if (p.evasion) parts.push(`${p.evasion} ${short("Evasion")}`);
-  if (p.energyShield) parts.push(`${p.energyShield} ${short("ES")}`);
-  if (p.physical) parts.push(`${p.physical[0]}-${p.physical[1]} ${short("Phys")}`);
-  if (p.attacksPerSecond) parts.push(`${p.attacksPerSecond} ${short("APS")}`);
-  if (p.critChance) parts.push(`${p.critChance}% ${short("Crit")}`);
-  return parts.join(", ");
-}
-
 /** Hover text listing the bases of the same kind, by level. */
-const baseTooltip = computed(() => {
-  const list = baseTiers(baseName.value, data);
-  if (list.length === 0) return "";
-  const lines = list.map(({ name, base }) => {
-    const mark = name === baseName.value ? `  ${t("◀ this item")}` : "";
-    const p = base.props;
-    const stats = [formatBaseProps(p), p.physical && p.attacksPerSecond ? `${formatDps(((p.physical[0] + p.physical[1]) / 2) * p.attacksPerSecond)} ${t("DPS")}` : ""]
-      .filter(Boolean)
-      .join(", ");
-    const line = `Lv ${base.level}  ${baseLabel(name)}${stats ? `:  ${stats}` : ""}${mark}`;
-    return name === baseName.value ? TOOLTIP_HIGHLIGHT + line : line;
-  });
-  return [t("{n} bases of this type (base values, before quality and mods)", { n: list.length }), ...lines].join("\n");
-});
+const baseTooltip = computed(() => basesTooltip(props.item, data));
 
 const tierRange = (family: ModFamily) => tierSpan(family.tiers);
 
 const dps = computed(() => weaponDps(props.item));
-const formatDps = (n: number) => (n >= 10 ? Math.round(n).toString() : n.toFixed(1));
 const dpsTitle = computed(() =>
   t("Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included)."),
 );

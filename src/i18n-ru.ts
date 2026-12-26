@@ -2241,6 +2241,10 @@ export const RU: Record<string, string> = {
   "Omens": "Предзнаменования",
   "Omens that change it": "Предзнаменования, которые это меняют",
   "Only a suffix can take a Bloodmark.": "Кровавую метку может получить только суффикс.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "Скрыто: {n}. Они не действуют на этот предмет в его нынешнем виде или даны только для сведения. Снимите отметку «Только то, что действует на этот предмет», чтобы их увидеть.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "Сначала показаны только способы, которые действуют на предмет в его нынешнем виде. Снимите отметку «Только то, что действует на этот предмет», чтобы увидеть остальные, каждый с причиной.",
   "Only what works on this item": "Только то, что действует на этот предмет",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.":
     "Откройте семейство или найдите метод. ✓ действует на предмет в его нынешнем виде, ? зависит от того, чего нет в копии, ✗ не действует, и указано почему.",

@@ -48,6 +48,22 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           "zh-Hant": "普通（白色）與魔法（藍色）物品現在會在相同稀有度的物品中搜尋；稀有物品與之前相同。此功能預設開啟，現有玩家也會自動開啟一次。可在「稀有度」清單中變更單次搜尋，或在「選項 → 查價」中永久變更。"
         },
         {
+          "en": "Price check: hover the item’s name to see the bases of the same type, as in the mod check.",
+          "fr": "Vérification de prix : survolez le nom de l’objet pour voir les bases du même type, comme dans l’analyse des mods.",
+          "es": "Consulta de precio: pase el cursor sobre el nombre del objeto para ver las bases del mismo tipo, como en la revisión de mods.",
+          "ru": "Проверка цены: наведите курсор на название предмета, чтобы увидеть основы того же типа, как в проверке свойств.",
+          "ko": "가격 확인: 아이템 이름에 마우스를 올리면 속성 확인처럼 같은 유형의 베이스 목록이 표시됩니다.",
+          "zh-Hant": "查價：將滑鼠移到物品名稱上，即可查看相同類型的基底，與詞綴檢查相同。"
+        },
+        {
+          "en": "Advanced Crafting: only what works on the item is listed at first. The number of hidden methods is shown; untick the box to see them all.",
+          "fr": "Artisanat avancé : au départ, seul ce qui marche sur l’objet est listé. Le nombre de méthodes masquées est indiqué ; décochez la case pour tout voir.",
+          "es": "Fabricación avanzada: al inicio solo se muestra lo que funciona en el objeto. Se indica cuántos métodos están ocultos; desmarque la casilla para verlos todos.",
+          "ru": "Расширенный крафт: сначала показано только то, что действует на предмет. Указано, сколько способов скрыто; снимите отметку, чтобы увидеть все.",
+          "ko": "고급 제작: 처음에는 아이템에 쓸 수 있는 것만 표시됩니다. 숨겨진 방법의 수가 표시되며, 선택을 해제하면 모두 볼 수 있습니다.",
+          "zh-Hant": "進階製作：一開始只列出適用於物品的方法。會顯示隱藏的方法數量；取消勾選即可查看全部。"
+        },
+        {
           "en": "The same search asked again within two minutes shows the same result, with its age, and sends nothing. The Refresh button asks the trade site again.",
           "fr": "La même recherche refaite dans les deux minutes montre le même résultat, avec son âge, et n’envoie rien. Le bouton Actualiser interroge de nouveau le site d’échange.",
           "es": "La misma búsqueda repetida en menos de dos minutos muestra el mismo resultado, con su antigüedad, y no envía nada. El botón Actualizar vuelve a preguntar al sitio de comercio.",

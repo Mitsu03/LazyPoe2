@@ -1690,6 +1690,10 @@ const FR: Record<string, string> = {
   "Omens": "Présages",
   "Omens that change it": "Présages qui la modifient",
   "Only a suffix can take a Bloodmark.": "Seul un suffixe peut recevoir un Bloodmark.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "Masquées : {n}. Elles ne marchent pas sur cet objet tel qu'il est, ou sont là pour information. Décochez « Seulement ce qui marche sur cet objet » pour les voir.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "Au départ, seules les méthodes qui marchent sur l'objet tel qu'il est sont listées. Décochez « Seulement ce qui marche sur cet objet » pour voir les autres, chacune avec la raison.",
   "Only what works on this item": "Seulement ce qui marche sur cet objet",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.": "Ouvrez une famille ou cherchez une méthode. ✓ marche sur l'objet dans son état actuel, ? dépend de quelque chose que la copie ne dit pas, ✗ ne marche pas et dit pourquoi.",
   "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.": "Ouvrez-le avec le bouton marteau d'un objet, avec le bouton Artisanat avancé de son price check, ou avec son propre raccourci : il n'en a pas tant que vous n'en choisissez pas un dans Options → Raccourcis.",

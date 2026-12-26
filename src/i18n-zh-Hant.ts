@@ -2013,6 +2013,10 @@ export const ZH_HANT: Record<string, string> = {
   "Omens": "預兆",
   "Omens that change it": "會改變它的預兆",
   "Only a suffix can take a Bloodmark.": "只有後綴可以使用鮮血標記。",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "已隱藏：{n}。它們不適用於此物品目前的狀態，或僅供參考。取消勾選「僅顯示適用於此物品的」即可查看。",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "一開始只列出適用於物品目前狀態的方法。取消勾選「僅顯示適用於此物品的」即可查看其他方法及其原因。",
   "Only what works on this item": "僅顯示適用於此物品的",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.":
     "開啟一個類別或搜尋方法。✓ 適用於物品目前的狀態，? 取決於複製內容未說明的條件，✗ 不適用並說明原因。",
