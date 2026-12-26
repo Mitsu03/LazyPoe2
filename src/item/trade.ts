@@ -24,7 +24,7 @@ export interface TradeOptions {
   rarity?: SearchRarity;
   /** Corrupted, Mirrored…: with, without, or either; set in the panel (all "any" at first). */
   states?: ItemStates;
-  /** The rarity searched at first: none (every rarity but unique) or the item's own. */
+  /** The rarity searched at first: see RarityFilter. */
   rarityFilter: RarityFilter;
   /** Only items needing at most this character level (levelling gear); set in the panel. */
   maxRequiredLevel?: number;
@@ -55,10 +55,17 @@ export interface TradeOptions {
 
 export type TotalsMode = "total" | "mods" | "both";
 export type SearchRarity = "any" | "normal" | "magic" | "rare";
-export type RarityFilter = "none" | "item";
+/** "normal-magic": the item's own when it is Normal or Magic, else no filter. "none": every rarity but
+ *  unique. "item": the item's own, Rare included. */
+export type RarityFilter = "normal-magic" | "none" | "item";
 /** The rarity searched at first, as the options say. */
-export const startRarity = (item: ParsedItem, filter: RarityFilter | undefined): SearchRarity => (filter === "item" ? itemRarity(item) : "any");
-/** The rarity searched at first: the item's own. */
+export function startRarity(item: ParsedItem, filter: RarityFilter | undefined): SearchRarity {
+  if (filter === "item") return itemRarity(item);
+  // Only for the kinds of items that come in several rarities: a key or a coin is searched as before.
+  if (filter === "none" || !COPIED_CATEGORIES.has(item.itemClass)) return "any";
+  return item.rarity === "Normal" || item.rarity === "Magic" ? itemRarity(item) : "any";
+}
+/** The item's own rarity. */
 export const itemRarity = (item: ParsedItem): SearchRarity =>
   item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
 
@@ -108,7 +115,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   startTicks: "settings",
   account: "",
   bestTiers: 2,
-  rarityFilter: "none",
+  rarityFilter: "normal-magic",
 };
 
 /** The listing types, in the trade site's order, with its names. */

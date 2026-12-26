@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Normal and magic items searched in their own rarity**
+
+- A normal (white) item is now searched among normal items, and a magic (blue) one among magic items, everywhere a search starts from a copied item: the price check, the trade site, Advanced Trading. Rare items are searched as before (every rarity but unique), and uniques don't change. The kinds of items that don't come in several rarities (currency, gems, keys, coins…) get no filter.
+- A third choice in Options → Price check → Rarity searched at first, on by default. It is also turned on once for existing players who had "No rarity filter", the former default; "The item's own rarity" is kept, and a "No rarity filter" chosen from now on stays. The rarity can still be changed for each search.
+
 **Fewer wasted trade searches**
 
 - The same search asked again within two minutes (the price check closed and opened again on the same item, a view left and opened again, Search pressed twice) is no longer sent to the trade site: the result is shown again, with its age. The new Refresh button, above the listings, sends it for real. Nothing is refreshed by itself.

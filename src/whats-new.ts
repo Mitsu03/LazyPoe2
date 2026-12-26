@@ -40,6 +40,14 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
     {
       "items": [
         {
+          "en": "Normal (white) and magic (blue) items are now searched among items of the same rarity; rare items as before. It is on by default, and turned on once for existing players too. Change it for one search in the Rarity list, or for good in Options → Price check.",
+          "fr": "Les objets normaux (blancs) et magiques (bleus) sont maintenant recherchés parmi les objets de la même rareté ; les rares, comme avant. C’est activé par défaut, et activé une fois aussi pour les joueurs existants. Changez-le pour une recherche dans la liste Rareté, ou pour de bon dans Options → Prix.",
+          "es": "Los objetos normales (blancos) y mágicos (azules) se buscan ahora entre los objetos de la misma rareza; los raros, como antes. Está activado por defecto, y se activa una vez también para los jugadores existentes. Cámbielo para una búsqueda en la lista Rareza, o de forma permanente en Opciones → Consulta de precio.",
+          "ru": "Обычные (белые) и волшебные (синие) предметы теперь ищутся среди предметов той же редкости; редкие — как раньше. Это включено по умолчанию и один раз включается и у тех, кто уже пользуется программой. Изменить можно для одного поиска в списке «Редкость» или насовсем в «Настройки → Проверка цены».",
+          "ko": "이제 일반(흰색) 및 마법(파란색) 아이템은 같은 희귀도의 아이템 중에서 검색합니다. 희귀 아이템은 이전과 같습니다. 기본으로 켜져 있으며, 기존 사용자에게도 한 번 켜집니다. 한 번의 검색은 희귀도 목록에서, 계속 적용하려면 옵션 → 가격 확인에서 바꾸세요.",
+          "zh-Hant": "普通（白色）與魔法（藍色）物品現在會在相同稀有度的物品中搜尋；稀有物品與之前相同。此功能預設開啟，現有玩家也會自動開啟一次。可在「稀有度」清單中變更單次搜尋，或在「選項 → 查價」中永久變更。"
+        },
+        {
           "en": "The same search asked again within two minutes shows the same result, with its age, and sends nothing. The Refresh button asks the trade site again.",
           "fr": "La même recherche refaite dans les deux minutes montre le même résultat, avec son âge, et n’envoie rien. Le bouton Actualiser interroge de nouveau le site d’échange.",
           "es": "La misma búsqueda repetida en menos de dos minutos muestra el mismo resultado, con su antigüedad, y no envía nada. El botón Actualizar vuelve a preguntar al sitio de comercio.",
