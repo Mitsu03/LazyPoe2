@@ -337,6 +337,8 @@ mockIPC(
             ilvl: 80,
             name: ["Eagle Core", "Storm Bolt", "Dread Thirst"][i % 3],
             typeLine: "Siege Crossbow",
+            baseType: "Siege Crossbow",
+            rarity: "Rare",
             properties: [
               { name: "[Crossbow]", values: [] },
               { name: "[Quality]", values: [["+20%", 1]] },

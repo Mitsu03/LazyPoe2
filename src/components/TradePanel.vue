@@ -501,6 +501,7 @@ watch([found, () => props.league], () => {
           :query="currentQuery"
           :rules="rules"
           :item-class="item.itemClass"
+          :item="item"
           :score-levels="scoreLevels"
           @layout="emit('layout')"
           @error="(text) => (priceError = text)"

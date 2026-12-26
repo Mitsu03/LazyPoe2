@@ -40,6 +40,14 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
     {
       "items": [
         {
+          "en": "Price check and Advanced Trading: an item opened with the eye has a “Compare with my item” button. It lists what that listing gives more, less or differently than the item you copied: defences, damage, life, resistances, attributes, every other line, and both gear scores. No extra request is sent.",
+          "fr": "Vérification des prix et commerce avancé : un objet ouvert avec l’œil a un bouton « Comparer avec mon objet ». Il liste ce que cette annonce donne en plus, en moins ou autrement que l’objet copié : défenses, dégâts, vie, résistances, attributs, toutes les autres lignes et les deux scores d’équipement. Aucune requête de plus n’est envoyée.",
+          "es": "Consulta de precios y comercio avanzado: un objeto abierto con el ojo tiene un botón «Comparar con mi objeto». Muestra lo que ese anuncio da de más, de menos o distinto que el objeto copiado: defensas, daño, vida, resistencias, atributos, todas las demás líneas y ambas puntuaciones de equipo. No se envía ninguna petición adicional.",
+          "ru": "Проверка цен и расширенная торговля: у предмета, открытого кнопкой с глазом, есть кнопка «Сравнить с моим предметом». Она показывает, что этот лот даёт больше, меньше или иначе, чем скопированный предмет: защиту, урон, здоровье, сопротивления, характеристики, все остальные строки и обе оценки снаряжения. Дополнительных запросов нет.",
+          "ko": "가격 확인과 고급 거래: 눈 버튼으로 연 아이템에 ‘내 아이템과 비교’ 버튼이 있습니다. 복사한 아이템보다 많거나 적거나 다른 점을 보여 줍니다: 방어 수치, 피해, 생명력, 저항, 능력치, 나머지 모든 줄과 두 장비 점수. 추가 요청은 보내지 않습니다.",
+          "zh-Hant": "價格查詢與進階交易：以眼睛按鈕開啟的物品有「與我的物品比較」按鈕，列出此販售物品比你複製的物品多了、少了或不同的內容：防禦、傷害、生命、抗性、屬性、其他所有詞綴，以及兩者的裝備評分。不會送出額外請求。"
+        },
+        {
           "en": "Normal (white) and magic (blue) items are now searched among items of the same rarity; rare items as before. It is on by default, and turned on once for existing players too. Change it for one search in the Rarity list, or for good in Options → Price check.",
           "fr": "Les objets normaux (blancs) et magiques (bleus) sont maintenant recherchés parmi les objets de la même rareté ; les rares, comme avant. C’est activé par défaut, et activé une fois aussi pour les joueurs existants. Changez-le pour une recherche dans la liste Rareté, ou pour de bon dans Options → Prix.",
           "es": "Los objetos normales (blancos) y mágicos (azules) se buscan ahora entre los objetos de la misma rareza; los raros, como antes. Está activado por defecto, y se activa una vez también para los jugadores existentes. Cámbielo para una búsqueda en la lista Rareza, o de forma permanente en Opciones → Consulta de precio.",
@@ -102,6 +110,14 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
           "ru": "Если сайт больше не распознаёт этот вход, LazyPoe2 перестаёт его отправлять и сообщает об этом; сохраните новый, чтобы снова его использовать.",
           "ko": "사이트가 이 로그인을 더 이상 인식하지 못하면 LazyPoe2는 전송을 멈추고 이를 알려 줍니다. 다시 사용하려면 새로 저장하세요.",
           "zh-Hant": "若網站不再識別此登入，LazyPoe2 會停止傳送並告知您；儲存新的登入即可再次使用。"
+        },
+        {
+          "en": "The gear score of a listing now counts each of its modifiers once, as on your own item: a modifier written on two lines counted twice.",
+          "fr": "Le score d’équipement d’une annonce compte maintenant chaque modificateur une seule fois, comme sur votre objet : un modificateur écrit sur deux lignes comptait deux fois.",
+          "es": "La puntuación de equipo de un anuncio cuenta ahora cada modificador una sola vez, como en su objeto: un modificador escrito en dos líneas contaba dos veces.",
+          "ru": "Оценка снаряжения лота теперь учитывает каждое свойство один раз, как у вашего предмета: свойство, записанное в две строки, считалось дважды.",
+          "ko": "매물의 장비 점수가 이제 내 아이템처럼 속성마다 한 번만 계산됩니다. 두 줄로 적힌 속성은 두 번 계산되었습니다.",
+          "zh-Hant": "販售物品的裝備評分現在每個詞綴只計算一次，與你的物品相同：以往寫成兩行的詞綴會計算兩次。"
         },
         {
           "en": "Fixed: an essence is no longer offered when the item already has a modifier of the same family, as the game refuses it (Greater Essence of Opulence on a magic ring with an item rarity suffix, for example).",

@@ -539,7 +539,7 @@ watch(
             <SearchAge :at="session.results.at" :reused="session.results.reused" :busy="loading" :stale="stale" @refresh="searchItems(true)" />
             <TradeListings
               v-if="session.results.listings.length" :listings="session.results.listings" :league="session.results.league" :query="query"
-              :rules="item ? rules : undefined" :item-class="item?.itemClass" :score-levels="scoreLevels" @layout="layout" @error="(text) => (error = text)"
+              :rules="item ? rules : undefined" :item-class="item?.itemClass" :item="item" :score-levels="scoreLevels" @layout="layout" @error="(text) => (error = text)"
             />
             <p v-if="!session.results.total" class="hint">{{ t("Nothing on sale matches: remove a filter, or lower a value.") }}</p>
             <div v-if="session.results.fetched < session.results.ids.length" class="more-row">

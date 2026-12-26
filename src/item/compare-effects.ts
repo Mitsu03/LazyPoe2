@@ -73,9 +73,14 @@ export function compareTotals(here: ParsedItem, mine: ParsedItem, data: ModData)
   const pick = (item: ParsedItem) =>
     tradeRows(item, data).rows.filter((r) => /^(?:weapon|defence|total)$/.test(r.group) && !/_resistance$/.test(r.target.id));
   const [a, b] = [pick(here), pick(mine)];
+  /** An item whose Life or Mana only comes from attributes has no such total: what they give still counts beside the other's. */
+  const fromAttributes = (list: typeof a, id: string) => {
+    const attribute = { "pseudo.pseudo_total_life": "strength", "pseudo.pseudo_total_mana": "intelligence" }[id];
+    return attribute ? 2 * (list.find((r) => r.target.id === `pseudo.pseudo_total_${attribute}`)?.value ?? 0) : 0;
+  };
   const rows = [...new Set([...a, ...b].map((r) => r.target.id))].map((id) => {
     const [x, y] = [a, b].map((list) => list.find((r) => r.target.id === id));
-    return row(id, (x ?? y)!.label, x?.value ?? 0, y?.value ?? 0);
+    return row(id, (x ?? y)!.label, x?.value ?? fromAttributes(a, id), y?.value ?? fromAttributes(b, id));
   });
 
   // The elemental DPS by element, when the copied text tells them apart on both weapons.
