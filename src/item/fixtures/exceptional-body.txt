@@ -1,0 +1,13 @@
+Item Class: Body Armours
+Rarity: Normal
+Exceptional Umbral Garb
+--------
+Quality: +25% (augmented)
+Evasion Rating: 410 (augmented)
+Energy Shield: 150 (augmented)
+--------
+Requires: Level 65, 67 Dex, 67 Int
+--------
+Sockets: S S S 
+--------
+Item Level: 82

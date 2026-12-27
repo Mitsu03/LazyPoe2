@@ -55,7 +55,7 @@ describe("an unidentified item", () => {
     for (const rarityFilter of ["normal-magic", "none", "item"] as const) {
       const q = search(en(cls, rarity, base), { rarityFilter });
       expect(q.type).toBe(base);
-      expect(q.filters.type_filters.filters).toEqual({ rarity: { option: rarity.toLowerCase() } });
+      expect(q.filters.type_filters.filters).toEqual({ rarity: { option: rarity.toLowerCase() }, ...(cls === "Rings" && rarity === "Magic" ? { ilvl: { min: 82 } } : {}) });
       expect(q.filters.misc_filters.filters).toEqual({ identified: NO });
     }
   });

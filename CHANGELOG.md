@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+**Price check of crafting bases**
+
+- A normal or magic item you can still craft, identified or not, is now searched from its own item level: the box is ticked at first, for weapons, armour, jewellery, quivers, flasks, charms and relics. Jewels, waystones and tablets stay as they were: all their modifiers are open from item level 1.
+- An exceptional base has what makes it one ticked too, from the item's own value: quality above the usual maximum (20%, or 40% on the two bows made for it), or more augment sockets than its type usually has (Augmentable Sockets). A small "exceptional" mark says so, with the usual number under it.
+- Usual sockets: 2 for body armours, two-handed weapons, bows, crossbows, staves, talismans and traps; 1 for helmets, gloves, boots, shields, bucklers, foci and one-handed weapons, wands and sceptres. Where the usual number isn't established (a base LazyPoe2 doesn't know, one whose own line changes its sockets, a unique with its own number), nothing is ticked or marked.
+- Rare, unique, corrupted, mirrored and sanctified items: the mark only, nothing more is ticked.
+- New Item Quality row, on normal and magic weapons and armour, and on any exceptional one.
+- When nothing is listed, the filters the search used are shown, so that you can untick or lower one. No other search is sent by itself.
+- Options → Price check → Rows ticked at first → None of them: none of this is ticked.
+
 ## 0.3.50
 
 **Your own chat commands and messages**

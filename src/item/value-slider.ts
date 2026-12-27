@@ -24,7 +24,7 @@ export function adjustable(r: TradeRow): Adjustable | undefined {
     return range[0] === range[1] || (r.value <= 0 && !r.negative) ? undefined : { value: r.value, range, step };
   }
   // Several modifiers added up, one of them without a range: rolled all the same.
-  const rolled = r.target.kind === "equipment" || r.group === "total" || (r.sourceKeys?.length ?? 1) > 1;
+  const rolled = r.target.kind !== "stat" || r.group === "total" || (r.sourceKeys?.length ?? 1) > 1;
   return rolled ? byOne(r.value, step) : undefined;
 }
 

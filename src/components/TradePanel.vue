@@ -46,6 +46,7 @@ import {
   type RowGroup,
   type TradeOptions,
   type TradeRow,
+  startItemLevel,
   startRarity,
   startSameBase,
   startStates,
@@ -53,7 +54,7 @@ import {
   type SearchRarity,
 } from "../item/trade";
 import { possibleUniques, UNIQUES_READ_ON, type PossibleUnique } from "../item/possible-uniques";
-import { startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
+import { activeFilters, searchFromQuery, startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
 import { debugLog } from "../debug";
 import { currencyName, errorText } from "../item/listing";
 
@@ -95,7 +96,9 @@ const baseTooltip = computed(() => basesTooltip(props.item, modData));
 const sameBase = ref(startSameBase(props.item, opts.value.sameBase));
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
-const useItemLevel = ref(false);
+/** Ticked at first for a base still to be crafted: its item level decides the modifiers it can get. */
+const levelTicked = () => startItemLevel(props.item, opts.value.startTicks) !== undefined;
+const useItemLevel = ref(levelTicked());
 const itemLevelInput = ref(String(props.item.itemLevel ?? ""));
 const minimumItemLevel = computed(() => {
   const n = Number(itemLevelInput.value);
@@ -141,7 +144,7 @@ watch(
     useTier.value = false;
     tierInput.value = String(props.item.unidentifiedTier ?? "");
     maxRequiredLevel.value = false;
-    useItemLevel.value = false;
+    useItemLevel.value = levelTicked();
     itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     states.value = startStates();
@@ -169,8 +172,19 @@ const GROUPS: { id: RowGroup; title: string }[] = [
   { id: "skill", title: "Granted skills" },
   { id: "rune", title: "Runes" },
 ];
+const isQuality = (r: TradeRow) => r.target.id === "quality";
+/** Why a row is marked Exceptional, always in sight. */
+const exceptionalWhy = (r: TradeRow) =>
+  [
+    isQuality(r)
+      ? t("Above {n}%, the usual maximum for this item.", { n: r.usual! })
+      : t("This type of item usually has {n} at most.", { n: r.usual! }),
+    ...(props.item.corrupted ? [t("It may come from the corruption.")] : []),
+  ].join(" ");
 const groups = computed(() =>
-  GROUPS.map((g) => ({ ...g, rows: found.value.rows.filter((r) => r.group === g.id) })).filter((g) => g.rows.length),
+  GROUPS.map((g) => ({ ...g, rows: found.value.rows.filter((r) => r.group === g.id) }))
+    .filter((g) => g.rows.length)
+    .map((g) => (g.rows.some(isQuality) ? { ...g, title: "Quality and sockets" } : g)),
 );
 
 /** A modifier's tier; for a total, a defence or a DPS, the tiers of the modifiers in it (best first). */
@@ -196,7 +210,7 @@ function rowTitle(r: TradeRow): string {
 
 /** A total or a defence shows its value; a modifier line already has it. */
 const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total" || r.group === "socket";
-const shownValue = (r: TradeRow) => (Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
+const shownValue = (r: TradeRow) => (isQuality(r) ? `${r.value}%` : Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
 
 const step = (r: TradeRow) => (r.group === "socket" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1);
 
@@ -231,6 +245,10 @@ const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos"
 
 const currentQuery = () =>
   withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, minUnidentifiedTier: minimumTier.value, asUnique: asUnique.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+
+/** Nothing found: every filter the search was sent with, by the site's names. */
+const limits = computed(() => (results.value && !results.value.total ? activeFilters(searchFromQuery(JSON.parse(results.value.query))) : []));
+const local = (english: string) => tradeTexts()?.text(english) ?? english;
 
 defineExpose({ search });
 /** An item whose base and kind are unknown, or no league yet: says so, and no search is sent. */
@@ -466,7 +484,7 @@ watch([found, () => props.league], () => {
       {{ t("Unidentified tier minimum") }}
       <input v-model="tierInput" class="level" type="number" min="1" step="1" :aria-label="t('Unidentified tier minimum')" @click.stop />
     </label>
-    <p v-if="!item.gem && preset === 'base'" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
+    <p v-if="!item.gem && preset === 'base' && !useItemLevel" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
     <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
@@ -504,6 +522,7 @@ watch([found, () => props.league], () => {
               class="note q20"
               :title="t('Searched at 20% quality, as the trade site counts it. The item has less quality: {now} now.', { now: Math.round((r.now ?? 0) * 10) / 10 })"
             >{{ t("at 20% quality") }}</span>
+            <span v-if="r.usual !== undefined" class="note exceptional">{{ t("exceptional") }}</span>
             <span v-if="r.note === 'Q20' && r.now !== undefined" class="now">{{ t("now {value}", { value: Math.round(r.now * 10) / 10 }) }}</span>
           </span>
           <span v-for="tier in tiersOf(r)" :key="tier" class="tier" :class="tierClass(tier)">T{{ tier }}</span>
@@ -535,6 +554,7 @@ watch([found, () => props.league], () => {
           :min="picks[r.key]?.min"
           @change="(min) => setBound(r, 'min', String(min))"
         />
+        <p v-if="r.usual !== undefined" class="counted">{{ exceptionalWhy(r) }}</p>
         <p v-if="r.target.id === 'total_augment_sockets'" class="counted">{{ t("Includes sockets with Socket-Bound Augments") }}</p>
         <p v-if="r.partOf?.length && !picks[r.key]?.checked" class="counted">{{ countedIn(r) }}</p>
       </div>
@@ -586,6 +606,12 @@ watch([found, () => props.league], () => {
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
         <p v-if="item.unidentified && !results.total" class="none-listed">{{ results.unique ? t("No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.") : t(NO_UNIDENTIFIED) }}</p>
+        <div v-if="limits.length" class="none-listed limits">
+          <p v-if="!item.unidentified">{{ t("No listing passes all of these filters together. Untick or lower one above, then press Search prices.") }}</p>
+          <ul>
+            <li v-for="a in limits" :key="a.key">{{ a.stat ? local(a.stat).split("\n")[0] : t(a.label) }} <b v-if="a.value">{{ a.names ? a.names.map(local).join(" ") : t(a.value) }}</b></li>
+          </ul>
+        </div>
         <SearchAge :at="results.at" :reused="results.reused" :busy="loading" :stale="stale" @refresh="searchPrices(true)" />
         <ListingSortNote v-if="results.sort" :sort="results.sort" :busy="loading" @price="sortListings(null)" />
         <TradeListings
@@ -631,6 +657,9 @@ p { margin: 0; }
 .as-unique p { flex: 1; min-width: 0; color: var(--warn); }
 .prices .prices-of { padding: 0.15em 0.9em 0; color: var(--text); font-weight: 700; }
 .prices .none-listed { padding: 0 0.9em; color: var(--warn); }
+.limits ul { display: flex; flex-wrap: wrap; gap: 0.2em 0.9em; margin: 0.25em 0 0; padding: 0; list-style: none; color: var(--text2); font-size: calc(var(--u) * 0.9); line-height: 1.25; }
+.limits li { min-width: 0; overflow-wrap: anywhere; }
+.limits b { color: var(--text); }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25em; }
 .craft-row { padding: 0.35em 0.45em; color: var(--text2); font-size: calc(var(--u) * 0.84); line-height: 1.2; }
 .craft-row > span { display: block; padding: 0.25em 0.35em 0; }
@@ -655,6 +684,7 @@ p { margin: 0; }
 .row.covered { background: repeating-linear-gradient(135deg, transparent 0 8px, var(--stripe) 8px 10px), var(--role); }
 .note { margin-left: 0.3em; }
 .note.q20 { padding: 0.05em 0.45em; border-radius: 0.4em; background: var(--field); color: var(--accent); font-size: calc(var(--u) * 0.82); cursor: help; white-space: nowrap; }
+.note.exceptional { padding: 0.05em 0.45em; border-radius: 0.4em; background: var(--field); color: var(--accent); font-size: calc(var(--u) * 0.82); font-weight: 700; white-space: nowrap; }
 .now { margin-left: 0.3em; font-size: calc(var(--u) * 0.84); white-space: nowrap; }
 .row .tier { height: 1.85em; min-width: 1.85em; }
 .row .tier.t1 { height: 1.55em; min-width: 1.55em; }
