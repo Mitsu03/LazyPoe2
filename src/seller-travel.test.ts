@@ -112,8 +112,12 @@ describe("the code keeps the limits", () => {
     expect(filesWith(ui, /debugLog\([^\n]*(?:hideoutToken|ticket|login)/)).toEqual([]);
   });
 
-  it("the game's chat only gets /hideout, the player's own, and /played", () => {
-    expect(found(rust, /chat_command::send\(([^)]*)\)/g)).toEqual(['hotkeys.rs: "/hideout"', "played.rs: COMMAND"]);
+  it("the game's chat only gets /hideout, the player's own, /played, and the commands the player wrote", () => {
+    expect(found(rust, /chat_command::send\(([^)]*)\)/g)).toEqual(['hotkeys.rs: "/hideout"', "hotkeys.rs: text", "played.rs: COMMAND"]);
+    // The player's: the text saved in the settings, read when its key is pressed. No window can have one sent.
+    expect(found(rust, /let Some\(text\) = (crate::chat_command::[^;{]*) else/g)).toEqual(["hotkeys.rs: crate::chat_command::own(&current.custom_commands, id)"]);
+    expect(found(rust, /(Action::OwnCommand\(id\) =>)/g)).toEqual(["hotkeys.rs: Action::OwnCommand(id) =>"]);
+    expect(code(rust["chat_command.rs"]!)).not.toContain("tauri::command");
     expect(rust["played.rs"]).toContain('const COMMAND: &str = "/played";');
     // "/hideout Name" would be somebody else's.
     expect(found(rust, /"(\/hideout[^"]*)"/g)).toEqual(["hotkeys.rs: /hideout"]);

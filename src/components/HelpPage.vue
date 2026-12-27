@@ -173,6 +173,16 @@ const sections = computed<Section[]>(() => {
       steps: [t("Press {key}: /hideout is typed in the game chat.", { key: keyLabel(k?.hideout) })],
     },
     {
+      icon: "settings",
+      title: "Your own chat commands",
+      steps: [
+        "Options → Chat commands → Add a command: type it as in the game, starting with /, then choose its main key, and an alternate one if you like (mouse buttons work too).",
+        "One press sends one command, once, and only while the game is in front: several commands on one key, or a command repeated while the key is held, aren't possible.",
+        "A command without a key, or whose text isn't a command, does nothing, and a line under it says why. On and Off keep its text and its keys.",
+        "They are exported with your settings, as you typed them. Imported, they arrive turned off: read each one before turning it on.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "panels-top-left",
       title: "The overlay",
       steps: [

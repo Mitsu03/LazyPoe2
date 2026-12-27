@@ -20,6 +20,15 @@ export interface Binding {
   label: string;
 }
 
+/** A chat command of the user's own (Options → Chat commands): `text` is checked again when it is sent. */
+export interface ChatCommand {
+  id: number;
+  text: string;
+  enabled: boolean;
+  key: Binding;
+  altKey: Binding;
+}
+
 export type Modifier = "Ctrl" | "Alt" | "Shift";
 
 /** Parts of the item view that can be hidden in the overlay (all shown by default). */
@@ -224,6 +233,8 @@ export interface Settings {
   chatCommands: boolean;
   /** Wealth's "Send /played" button: a chat command too, with its own switch. */
   playedCommand: boolean;
+  /** The user's own chat commands; none by default. */
+  customCommands: ChatCommand[];
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */

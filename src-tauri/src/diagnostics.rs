@@ -118,9 +118,23 @@ pub fn summary(app: &AppHandle) -> String {
             if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }
         ),
         format!("Send /played button (opt-in): {}", if s.played_command { "ON" } else { "off" }),
+        own_commands(&s.custom_commands),
         format!("Language: {}", s.language),
     ]
     .join("\n")
+}
+
+/// How many chat commands of the user's own, and their keys: never their text (a player's name…).
+fn own_commands(commands: &[settings::ChatCommand]) -> String {
+    let keys = |c: &settings::ChatCommand| {
+        let state = match (c.enabled, crate::chat_command::checked(&c.text).is_some()) {
+            (true, true) => "ON",
+            (true, false) => "ON but not a command",
+            (false, _) => "off",
+        };
+        format!("; #{} {state}, main = {}, alternate = {}", c.id, shortcut_code(&c.key), shortcut_code(&c.alt_key))
+    };
+    format!("Own chat commands (opt-in): {}{}", commands.len(), commands.iter().map(keys).collect::<String>())
 }
 
 fn shortcut_code(binding: &settings::Binding) -> String {
@@ -145,4 +159,17 @@ pub fn open_log(app: AppHandle) -> Result<(), String> {
         log::line("Log opened from the settings.");
     }
     app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn own_commands_show_their_keys_never_their_text() {
+        let f7 = settings::Binding { code: "F7".into(), vk: 0x76, modifiers: Vec::new(), label: "F7".into() };
+        let command = settings::ChatCommand { id: 1, text: "/invite Someone".into(), enabled: true, key: f7, ..Default::default() };
+        let shown = own_commands(&[command, settings::ChatCommand { id: 2, text: "Someone".into(), enabled: true, ..Default::default() }]);
+        assert_eq!(shown, "Own chat commands (opt-in): 2; #1 ON, main = F7 (F7, vk 118), alternate = none; #2 ON but not a command, main = none, alternate = none");
+    }
 }

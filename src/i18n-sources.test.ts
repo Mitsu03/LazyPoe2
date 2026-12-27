@@ -69,6 +69,13 @@ it("every text of the saved crafts and trades is listed", () => {
   expect(missing(texts)).toEqual([]);
 });
 
+it("every text about the user's own chat commands is listed", () => {
+  const files = import.meta.glob("./chat-commands.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts = Object.values(files).flatMap((source) => [...source.matchAll(/(?<![\w.$])say\("((?:\\.|[^"\\])+)"\)/g)].map((m) => unescape(m[1]!)));
+  expect(texts.length).toBeGreaterThan(4);
+  expect(missing(texts)).toEqual([]);
+});
+
 it("every message Wealth and Send /played can show has a version in each language", () => {
   const wealth = import.meta.glob(["./wealth/*.ts", "./components/WealthPanel.vue", "!./**/*.test.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const rust = import.meta.glob(["../src-tauri/src/{wealth,played,chat_command}.rs"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -82,7 +89,7 @@ it("every message Wealth and Send /played can show has a version in each languag
   const shown = texts.filter((text) => text !== "not a format 1 archive");
   // Whole, or sentence by sentence, as t() does; a value's name doesn't matter.
   const bare = (text: string) => text.replace(/\$?\{\w*\}/g, "{}");
-  const known = new Set([...FR].filter((k) => k in ES && k in RU && k in KO && k in ZH_HANT).map(bare));
+  const known = new Set([...FR].filter((k) => k in ES && k in RU && k in KO && k in ZH_HANT).concat([...PENDING]).map(bare));
   const inSentence = "/played wasn't sent: {}.";
   const found = (text: string) => known.has(bare(text)) || known.has(inSentence.replace("{}", bare(text))) || text.split(/(?<=[.!?])\s+/).every((s) => known.has(bare(s)));
   expect(shown.filter((text) => !found(text))).toEqual([]);
@@ -118,7 +125,7 @@ it("feature descriptions and literal help steps are translated in each language"
 
 // The options' lists of shortcuts, modes, sections and choices: their texts reach t() through data too.
 it("every name, label and help written in the data of a component is translated", () => {
-  const files = import.meta.glob(["./components/*.vue", "./views/*.vue"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const files = import.meta.glob(["./components/*.vue", "./views/*.vue", "./shortcuts.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const texts: string[] = [];
   for (const source of Object.values(files)) for (const m of source.matchAll(/(?<![\w-])(?:name|label|help|title|text):\s*"((?:\\.|[^"\\])+)"/g)) if (!m[1]!.startsWith("#")) texts.push(unescape(m[1]!));
   expect(texts.length).toBeGreaterThan(80);

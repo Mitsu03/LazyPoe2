@@ -54,6 +54,27 @@ impl Binding {
     }
 }
 
+/// A chat command of the user's own (Options → Chat commands). A list, not fields of `Shortcuts`:
+/// whatever goes through the shortcuts must go through it too.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ChatCommand {
+    /// Tells the commands apart whatever their order; never two the same (`number_commands`).
+    pub id: u32,
+    /// As typed by the user, checked each time it is sent (chat_command.rs). Can hold a player's
+    /// name: never in the log nor the diagnostics.
+    pub text: String,
+    pub enabled: bool,
+    pub key: Binding,
+    pub alt_key: Binding,
+}
+
+impl Default for ChatCommand {
+    fn default() -> Self {
+        Self { id: 0, text: String::new(), enabled: false, key: Binding::none(), alt_key: Binding::none() }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Shortcuts {
@@ -639,6 +660,8 @@ pub struct Settings {
     /// Wealth's "Send /played" button: a chat command too, with its own switch, so that neither
     /// turns the other on.
     pub played_command: bool,
+    /// The user's own chat commands, each with its keys and its switch. None by default.
+    pub custom_commands: Vec<ChatCommand>,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -700,6 +723,7 @@ impl Default for Settings {
             my_gear: Default::default(),
             chat_commands: false,
             played_command: false,
+            custom_commands: Vec::new(),
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
@@ -781,6 +805,10 @@ fn apply_changes(settings: &mut Settings, changes: serde_json::Value) -> Result<
     // Only turned on through its warning.
     next.travel_accepted = settings.travel_accepted;
     next.trade_login = settings.trade_login;
+    if next.custom_commands.len() > settings.custom_commands.len().max(crate::chat_command::MAX_COMMANDS) {
+        return Err("too many chat commands".into());
+    }
+    next.number_commands();
     *settings = next;
     Ok(())
 }
@@ -818,6 +846,18 @@ impl Settings {
     /// See `migrate_shortcuts`; also run on imported settings.
     pub fn migrate_keys(&mut self) -> bool {
         migrate_shortcuts(&mut self.shortcuts, &mut self.alt_shortcuts, layout_char)
+    }
+
+    /// Gives another number to a chat command that has the number of one before it (a file changed by
+    /// hand): a key press must never send another command than its own.
+    pub fn number_commands(&mut self) {
+        let mut seen = std::collections::HashSet::new();
+        for command in &mut self.custom_commands {
+            if !seen.insert(command.id) {
+                command.id = (1..=u32::MAX).find(|id| !seen.contains(id)).unwrap_or_default();
+                seen.insert(command.id);
+            }
+        }
     }
 
     /// True when something changed. Minimal can only be a choice: it stays. So do the user's colours.
@@ -873,6 +913,7 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
                 migrate_gear(&mut settings.my_gear);
                 let keys_changed = settings.migrate_keys();
                 let rarity_changed = settings.migrate_rarity();
+                settings.number_commands();
                 // Read correctly: used even if the converted copy can't be written (done again at the next start).
                 if (theme_changed || keys_changed || rarity_changed) && let Err(e) = write_settings(path, &settings) {
                     log::line(format!("Settings: converted settings not saved yet ({e})."));
@@ -1051,6 +1092,40 @@ mod tests {
             assert_eq!((s.chat_commands, s.played_command), expected, "{saved}");
         }
         assert!(!Settings::default().played_command);
+    }
+
+    /// A file from before the user's own commands: none, and the other commands as they were.
+    #[test]
+    fn own_commands_start_empty_and_survive_a_restart() {
+        let path = std::env::temp_dir().join(format!("lazypoe2-commands-{}.json", std::process::id()));
+        fs::write(&path, r#"{"chatCommands":true,"playedCommand":true,"language":"fr","shortcuts":{"hideout":{"code":"F6","vk":117,"modifiers":[],"label":"F6"}}}"#).unwrap();
+        let mut s = read_settings(&path).unwrap();
+        assert!(s.custom_commands.is_empty() && Settings::default().custom_commands.is_empty());
+        assert_eq!((s.chat_commands, s.played_command, s.language.as_str(), s.shortcuts.hideout.code.as_str()), (true, true, "fr", "F6"));
+        apply_changes(&mut s, serde_json::json!({"customCommands": [
+            {"id": 1, "text": "/kills", "enabled": true, "key": {"code": "F7", "vk": 118, "modifiers": [], "label": "F7"}},
+            // Incomplete: loads, off and without a key.
+            {"id": 2},
+        ]})).unwrap();
+        write_settings(&path, &s).unwrap();
+        let read = read_settings(&path).unwrap().custom_commands;
+        assert_eq!(read, s.custom_commands);
+        assert_eq!((read[0].text.as_str(), read[0].enabled, read[0].key.code.as_str(), read[0].alt_key.is_set()), ("/kills", true, "F7", false));
+        assert_eq!(read[1], ChatCommand { id: 2, ..Default::default() });
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn own_commands_are_limited_and_never_share_a_number() {
+        let list = |n: usize| serde_json::json!({ "customCommands": vec![serde_json::json!({ "id": 1, "text": "/kills" }); n] });
+        let mut s = Settings::default();
+        apply_changes(&mut s, list(crate::chat_command::MAX_COMMANDS)).unwrap();
+        let mut ids: Vec<u32> = s.custom_commands.iter().map(|c| c.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), crate::chat_command::MAX_COMMANDS);
+        assert!(apply_changes(&mut s, list(crate::chat_command::MAX_COMMANDS + 1)).is_err());
+        assert_eq!(s.custom_commands.len(), crate::chat_command::MAX_COMMANDS);
     }
 
     #[test]

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**Your own chat commands**
+
+- Options → Chat commands: add your own commands, such as /kills, up to 20. Each has its text, a main and an alternate key (mouse buttons too), an on/off switch and Delete, which asks first. There is none until you add one; /hideout and Send /played keep their own switches.
+- One press sends one command, once, and only while the game is in front: no list of commands on a key, no repeat while it is held, and a press made while another command is being sent is dropped. Only text that starts with / and stays on one line, 100 characters at most, is ever sent.
+- A line under a command says why it does nothing (no key, not a command) or that its key is already used elsewhere. Enter and Ctrl + V can't start a chat command, /hideout included: LazyPoe2 presses them itself to send it, and the command would have started again.
+- Exported with your settings, as you typed them. Imported, they arrive turned off, so that a file from someone else can't send anything before you have read it. The log and the diagnostics give their number and their keys, never their text.
+
 ## 0.3.49
 
 **What an unidentified unique can be**

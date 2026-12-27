@@ -274,6 +274,17 @@ const settings = {
   travelAccepted: 0,
   tradeLogin: 0,
   playedCommand: params.get("played") === "1",
+  // &own=1: chat commands of the user's own, ready, off and incomplete (&own=20: the most there can be).
+  customCommands: Array.from({ length: params.get("own") === "1" ? 4 : Number(params.get("own") ?? 0) }, (_, i) => {
+    const none = { code: "", vk: 0, modifiers: [], label: "Not set" };
+    const key = (n: number) => ({ code: `F${n}`, vk: 0x6f + n, modifiers: [], label: `F${n}` });
+    return [
+      { id: 1, text: "/kills", enabled: true, key: key(6), altKey: { code: "MouseBack", vk: 5, modifiers: ["Ctrl"], label: "Ctrl + Mouse back" } },
+      { id: 2, text: "/exit", enabled: false, key: key(7), altKey: none },
+      { id: 3, text: "passives", enabled: true, key: none, altKey: none },
+      { id: 4, text: "/passives", enabled: true, key: { code: "KeyK", vk: 0x4b, modifiers: [], label: "K" }, altKey: key(5) },
+    ][i] ?? { id: i + 1, text: "", enabled: true, key: none, altKey: none };
+  }),
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
       k,

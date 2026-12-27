@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rust from "../src-tauri/src/settings.rs?raw";
-import shortcutSettings from "./components/ShortcutSettings.vue?raw";
+import shortcutRows from "./shortcuts.ts?raw";
 import { DEFAULT_SHORTCUTS, applyChanges, bindingFromKey, bindingFromMouse, changesBetween } from "./settings";
 
 describe("settings changes", () => {
@@ -29,7 +29,7 @@ it("resets and lists every shortcut the app has", () => {
   const ids = [...fields.matchAll(/pub (\w+): Binding/g)].map((m) => m[1]!.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())).sort();
   expect(ids).toContain("notepad");
   expect(Object.keys(DEFAULT_SHORTCUTS).sort()).toEqual(ids);
-  const rows = shortcutSettings.slice(shortcutSettings.indexOf("const ROWS"), shortcutSettings.indexOf("const settings ="));
+  const rows = shortcutRows.slice(shortcutRows.indexOf("const ROWS"), shortcutRows.indexOf("export type Slot"));
   expect([...rows.matchAll(/\bid: "(\w+)"/g)].map((m) => m[1]).sort()).toEqual(ids);
 });
 
