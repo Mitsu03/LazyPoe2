@@ -564,7 +564,7 @@ const FR: Record<string, string> = {
   "Best": "Meilleur",
   "Worst": "Pire",
   "Sell or buy with which currency?": "Vendre ou acheter avec quelle monnaie ?",
-  "Price of one": "Prix d'un",
+  "Price of one": "Prix à l'unité",
   "Exact rate": "Taux exact",
   "Rounded": "Arrondi",
   "{n}× for 1 {unit}": "{n}× pour 1 {unit}",
