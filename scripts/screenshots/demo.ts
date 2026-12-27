@@ -31,6 +31,74 @@ Item Level: 80
 12(6-16)% increased Damage with Bows
 { Suffix Modifier "of Haste" (Tier: 1) — Attack, Speed }
 3(2-4)% increased Attack Speed`,
+  "made-unidentified-unique": `Item Class: Jewels
+Rarity: Unique
+Diamond
+--------
+Item Level: 82
+--------
+Unidentified`,
+  "made-unidentified-rare": `Item Class: Gloves
+Rarity: Rare
+Engraved Bracers
+--------
+Evasion Rating: 139
+--------
+Requires: Level 76, 76 Dex
+--------
+Item Level: 79
+--------
+Unidentified (Tier 2)`,
+  "made-alchemy": `Item Class: Stackable Currency
+Rarity: Currency
+Orb of Alchemy
+--------
+Stack Size: 14/20
+--------
+Upgrades a Normal item to a Rare item with 4 modifiers
+--------
+Right click this item then left click a normal item to apply it.
+`,
+  "made-divine": `Item Class: Stackable Currency
+Rarity: Currency
+Divine Orb
+--------
+Stack Size: 1/10
+--------
+Randomises the numeric values of modifiers on an item
+`,
+  "made-divines": `Item Class: Stackable Currency
+Rarity: Currency
+Divine Orb
+--------
+Stack Size: 11/10
+--------
+Randomises the numeric values of modifiers on an item
+`,
+  "made-oro": `Item Class: Two Hand Swords
+Rarity: Unique
+Oro's Sacrifice
+Twilight Longsword
+--------
+Quality: +20% (augmented)
+Fire Damage: 256-406 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.42 (augmented)
+--------
+Requires: Level 70, 85 Str, 85 Dex
+--------
+Item Level: 80
+--------
+{ Unique Modifier — Damage, Elemental, Fire, Attack }
+Adds 256(234-268) to 406(332-410) Fire Damage
+{ Unique Modifier — Attack, Speed }
+18(14-22)% increased Attack Speed
+{ Unique Modifier — Damage, Elemental, Fire }
+Gain 12% of Damage as Extra Fire Damage
+{ Unique Modifier }
+Gain 1 Frenzy Charge every 1 second
+--------
+Corrupted`,
   "made-dagger": `Item Class: Daggers
 Rarity: Rare
 Viper Stinger
@@ -204,6 +272,7 @@ const settings = {
   trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "normal-magic" },
   chatCommands: params.get("chat") === "1",
   travelAccepted: 0,
+  tradeLogin: 0,
   playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
@@ -227,7 +296,7 @@ mockWindows(view === "overlay" ? "overlay" : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
-let travel = { on: !!params.get("travel"), login: params.get("travel") === "login", state: params.get("login") ?? "unknown" };
+let travel = { on: ["on", "login"].includes(params.get("travel") ?? ""), login: ["login", "saved"].includes(params.get("travel") ?? ""), state: params.get("login") ?? "unknown" };
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -267,9 +336,9 @@ mockIPC(
         // Prices in divines (sample values).
         return {
           items: [
-            { id: "divine", name: "Divine Orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
+            { id: "divine", name: "Divine Orb", detailsId: "divine-orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
             { id: "greater-chaos", name: "Greater Chaos Orb" }, { id: "annul", name: "Orb of Annulment" },
-            { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy" },
+            { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy", detailsId: "orb-of-alchemy" },
             // The Potent ones without a price, on purpose.
             ...EMOTIONS.map((name) => ({ id: name, name })),
             ...stashNames.map((name) => ({ id: name, name })),
@@ -283,18 +352,35 @@ mockIPC(
             ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),
           ],
         };
-      // &travel=on|login: turned on, without or with a (made up) login. &login=recognised|ignored|refused.
+      // poe.ninja's answer of 27 December 2026. &pairs=same|few|none: the same once rounded, hardly traded, no answer.
+      case "price_details": {
+        const kind = params.get("pairs");
+        if (kind === "none") throw new Error("no answer");
+        const volume = kind === "few" ? 0.004 : 1;
+        return {
+          core: { primary: "divine", rates: kind === "same" ? { exalted: 500, chaos: 25 } : { exalted: 376.8, chaos: 25.13 } },
+          pairs: (args as { id: string }).id === "divine-orb" ? [
+            { id: "exalted", rate: 376.8, volumePrimaryValue: 13796 * volume },
+            { id: "chaos", rate: 25.1, volumePrimaryValue: 9210 * volume },
+          ] : [
+            { id: "divine", rate: kind === "same" ? 0.004 : 0.004003, volumePrimaryValue: 442.8 * volume },
+            { id: "exalted", rate: kind === "same" ? 2 : 1.5, volumePrimaryValue: kind === "thin" ? 4 : 142.3 * volume },
+            { id: "chaos", rate: kind === "same" ? 0.1 : 0.08829, volumePrimaryValue: 428.2 * volume },
+          ],
+        };
+      }
+      // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused.
       case "travel_status":
         return travel;
       case "travel_turn_on":
-        travel = { on: true, login: false, state: "unknown" };
+        travel = { ...travel, on: true };
         return travel;
       case "travel_turn_off":
-        travel = { on: false, login: false, state: "unknown" };
+        travel = { ...travel, on: false };
         return travel;
       case "travel_sign_in":
       case "travel_sign_out":
-        travel = { on: true, login: cmd === "travel_sign_in", state: "unknown" };
+        travel = { on: cmd === "travel_sign_in" && travel.on, login: cmd === "travel_sign_in", state: "unknown" };
         return travel;
       case "trade_travel":
         // &refuse=…: the error of the app.

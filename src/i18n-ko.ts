@@ -148,6 +148,22 @@ export const KO: Record<string, string> = {
   "Hide currencies": "화폐 숨기기",
   "Search on the trade site (opens your browser)": "거래소에서 검색 (브라우저가 열립니다)",
   "Search on the trade site": "거래소에서 검색",
+  "Best": "최고",
+  "Worst": "최악",
+  "Sell or buy with which currency?": "어떤 화폐로 팔거나 살까요?",
+  "Price of one": "개당 가격",
+  "Exact rate": "정확한 시세",
+  "Rounded": "반올림",
+  "{n}× for 1 {unit}": "1 {unit}당 {n}개",
+  "Same price": "같은 가격",
+  "Only whole currency can be traded: best and worst go by the rounded prices. To sell, best pays you the most; to buy, best costs you the least.": "화폐는 정수로만 거래할 수 있어, 최고와 최악은 반올림한 가격으로 정합니다. 팔 때는 가장 많이 받는 화폐가, 살 때는 가장 적게 드는 화폐가 최고입니다.",
+  "The exact rates are almost the same: the difference comes mostly from rounding.": "정확한 시세는 거의 같습니다. 차이는 대부분 반올림에서 생깁니다.",
+  "To sell": "팔 때",
+  "To buy": "살 때",
+  "Too few trades": "거래가 너무 적음",
+  "Too few trades to say which currency is best.": "거래가 너무 적어 어떤 화폐가 가장 좋은지 알 수 없습니다.",
+  "Rates from poe.ninja. The game's exchange can differ.": "poe.ninja의 시세입니다. 게임 내 거래소와 다를 수 있습니다.",
+  "Which currency to sell or buy it with: the real rates of poe.ninja in Divine, Exalted and Chaos Orbs, and next to each the nearest whole number, since only whole currency can be traded (\"11× for 1 c\": 11 of the item for one Chaos Orb). Green and red go by the rounded prices, for one and for the stack you copied. To sell, green pays you the most and red the least; to buy, green costs you the least. No colour when the rounded prices are the same or when too little is traded.": "어떤 화폐로 팔거나 살지: poe.ninja의 실제 시세를 신성한 오브, 엑잘티드 오브, 카오스 오브로 보여 주고, 화폐는 정수로만 거래할 수 있으므로 그 옆에 가장 가까운 정수를 표시합니다(\"1 c당 11개\": 카오스 오브 하나에 이 아이템 11개). 초록색과 빨간색은 한 개와 복사한 중첩 전체 각각의 반올림한 가격을 따릅니다. 팔 때는 초록색이 가장 많이 받고 빨간색이 가장 적게 받으며, 살 때는 초록색이 가장 적게 듭니다. 반올림한 가격이 같거나 거래가 너무 적으면 색이 없습니다.",
   "Last 7 days": "최근 7일",
   "Volume an hour": "시간당 거래량",
   "{n} sellers on the exchange": "교환 판매자 {n}명",
@@ -968,12 +984,26 @@ export const KO: Record<string, string> = {
   "Turned off": "꺼짐",
   "Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.":
     "매물 옆에 집 버튼을 추가합니다. 한 번 클릭하면 캐릭터가 판매자의 은신처로 이동합니다. 직접 켜지 않으면 꺼져 있습니다.",
-  "It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.":
-    "Path of Exile 웹사이트 로그인(POESESSID)이 필요합니다. 이것을 가진 사람은 누구나 나로 로그인됩니다. 절대 공유하거나 게시하지 마세요.",
   "Turn on": "켜기",
-  "Turn off and delete my login": "끄고 내 로그인 삭제",
   "Sign out": "로그아웃",
   "Trade-site login": "거래소 로그인",
+  "With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).": "로그인을 저장하면 가격 확인과 검색이 내 계정으로 www.pathofexile.com에 보내집니다. 사이트가 더 많은 검색을 허용하지만 더 빨라지지는 않습니다. 5분에 30회 대신 최대 60회이며, 분당 15회는 그대로입니다(2026년 12월 27일 측정, GGG가 바꿀 수 있음).",
+  "At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.": "위험은 본인 부담입니다. GGG는 이 검색도, 로그인을 이렇게 쓰는 것도 다른 앱을 위해 문서화하지 않았으며, 사이트가 이를 내 계정과 연결할 수 있습니다. 계정 없이 검색하려면 로그아웃하세요.",
+  "Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.": "로그인은 Path of Exile 웹사이트의 POESESSID입니다. 계정에 접근할 수 있는 값이므로, 이것을 가진 사람은 누구나 나로 로그인됩니다. 절대 공유하거나 게시하지 마세요.",
+  "It also needs your trade-site login, above.": "위의 거래소 로그인도 필요합니다.",
+  "It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account.": "HTTPS로 www.pathofexile.com에만 보냅니다. 가격 확인과 검색을 할 때마다, 그 매물을 가져올 때, 그리고 이동을 켰다면 이동할 때 보냅니다. 사이트는 로그인한 계정에만 이동 티켓을 줍니다.",
+  "“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches.": "“로그아웃”은 이 PC에서 로그인을 삭제하고 이동을 끕니다. “끄기”는 이동만 멈추며, 로그인은 검색을 위해 남습니다.",
+  "Turn off": "끄기",
+  "Travel to hideout is off. A saved login stays, for your searches.": "은신처 이동이 꺼졌습니다. 저장된 로그인은 검색을 위해 남습니다.",
+  "Travel to hideout is on.": "은신처 이동이 켜졌습니다.",
+  "Paste it here and click Save. Your next search goes with your account.": "여기에 붙여 넣고 저장을 클릭하세요. 다음 검색부터 내 계정으로 보내집니다.",
+  "Login deleted from this PC. Travel to hideout is off.": "로그인을 이 PC에서 삭제했습니다. 은신처 이동이 꺼졌습니다.",
+  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.": "기본으로 꺼져 있으며 위험은 본인 부담입니다. 옵션 → 가격 확인에서 경고와 이에 대한 자세한 정보를 읽으세요. 그곳에서 거래소 로그인을 저장한 다음 확인란을 선택하고 이동을 켜세요.",
+  "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.": "같은 곳의 끄기는 버튼을 없애고 로그인은 검색을 위해 남깁니다. 로그아웃은 로그인을 삭제하고 이동을 끕니다.",
+  "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.": "선택 사항: 옵션 → 가격 확인에서 거래소 로그인을 저장하면 가격 확인과 검색이 내 계정으로 보내집니다. 판매자의 은신처로 이동은 별도의 선택이며 기본으로 꺼져 있습니다.",
+  "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.": "사이트가 계정을 인식하면 더 많은 검색을 허용하지만 더 빨라지지는 않습니다. 5분에 30회 대신 최대 60회이지만, 분당 15회는 그대로입니다(2026년 12월 27일 측정). 보장되는 것은 아닙니다. GGG가 이 제한을 바꿀 수 있으며 여전히 기다려야 할 수도 있습니다.",
+  "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.": "위험은 본인 부담입니다. GGG는 로그인을 이렇게 쓰는 것을 다른 앱을 위해 문서화하지 않았습니다. 계정에 접근할 수 있는 값이므로 절대 공유하지 마세요. 로그아웃하면 이 PC에서 삭제되고 계정 없이 검색합니다.",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "선택 사항이며 기본으로 꺼져 있고 위험은 본인 부담입니다: 매물 옆의 집 버튼. 옵션 → 가격 확인에 저장한 거래소 로그인이 필요하며, 이동을 꺼도 그 로그인은 검색을 위해 남습니다. GGG가 다른 앱을 위해 문서화하지 않았으며 계정이 제재될 수 있습니다. 켜기 전에 옵션 → 가격 확인을 읽으세요.",
   "Where do I find it?": "어디서 찾나요?",
   "In your browser, open pathofexile.com and log in.": "브라우저에서 pathofexile.com을 열고 로그인하세요.",
   "Press F12 to open the developer tools.": "F12를 눌러 개발자 도구를 여세요.",
@@ -981,17 +1011,11 @@ export const KO: Record<string, string> = {
     "Chrome, Edge, Opera, Brave: Application 탭 → Cookies → https://www.pathofexile.com. Firefox: Storage 탭 → Cookies → https://www.pathofexile.com.",
   "Find the line named POESESSID and copy its value (32 letters and digits).":
     "POESESSID라는 줄을 찾아 값(영문자와 숫자 32자)을 복사하세요.",
-  "Paste it here and click Save. The house buttons work from your next search.":
-    "여기에 붙여 넣고 저장을 클릭하세요. 집 버튼은 다음 검색부터 작동합니다.",
   "Logging out of the website makes this login stop working.":
     "웹사이트에서 로그아웃하면 이 로그인은 더 이상 작동하지 않습니다.",
   "Travel to hideout is on. It also needs your login, above.": "은신처 이동이 켜졌습니다. 위의 로그인도 필요합니다.",
-  "Travel to hideout is off, and your login is deleted from this PC.":
-    "은신처 이동이 꺼졌고 로그인이 이 PC에서 삭제되었습니다.",
   "Login saved on this PC.": "로그인을 이 PC에 저장했습니다.",
-  "Login deleted from this PC.": "로그인을 이 PC에서 삭제했습니다.",
   "Tick the box first.": "먼저 확인란을 선택하세요.",
-  "Turn it on first.": "먼저 켜세요.",
   "This doesn't look like a POESESSID (32 letters and digits).":
     "POESESSID가 아닌 것 같습니다(영문자와 숫자 32자).",
   "Windows could not encrypt it.": "Windows가 암호화하지 못했습니다.",
@@ -1044,8 +1068,6 @@ export const KO: Record<string, string> = {
   "What LazyPoe2 does with your login": "LazyPoe2가 로그인을 다루는 방법",
   "It is encrypted on this PC: only your Windows account can read it.":
     "이 PC에서 암호화됩니다. 내 Windows 계정만 읽을 수 있습니다.",
-  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with each of your price checks and searches and the offers they ask for. The site only gives the travel ticket to a logged-in account.":
-    "HTTPS로 www.pathofexile.com에만 보냅니다. 이동할 때, 그리고 이 기능이 켜져 있는 동안 가격 확인과 검색을 할 때마다, 또 그 매물을 가져올 때 보냅니다. 사이트는 로그인한 계정에만 이동 티켓을 줍니다.",
   "The trade site limits searches: try again in {min} min {secs} s.":
     "거래소가 검색 횟수를 제한하고 있습니다. {min}분 {secs}초 뒤에 다시 시도하세요.",
   "The wait asked by the trade site is over: you can search again.":
@@ -1056,8 +1078,6 @@ export const KO: Record<string, string> = {
     "{age} 전에 검색했습니다.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "현재 매물을 보기 위해 이 검색을 거래소에 다시 보냅니다. 거래소의 검색 제한에 포함됩니다.",
-  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
-    "여기에 로그인이 저장되어 있는 동안 로그인은 이동할 때만 보내지는 것이 아닙니다. 가격 확인과 검색을 할 때마다 www.pathofexile.com에 함께 보내지므로, 사이트가 이를 내 계정과 연결할 수 있습니다. 원하지 않으면 로그아웃하거나 이 기능을 끄세요. 그러면 계정 없이 검색합니다.",
   "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
     "로그인이 인식되지 않거나 만료되었습니다. 계정 없이 검색합니다. 옵션 → 가격 확인에서 새로 저장하세요.",
   "Searches: with your account.":
@@ -1066,27 +1086,16 @@ export const KO: Record<string, string> = {
     "검색: 내 계정으로, 거래소가 인식함.",
   "Searches: without an account.":
     "검색: 계정 없이.",
-  "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.":
-    "사이트가 계정을 인식하면 더 많은 검색을 허용합니다. 5분에 30회 대신 최대 60회이지만, 분당 15회는 그대로입니다(2026년 12월 27일 측정). 보장되는 것은 아닙니다. GGG가 이 제한을 바꿀 수 있으며 여전히 기다려야 할 수도 있습니다. 이동 기능의 위험은 여전히 본인 부담이므로 이것만을 위해 켜지 마세요.",
-  "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
-    "이 기능이 켜져 있고 로그인이 저장되어 있으면, 이동할 때뿐 아니라 가격 확인과 검색을 할 때도 로그인을 거래소에 보냅니다.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
     "같은 검색을 잠시 뒤 다시 하면 같은 결과를 경과 시간과 함께 보여 주고 아무것도 보내지 않습니다. 새로 고침을 누르면 거래소에 다시 요청합니다. 거래소가 대기를 요구하면 남은 초가 표시됩니다.",
   "It is never written in the logs, the exported files or the diagnostic info.":
     "로그, 내보낸 파일, 진단 정보에는 절대 기록되지 않습니다.",
-  "“Turn off” and “Sign out” delete it from this PC.": "“끄기”와 “로그아웃”은 이 PC에서 로그인을 삭제합니다.",
   "Official pages read on 23 December 2026: they may have changed since.":
     "공식 페이지는 2026년 12월 23일에 읽었으며, 이후 바뀌었을 수 있습니다.",
-  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, which then also goes with your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.":
-    "선택 사항이며 기본으로 꺼져 있고 위험은 본인 부담입니다: 매물 옆의 집 버튼. 거래소 로그인이 필요하며, 이 로그인은 검색할 때도 함께 보내집니다. GGG가 다른 앱을 위해 문서화하지 않았으며 계정이 제재될 수 있습니다. 켜기 전에 옵션 → 가격 확인을 읽으세요.",
-  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.":
-    "기본으로 꺼져 있으며 위험은 본인 부담입니다. 옵션 → 가격 확인에서 경고와 이에 대한 자세한 정보를 읽으세요. 확인란을 선택하고 켠 다음 거래소 로그인을 저장하세요.",
   "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.":
     "그러면 즉시 구입 매물과 교환 판매자 옆에 집 버튼이 표시됩니다. 한 번 클릭하면 이동 요청 하나를 보내며, 클릭 없이는 아무것도 보내지 않습니다.",
   "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.":
     "거래소가 거부하거나 기다리라고 하면 LazyPoe2가 이를 알리고 스스로 다시 시도하지 않습니다.",
-  "Turn off, in the same place, removes the buttons and deletes your login from this PC.":
-    "같은 곳의 끄기는 버튼을 없애고 이 PC에서 로그인을 삭제합니다.",
   "The file also holds an account name.": "이 파일에는 계정 이름도 들어 있습니다.",
   "Your account name and supporter code stay as they are.": "계정 이름과 후원자 코드는 그대로 유지됩니다.",
   "Add them": "추가",
@@ -1422,6 +1431,14 @@ export const KO: Record<string, string> = {
   "Clipboard is busy": "클립보드를 사용할 수 없습니다",
   "Could not write the chat command to the clipboard": "채팅 명령을 클립보드에 쓰지 못했습니다",
   "Turn on the Send /played button in Wealth": "재산에서 /played 보내기 버튼을 켜세요",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same base.": "이 아이템의 속성은 숨겨져 있습니다. 표시된 가격은 같은 베이스의 미확인 아이템 가격입니다.",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.": "이 아이템의 속성은 숨겨져 있습니다. 표시된 가격은 베이스와 관계없이 같은 종류의 미확인 아이템 가격입니다.",
+  "Several uniques can share this base: the one you get may be worth much more, or much less.": "여러 고유 아이템이 이 베이스를 공유할 수 있습니다. 실제로 나오는 아이템은 훨씬 비쌀 수도, 훨씬 쌀 수도 있습니다.",
+  "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "이 필터로 등록된 비슷한 미확인 아이템이 없습니다. 필터를 제거하거나 옵션 → 가격 확인에서 다른 판매 유형을 선택하세요.",
+  "Unidentified tier minimum": "최소 미확인 등급",
+  "Unidentified items show a tier: only those of this tier or higher.": "미확인 아이템에는 등급이 표시됩니다. 이 등급 이상만 검색합니다.",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "미확인 아이템은 알려진 정보인 베이스, 희귀도, 식별됨: 아니요로 검색합니다. 속성은 숨겨져 있으므로 다른 미확인 아이템의 가격이 표시됩니다. 아이템 레벨과, 표시되어 있다면 등급도 선택할 수 있습니다.",
+  "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "아이템에서 시작한 검색에서는 선택한 속성에 가격 확인과 같은 슬라이더가 있어 티어 범위 안에서 최솟값을 정합니다. 왼쪽 필터는 먼저 이름 옆의 아이템 수치를 클릭하세요. 슬라이더를 움직여도 검색은 실행되지 않으며, 최소와 최대에는 여전히 어떤 값이든 입력할 수 있습니다.",
   "Item level minimum": "최소 아이템 레벨",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
     "제작용 베이스를 찾을 때는 최소 아이템 레벨을 켜서 레벨이 낮은 아이템을 제외하세요.",

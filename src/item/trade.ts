@@ -30,6 +30,8 @@ export interface TradeOptions {
   maxRequiredLevel?: number;
   /** Optional minimum item level, independent of equip requirements. */
   minItemLevel?: number;
+  /** Unidentified items only: the lowest tier shown on them; set in the panel. */
+  minUnidentifiedTier?: number;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
@@ -54,12 +56,15 @@ export interface TradeOptions {
 }
 
 export type TotalsMode = "total" | "mods" | "both";
-export type SearchRarity = "any" | "normal" | "magic" | "rare";
+/** "unique": only for an unidentified unique, whose name isn't known; the others are always searched as one. */
+export type SearchRarity = "any" | "normal" | "magic" | "rare" | "unique";
 /** "normal-magic": the item's own when it is Normal or Magic, else no filter. "none": every rarity but
  *  unique. "item": the item's own, Rare included. */
 export type RarityFilter = "normal-magic" | "none" | "item";
 /** The rarity searched at first, as the options say. */
 export function startRarity(item: ParsedItem, filter: RarityFilter | undefined): SearchRarity {
+  // Its modifiers are hidden: the rarity is, with the base, all that is known of it.
+  if (item.unidentified) return item.rarity === "Unique" ? "unique" : itemRarity(item);
   if (filter === "item") return itemRarity(item);
   // Only for the kinds of items that come in several rarities: a key or a coin is searched as before.
   if (filter === "none" || !COPIED_CATEGORIES.has(item.itemClass)) return "any";
@@ -68,6 +73,25 @@ export function startRarity(item: ParsedItem, filter: RarityFilter | undefined):
 /** The item's own rarity. */
 export const itemRarity = (item: ParsedItem): SearchRarity =>
   item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
+
+/** Only the item's base at first: as the options say, and always for an unidentified item, known by nothing else. */
+export const startSameBase = (item: ParsedItem, sameBase: boolean) => sameBase || item.unidentified;
+/** The options a search starts with, for an item just copied. */
+export function startOptions(item: ParsedItem, options: Partial<TradeOptions> = {}): TradeOptions {
+  const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
+  return { ...opts, rarity: opts.rarity ?? startRarity(item, opts.rarityFilter), sameBase: startSameBase(item, opts.sameBase) };
+}
+
+/** Said with the prices of an unidentified item (texts for t()). `sameBase`: only its base is searched. */
+export function unidentifiedNotes(item: ParsedItem, sameBase: boolean): string[] {
+  return [
+    sameBase
+      ? "This item's modifiers are hidden: these are the prices of unidentified items of the same base."
+      : "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.",
+    ...(item.rarity === "Unique" ? ["Several uniques can share this base: the one you get may be worth much more, or much less."] : []),
+  ];
+}
+export const NO_UNIDENTIFIED = "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.";
 
 /** What was done to an item for good, each a filter of the trade site ("misc_filters"). */
 export type ItemState = "corrupted" | "mirrored" | "sanctified" | "fractured_item";
@@ -226,6 +250,8 @@ export interface TradeRows {
   /** Trade category of the base, when known (searching "any item of its kind"). */
   category?: string;
   unique: boolean;
+  /** Its modifiers are hidden: nothing ticked by itself, and no total or DPS, which they would change. */
+  unidentified: boolean;
 }
 
 // --- Values ------------------------------------------------------------------------------------
@@ -450,7 +476,8 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // A magic item's name line wraps its base ("Swift Urn Relic of Saturating"): never searched as a
   // base. On the others, that line is the base itself, even one the data doesn't know yet.
   const known = findBaseName(item, data) ?? tradeBaseName(item.baseType, data);
-  const plain = item.rarity !== "Magic" && (item.language === "en" || item.baseLabel) ? item.baseType.replace(/^Superior /, "") : "";
+  // An unidentified one has no affix name yet: its line is the base alone.
+  const plain = (item.rarity !== "Magic" || item.unidentified) && (item.language === "en" || item.baseLabel) ? item.baseType.replace(/^Superior /, "") : "";
   const base = known ?? (plain || item.baseType);
   const resolved = !!(known || plain);
   const relic = isRelic(item, data);
@@ -543,7 +570,8 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   };
 
   // Weapon: DPS (physical at 20% quality), from the damage and attack speed modifiers.
-  const dps = isWeapon ? weaponDps(item) : undefined;
+  // Not for an unidentified item: its hidden modifiers count in them, so the values shown aren't its own.
+  const dps = isWeapon && !item.unidentified ? weaponDps(item) : undefined;
   if (dps) {
     const dmg = (re: RegExp) => lines.filter((x) => x.group !== "implicit" && x.id && re.test(x.english));
     const speed = dmg(/^#% increased attack speed$/);
@@ -564,7 +592,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
 
   // Armour pieces: the defence values (at 20% quality, as the trade site counts them), from the
   // item's local defence modifiers.
-  if (isArmour && item.defences) {
+  if (isArmour && item.defences && !item.unidentified) {
     const quality = item.quality ?? 0;
     const canQuality = quality < 20 && !item.corrupted && !item.mirrored && !item.sanctified;
     for (const d of DEFENCES) {
@@ -590,7 +618,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Totals the trade site adds up (life, resistances, attributes…), implicits included.
   const totals = new Map<string, { label: string; parts: StatLine[]; value: number; direct?: boolean }>();
   for (const x of lines) {
-    if (!x.id || relic) continue;
+    if (!x.id || relic || item.unidentified) continue;
     const isLocalDefence = isArmour && DEFENCES.some((d) => d.word.test(x.english)) && !/^#% to/.test(x.english);
     for (const p of pseudoTargets(x.english, isLocalDefence)) {
       const t = totals.get(p.id) ?? { label: p.label, parts: [], value: 0 };
@@ -624,7 +652,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   }
 
   rows.push(...modRows);
-  return { rows, unknown, base, resolved, searchable: resolved || !!category || !!item.gem, category, unique };
+  return { rows, unknown, base, resolved, searchable: resolved || !!category || !!item.gem, category, unique, unidentified: item.unidentified };
 }
 
 // --- Picks ------------------------------------------------------------------------------------
@@ -659,7 +687,10 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
     });
   for (const r of found.rows) {
     let checked = false;
-    if (preset !== "base" && found.unique) {
+    if (found.unidentified) {
+      // Its base says what is visible on it (its implicits): up to the user.
+      checked = false;
+    } else if (preset !== "base" && found.unique) {
       // A unique: its name fixes the item, so the lines whose value was rolled are what tell copies apart.
       // Granted skills and runes stay unticked (runes can be swapped).
       const ticks = preset === "exact" ? "all" : (options.uniqueTicks ?? "rolled");
@@ -727,12 +758,18 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     else filters.push(statFilter(r.target.id, value));
   }
   const byCategory = !!found.category && (!found.resolved || (!found.unique && !options.sameBase));
-  const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
-  const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
+  // An unidentified item: its own rarity unless another is asked for, uniques included.
+  const wanted = options.rarity ?? (item.unidentified ? startRarity(item, options.rarityFilter) : "any");
+  const rarity = found.unique && !item.unidentified ? "unique" : wanted !== "any" ? wanted : found.unique ? undefined : "nonunique";
+  const typeFilters: Record<string, unknown> = rarity ? { rarity: { option: rarity } } : {};
   if (byCategory) typeFilters.category = { option: found.category };
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const states = { ...startStates(), ...options.states };
-  const asked = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
+  const asked: [string, object][] = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
+  if (item.unidentified) {
+    asked.push(["identified", { option: "false" }]);
+    if (options.minUnidentifiedTier) asked.push(["unidentified_tier", { min: options.minUnidentifiedTier }]);
+  }
   const query: Record<string, unknown> = {
     status: { option: status },
     stats: [{ type: "and", filters }, ...either],
@@ -744,14 +781,14 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     },
   };
   if (!byCategory && found.resolved) query.type = found.base;
-  if (found.unique && item.name) query.name = item.englishName ?? item.name;
+  // An unidentified unique's name isn't known: whatever the copy has there is never sent as one.
+  if (found.unique && item.name && !item.unidentified) query.name = item.englishName ?? item.name;
   return { query, sort: { price: "asc" } };
 }
 
 /** The search with the "similar" preset (Alt + F before the panel, tests). */
 export function tradeSearch(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): { query: object; found: TradeRows } {
-  const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
-  opts.rarity ??= startRarity(item, opts.rarityFilter);
+  const opts = startOptions(item, options);
   const found = tradeRows(item, data);
   return { query: tradeQuery(found, presetPicks(found, "similar", opts), opts, item), found };
 }

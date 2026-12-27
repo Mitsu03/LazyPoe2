@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import AppIcon from "./AppIcon.vue";
 // Currency, essences, fragments, soul cores, runes…: items traded by name.
-// Alt + V: poe.ninja's price (one, the stack), its last 7 days and its volume.
+// Alt + V: poe.ninja's price (one, the stack), its last 7 days and its volume,
+// and the currency that pays the most or costs the least.
 // Alt + F (sellers): also the trade site's exchange offers, cheapest first, as the price check.
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
@@ -9,6 +10,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ParsedItem } from "../item/parser";
 import { exchangeOffers, exchangeQuery, exchangeRates, exchangeUrl, sortOffers, type Offer } from "../item/market";
 import ExchangeOffers from "./ExchangeOffers.vue";
+import PairRates from "./PairRates.vue";
 import { errorText } from "../item/listing";
 import TradeError from "./TradeError.vue";
 import { isOwnAccount } from "../item/trade-listing";
@@ -155,6 +157,8 @@ watch([one, stack, sparkline], layout);
       {{ prices.error && !prices.failed.length ? prices.error : t("No poe.ninja price for this item yet.") }}
       <template v-if="missing">{{ t("Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.", { list: missing }) }}</template>
     </p>
+
+    <PairRates v-if="one" :name="name" :stack="item.stackSize" @layout="layout" />
 
     <section v-if="sellers" class="prices">
       <TradeError v-if="error" :key="error" :error="error" />

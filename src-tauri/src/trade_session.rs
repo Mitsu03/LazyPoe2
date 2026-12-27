@@ -1,14 +1,18 @@
-//! Travel to a seller's hideout from the trade results: whether the user turned it on, and their
-//! trade-site login (POESESSID), which the site's own button needs too. The request is in trade.rs.
+//! The user's trade-site login (POESESSID) for the searches, and travel to a seller's hideout from the
+//! trade results: two choices of Options → Price check. Travel needs the login, the login doesn't need
+//! travel. The requests are in trade.rs.
 //!
-//! - Off until the user accepts its warning (Options → Price check). `NOTICE` is the version of that
-//!   warning: when what it says changes for good, raise it, and everybody has to accept again.
+//! - Travel is off until the user accepts its warning. `NOTICE` is the version of that warning: when
+//!   what it says changes for good, raise it, and everybody has to accept again.
+//! - A login counts once saved under what the options say of it (`LOGIN_NOTICE`), or while travel is on
+//!   (0.3.47 and before asked for it with travel only). One left there otherwise is deleted at startup
+//!   without being read: never used again without the user knowing.
 //! - The login is encrypted with Windows (DPAPI, this Windows user only), in its own file: never in
 //!   settings.json, a backup, the logs or the diagnostic info, and never sent to the windows, which
 //!   only know whether there is one.
-//! - Sent only to www.pathofexile.com (`with_login` in trade.rs): with a travel, and with every search
-//!   and its listings while this is on.
-//! - Turning it off or signing out deletes it. While it is off, none is kept.
+//! - Sent only to www.pathofexile.com (`with_login` in trade.rs): with every search and its listings,
+//!   and with a travel.
+//! - Signing out deletes it, and turns travel off. Turning travel off keeps it.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -23,6 +27,8 @@ use crate::settings::{self, Settings};
 
 /// The version of the warning shown now.
 const NOTICE: u32 = 1;
+/// The version of what is said above the login's field.
+const LOGIN_NOTICE: u32 = 1;
 
 const FILE: &str = "travel-login.bin";
 const FILES: [&str; 2] = [FILE, "travel-login.bin.tmp"];
@@ -64,8 +70,14 @@ fn accepted(settings: &Settings) -> bool {
     settings.travel_accepted == NOTICE
 }
 
+/// Whether travel to hideout is turned on.
 pub fn on(app: &AppHandle) -> bool {
     accepted(&settings::current(app))
+}
+
+/// Whether a login found on this PC was given knowing what it is used for.
+fn login_allowed(settings: &Settings) -> bool {
+    settings.trade_login == LOGIN_NOTICE || accepted(settings)
 }
 
 fn folder(app: &AppHandle) -> Option<PathBuf> {
@@ -99,13 +111,13 @@ fn saved(app: &AppHandle) -> Option<String> {
         .clone()
 }
 
-/// The login to send: none while travel is off, nor once the site refused or ignored it.
+/// The login to send with the searches, travel turned on or not: none once the site refused or ignored it.
 pub fn usable(app: &AppHandle) -> Option<String> {
-    to_send(on(app), stopped(state()).is_some(), || saved(app))
+    to_send(login_allowed(&settings::current(app)), stopped(state()).is_some(), || saved(app))
 }
 
-fn to_send(on: bool, stopped: bool, saved: impl FnOnce() -> Option<String>) -> Option<String> {
-    if on && !stopped { saved() } else { None }
+fn to_send(allowed: bool, stopped: bool, saved: impl FnOnce() -> Option<String>) -> Option<String> {
+    if allowed && !stopped { saved() } else { None }
 }
 
 pub fn state() -> LoginState {
@@ -167,14 +179,14 @@ fn delete_in(dir: &Path, names: &[&str]) -> std::io::Result<bool> {
     failed.map_or(Ok(deleted), Err)
 }
 
-/// The login files to delete at startup: the old one always, today's while travel is off.
-fn unused_files(on: bool) -> Vec<&'static str> {
-    OLD_FILES.into_iter().chain(FILES.into_iter().filter(|_| !on)).collect()
+/// The login files to delete at startup: the old one always, today's unless it was given for this use.
+fn unused_files(allowed: bool) -> Vec<&'static str> {
+    OLD_FILES.into_iter().chain(FILES.into_iter().filter(|_| !allowed)).collect()
 }
 
 pub fn delete_unused_logins(app: &AppHandle) {
     let Some(dir) = folder(app) else { return };
-    match delete_in(&dir, &unused_files(on(app))) {
+    match delete_in(&dir, &unused_files(login_allowed(&settings::current(app)))) {
         Ok(true) => crate::log::line("Unused trade-site login deleted."),
         Ok(false) => {}
         Err(e) => crate::log::line(format!("Unused trade-site login NOT deleted: {e}")),
@@ -189,8 +201,8 @@ fn delete_login(app: &AppHandle) -> Result<(), String> {
 }
 
 fn status(app: &AppHandle) -> TravelStatus {
-    let on = on(app);
-    TravelStatus { on, login: on && saved(app).is_some(), state: state() }
+    let settings = settings::current(app);
+    TravelStatus { on: accepted(&settings), login: login_allowed(&settings) && saved(app).is_some(), state: state() }
 }
 
 /// Every window hears of it: the buttons come and go at once.
@@ -216,24 +228,34 @@ fn turn_on(settings: &mut Settings, accepted: bool) -> Result<(), String> {
 /// `accepted`: the box under the warning is ticked.
 #[tauri::command]
 pub fn travel_turn_on(app: AppHandle, accepted: bool) -> Result<TravelStatus, String> {
+    // A login left on this PC that isn't to be used: turning travel on must not bring it back.
+    if accepted && !login_allowed(&settings::current(&app)) {
+        delete_login(&app)?;
+    }
     settings::update(&app, |s| turn_on(s, accepted))?;
     crate::log::line("Travel to hideout turned on.");
     Ok(tell(&app))
 }
 
+/// `login`: whether one is saved, kept for the searches.
+fn turn_off(settings: &mut Settings, login: bool) {
+    // One given with travel, by 0.3.47 or before: its warning said it goes with the searches too.
+    if login && login_allowed(settings) {
+        settings.trade_login = LOGIN_NOTICE;
+    }
+    settings.travel_accepted = 0;
+}
+
+/// Travel only: the login stays saved, and the searches keep going with it.
 #[tauri::command]
 pub fn travel_turn_off(app: AppHandle) -> Result<TravelStatus, String> {
-    let turned_off = settings::update(&app, |s| {
-        s.travel_accepted = 0;
+    let login = saved(&app).is_some();
+    settings::update(&app, |s| {
+        turn_off(s, login);
         Ok(())
-    });
-    // Deleted even if the settings couldn't be saved.
-    let deleted = delete_login(&app);
-    let status = tell(&app);
-    turned_off?;
-    deleted?;
-    crate::log::line("Travel to hideout turned off, login deleted.");
-    Ok(status)
+    })?;
+    crate::log::line("Travel to hideout turned off.");
+    Ok(tell(&app))
 }
 
 /// The login in what the user pasted.
@@ -245,27 +267,46 @@ fn login_in(text: &str) -> Result<String, String> {
     Ok(id.into())
 }
 
-/// Saves the login the user pasted. Nothing is sent to the site.
+/// Saves the login the user pasted, travel turned on or not. Nothing is sent to the site.
 #[tauri::command]
 pub fn travel_sign_in(app: AppHandle, id: String) -> Result<TravelStatus, String> {
-    if !on(&app) {
-        return Err("Turn it on first.".into());
-    }
     let id = login_in(&id)?;
     let encrypted = protect(id.as_bytes(), true).ok_or("Windows could not encrypt it.")?;
     let dir = folder(&app).ok_or("no settings folder")?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // One left there that isn't to be used goes first: what comes next must not bring it back.
+    if !login_allowed(&settings::current(&app)) {
+        delete_login(&app)?;
+    }
+    settings::update(&app, |s| {
+        s.trade_login = LOGIN_NOTICE;
+        Ok(())
+    })?;
     replace_file(&dir.join(FILE), &encrypted)?;
     *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(id));
     *STATE.lock().unwrap_or_else(|e| e.into_inner()) = LoginState::Unknown;
     Ok(tell(&app))
 }
 
+fn sign_out(settings: &mut Settings) {
+    settings.trade_login = 0;
+    settings.travel_accepted = 0;
+}
+
+/// Deletes the login. Travel, which can't do without it, is turned off with it.
 #[tauri::command]
 pub fn travel_sign_out(app: AppHandle) -> Result<TravelStatus, String> {
+    let signed_out = settings::update(&app, |s| {
+        sign_out(s);
+        Ok(())
+    });
+    // Deleted even if the settings couldn't be saved.
     let deleted = delete_login(&app);
     let status = tell(&app);
-    deleted.map(|()| status)
+    signed_out?;
+    deleted?;
+    crate::log::line("Travel to hideout turned off, login deleted.");
+    Ok(status)
 }
 
 #[cfg(test)]
@@ -296,7 +337,45 @@ mod tests {
     }
 
     #[test]
-    fn the_login_is_sent_only_while_on_saved_and_not_refused() {
+    fn the_login_and_travel_are_two_choices() {
+        let with = |travel_accepted, trade_login| Settings { travel_accepted, trade_login, ..Default::default() };
+        // (travel on, login used), also what a restart keeps: `unused_files` follows the login's.
+        let of = |s: &Settings| (accepted(s), login_allowed(s));
+        assert_eq!(of(&Settings::default()), (false, false));
+        assert_eq!(of(&with(0, LOGIN_NOTICE)), (false, true));
+        assert_eq!(of(&with(NOTICE, LOGIN_NOTICE)), (true, true));
+        // Settings of 0.3.47, without the new field: travel on, the login goes on as before; off, one left
+        // on the PC isn't used, and goes at startup.
+        let old = |travel: u32| serde_json::from_value::<Settings>(serde_json::json!({ "travelAccepted": travel })).unwrap();
+        assert_eq!(of(&old(NOTICE)), (true, true));
+        assert_eq!(of(&old(0)), (false, false));
+        assert!(unused_files(login_allowed(&old(0))).contains(&FILE));
+        assert!(!unused_files(login_allowed(&old(NOTICE))).contains(&FILE));
+
+        // Turned off: the login stays, one given in 0.3.47 included.
+        for mut s in [old(NOTICE), with(NOTICE, LOGIN_NOTICE)] {
+            turn_off(&mut s, true);
+            assert_eq!(of(&s), (false, true));
+            // The same after a restart.
+            let read: Settings = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
+            assert_eq!(of(&read), (false, true));
+        }
+        // No login: none is allowed by turning travel off, nor by turning off what was already off.
+        let mut s = old(NOTICE);
+        turn_off(&mut s, false);
+        assert_eq!(of(&s), (false, false));
+        turn_off(&mut s, true);
+        assert_eq!(of(&s), (false, false));
+        // Signed out: both, and a later login doesn't bring travel back.
+        let mut s = with(NOTICE, LOGIN_NOTICE);
+        sign_out(&mut s);
+        assert_eq!(of(&s), (false, false));
+        s.trade_login = LOGIN_NOTICE;
+        assert_eq!(of(&s), (false, true));
+    }
+
+    #[test]
+    fn the_login_is_sent_only_while_allowed_saved_and_not_refused() {
         let saved = || Some(LOGIN.to_string());
         assert_eq!(to_send(true, false, saved), saved());
         assert_eq!(to_send(true, false, || None), None);
@@ -368,7 +447,7 @@ mod tests {
     }
 
     #[test]
-    fn startup_deletes_the_old_login_and_todays_while_off() {
+    fn startup_deletes_the_old_login_and_todays_unless_allowed() {
         let dir = test_folder("travel-login-delete-test");
         for (on, left) in [(true, vec!["saved.json", "settings.json", FILE, FILES[1]]), (false, vec!["saved.json", "settings.json"])] {
             for name in OLD_FILES.into_iter().chain(FILES).chain(["settings.json", "saved.json"]) {

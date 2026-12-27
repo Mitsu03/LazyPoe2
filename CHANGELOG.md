@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+**Price check of unidentified items**
+
+- Magic, rare and unique items can now be price checked before they are identified, "Unidentified (Tier N)", waystones and tablets included: the magnifier, Alt + F, Alt + T, the Price tab and Advanced Trading. The search uses what is known: the base, the item's own rarity and Identified: No. A unique is searched among unidentified uniques of its base, never by a name.
+- A note says that the modifiers are hidden, that the prices are those of unidentified items of the same base, and that several uniques can share it. No total, DPS or gear score is shown for the item or for unidentified listings, and Compare stays absent.
+- The item level, and the unidentified tier when the item shows one, are offered but not ticked. The rarity and the base can be changed.
+
+**Sliders in Advanced Trading**
+
+- A search started from an item has the price check's sliders: under each ticked modifier with a rolled value, over its tier's range, and under the filters on the left that ask for one of the item's values (defences, DPS, item level, sockets…), from half the value up to it. Moving one sets the minimum and searches nothing; min and max still take any value. No slider for a modifier the item doesn't have, nor in weighted groups.
+- Price check: a modifier whose value is always the same ("Gain 12% of Damage as Extra Fire Damage" on Oro's Sacrifice, a rune, a granted skill) has no slider any more, there is nothing to adjust: its min and max boxes stay.
+
+**The trade-site login without travel to hideout**
+
+- Options → Price check has two separate choices. **Trade-site login**: once your login (POESESSID) is saved, your price checks and searches go with your account, which allows more of them. What it is used for, that it gives access to your account and that GGG hasn't documented this use is said before the field. **Travel to a seller's hideout**: still off by default, with its warning and its box to tick.
+- Turning travel off now only hides the house buttons and refuses any travel: the login stays, for the searches ("Turn off" instead of "Turn off and delete my login"). Sign out deletes the login and turns travel off.
+- Nothing changes for players who had travel on: travel, login and searches go on as before. A login left on the PC by an earlier version with travel off is deleted, never used. As before, neither the login nor these two choices go in a backup.
+
+**Which currency to sell or buy with**
+
+- Currency, runes, essences, fragments… (Alt + V, Alt + F): under the price, poe.ninja's real rates in Divine, Exalted and Chaos Orbs, each also written in one same currency. Only whole currency can be traded, so the nearest whole number stands next to each rate (25 c for 25.1), with what it is then worth; an item worth less than one reads "11× for 1 c". A copied stack is also shown as a whole, rounded once. "Best" in green and "Worst" in red go by these rounded prices, with the difference in % (a decimal under 1%): to sell, the best is the currency that pays you the most; to buy, the one that costs you the least.
+- No best or worst when the rounded prices are exactly the same; when the exact rates are within 2% of each other, a line says that the difference comes mostly from rounding. A pair with too few trades (under 10 Divine Orbs an hour, or under 2% of the busiest pair's) says so and isn't compared; a missing one isn't shown.
+- One request to poe.ninja per item looked at, kept for an hour. When it doesn't answer, the price shows as before.
+
 ## 0.3.47
 
 **A listing compared with your item**

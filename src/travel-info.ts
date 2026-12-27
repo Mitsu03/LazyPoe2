@@ -7,8 +7,11 @@
 const say = (text: string) => text;
 
 export const TRAVEL_WARNING = say("⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.");
-/** Under the warning: what the login is also used for. */
-export const TRAVEL_SEARCHES = say("While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.");
+/** Above the login's field: what it is for, its risk, and that it is never shared. When what they say
+ *  changes for good, raise LOGIN_NOTICE in trade_session.rs. */
+export const LOGIN_USE = say("With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).");
+export const LOGIN_RISK = say("At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.");
+export const LOGIN_SECRET = say("Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.");
 /** The same words as IGNORED in trade_session.rs. */
 export const LOGIN_STOPPED = say("Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.");
 export const TRAVEL_ACCEPT = say("I understand that my account could be sanctioned or banned, and I turn this on at my own risk.");
@@ -69,7 +72,7 @@ export const MEANING = [
 export const SAFEST = say("Leave it off, and use the button on the official trade site.");
 export const LOGIN_FACTS = [
   say("It is encrypted on this PC: only your Windows account can read it."),
-  say("It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with each of your price checks and searches and the offers they ask for. The site only gives the travel ticket to a logged-in account."),
+  say("It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account."),
   say("It is never written in the logs, the exported files or the diagnostic info."),
-  say("“Turn off” and “Sign out” delete it from this PC."),
+  say("“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches."),
 ];

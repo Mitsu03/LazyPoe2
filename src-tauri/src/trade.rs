@@ -5,7 +5,7 @@
 //! two requests a check, within the limits the trade site sends back in its headers. The same search
 //! asked again within two minutes isn't sent again (trade_cache.rs).
 //!
-//! While travel is on and a login is saved, searches and listings go with that login. The trade site's
+//! While a login is saved, searches and listings go with it, travel turned on or not. The trade site's
 //! limits are kept apart with and without it, but a wait it imposed always holds for both.
 //!
 //! Travel to a seller's hideout (opt-in, trade_session.rs): once turned on, with the user's login,
@@ -485,6 +485,11 @@ const NO_TICKET: &str = "This offer has no travel ticket: open it on the trade s
 const NO_ANSWER: &str = "No answer from the trade site. The travel may still have started: look at the game before you click again.";
 const NOT_ACCEPTED: &str = "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.";
 
+/// The login a travel goes with: none while travel is off, though the searches may have one.
+fn travel_login(on: bool, login: impl FnOnce() -> Option<String>) -> Option<String> {
+    if on { login() } else { None }
+}
+
 /// The request the trade site's own button sends, with the listing's ticket.
 fn travel_request(client: &reqwest::Client, login: &str, ticket: &str) -> Result<reqwest::RequestBuilder, String> {
     let request = client
@@ -513,7 +518,8 @@ pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
     if let Some(why) = trade_session::stopped(trade_session::state()) {
         return Err(why.into());
     }
-    let login = trade_session::usable(&app).ok_or(NO_LOGIN)?;
+    // Turned off, nothing is asked for, whatever a window sends.
+    let login = travel_login(trade_session::on(&app), || trade_session::usable(&app)).ok_or(NO_LOGIN)?;
     if token.is_empty() {
         return Err(NO_TICKET.into());
     }
@@ -855,6 +861,13 @@ mod tests {
         let again = tauri::async_runtime::block_on(ask(Kind::Travel, true, client.post(&url).body("{}")));
         assert!(again.unwrap_err().starts_with("wait:"));
         assert_eq!(count.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn no_travel_while_it_is_off_even_with_a_login() {
+        assert_eq!(travel_login(true, || Some(LOGIN.into())), Some(LOGIN.to_string()));
+        assert_eq!(travel_login(true, || None), None);
+        assert_eq!(travel_login(false, || panic!("read")), None);
     }
 
     #[test]

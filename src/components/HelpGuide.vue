@@ -60,7 +60,7 @@ const features = computed<Feature[]>(() => {
       icon: "house",
       name: "Travel to a seller's hideout",
       noKey: true,
-      text: "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, which then also goes with your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.",
+      text: "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.",
     },
     {
       icon: "map",
