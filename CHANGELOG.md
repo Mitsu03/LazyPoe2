@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.50
 
 **Your own chat commands and messages**
 

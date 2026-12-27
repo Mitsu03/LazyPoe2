@@ -1,73 +1,79 @@
-# What an unidentified unique can be, and listings sorted by a stat
+# Your own chat commands and messages, on a key
 
-## LazyPoe2 0.3.49 — English
+## LazyPoe2 0.3.50 — English
 
 > ⚠ **Spanish, Russian, Korean and Traditional Chinese — Beta: translated by AI. The developer doesn't speak these languages, so mistakes are likely. Please report them!**
 > Report a mistake: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Price check of an unidentified unique: it now lists the uniques the trade site has on its base, each with a Price button that searches identified copies of it. Nothing is searched until you click. LazyPoe2 can’t tell which one yours is, nor how likely each one is, and the list may be incomplete.
-- Price check and Advanced Trading: on a listing opened with the eye, click a line to sort the listings by it: highest first, then lowest first on a second click, then by price on a third. Each order is a new search of the trade site, unless it was answered in the last 2 minutes. While they aren’t sorted by price, a note says that the first listings aren’t the cheapest.
-- Only some lines can be clicked to sort: the ordinary modifiers with a number, physical and elemental damage, critical hit chance, attacks per second, evasion and energy shield. The others can’t for now: implicit, rune, enchantment, fractured and desecrated lines, armour, quality and chaos damage.
-- Currency table: a price that rounding to whole currency changes by more than 5% is still shown, but it is no longer coloured, nor called best or worst. One Orb of Alchemy at 1.5 Exalted Orbs, rounded to 2, wrongly looked like the best deal. A line sends you to the stack, or to a larger one.
+- Options → Chat commands: add your own commands, such as /kills, and messages, such as thanks, up to 20 in all. Each has a main and an alternate key (mouse buttons too) and its own switch. There is none until you add one.
+- ⚠ A message goes to the channel open in the game’s chat, and everyone there may read it. To choose the channel, start it with % (party), & (guild), # (global), $ (trade) or @ and a character’s name (whisper).
+- One press sends one command or message, once, and only while the game is in front. They are exported with your settings; imported ones arrive turned off, so that you can read them first.
+- Fixed: Enter and Ctrl + V can no longer be chosen for a chat command, /hideout included. LazyPoe2 presses them itself to send it, and the command would have started again.
+- Fixed: “Press a key…” can be read in the Slate and gold theme.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-## LazyPoe2 0.3.49 — 🇫🇷 Français
+## LazyPoe2 0.3.50 — 🇫🇷 Français
 
-**Ce qu’un unique non identifié peut être, et les annonces triées par stat**
+**Vos commandes et messages de chat, sur une touche**
 
 > ⚠ **Espagnol, russe, coréen et chinois traditionnel — Bêta : traduit par une IA. Le développeur ne parle pas ces langues : des erreurs sont probables. Merci de les signaler !**
 > Signaler une erreur : [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Prix d’un unique non identifié : les uniques que le site d’échange a sur sa base sont maintenant listés, chacun avec un bouton Prix qui en cherche des exemplaires identifiés. Rien n’est cherché avant votre clic. LazyPoe2 ne peut pas dire lequel est le vôtre, ni quelles sont les chances de chacun, et la liste peut être incomplète.
-- Vérification des prix et Échange avancé : sur une annonce ouverte avec l’œil, cliquez sur une ligne pour trier les annonces selon elle : la plus haute valeur d’abord, puis la plus basse au deuxième clic, puis par prix au troisième. Chaque ordre est une nouvelle recherche sur le site d’échange, sauf s’il a été reçu depuis moins de 2 minutes. Tant qu’elles ne sont pas triées par prix, une note dit que les premières annonces ne sont pas les moins chères.
-- Seules certaines lignes se cliquent pour trier : les modificateurs ordinaires avec un nombre, les dégâts physiques et élémentaires, les chances de coup critique, les attaques par seconde, l’évasion et le bouclier d’énergie. Les autres ne se trient pas pour l’instant : lignes implicites, de runes, d’enchantement, fracturées et profanées, armure, qualité et dégâts du chaos.
-- Tableau des monnaies : un prix que l’arrondi à des monnaies entières change de plus de 5 % reste affiché, mais n’est plus coloré, ni dit meilleur ou pire. Un orbe d’alchimie à 1,5 orbe exalté, arrondi à 2, passait à tort pour la meilleure affaire. Une ligne vous renvoie à la pile, ou à une plus grande.
+- Options → Commandes de chat : ajoutez vos propres commandes, comme /kills, et messages, comme merci, 20 au maximum en tout. Chacun a une touche principale et une autre au choix (boutons de souris compris) et sa propre case. Il n’y en a aucun tant que vous n’en ajoutez pas.
+- ⚠ Un message part dans le canal ouvert dans le chat du jeu, et tout le monde peut peut-être l’y lire. Pour choisir le canal, commencez par % (groupe), & (guilde), # (global), $ (échange) ou @ et le nom d’un personnage (message privé).
+- Un appui envoie une seule commande ou un seul message, une seule fois, et seulement quand le jeu est au premier plan. Ils sont exportés avec vos réglages ; importés, ils arrivent désactivés, pour que vous puissiez les lire d’abord.
+- Corrigé : Entrée et Ctrl + V ne peuvent plus être choisies pour une commande de chat, /hideout compris. LazyPoe2 appuie lui-même dessus pour l’envoyer, et la commande se serait relancée.
+- Corrigé : « Appuyez sur une touche… » est lisible dans le thème Ardoise et or.
 
-## LazyPoe2 0.3.49 — Español
+## LazyPoe2 0.3.50 — Español
 
-**Qué puede ser un único sin identificar, y anuncios ordenados por estadística**
+**Sus comandos y mensajes de chat, en una tecla**
 
 > ⚠ **Beta: traducido por IA. El desarrollador no habla este idioma, así que es probable que haya errores. ¡Por favor, avísele de ellos!**
 > Informar de un error: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Consulta de precio de un único sin identificar: ahora muestra los únicos que el sitio de comercio tiene para su base, cada uno con un botón Precio que busca copias identificadas. No se busca nada hasta que haga clic. LazyPoe2 no puede saber cuál es el suyo ni qué probabilidad tiene cada uno, y la lista puede estar incompleta.
-- Consulta de precio y Comercio avanzado: en un anuncio abierto con el ojo, haga clic en una línea para ordenar los anuncios por ella: primero el valor más alto, luego el más bajo con un segundo clic y por precio con un tercero. Cada orden es una nueva búsqueda en el sitio de comercio, salvo si se recibió en los últimos 2 minutos. Mientras no estén ordenados por precio, una nota indica que los primeros anuncios no son los más baratos.
-- Solo algunas líneas permiten ordenar: los modificadores normales con un número, el daño físico y elemental, la probabilidad de golpe crítico, los ataques por segundo, la evasión y el escudo de energía. Las demás no, por ahora: líneas implícitas, de runas, de encantamiento, fracturadas y profanadas, armadura, calidad y daño de caos.
-- Tabla de monedas: un precio que el redondeo a monedas enteras cambia en más del 5% se sigue mostrando, pero ya no se colorea ni se marca como mejor o peor. Un orbe de alquimia a 1.5 orbes exaltados, redondeado a 2, parecía por error la mejor opción. Una línea le remite a la pila, o a una mayor.
+- Opciones → Comandos de chat: agregue sus propios comandos, como /kills, y mensajes, como gracias, hasta 20 en total. Cada uno tiene una tecla principal y otra alternativa (también botones del ratón) y su propia casilla. No hay ninguno hasta que agregue uno.
+- ⚠ Un mensaje va al canal abierto en el chat del juego, y quizá todos puedan leerlo ahí. Para elegir el canal, empiécelo con % (grupo), & (gremio), # (global), $ (comercio) o @ y el nombre de un personaje (susurro).
+- Una pulsación envía un solo comando o mensaje, una sola vez, y solo mientras el juego está en primer plano. Se exportan con sus ajustes; los importados llegan desactivados, para que pueda leerlos antes.
+- Corregido: Intro y Ctrl + V ya no se pueden elegir para un comando de chat, incluido /hideout. El propio LazyPoe2 las pulsa para enviarlo, y el comando se habría vuelto a lanzar.
+- Corregido: «Pulse una tecla…» se lee bien en el tema Pizarra y oro.
 
-## LazyPoe2 0.3.49 — Русский
+## LazyPoe2 0.3.50 — Русский
 
-**Каким может быть неопознанный уникальный предмет и сортировка предложений по свойству**
+**Ваши команды и сообщения чата на клавише**
 
 > ⚠ **Бета: переведено ИИ. Разработчик не говорит на этом языке, поэтому ошибки вероятны. Пожалуйста, сообщайте о них!**
 > Сообщить об ошибке: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Проверка цены неопознанного уникального предмета: теперь показаны уникальные предметы с его базой, известные торговому сайту, и у каждого есть кнопка «Цена», которая ищет его опознанные экземпляры. До щелчка ничего не ищется. LazyPoe2 не может определить, какой из них ваш и насколько вероятен каждый, а список может быть неполным.
-- Проверка цены и расширенная торговля: в лоте, открытом кнопкой с глазом, щёлкните по строке, чтобы отсортировать по ней предложения: сначала наибольшие значения, по второму щелчку — наименьшие, по третьему — снова по цене. Каждый порядок — это новый поиск на торговом сайте, если он не был получен за последние 2 минуты. Пока сортировка не по цене, примечание напоминает, что первые предложения не самые дешёвые.
-- Сортировать можно только по некоторым строкам: по обычным свойствам с числом, физическому и стихийному урону, шансу критического удара, атакам в секунду, уклонению и энергетическому щиту. По остальным пока нельзя: собственные свойства, руны, зачарования, расколотые и очернённые строки, броня, качество и урон хаосом.
-- Таблица валют: цена, которую округление до целых меняет более чем на 5%, по-прежнему показана, но больше не выделяется цветом и не называется лучшей или худшей. Одна сфера алхимии по 1.5 сферы возвышения, округлённая до 2, ошибочно казалась самой выгодной. Строка под ценами советует смотреть стопку или скопировать побольше.
+- Настройки → Команды чата: добавляйте свои команды, например /kills, и сообщения, например «спасибо», всего до 20. У каждой записи есть основная и дополнительная клавиша (или кнопка мыши) и свой переключатель. Пока вы ничего не добавите, список пуст.
+- ⚠ Сообщение уходит в канал, открытый в чате игры, и там его, возможно, прочитают все. Чтобы выбрать канал, начните его с % (группа), & (гильдия), # (глобальный), $ (торговый) или с @ и имени персонажа (личное сообщение).
+- Одно нажатие отправляет одну команду или одно сообщение, один раз и только пока игра на переднем плане. Они экспортируются вместе с настройками; импортированные выключены, чтобы вы сначала могли их прочитать.
+- Исправлено: Enter и Ctrl + V больше нельзя выбрать для команды чата, в том числе для /hideout. LazyPoe2 сам нажимает их при отправке, и команда запустилась бы снова.
+- Исправлено: надпись «Нажмите клавишу…» теперь читается в теме «Сланец и золото».
 
-## LazyPoe2 0.3.49 — 한국어
+## LazyPoe2 0.3.50 — 한국어
 
-**미확인 고유 아이템의 정체 후보와 속성별 매물 정렬**
+**키 하나로 보내는 내 채팅 명령과 메시지**
 
 > ⚠ **베타: AI가 번역했습니다. 개발자는 이 언어를 할 줄 모르므로 오류가 있을 가능성이 높습니다. 오류를 발견하면 꼭 알려 주세요!**
 > 오류 신고: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 미확인 고유 아이템의 가격 확인: 이제 거래소에 있는 해당 베이스의 고유 아이템 목록이 표시되며, 각각의 가격 버튼으로 식별된 매물을 검색할 수 있습니다. 클릭하기 전에는 아무것도 검색하지 않습니다. LazyPoe2는 내 아이템이 어느 것인지, 각각의 확률이 얼마인지 알 수 없으며, 목록이 완전하지 않을 수 있습니다.
-- 가격 확인과 고급 거래: 눈 버튼으로 연 매물에서 줄을 클릭하면 그 값으로 매물을 정렬합니다. 처음에는 높은 순, 두 번째 클릭은 낮은 순, 세 번째 클릭은 가격순입니다. 최근 2분 안에 받은 정렬이 아니면 정렬할 때마다 거래소를 새로 검색합니다. 가격순이 아닌 동안에는 처음에 나오는 매물이 가장 싼 것이 아니라는 안내가 표시됩니다.
-- 일부 줄만 클릭해 정렬할 수 있습니다: 수치가 있는 일반 속성, 물리 및 원소 피해, 치명타 명중 확률, 초당 공격 횟수, 회피, 에너지 보호막. 나머지는 아직 정렬할 수 없습니다: 고정, 룬, 인챈트, 분열, 훼손된 줄과 방어도, 퀄리티, 카오스 피해.
-- 화폐 표: 정수로 반올림하면서 5% 넘게 달라지는 가격은 계속 표시되지만, 더 이상 색을 넣거나 최고 또는 최악으로 표시하지 않습니다. 1.5 엑잘티드 오브인 연금술의 오브 하나가 2로 반올림되어 가장 유리한 것처럼 잘못 보였습니다. 중첩 전체 가격을 보거나 더 큰 중첩을 복사하라는 안내가 표시됩니다.
+- 옵션 → 채팅 명령: /kills 같은 명령과 감사합니다 같은 메시지를 모두 합쳐 20개까지 직접 추가할 수 있습니다. 각각 기본 키와 보조 키(마우스 버튼 포함), 그리고 스위치가 있습니다. 추가하기 전에는 아무것도 없습니다.
+- ⚠ 메시지는 게임 채팅에 열려 있는 채널로 전송되며, 그곳의 모든 사람이 읽을 수도 있습니다. 채널을 고르려면 %(파티), &(길드), #(전체), $(거래) 또는 @와 캐릭터 이름(귓속말)으로 시작하세요.
+- 한 번 누르면 게임이 앞에 있을 때만 명령이나 메시지 하나를 한 번 보냅니다. 설정과 함께 내보내지며, 가져온 것은 먼저 읽어 볼 수 있도록 꺼진 상태로 들어옵니다.
+- 수정: Enter와 Ctrl + V는 /hideout을 포함한 채팅 명령에 더 이상 지정할 수 없습니다. LazyPoe2가 전송할 때 직접 누르는 키라서 명령이 다시 실행될 수 있었습니다.
+- 수정: 슬레이트와 금 테마에서 "키를 누르세요…"가 잘 보입니다.
 
-## LazyPoe2 0.3.49 — 繁體中文
+## LazyPoe2 0.3.50 — 繁體中文
 
-**未鑑定傳奇物品可能是什麼，以及依數值排序刊登**
+**以按鍵傳送您自己的聊天指令與訊息**
 
 > ⚠ **測試版：由 AI 翻譯。開發者不會說這種語言，因此很可能有錯誤。發現錯誤請回報！**
 > 回報錯誤：[GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 查詢未鑑定傳奇物品的價格：現在會列出交易網站在其基底上的傳奇物品，每件都有「價格」按鈕，可搜尋其已鑑定的刊登。點擊之前不會進行任何搜尋。LazyPoe2 無法得知您的是哪一件，也不知道各自的機率，且清單可能不完整。
-- 查價與進階交易：在以眼睛按鈕開啟的刊登中，點擊一行即可依其數值排序：先由高到低，點第二次由低到高，點第三次恢復價格排序。每種排序都是對交易網站的一次新搜尋，除非在最近 2 分鐘內已取得。未依價格排序時，會有說明指出最前面的刊登並非最便宜。
-- 只有部分的行可以點擊排序：帶有數字的一般詞綴、物理與元素傷害、暴擊率、每秒攻擊次數、閃避值與能量護盾。其他目前還不行：固定、符文、附魔、破裂與褻瀆的行，以及護甲值、品質與混沌傷害。
-- 通貨表：因取整為整數而變動超過 5% 的價格仍會顯示，但不再上色，也不再標示為最佳或最差。一顆價值 1.5 崇高石的點金石取整為 2 後，曾被誤認為最划算。會有一行說明請您查看整疊的價格，或複製較大的一疊。
+- 選項 → 聊天指令：可新增您自己的指令（例如 /kills）與訊息（例如謝謝），合計最多 20 個。每個都有主要與替代按鍵（滑鼠按鈕亦可）以及自己的開關。在您新增之前不會有任何項目。
+- ⚠ 訊息會傳送到遊戲聊天中目前開啟的頻道，該處所有人都可能看到。若要選擇頻道，請以 %（隊伍）、&（公會）、#（全域）、$（交易）開頭，或以 @ 加角色名稱傳送密語。
+- 按一次只傳送一個指令或一則訊息，且只傳送一次，並僅在遊戲位於前景時。它們會隨設定一起匯出；匯入的項目為關閉狀態，方便您先行閱讀。
+- 修正：Enter 與 Ctrl + V 不能再用於聊天指令，包括 /hideout。LazyPoe2 傳送時會自行按下它們，否則指令會再次啟動。
+- 修正：在「石板與金」主題中，「請按下按鍵…」現在清晰可讀。
