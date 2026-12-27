@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.48
 
 **Price check of unidentified items**
 

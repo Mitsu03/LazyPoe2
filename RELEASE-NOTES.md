@@ -1,133 +1,79 @@
-# Fewer wasted trade searches
+# Unidentified items priced, and the best currency to trade with
 
-## LazyPoe2 0.3.47 — English
+## LazyPoe2 0.3.48 — English
 
 > ⚠ **Spanish, Russian, Korean and Traditional Chinese — Beta: translated by AI. The developer doesn't speak these languages, so mistakes are likely. Please report them!**
 > Report a mistake: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Price check and Advanced Trading: an item opened with the eye has a “Compare with my item” button. It lists what that listing gives more, less or differently than the item you copied: defences, damage, life, resistances, attributes, every other line, and both gear scores. No extra request is sent.
-- Normal (white) and magic (blue) items are now searched among items of the same rarity; rare items as before. It is on by default, and turned on once for existing players too. Change it for one search in the Rarity list, or for good in Options → Price check.
-- Price check: hover the item’s name to see the bases of the same type, as in the mod check.
-- Advanced Crafting: only what works on the item is listed at first. The number of hidden methods is shown; untick the box to see them all.
-- The same search asked again within two minutes shows the same result, with its age, and sends nothing. The Refresh button asks the trade site again.
-- When the trade site asks to wait, the time left is counted down.
-- If travel to a seller’s hideout is on and your trade-site login is saved, your price checks and searches now use that login automatically, so the site can link them to your account. To avoid it, sign out or turn travel off in Options → Price check: searches then go without an account. No login saved: nothing changes.
-- When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn’t guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don’t turn it on just for this.
-- If the site no longer recognises this login, LazyPoe2 stops sending it and says so; save a new one to use it again.
-- The gear score of a listing now counts each of its modifiers once, as on your own item: a modifier written on two lines counted twice.
-- Fixed: an essence is no longer offered when the item already has a modifier of the same family, as the game refuses it (Greater Essence of Opulence on a magic ring with an item rarity suffix, for example).
-- Fixed: a missing price no longer hides the modifier guaranteed by an essence, an alloy or a liquid emotion.
-- The search of the crafting methods is faster.
-- Idea of searching with the account: FXKrueger (pull request 14). Thank you!
+- Unidentified magic, rare and unique items can now be price checked: by their base and rarity, among unidentified items only. Their modifiers are hidden, so a unique’s price is that of any unidentified unique of its base: the one you get may be worth much more, or much less.
+- Advanced Trading, from an item: the ticked modifiers have the same sliders as the price check, and so do the filters on the left that ask for one of the item’s values. Moving one searches nothing; min and max still take any value. A modifier whose value never changes has no slider.
+- The trade-site login and travel to a seller’s hideout are now two separate choices in Options → Price check. You can save your login for your searches without turning travel on. Travel is off by default, and nothing changes if you had turned it on. While it is off, no house button is shown.
+- Turning travel off now keeps your login for your searches. Sign out deletes it from your PC and turns travel off. The login gives access to your account, and GGG hasn’t documented this use for other apps: it is at your own risk.
+- Currency, runes, essences, fragments…: under the price, poe.ninja’s rates in Divine, Exalted and Chaos Orbs show which currency is best and worst to sell or buy with. Next to each exact rate is the nearest whole number, since only whole currency can be traded: best and worst go by it, for one item and for the stack you copied. A pair with too few trades isn’t compared, and the game’s exchange can differ.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-## LazyPoe2 0.3.47 — 🇫🇷 Français
+## LazyPoe2 0.3.48 — 🇫🇷 Français
 
-**Moins de recherches gaspillées sur le site d’échange**
+**Prix des objets non identifiés, et la meilleure monnaie pour échanger**
 
 > ⚠ **Espagnol, russe, coréen et chinois traditionnel — Bêta : traduit par une IA. Le développeur ne parle pas ces langues : des erreurs sont probables. Merci de les signaler !**
 > Signaler une erreur : [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Vérification des prix et commerce avancé : un objet ouvert avec l’œil a un bouton « Comparer avec mon objet ». Il liste ce que cette annonce donne en plus, en moins ou autrement que l’objet copié : défenses, dégâts, vie, résistances, attributs, toutes les autres lignes et les deux scores d’équipement. Aucune requête de plus n’est envoyée.
-- Les objets normaux (blancs) et magiques (bleus) sont maintenant recherchés parmi les objets de la même rareté ; les rares, comme avant. C’est activé par défaut, et activé une fois aussi pour les joueurs existants. Changez-le pour une recherche dans la liste Rareté, ou pour de bon dans Options → Prix.
-- Vérification de prix : survolez le nom de l’objet pour voir les bases du même type, comme dans l’analyse des mods.
-- Artisanat avancé : au départ, seul ce qui marche sur l’objet est listé. Le nombre de méthodes masquées est indiqué ; décochez la case pour tout voir.
-- La même recherche refaite dans les deux minutes montre le même résultat, avec son âge, et n’envoie rien. Le bouton Actualiser interroge de nouveau le site d’échange.
-- Quand le site d’échange demande d’attendre, le temps restant s’affiche en compte à rebours.
-- Si le voyage au repaire d’un vendeur est activé et votre connexion au site d’échange enregistrée, vos vérifications de prix et vos recherches utilisent maintenant cette connexion automatiquement : le site peut donc les relier à votre compte. Pour l’éviter, déconnectez-vous ou désactivez le voyage dans Options → Prix : les recherches partent alors sans compte. Aucune connexion enregistrée : rien ne change.
-- Quand le site reconnaît le compte, il laisse faire plus de recherches : jusqu’à 60 en 5 minutes au lieu de 30, mais toujours 15 par minute (mesuré le 27 décembre 2026). Ce n’est pas garanti : GGG peut changer ces limites, et il faudra parfois encore attendre. Le voyage reste à vos risques : ne l’activez pas seulement pour cela.
-- Si le site ne reconnaît plus cette connexion, LazyPoe2 cesse de l’envoyer et le dit ; enregistrez-en une nouvelle pour l’utiliser de nouveau.
-- Le score d’équipement d’une annonce compte maintenant chaque modificateur une seule fois, comme sur votre objet : un modificateur écrit sur deux lignes comptait deux fois.
-- Corrigé : une essence n’est plus proposée quand l’objet a déjà un modificateur de la même famille, car le jeu la refuse (Greater Essence of Opulence sur un anneau magique avec un suffixe de rareté des objets, par exemple).
-- Corrigé : un prix manquant ne cache plus le modificateur garanti par une essence, un alliage ou une émotion liquide.
-- La recherche des méthodes de craft est plus rapide.
-- Idée des recherches avec le compte : FXKrueger (pull request 14). Merci !
+- Les objets magiques, rares et uniques non identifiés ont maintenant un prix : cherchés par leur base et leur rareté, parmi les objets non identifiés seulement. Leurs modificateurs sont cachés : le prix d’un unique est donc celui de n’importe quel unique non identifié de sa base, et celui que vous obtiendrez peut valoir beaucoup plus, ou beaucoup moins.
+- Échange avancé, à partir d’un objet : les modificateurs cochés ont les mêmes curseurs que la vérification de prix, comme les filtres de gauche qui demandent une valeur de l’objet. Bouger un curseur ne lance aucune recherche ; min et max acceptent toujours n’importe quelle valeur. Un modificateur dont la valeur ne change jamais n’a pas de curseur.
+- La connexion au site d’échange et le voyage au repaire d’un vendeur sont maintenant deux choix séparés dans Options → Prix. Vous pouvez enregistrer votre connexion pour vos recherches sans activer le voyage. Le voyage est désactivé par défaut, et rien ne change si vous l’aviez activé. Tant qu’il est désactivé, aucun bouton maison n’est affiché.
+- Désactiver le voyage garde maintenant votre connexion pour vos recherches. Se déconnecter la supprime de votre PC et désactive le voyage. Cette connexion donne accès à votre compte, et GGG n’a pas documenté cet usage pour les autres applications : c’est à vos risques.
+- Monnaies, runes, essences, fragments… : sous le prix, les taux de poe.ninja en orbes divins, exaltés et du chaos montrent la meilleure et la pire monnaie pour vendre ou acheter. À côté de chaque taux exact se trouve le nombre entier le plus proche, car on n’échange que des monnaies entières : le meilleur et le pire le suivent, pour un objet et pour la pile copiée. Une paire trop peu échangée n’est pas comparée, et la bourse du jeu peut différer.
 
-## LazyPoe2 0.3.47 — Español
+## LazyPoe2 0.3.48 — Español
 
-**Menos búsquedas desperdiciadas en el sitio de comercio**
+**Precio de los objetos sin identificar y la mejor moneda para comerciar**
 
 > ⚠ **Beta: traducido por IA. El desarrollador no habla este idioma, así que es probable que haya errores. ¡Por favor, avísele de ellos!**
 > Informar de un error: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Consulta de precios y comercio avanzado: un objeto abierto con el ojo tiene un botón «Comparar con mi objeto». Muestra lo que ese anuncio da de más, de menos o distinto que el objeto copiado: defensas, daño, vida, resistencias, atributos, todas las demás líneas y ambas puntuaciones de equipo. No se envía ninguna petición adicional.
-- Los objetos normales (blancos) y mágicos (azules) se buscan ahora entre los objetos de la misma rareza; los raros, como antes. Está activado por defecto, y se activa una vez también para los jugadores existentes. Cámbielo para una búsqueda en la lista Rareza, o de forma permanente en Opciones → Consulta de precio.
-- Consulta de precio: pase el cursor sobre el nombre del objeto para ver las bases del mismo tipo, como en la revisión de mods.
-- Fabricación avanzada: al inicio solo se muestra lo que funciona en el objeto. Se indica cuántos métodos están ocultos; desmarque la casilla para verlos todos.
-- La misma búsqueda repetida en menos de dos minutos muestra el mismo resultado, con su antigüedad, y no envía nada. El botón Actualizar vuelve a preguntar al sitio de comercio.
-- Cuando el sitio de comercio pide esperar, se muestra la cuenta atrás del tiempo restante.
-- Si el viaje a la guarida de un vendedor está activado y su sesión del sitio de comercio está guardada, sus consultas de precio y búsquedas usan ahora esa sesión automáticamente, así que el sitio puede vincularlas a su cuenta. Para evitarlo, cierre la sesión o desactive el viaje en Opciones → Consulta de precio: las búsquedas se envían entonces sin cuenta. Sin sesión guardada, nada cambia.
-- Cuando el sitio reconoce la cuenta, permite más búsquedas: hasta 60 en 5 minutos en lugar de 30, pero siguen siendo 15 por minuto (medido el 27 de diciembre de 2026). No está garantizado: GGG puede cambiar estos límites y es posible que aún tenga que esperar. El viaje sigue siendo bajo su propia responsabilidad: no lo active solo para esto.
-- Si el sitio ya no reconoce esta sesión, LazyPoe2 deja de enviarla y lo dice; guarde una nueva para volver a usarla.
-- La puntuación de equipo de un anuncio cuenta ahora cada modificador una sola vez, como en su objeto: un modificador escrito en dos líneas contaba dos veces.
-- Corregido: ya no se ofrece una esencia cuando el objeto ya tiene un modificador de la misma familia, porque el juego la rechaza (Greater Essence of Opulence en un anillo mágico con un sufijo de rareza de objetos, por ejemplo).
-- Corregido: un precio que falta ya no oculta el modificador garantizado por una esencia, una aleación o una emoción líquida.
-- La búsqueda de los métodos de fabricación es más rápida.
-- Idea de buscar con la cuenta: FXKrueger (pull request 14). ¡Gracias!
+- Los objetos mágicos, raros y únicos sin identificar ya tienen consulta de precio: por su base y su rareza, solo entre objetos sin identificar. Sus modificadores están ocultos, así que el precio de un único es el de cualquier único sin identificar de su base: el que obtenga puede valer mucho más, o mucho menos.
+- Comercio avanzado, a partir de un objeto: los modificadores marcados tienen los mismos controles deslizantes que la consulta de precio, igual que los filtros de la izquierda que piden un valor del objeto. Mover uno no busca nada; mín. y máx. siguen aceptando cualquier valor. Un modificador cuyo valor nunca cambia no tiene control deslizante.
+- La sesión del sitio de comercio y el viaje a la guarida de un vendedor son ahora dos opciones separadas en Opciones → Consulta de precio. Puede guardar su sesión para sus búsquedas sin activar el viaje. El viaje está desactivado por defecto, y nada cambia si ya lo había activado. Mientras está desactivado, no se muestra ningún botón de casa.
+- Desactivar el viaje conserva ahora su sesión para sus búsquedas. Cerrar sesión la elimina de su PC y desactiva el viaje. La sesión da acceso a su cuenta, y GGG no ha documentado este uso para otras aplicaciones: es bajo su propia responsabilidad.
+- Monedas, runas, esencias, fragmentos…: bajo el precio, las tasas de poe.ninja en orbes divinos, exaltados y de caos muestran la mejor y la peor moneda para vender o comprar. Junto a cada tasa exacta está el número entero más cercano, porque solo se comercia con monedas enteras: el mejor y el peor se basan en él, para un objeto y para la pila copiada. Un par con muy pocos intercambios no se compara, y el intercambio del juego puede ser distinto.
 
-## LazyPoe2 0.3.47 — Русский
+## LazyPoe2 0.3.48 — Русский
 
-**Меньше лишних запросов к торговому сайту**
+**Цены неопознанных предметов и лучшая валюта для обмена**
 
 > ⚠ **Бета: переведено ИИ. Разработчик не говорит на этом языке, поэтому ошибки вероятны. Пожалуйста, сообщайте о них!**
 > Сообщить об ошибке: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Проверка цен и расширенная торговля: у предмета, открытого кнопкой с глазом, есть кнопка «Сравнить с моим предметом». Она показывает, что этот лот даёт больше, меньше или иначе, чем скопированный предмет: защиту, урон, здоровье, сопротивления, характеристики, все остальные строки и обе оценки снаряжения. Дополнительных запросов нет.
-- Обычные (белые) и волшебные (синие) предметы теперь ищутся среди предметов той же редкости; редкие — как раньше. Это включено по умолчанию и один раз включается и у тех, кто уже пользуется программой. Изменить можно для одного поиска в списке «Редкость» или насовсем в «Настройки → Проверка цены».
-- Проверка цены: наведите курсор на название предмета, чтобы увидеть основы того же типа, как в проверке свойств.
-- Расширенный крафт: сначала показано только то, что действует на предмет. Указано, сколько способов скрыто; снимите отметку, чтобы увидеть все.
-- Тот же поиск, повторённый в течение двух минут, показывает тот же результат и его возраст и ничего не отправляет. Кнопка «Обновить» снова запрашивает торговый сайт.
-- Когда торговый сайт просит подождать, показан обратный отсчёт оставшегося времени.
-- Если переход в убежище продавца включён и вход на торговый сайт сохранён, проверки цены и поиски теперь автоматически используют этот вход, поэтому сайт может связать их с вашим аккаунтом. Чтобы этого не было, выйдите или выключите переход в «Настройки → Проверка цены»: тогда поиск идёт без аккаунта. Если вход не сохранён, ничего не меняется.
-- Когда сайт распознаёт аккаунт, он разрешает больше поисков: до 60 за 5 минут вместо 30, но по-прежнему 15 в минуту (измерено 27 декабря 2026 года). Это не гарантировано: GGG может изменить эти лимиты, и иногда всё равно придётся ждать. Переход остаётся на ваш страх и риск: не включайте его только ради этого.
-- Если сайт больше не распознаёт этот вход, LazyPoe2 перестаёт его отправлять и сообщает об этом; сохраните новый, чтобы снова его использовать.
-- Оценка снаряжения лота теперь учитывает каждое свойство один раз, как у вашего предмета: свойство, записанное в две строки, считалось дважды.
-- Исправлено: сущность больше не предлагается, если на предмете уже есть свойство того же семейства, так как игра её не примет (например, Greater Essence of Opulence на волшебном кольце с суффиксом редкости предметов).
-- Исправлено: отсутствующая цена больше не скрывает свойство, которое гарантирует сущность, сплав или жидкая эмоция.
-- Поиск способов создания работает быстрее.
-- Идея поиска с аккаунтом: FXKrueger (pull request 14). Спасибо!
+- Теперь можно проверить цену неопознанных волшебных, редких и уникальных предметов: по основе и редкости, только среди неопознанных. Их свойства скрыты, поэтому цена уникального предмета — это цена любого неопознанного уникального предмета с той же основой: ваш может стоить гораздо больше или гораздо меньше.
+- Расширенная торговля, начатая с предмета: у отмеченных свойств такие же ползунки, как в проверке цены, как и у фильтров слева, которые запрашивают значение предмета. Перемещение ползунка ничего не ищет; в поля минимума и максимума по-прежнему можно ввести любое значение. У свойства, значение которого не меняется, ползунка нет.
+- Вход на торговый сайт и переход в убежище продавца теперь выбираются отдельно в «Настройки → Проверка цены». Можно сохранить вход для поисков, не включая переход. Переход по умолчанию выключен; если вы его уже включили, ничего не меняется. Пока он выключен, кнопки с домом не показываются.
+- Теперь при выключении перехода вход сохраняется для ваших поисков. «Выйти» удаляет его с вашего ПК и выключает переход. Этот вход даёт доступ к вашему аккаунту, а GGG не документировала такое использование для других приложений: это на ваш страх и риск.
+- Валюта, руны, сущности, фрагменты…: под ценой курсы poe.ninja в божественных сферах, сферах возвышения и сферах хаоса показывают, какой валютой лучше и хуже всего продавать или покупать. Рядом с каждым точным курсом — ближайшее целое число, так как обменивать можно только целую валюту: лучшее и худшее определяются по нему, для одного предмета и для скопированной стопки. Пара, которой торгуют слишком мало, не сравнивается, а курс на бирже игры может отличаться.
 
-## LazyPoe2 0.3.47 — 한국어
+## LazyPoe2 0.3.48 — 한국어
 
-**낭비되는 거래소 검색 감소**
+**미확인 아이템의 가격과 거래에 가장 좋은 화폐**
 
 > ⚠ **베타: AI가 번역했습니다. 개발자는 이 언어를 할 줄 모르므로 오류가 있을 가능성이 높습니다. 오류를 발견하면 꼭 알려 주세요!**
 > 오류 신고: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 가격 확인과 고급 거래: 눈 버튼으로 연 아이템에 ‘내 아이템과 비교’ 버튼이 있습니다. 복사한 아이템보다 많거나 적거나 다른 점을 보여 줍니다: 방어 수치, 피해, 생명력, 저항, 능력치, 나머지 모든 줄과 두 장비 점수. 추가 요청은 보내지 않습니다.
-- 이제 일반(흰색) 및 마법(파란색) 아이템은 같은 희귀도의 아이템 중에서 검색합니다. 희귀 아이템은 이전과 같습니다. 기본으로 켜져 있으며, 기존 사용자에게도 한 번 켜집니다. 한 번의 검색은 희귀도 목록에서, 계속 적용하려면 옵션 → 가격 확인에서 바꾸세요.
-- 가격 확인: 아이템 이름에 마우스를 올리면 속성 확인처럼 같은 유형의 베이스 목록이 표시됩니다.
-- 고급 제작: 처음에는 아이템에 쓸 수 있는 것만 표시됩니다. 숨겨진 방법의 수가 표시되며, 선택을 해제하면 모두 볼 수 있습니다.
-- 같은 검색을 2분 안에 다시 하면 같은 결과를 경과 시간과 함께 보여 주고 아무것도 보내지 않습니다. 새로 고침 버튼을 누르면 거래소에 다시 요청합니다.
-- 거래소가 대기를 요구하면 남은 시간이 카운트다운으로 표시됩니다.
-- 판매자의 은신처로 이동하는 기능이 켜져 있고 거래소 로그인이 저장되어 있으면, 이제 가격 확인과 검색에 그 로그인이 자동으로 사용되므로 사이트가 이를 내 계정과 연결할 수 있습니다. 원하지 않으면 옵션 → 가격 확인에서 로그아웃하거나 이동 기능을 끄세요. 그러면 계정 없이 검색합니다. 저장된 로그인이 없으면 달라지는 것이 없습니다.
-- 사이트가 계정을 인식하면 더 많은 검색을 허용합니다. 5분에 30회 대신 최대 60회이지만, 분당 15회는 그대로입니다(2026년 12월 27일 측정). 보장되는 것은 아닙니다. GGG가 이 제한을 바꿀 수 있으며 여전히 기다려야 할 수도 있습니다. 이동 기능의 위험은 여전히 본인 부담이므로 이것만을 위해 켜지 마세요.
-- 사이트가 이 로그인을 더 이상 인식하지 못하면 LazyPoe2는 전송을 멈추고 이를 알려 줍니다. 다시 사용하려면 새로 저장하세요.
-- 매물의 장비 점수가 이제 내 아이템처럼 속성마다 한 번만 계산됩니다. 두 줄로 적힌 속성은 두 번 계산되었습니다.
-- 수정: 아이템에 같은 계열의 속성이 이미 있으면 게임이 거부하므로 에센스를 더 이상 제안하지 않습니다(예: 아이템 희귀도 접미어가 있는 마법 반지에 Greater Essence of Opulence).
-- 수정: 가격이 없어도 에센스, 합금, 액체 감정이 보장하는 속성이 더 이상 가려지지 않습니다.
-- 제작 방법 검색이 더 빨라졌습니다.
-- 계정으로 검색하는 아이디어: FXKrueger(pull request 14). 감사합니다!
+- 이제 미확인 마법, 희귀, 고유 아이템의 가격도 확인할 수 있습니다. 베이스와 희귀도로, 미확인 아이템 중에서만 검색합니다. 속성이 숨겨져 있으므로 고유 아이템의 가격은 같은 베이스의 모든 미확인 고유 아이템의 가격이며, 실제로 얻는 아이템은 훨씬 비싸거나 훨씬 쌀 수 있습니다.
+- 아이템에서 시작한 고급 거래: 선택한 속성에 가격 확인과 같은 슬라이더가 있으며, 아이템의 수치를 묻는 왼쪽 필터에도 있습니다. 슬라이더를 움직여도 검색하지 않으며, 최소와 최대에는 여전히 어떤 값이든 입력할 수 있습니다. 값이 변하지 않는 속성에는 슬라이더가 없습니다.
+- 거래소 로그인과 판매자의 은신처로 이동은 이제 옵션 → 가격 확인에서 따로 선택합니다. 이동을 켜지 않고도 검색용으로 로그인을 저장할 수 있습니다. 이동은 기본으로 꺼져 있으며, 이미 켜 두었다면 달라지는 것이 없습니다. 꺼져 있는 동안에는 집 버튼이 표시되지 않습니다.
+- 이제 이동을 꺼도 검색을 위해 로그인이 유지됩니다. 로그아웃하면 PC에서 로그인이 삭제되고 이동도 꺼집니다. 이 로그인은 계정에 접근할 수 있게 하며, GGG는 다른 앱의 이러한 사용을 문서화하지 않았습니다. 위험은 본인 부담입니다.
+- 화폐, 룬, 에센스, 조각 등: 가격 아래에 신성한 오브, 엑잘티드 오브, 카오스 오브로 된 poe.ninja 시세가 표시되어, 팔거나 살 때 가장 좋은 화폐와 가장 나쁜 화폐를 알려 줍니다. 화폐는 정수로만 거래할 수 있으므로 정확한 시세 옆에 가장 가까운 정수가 표시되며, 최고와 최악은 이 정수를 기준으로 하나와 복사한 묶음에 대해 정해집니다. 거래가 너무 적은 쌍은 비교하지 않으며, 게임 내 거래소와 다를 수 있습니다.
 
-## LazyPoe2 0.3.47 — 繁體中文
+## LazyPoe2 0.3.48 — 繁體中文
 
-**減少浪費的交易搜尋**
+**未鑑定物品的價格，以及最划算的交易通貨**
 
 > ⚠ **測試版：由 AI 翻譯。開發者不會說這種語言，因此很可能有錯誤。發現錯誤請回報！**
 > 回報錯誤：[GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 價格查詢與進階交易：以眼睛按鈕開啟的物品有「與我的物品比較」按鈕，列出此販售物品比你複製的物品多了、少了或不同的內容：防禦、傷害、生命、抗性、屬性、其他所有詞綴，以及兩者的裝備評分。不會送出額外請求。
-- 普通（白色）與魔法（藍色）物品現在會在相同稀有度的物品中搜尋；稀有物品與之前相同。此功能預設開啟，現有玩家也會自動開啟一次。可在「稀有度」清單中變更單次搜尋，或在「選項 → 查價」中永久變更。
-- 查價：將滑鼠移到物品名稱上，即可查看相同類型的基底，與詞綴檢查相同。
-- 進階製作：一開始只列出適用於物品的方法。會顯示隱藏的方法數量；取消勾選即可查看全部。
-- 兩分鐘內再次進行相同的搜尋，會顯示相同的結果及其經過時間，且不會傳送任何內容。「重新整理」按鈕會再次詢問交易網站。
-- 交易網站要求等待時，會倒數顯示剩餘時間。
-- 若已開啟前往賣家藏身處的功能並儲存了交易網站的登入，現在查價與搜尋會自動使用該登入，因此網站可以將它們與您的帳號連結。若要避免，請在「選項 → 查價」中登出或關閉前往功能：之後的搜尋就不會使用帳號。未儲存登入時，一切不變。
-- 網站識別帳號時，會允許更多搜尋：5 分鐘內最多 60 次，而非 30 次，但每分鐘仍為 15 次（2026 年 12 月 27 日測得）。這並非保證：GGG 可能會更改這些限制，您仍可能需要等待。前往功能的風險仍由您自負：請勿只為此而開啟。
-- 若網站不再識別此登入，LazyPoe2 會停止傳送並告知您；儲存新的登入即可再次使用。
-- 販售物品的裝備評分現在每個詞綴只計算一次，與你的物品相同：以往寫成兩行的詞綴會計算兩次。
-- 已修正：物品已有相同類別的詞綴時，遊戲會拒絕使用精髓，因此不再提供該精髓（例如帶有物品稀有度後綴的魔法戒指上的 Greater Essence of Opulence）。
-- 已修正：缺少價格時，不再遮住精髓、合金或液態情緒所保證的詞綴。
-- 製作方法的搜尋更快了。
-- 使用帳號搜尋的構想：FXKrueger（pull request 14）。感謝！
+- 現在可以查詢未鑑定的魔法、稀有與傳奇物品的價格：依基底與稀有度，只在未鑑定的物品中搜尋。它們的詞綴是隱藏的，因此傳奇物品的價格是相同基底的任何未鑑定傳奇物品的價格：您得到的那一件可能貴得多，也可能便宜得多。
+- 從物品開始的進階交易：已勾選的詞綴有與查價相同的滑桿，左側要求物品數值的篩選條件也有。移動滑桿不會進行搜尋；最小值與最大值仍可輸入任何數值。數值固定不變的詞綴沒有滑桿。
+- 交易網站登入與前往賣家的藏身處現在是「選項 → 查價」中兩個獨立的選擇。您可以儲存登入供搜尋使用，而不必開啟前往功能。前往功能預設關閉；若您先前已開啟，則一切不變。關閉時不會顯示房屋按鈕。
+- 現在關閉前往功能時，會保留您的登入供搜尋使用。登出會從您的電腦刪除登入並關閉前往功能。此登入可存取您的帳號，且 GGG 並未針對其他應用程式記載此用途：風險由您自負。
+- 通貨、符文、精髓、碎片等：價格下方以神聖石、崇高石與混沌石顯示 poe.ninja 的匯率，指出出售或購買時最佳與最差的通貨。通貨只能以整數交易，因此每個精確匯率旁都有最接近的整數：最佳與最差依此判斷，分別針對單個物品與您複製的整疊。交易太少的配對不會比較，且可能與遊戲內的交易所不同。
