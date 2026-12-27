@@ -42,6 +42,8 @@ import { sliderOf } from "../item/value-slider";
 import StatPicker from "./StatPicker.vue";
 import ExchangePicker from "./ExchangePicker.vue";
 import TradeListings from "./TradeListings.vue";
+import ListingSortNote from "./ListingSortNote.vue";
+import { nextSort, recentAnswers, sortOf } from "../item/listing-sort";
 import ExchangeOffers from "./ExchangeOffers.vue";
 import SavedList from "./SavedList.vue";
 import { modData } from "../mod-data";
@@ -65,7 +67,7 @@ import { workOf } from "../item/item-work";
 import { aboutTrade, openTrade, packTrade, tradeLabel, type SavedEntry, type TradeForm } from "../item/saved-work";
 import {
   activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeName, exchangeSiteUrl, filterMatches, findNames,
-  findStats, GROUP_TYPES, isWeighted, needsLogin, newGroup, SECTIONS, setFilter, siteUrl, sortChoices, startFromItem, statGroupName, STATUSES, statText,
+  findStats, GROUP_TYPES, isWeighted, needsLogin, newGroup, SECTIONS, setFilter, siteUrl, sortByListing, sortChoices, startFromItem, statGroupName, STATUSES, statText,
   type FilterValue, type ItemStart, type NameChoice, type StatGroup, type StatGroupType, type StatRow, type TradeFilterDef, type TradeFilterGroup,
 } from "../item/advanced-trade";
 
@@ -291,7 +293,7 @@ function removeRow(group: StatGroup, index: number) {
 }
 const sorts = computed(() => sortChoices(search.value));
 /** The cheapest first; by anything else, the highest or the latest first. */
-const setSort = (key: string) => { search.value.sort = { key, dir: key === "price" ? "asc" : "desc" }; };
+const setSort = (key: string) => sortByListing(search.value, key === "price" ? null : { key, dir: "desc" });
 const sortDirection = computed(() => (search.value.sort.dir === "asc" ? t("Lowest first: click for the highest first") : t("Highest first: click for the lowest first")));
 
 // --- Listings ----------------------------------------------------------------------------------
@@ -313,8 +315,10 @@ async function fetchNext(own: Session) {
   r.own += answer.length - kept.length;
   r.listings.push(...kept.map((x) => toListing(x, instantBuyoutFromSearch(r.query))));
 }
+/** The listings shown come from a click on a line of an opened one (their first one opens). */
+const fromClick = ref(false);
 /** `fresh`: sent even if the same search was just answered (the Refresh button). */
-async function searchItems(fresh = false) {
+async function searchItems(fresh = false, clicked = false) {
   if (noLeague()) return;
   // Always refused without a login: not sent.
   if (needsLogin(search.value)) {
@@ -328,15 +332,39 @@ async function searchItems(fresh = false) {
   await run(
     () => invoke<SearchAnswer>("trade_search", { league: where, query: sent, fresh }),
     async (r) => {
+      fromClick.value = clicked;
       own.results = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, own: 0, listings: [], query: JSON.stringify(sent), league: where, ...answeredAt(r) };
       const res = own.results;
       await fetchNext(own);
       // The number of listings chosen in the options.
       if (props.options?.listings === 20 && own.results === res) await fetchNext(own);
+      if (own.results === res) answers.put(`${where}\n${res.query}`, res);
     },
     state,
   );
   showResults();
+}
+/** The order of the listings shown (null: by price). */
+const shownSort = computed(() => (session.value.results ? sortOf(session.value.results.query) : null));
+/** This item's last answers, by league and search: an order clicked again within 2 minutes sends nothing. */
+const answers = recentAnswers<NonNullable<Session["results"]>>();
+watch(() => props.item, () => answers.clear());
+/** A line of an opened listing clicked: highest first, lowest first, then by price again; the order
+ *  menu follows. One search at a time; an order answered in the last 2 minutes is shown again. */
+async function sortListings(key: string | null) {
+  if (loading.value || !session.value.results) return;
+  const own = session.value, shown = own.results, before = { ...search.value.sort };
+  sortByListing(search.value, key === null ? null : nextSort(shownSort.value, key));
+  const kept = answers.get(`${league.value}\n${JSON.stringify(query())}`);
+  if (kept) {
+    error.value = "";
+    fromClick.value = true;
+    own.results = kept;
+    return layout();
+  }
+  await searchItems(false, true);
+  // Refused or not sent: the menu says the order of the listings still shown.
+  if (own.results === shown && session.value === own) own.search.sort = before;
 }
 async function loadMore() {
   const own = session.value;
@@ -555,9 +583,11 @@ watch(
             </p>
             <LoginNote />
             <SearchAge :at="session.results.at" :reused="session.results.reused" :busy="loading" :stale="stale" @refresh="searchItems(true)" />
+            <ListingSortNote v-if="shownSort" :sort="shownSort" :busy="loading" @price="sortListings(null)" />
             <TradeListings
-              v-if="session.results.listings.length" :listings="session.results.listings" :league="session.results.league" :query="query"
-              :rules="item ? rules : undefined" :item-class="item?.itemClass" :item="item" :score-levels="scoreLevels" @layout="layout" @error="(text) => (error = text)"
+              v-if="session.results.listings.length" :key="session.results.query" :open-first="fromClick" :listings="session.results.listings" :league="session.results.league" :query="query"
+              :rules="item ? rules : undefined" :item-class="item?.itemClass" :item="item" :score-levels="scoreLevels" :sort="shownSort" :busy="loading"
+              @layout="layout" @error="(text) => (error = text)" @sort="sortListings"
             />
             <p v-if="!session.results.total" class="hint">{{ t("Nothing on sale matches: remove a filter, or lower a value.") }}</p>
             <div v-if="session.results.fetched < session.results.ids.length" class="more-row">

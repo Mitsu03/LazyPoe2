@@ -432,12 +432,13 @@ mockIPC(
               { name: "[Critical|Critical Hit] Chance", values: [["5.00%", 0]] },
               { name: "Attacks per Second", values: [["1.65", 0]] },
             ],
+            extended: { pdps: 210 - 4 * i, edps: 0 },
             implicitMods: ["Grenade Skills have +1 Cooldown Use"],
             explicitMods: [
-              { description: "Adds 18 to 31 [Physical] Damage", mods: [{ tier: "P3" }] },
-              { description: "Leeches 5.49% of [Physical] Damage as Mana", mods: [{ tier: "S4" }] },
-              { description: "Gain 35 Mana per enemy killed", mods: [{ tier: "S2" }] },
-              { description: "+30% to [Fire] Resistance", mods: [{ tier: `S${(i % 6) + 1}` }] },
+              { description: `Adds ${18 + (9 - i)} to ${31 + 2 * (9 - i)} [Physical] Damage`, hash: "stat.explicit.stat_1940865751", mods: [{ tier: "P3" }] },
+              { description: "Leeches 5.49% of [Physical] Damage as Mana", hash: "stat.explicit.stat_669069897", mods: [{ tier: "S4" }] },
+              { description: "Gain 35 Mana per enemy killed", hash: "stat.explicit.stat_1368271171", mods: [{ tier: "S2" }] },
+              { description: "+30% to [Fire] Resistance", hash: "stat.explicit.stat_3372524247", mods: [{ tier: `S${(i % 6) + 1}` }] },
             ],
           },
         }));

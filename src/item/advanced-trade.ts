@@ -88,7 +88,8 @@ export interface AdvancedSearch {
   /** Sections switched off: kept, not applied. */
   off: string[];
   stats: StatGroup[];
-  sort: { key: string; dir: "asc" | "desc" };
+  /** `listed`: a modifier chosen by clicking its line on a listing, sorted by even without a filter on it. */
+  sort: { key: string; dir: "asc" | "desc"; listed?: true };
 }
 
 /** The kinds of stat groups, with what each asks. Weighted ones: refused by the site without a login. */
@@ -234,14 +235,23 @@ export const SORTS: { key: string; name: string }[] = [
   { key: "map_tier", name: say("Waystone Tier") },
 ];
 
-/** The orders for this search: the fixed ones, then its own modifiers and weighted sums. */
+/** The orders for this search: the fixed ones, then its own modifiers and weighted sums, and the
+ *  modifier of a listing clicked to sort by it (the site sorts by any modifier, checked 27 December 2026). */
 export function sortChoices(search: AdvancedSearch): { key: string; name: string; stat?: string; group?: number }[] {
   const stats = new Set(search.stats.filter((g) => !g.disabled && g.type !== "not").flatMap((g) => g.rows.filter((r) => !r.disabled).map((r) => r.id)));
+  const listed = search.sort.listed && /^stat\./.test(search.sort.key) ? search.sort.key.slice(5) : undefined;
+  if (listed) stats.add(listed);
   return [
     ...SORTS,
     ...[...stats].map((id) => ({ key: `stat.${id}`, name: say("Modifier: {stat}"), stat: statText(id) })),
     ...search.stats.flatMap((g, i) => (isWeighted(g.type) && !g.disabled ? [{ key: `statgroup.${i}`, name: say("Weighted sum of group {n}"), group: i + 1 }] : [])),
   ];
+}
+/** Sorts by `key` (null: by price), as a click on a listing's line asks; `listed` when no filter of the search names it. */
+export function sortByListing(search: AdvancedSearch, sort: { key: string; dir: "asc" | "desc" } | null) {
+  if (!sort) return void (search.sort = { key: "price", dir: "asc" });
+  const own = sortChoices({ ...search, sort: { key: "price", dir: "asc" } }).some((c) => c.key === sort.key);
+  search.sort = { ...sort, ...(own ? {} : { listed: true }) };
 }
 /** After an edit: an order that named a removed row goes back to the price. */
 export function checkSort(search: AdvancedSearch) {

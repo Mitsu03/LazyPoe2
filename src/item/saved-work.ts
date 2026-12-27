@@ -335,7 +335,10 @@ export function openTrade(data: unknown, version: unknown, status: string): { fo
     if (lost) problems.push({ text: say("{n} modifiers or groups can't be read: they are left out."), vars: { n: lost } });
 
     const sort = raw(s.sort);
-    if (isText(sort.key) && sortChoices(search).some((c) => c.key === sort.key)) search.sort = { key: sort.key, dir: sort.dir === "desc" ? "desc" : "asc" };
+    // A modifier clicked on a listing: kept while the site still lists it.
+    const listed = sort.listed === true && isText(sort.key) && sort.key.startsWith("stat.") && knownStat(sort.key.slice(5)) ? { listed: true as const } : {};
+    const read = { key: sort.key as string, dir: sort.dir === "desc" ? ("desc" as const) : ("asc" as const), ...listed };
+    if (isText(sort.key) && sortChoices({ ...search, sort: read }).some((c) => c.key === sort.key)) search.sort = read;
     else if (sort.key !== undefined) problems.push({ text: say("Its sort order can no longer be used: sorted by price.") });
   }
 

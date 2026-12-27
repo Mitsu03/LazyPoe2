@@ -19,6 +19,7 @@ import { modData } from "../mod-data";
 import { sellerQuery, shownAmount, type Listing } from "../item/trade-listing";
 import { tradeUrl } from "../item/trade";
 import { travelState, watchTravel } from "../travel";
+import { PROPERTY_SORT_NAMES, type ListingSort } from "../item/listing-sort";
 
 const props = defineProps<{
   listings: Listing[];
@@ -32,9 +33,32 @@ const props = defineProps<{
   item?: ParsedItem | null;
   /** Verdicts the listings are coloured by (undefined: not coloured). */
   scoreLevels?: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[];
+  /** The order of these listings (null: by price). Undefined: the lines of an opened item can't be clicked to sort. */
+  sort?: ListingSort;
+  /** A search is on its way: no other one is asked for. */
+  busy?: boolean;
+  /** These listings come from a click on a line: the first one opens, its lines in sight to click again. */
+  openFirst?: boolean;
 }>();
-const emit = defineEmits<{ layout: []; error: [text: string] }>();
+const emit = defineEmits<{ layout: []; error: [text: string];
+  /** A line of an opened item was clicked: the listings in its next order (see listing-sort.ts). */
+  sort: [key: string] }>();
 watchTravel();
+
+/** The lines of an opened item that sort the listings, and the order they are in. */
+const sortable = (key: string | undefined) => props.sort !== undefined && !!key;
+const sortedBy = (key: string | undefined) => (key && props.sort?.key === key ? props.sort.dir : undefined);
+/** What a click on the line does, and that it searches again. */
+function sortTitle(key: string): string {
+  const dir = sortedBy(key);
+  const next = dir === "desc" ? t("Highest first. Click: lowest first.") : dir === "asc" ? t("Lowest first. Click: back to price order.") : t("Click: highest first.");
+  return `${next} ${t("Each click searches the trade site again, unless the same order was answered in the last 2 minutes.")}`;
+}
+function clickSort(key: string) {
+  if (!props.busy) emit("sort", key);
+}
+/** The value the site sorts by, when it isn't the one written on the line (20% quality, DPS). */
+const sortedValue = (l: Listing, key: string | undefined) => (key && sortedBy(key) ? l.item?.sortValues?.[key] : undefined);
 
 /** Each listing's gear score and its lines' points, counted by modifier as on a copied item: the site
  *  writes a hybrid modifier on two lines, and two modifiers of one stat on a single one. */
@@ -74,7 +98,8 @@ function scoreStyle(l: Listing) {
 }
 
 /** The listings whose item is shown under their row. */
-const opened = ref<Record<string, boolean>>({});
+const first = props.listings[0];
+const opened = ref<Record<string, boolean>>(props.openFirst && first?.item ? { [first.id]: true } : {});
 function toggleItem(l: Listing) {
   opened.value[l.id] = !opened.value[l.id];
   nextTick(() => emit("layout"));
@@ -141,13 +166,25 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
             <span v-if="l.item.ilvl" class="ilvl">{{ t("ilvl {n}", { n: l.item.ilvl }) }}</span>
           </p>
           <p v-if="l.note" class="prop">{{ t("Seller's note: {note}", { note: l.note }) }}</p>
-          <p v-for="(p, i) in l.item.properties" :key="'p' + i" class="prop">{{ p }}</p>
+          <p v-for="(p, i) in l.item.properties" :key="'p' + i" class="prop">
+            <button
+              v-if="sortable(l.item.propertySorts?.[i])" type="button" class="sort-line" :class="{ sorted: sortedBy(l.item.propertySorts[i]) }"
+              :disabled="busy" :aria-pressed="!!sortedBy(l.item.propertySorts[i])" :title="sortTitle(l.item.propertySorts[i]!)" @click="clickSort(l.item.propertySorts[i]!)"
+            >{{ p }}<AppIcon v-if="sortedBy(l.item.propertySorts[i])" class="sort-arrow" :name="sortedBy(l.item.propertySorts[i]) === 'asc' ? 'chevron-up' : 'chevron-down'" /></button>
+            <template v-else>{{ p }}</template>
+            <span v-if="sortedValue(l, l.item.propertySorts?.[i]) !== undefined" class="sorted-value">{{ t(PROPERTY_SORT_NAMES[l.item.propertySorts[i]!]!) }}: {{ sortedValue(l, l.item.propertySorts[i]) }}</span>
+          </p>
           <p v-if="scoreOf(l) !== undefined" class="listed-score" :style="scoreStyle(l)">
             {{ t("Gear score") }} {{ scoreOf(l) }}<template v-if="verdictOf(l)"> · {{ t(verdictOf(l)!.label) }}</template>
           </p>
           <div v-for="(s, si) in l.item.sections" :key="s.kind" class="mods" :class="s.kind">
             <p v-for="(m, i) in s.lines" :key="i">
-              <span v-if="m.tier" class="tier" :class="tierClass(m.tier)">{{ m.tier }}</span>{{ m.text }}
+              <span v-if="m.tier" class="tier" :class="tierClass(m.tier)">{{ m.tier }}</span>
+              <button
+                v-if="sortable(m.sort)" type="button" class="sort-line" :class="{ sorted: sortedBy(m.sort) }"
+                :disabled="busy" :aria-pressed="!!sortedBy(m.sort)" :title="sortTitle(m.sort!)" @click="clickSort(m.sort!)"
+              >{{ m.text }}<AppIcon v-if="sortedBy(m.sort)" class="sort-arrow" :name="sortedBy(m.sort) === 'asc' ? 'chevron-up' : 'chevron-down'" /></button>
+              <template v-else>{{ m.text }}</template>
               <span v-if="linePoints(l)[si]?.[i] != null" class="pts">+{{ linePoints(l)[si][i] }}</span>
             </p>
           </div>
@@ -220,4 +257,11 @@ tr.item > td { padding: 0; background: none; }
 .against .none { color: var(--good); font-weight: 600; }
 .against .unread { margin-top: 0.4em; color: var(--warn); }
 .risk { margin: 0; font-size: calc(var(--u) * 0.9); }
+/* A line that sorts the listings: its own text and colour, underlined on hover, with the order's arrow. */
+.listed .sort-line { display: inline; padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; color: inherit; font: inherit; font-weight: inherit; line-height: inherit; text-align: left; cursor: pointer; }
+.listed .sort-line:hover:not(:disabled) { text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+.listed .sort-line:disabled { cursor: progress; opacity: 1; }
+.listed .sort-line.sorted { color: var(--accent); font-weight: 700; }
+.listed .sort-arrow { margin-left: 0.3em; }
+.listed .sorted-value { margin-left: 0.5em; color: var(--muted); font-size: 0.9em; }
 </style>

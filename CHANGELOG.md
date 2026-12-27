@@ -8,6 +8,13 @@
 - **Price** next to a name searches identified copies of that unique, only when pressed: one search each time, through the same limits as the others. The name stands above the prices, and "Back to the unidentified item" shows the item's own prices again without a new search.
 - The unique the site's list calls "INCOMPLETE", on 29 weapon bases, is left out; a base that has no other shows no list.
 
+**Listings sorted by a line, as on the trade site**
+
+- Price check and Advanced Trading: on a listing opened with the eye, click a modifier line ("Adds 256 to 408 Fire Damage", "18% increased Attack Speed"…) and the listings are searched again with the highest value first; click again for the lowest first, a third time for the price order. The whole result of the trade site is sorted, not only the listings shown, and the first listing opens with its line marked by an arrow. Works for the possible uniques of an unidentified unique too.
+- The lines above the modifiers sort too: physical, fire, cold and lightning damage (by physical or elemental DPS), critical hit chance, attacks per second, evasion and energy shield. Physical DPS, evasion and energy shield are those at 20% quality, as the trade site counts them, and their value is shown on the line.
+- While the listings aren't sorted by price, a note says so, and that the first ones aren't the cheapest, with **Back to price order**. A line without a value ("No Physical Damage") can't be clicked; neither can, for now, implicit, fractured, desecrated, rune and enchantment lines, armour and quality: the trade site wasn't seen to sort by them yet.
+- One search per click, through the same limits; no click is taken while a search is on its way, and an order clicked again within 2 minutes is shown again without a request. A new item is searched by price again. In Advanced Trading the Sort by list and its arrow follow the clicks, a modifier the search has no filter on included, and a saved trade keeps that order.
+
 **Which currency to sell or buy with: prices that rounding distorts**
 
 - A price that rounding changes by more than 5% keeps its rounded number but gets no colour, no "Best" and no "Worst": one Orb of Alchemy at 1.5 ex, rounded to 2 ex, was wrongly the best way to sell it. A line sends you to the stack, or to a larger one. From 10 of a currency up, rounding never changes a price that much.

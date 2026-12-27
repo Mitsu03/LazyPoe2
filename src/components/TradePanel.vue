@@ -14,6 +14,8 @@ import LoginNote from "./LoginNote.vue";
 import SearchAge from "./SearchAge.vue";
 import TradeError from "./TradeError.vue";
 import TradeListings from "./TradeListings.vue";
+import ListingSortNote from "./ListingSortNote.vue";
+import { nextSort, recentAnswers, withSort, type ListingSort } from "../item/listing-sort";
 import ValueSlider from "./ValueSlider.vue";
 import { adjustable } from "../item/value-slider";
 import { gradeColourOf, itemGrades, itemVerdict, type ItemRules } from "../item/item-rules";
@@ -241,20 +243,29 @@ function refused(): boolean {
 /** Opens the search on the trade site, in the browser. */
 async function search() {
   if (refused()) return;
-  const query = currentQuery();
+  // In the order of the listings shown.
+  const query = withSort(currentQuery(), listingSort.value);
   debugLog(`price check search in ${props.league}: ${JSON.stringify(query)}`);
   await openUrl(tradeUrl(query, props.league));
 }
 
-// Prices: the same search, sent from the app to the trade site, cheapest first.
+// Prices: the same search, sent from the app to the trade site, cheapest first, unless a line of an
+// opened listing was clicked to sort them by it (see listing-sort.ts).
 type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number; at:number; reused:boolean;
   /** The possible unique these prices are of (undefined: the item as copied). */
-  unique?: PossibleUnique };
+  unique?: PossibleUnique;
+  /** Their order (null: by price, cheapest first). */
+  sort: ListingSort };
 const results = ref<SearchResults | null>(null);
 const loading = ref(false);
 const priceError = ref("");
+/** The order the next search asks for: the one of the listings shown, by price for a new item. */
+const listingSort = ref<ListingSort>(null);
 /** The ticks changed since the prices were searched. */
-const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(currentQuery()) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
+const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(withSort(currentQuery(), results.value.sort)) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
+/** This item's last answers, by search and order: an order clicked again within 2 minutes sends nothing. */
+const answers = recentAnswers<SearchResults>();
+const answerKey = (query: string, exclusions: string[]) => `${props.league}\n${query}\n${exclusions.join()}`;
 
 /** The currency choices changed since then: the line under them says what to press. */
 const currencyStale = computed(() => !!results.value && (results.value.currency !== priceCurrency.value || results.value.exclusions.join() !== excludedCurrencies.value.join()));
@@ -288,28 +299,51 @@ async function fetchMore() {
 
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
 const runSearch = latestSearch();
+/** The listings shown come from a click on a line of an opened one (their first one opens). */
+const fromClick = ref(false);
 /** `fresh`: sent even if the same search was just answered (the Refresh button). */
-async function searchPrices(fresh = false) {
+async function searchPrices(fresh = false, sort: ListingSort = listingSort.value, clicked = false) {
   if (refused()) return;
-  const query = currentQuery();
+  const query = withSort(currentQuery(), sort);
   const currency = priceCurrency.value;
   const exclusions=[...excludedCurrencies.value];
   const unique = asUnique.value;
   await runSearch(
     () => invoke<SearchAnswer>("trade_search", { league: props.league, query, fresh }),
     async (r) => {
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0, unique, ...answeredAt(r) };
+    // The order asked for is the one shown only once the site answered it.
+    listingSort.value = sort;
+    fromClick.value = clicked;
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0, unique, sort, ...answeredAt(r) };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
     // Own/excluded listings may take room; reuse the existing three-batch ceiling.
     await fetchBoundedBatches(()=>results.value===res && res.listings.length<wanted && res.fetched<res.ids.length && !priceError.value,fetchMore);
-    if (results.value === res) res.listings.splice(wanted);
+    if (results.value === res) {
+      res.listings.splice(wanted);
+      if (!priceError.value) answers.put(answerKey(res.query, res.exclusions), res);
+    }
     },
     { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
   );
   nextTick(() => emit("layout"));
+}
+/** A line of an opened listing clicked: highest first, lowest first, then by price again. One search
+ *  at a time; an order answered in the last 2 minutes is shown again without a request. */
+function sortListings(key: string | null) {
+  if (loading.value || !results.value) return;
+  const shown = results.value;
+  const sort = key === null ? null : nextSort(shown.sort, key);
+  const kept = answers.get(answerKey(JSON.stringify(withSort(currentQuery(), sort)), excludedCurrencies.value));
+  if (kept && kept.unique === asUnique.value) {
+    priceError.value = "";
+    listingSort.value = sort;
+    fromClick.value = true;
+    results.value = kept;
+    nextTick(() => emit("layout"));
+  } else searchPrices(false, sort, true);
 }
 /** The unidentified item's own prices, kept while a possible unique's are shown: going back sends nothing. */
 let ownResults: SearchResults | null = null;
@@ -322,8 +356,13 @@ function showUnique(u?: PossibleUnique) {
   priceError.value = "";
   if (!u && ownResults) {
     results.value = ownResults;
+    listingSort.value = ownResults.sort;
+    fromClick.value = false;
     nextTick(() => emit("layout"));
-  } else searchPrices();
+  } else {
+    listingSort.value = null;
+    searchPrices(false, null);
+  }
 }
 // Each new item: its prices searched once, right away (two requests; none when the same search was
 // answered less than two minutes ago, see trade_cache.rs).
@@ -334,6 +373,9 @@ watch([found, () => props.league], () => {
   results.value = null;
   asUnique.value = undefined;
   ownResults = null;
+  // A new item: by price again, and nothing of the last one's answers reused.
+  listingSort.value = null;
+  answers.clear();
   searchPrices();
 }, { immediate: true });
 
@@ -545,8 +587,11 @@ watch([found, () => props.league], () => {
         </p>
         <p v-if="item.unidentified && !results.total" class="none-listed">{{ results.unique ? t("No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.") : t(NO_UNIDENTIFIED) }}</p>
         <SearchAge :at="results.at" :reused="results.reused" :busy="loading" :stale="stale" @refresh="searchPrices(true)" />
+        <ListingSortNote v-if="results.sort" :sort="results.sort" :busy="loading" @price="sortListings(null)" />
         <TradeListings
           v-if="results.listings.length"
+          :key="results.query"
+          :open-first="fromClick"
           :listings="results.listings"
           :league="league"
           :query="currentQuery"
@@ -554,8 +599,11 @@ watch([found, () => props.league], () => {
           :item-class="item.itemClass"
           :item="item"
           :score-levels="scoreLevels"
+          :sort="results.sort"
+          :busy="loading"
           @layout="emit('layout')"
           @error="(text) => (priceError = text)"
+          @sort="sortListings"
         />
       </template>
     </section>
