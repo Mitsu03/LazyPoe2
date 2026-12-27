@@ -124,12 +124,12 @@ pub fn summary(app: &AppHandle) -> String {
     .join("\n")
 }
 
-/// How many chat commands of the user's own, and their keys: never their text (a player's name…).
+/// How many chat commands and messages of the user's own, and their keys: never their text (a player's name…).
 fn own_commands(commands: &[settings::ChatCommand]) -> String {
     let keys = |c: &settings::ChatCommand| {
         let state = match (c.enabled, crate::chat_command::checked(&c.text).is_some()) {
             (true, true) => "ON",
-            (true, false) => "ON but not a command",
+            (true, false) => "ON but can't be sent",
             (false, _) => "off",
         };
         format!("; #{} {state}, main = {}, alternate = {}", c.id, shortcut_code(&c.key), shortcut_code(&c.alt_key))
@@ -169,7 +169,7 @@ mod tests {
     fn own_commands_show_their_keys_never_their_text() {
         let f7 = settings::Binding { code: "F7".into(), vk: 0x76, modifiers: Vec::new(), label: "F7".into() };
         let command = settings::ChatCommand { id: 1, text: "/invite Someone".into(), enabled: true, key: f7, ..Default::default() };
-        let shown = own_commands(&[command, settings::ChatCommand { id: 2, text: "Someone".into(), enabled: true, ..Default::default() }]);
-        assert_eq!(shown, "Own chat commands (opt-in): 2; #1 ON, main = F7 (F7, vk 118), alternate = none; #2 ON but not a command, main = none, alternate = none");
+        let shown = own_commands(&[command, settings::ChatCommand { id: 2, text: "/ Someone".into(), enabled: true, ..Default::default() }]);
+        assert_eq!(shown, "Own chat commands (opt-in): 2; #1 ON, main = F7 (F7, vk 118), alternate = none; #2 ON but can't be sent, main = none, alternate = none");
     }
 }

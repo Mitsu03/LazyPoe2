@@ -1,9 +1,10 @@
-//! Chat commands (Options → Chat commands): one key press (/hideout, the user's own commands) or one
+//! Chat commands (Options → Chat commands): one key press (/hideout, the user's own ones) or one
 //! click (/played, the Wealth panel's button) types a chat command in the game and sends it, like
 //! Exiled Exchange does. /hideout and /played are constants of their callers. The user's own commands
-//! are saved in the settings, and only the press of their key sends one (hotkeys.rs), with the text
+//! and messages are saved in the settings, and only the press of their key sends one (hotkeys.rs), with the text
 //! saved then: no Tauri command takes a text to send. `send` refuses anything but one command on one
-//! line (`checked`), whatever the settings hold.
+//! line, or one message on one line (`checked`), whatever the settings hold. A message goes where the
+//! game's chat is, public or not, unless it starts with a channel's sign: the options say so.
 //!
 //! It presses Enter, pastes the command and presses Enter again, once: one press or click, one
 //! command. GGG's developer docs: "sending a single chat message or command counts as one action"
@@ -29,21 +30,25 @@ const PASTE_DELAY: Duration = Duration::from_millis(150);
 pub const MAX_COMMANDS: usize = 20;
 pub const MAX_LENGTH: usize = 100;
 
-/// The command as it is typed, or None when it isn't one: "/" and a name, on one line, not too long.
-/// A line break would send two messages; the invisible characters that change the direction of the
-/// text would show something else than what is sent.
+/// The command ("/" and a name) or the message as it is typed, or None when it can't be sent: empty,
+/// too long, "/" without a name, or not on one line. A line break would send two messages; the
+/// invisible characters, some of which change the direction of the text, would show something else
+/// than what is sent.
 pub fn checked(text: &str) -> Option<&str> {
-    let unseen = |c: char| c.is_control() || matches!(c, '\u{2028}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
+    let unseen = |c: char| c.is_control() || matches!(c, '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}');
     if text.chars().any(unseen) {
         return None;
     }
-    let command = text.trim_matches(' ');
-    let named = command.strip_prefix('/').is_some_and(|name| name.starts_with(|c: char| !c.is_whitespace()));
-    (named && command.chars().count() <= MAX_LENGTH).then_some(command)
+    let typed = text.trim();
+    let complete = match typed.strip_prefix('/') {
+        Some(name) => name.starts_with(|c: char| !c.is_whitespace()),
+        None => !typed.is_empty(),
+    };
+    (complete && typed.chars().count() <= MAX_LENGTH).then_some(typed)
 }
 
 /// The text to send for the user's own command `id`, as saved now: None when it was deleted, turned
-/// off or isn't a command.
+/// off or can't be sent.
 pub fn own(commands: &[ChatCommand], id: u32) -> Option<&str> {
     commands.iter().find(|c| c.id == id && c.enabled).and_then(|c| checked(&c.text))
 }
@@ -55,14 +60,14 @@ pub fn presses_itself(binding: &Binding) -> bool {
 }
 
 /// Without the text: a command can hold a player's name, and this goes to the problem recording.
-const REFUSED: &str = "not a chat command, nothing was typed";
+const REFUSED: &str = "not a chat command nor a message, nothing was typed";
 
 /// Types `command` in the game's chat and sends it. The user's clipboard text is restored afterwards.
 pub fn send(command: &str) -> Result<(), String> {
     static SENDING: AtomicBool = AtomicBool::new(false);
     let command = checked(command).ok_or(REFUSED)?;
     // Dropped, not queued: one press never sends later.
-    let _busy = crate::Busy::start(&SENDING).ok_or("another chat command is being sent")?;
+    let _busy = crate::Busy::start(&SENDING).ok_or("another chat command or message is being sent")?;
     let (previous, sequence) = {
         let _guard = clipboard_win::Clipboard::new_attempts(10).map_err(|_| "Clipboard is busy".to_string())?;
         let mut bytes = Vec::new();
@@ -128,19 +133,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_one_command_on_one_line_is_typed() {
-        for (text, typed) in [("/kills", "/kills"), ("  /exit ", "/exit"), ("/invite Someone", "/invite Someone"), ("/한국어", "/한국어")] {
+    fn only_one_command_or_message_on_one_line_is_typed() {
+        for (text, typed) in [("/kills", "/kills"), ("  /exit ", "/exit"), ("/invite Someone", "/invite Someone"), ("/한국어", "/한국어"), (" thanks ", "thanks"), ("hello /kills", "hello /kills"), ("@Someone hi", "@Someone hi"), ("%hi", "%hi")] {
             assert_eq!(checked(text), Some(typed));
         }
-        // Empty, no "/", "/" alone or apart; another chat channel; line breaks and other unseen characters.
-        for text in ["", " ", "/", "/ ", "/ kills", "kills", "hello /kills", "@Someone hi", "%hi", "#hi", "$hi", "&hi"] {
+        // Empty, "/" alone or apart; line breaks and other unseen characters.
+        for text in ["", " ", "\u{A0}", "/", "/ ", "/ kills"] {
             assert_eq!(checked(text), None, "{text:?}");
         }
-        for text in ["/kills\n/exit", "/kills\r\n", "\n/kills", "/kills\r", "/a\tb", "/a\u{0}", "/a\u{85}b", "/a\u{2028}b", "/a\u{2029}b", "/a\u{202E}b"] {
+        for text in ["/kills\n/exit", "/kills\r\n", "\n/kills", "/kills\r", "/a\tb", "/a\u{0}", "/a\u{85}b", "/a\u{2028}b", "/a\u{2029}b", "/a\u{202E}b", "thanks\nbye", "\u{200B}", "a\u{200E}b", "a\u{2060}b", "a\u{FEFF}b"] {
             assert_eq!(checked(text), None, "{text:?}");
         }
         assert!(checked(&format!("/{}", "é".repeat(MAX_LENGTH - 1))).is_some());
         assert!(checked(&format!("/{}", "é".repeat(MAX_LENGTH))).is_none());
+        assert!(checked(&"é".repeat(MAX_LENGTH)).is_some() && checked(&"é".repeat(MAX_LENGTH + 1)).is_none());
         for ours in ["/hideout", "/played"] {
             assert_eq!(checked(ours), Some(ours));
         }

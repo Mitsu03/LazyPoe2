@@ -105,7 +105,7 @@ export function keyOwner(s: Settings, binding: Binding, id: string, slot: Slot):
   if (!binding.code) return null;
   const taken = (b: Binding, otherId: string, otherSlot: Slot) => b.label === binding.label && !!b.code && !(otherId === id && otherSlot === slot);
   for (const row of ROWS) for (const x of SLOTS) if (!row.hold && taken(bindingOf(s, row.id, x), row.id, x)) return t(row.name);
-  for (const c of s.customCommands ?? []) for (const x of SLOTS) if (taken(x === "main" ? c.key : c.altKey, ownCommandId(c.id), x)) return c.text.trim() || t("Your own command");
+  for (const c of s.customCommands ?? []) for (const x of SLOTS) if (taken(x === "main" ? c.key : c.altKey, ownCommandId(c.id), x)) return c.text.trim() || t("Your own command or message");
   return null;
 }
 

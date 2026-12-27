@@ -73,7 +73,7 @@ const apply = (yes: boolean) =>
       <input v-model="leaveOutPersonal" type="checkbox" />
       <span>
         <span class="name">{{ t("Leave out personal data") }}</span>
-        <span class="help">{{ t("Your account name and supporter code stay out of the file.") }} {{ t("Your own chat commands are in it as you typed them, player names included.") }}</span>
+        <span class="help">{{ t("Your account name and supporter code stay out of the file.") }} {{ t("Your own chat commands and messages are in it as you typed them, player names included.") }}</span>
       </span>
     </label>
 
@@ -91,7 +91,7 @@ const apply = (yes: boolean) =>
       <template v-else>
         <p>{{ t("Settings from LazyPoe2 {version}, with the profiles {names}.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}</p>
         <p v-if="pending.saved">{{ t("Saved crafts and trades in the file: {n}. They are added to yours, which stay as they are.", { n: pending.saved }) }}</p>
-        <p v-if="pending.commands">{{ t("Chat commands in the file: {n}. They arrive turned off: read each one in Options → Chat commands before turning it on.", { n: pending.commands }) }}</p>
+        <p v-if="pending.commands">{{ t("Chat commands and messages in the file: {n}. They arrive turned off: read each one in Options → Chat commands before turning it on.", { n: pending.commands }) }}</p>
         <p class="warning">{{ t("They replace all your current settings (shortcuts, overlay, profiles…).") }}</p>
         <p v-if="pending.account" class="help">
           {{ t("The file also holds an account name.") }}

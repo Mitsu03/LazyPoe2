@@ -150,7 +150,7 @@ pub fn run_action(app: &AppHandle, action: Action) {
             std::thread::spawn(move || {
                 let current = settings::current(&app);
                 let Some(text) = crate::chat_command::own(&current.custom_commands, id) else {
-                    debug::line(format!("[chat] own command #{id}: deleted, turned off or not a command, nothing sent"));
+                    debug::line(format!("[chat] own command #{id}: deleted, turned off or can't be sent, nothing sent"));
                     return;
                 };
                 if let Err(e) = crate::chat_command::send(text) {
@@ -707,7 +707,7 @@ mod own_command_tests {
     #[test]
     fn main_alternate_mouse_and_layout_keys_all_act() {
         // The ! of an AZERTY keyboard goes through the keyboard hook, a button through the mouse one.
-        let list = vec![command(1, "/kills", key("F7", 0x76), key("MouseBack", 5)), command(2, "/exit", key("Oem8", 0xDF), Binding::none())];
+        let list = vec![command(1, "/kills", key("F7", 0x76), key("MouseBack", 5)), command(2, "thanks", key("Oem8", 0xDF), Binding::none())];
         assert_eq!(own(list), [("F7".to_string(), 1), ("MouseBack".to_string(), 1), ("Oem8".to_string(), 2)]);
         assert!(to_shortcut(&key("F7", 0x76)).is_some() && to_shortcut(&key("Oem8", 0xDF)).is_none());
     }
@@ -716,7 +716,7 @@ mod own_command_tests {
     fn off_incomplete_or_refused_commands_leave_their_key_to_the_game() {
         let mut off = command(1, "/kills", key("F7", 0x76), Binding::none());
         off.enabled = false;
-        let list = vec![off, command(2, "kills", key("F8", 0x77), Binding::none()), command(3, "/a\n/b", key("F9", 0x78), Binding::none()),
+        let list = vec![off, command(2, "/ kills", key("F8", 0x77), Binding::none()), command(3, "/a\n/b", key("F9", 0x78), Binding::none()),
             command(4, "", key("F10", 0x79), Binding::none()), command(5, "/exit", Binding::none(), Binding::none()), command(6, "/exit", key("Enter", 0x0D), Binding::none())];
         assert!(own(list).is_empty());
     }

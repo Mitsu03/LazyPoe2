@@ -281,7 +281,7 @@ const settings = {
     return [
       { id: 1, text: "/kills", enabled: true, key: key(6), altKey: { code: "MouseBack", vk: 5, modifiers: ["Ctrl"], label: "Ctrl + Mouse back" } },
       { id: 2, text: "/exit", enabled: false, key: key(7), altKey: none },
-      { id: 3, text: "passives", enabled: true, key: none, altKey: none },
+      { id: 3, text: "thanks", enabled: true, key: key(8), altKey: none },
       { id: 4, text: "/passives", enabled: true, key: { code: "KeyK", vk: 0x4b, modifiers: [], label: "K" }, altKey: key(5) },
     ][i] ?? { id: i + 1, text: "", enabled: true, key: none, altKey: none };
   }),

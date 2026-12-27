@@ -72,7 +72,7 @@ it("every text of the saved crafts and trades is listed", () => {
 it("every text about the user's own chat commands is listed", () => {
   const files = import.meta.glob("./chat-commands.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const texts = Object.values(files).flatMap((source) => [...source.matchAll(/(?<![\w.$])say\("((?:\\.|[^"\\])+)"\)/g)].map((m) => unescape(m[1]!)));
-  expect(texts.length).toBeGreaterThan(4);
+  expect(texts.length).toBeGreaterThan(6);
   expect(missing(texts)).toEqual([]);
 });
 

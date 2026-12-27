@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The user's own chat commands: each has its text, a main and an alternate key, a switch and Delete.
+// The user's own chat commands and messages: each has its text, a main and an alternate key, a switch and Delete.
 // Only the press of a key sends one (hotkeys.rs), with the text saved here.
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
-import { MAX_COMMANDS, MAX_LENGTH, newCommand, pressedToSend, SENDING_KEY, textProblem, typesInChat } from "../chat-commands";
+import { MAX_COMMANDS, MAX_LENGTH, newCommand, pressedToSend, publicNote, SENDING_KEY, textProblem, typesInChat } from "../chat-commands";
 import { t } from "../i18n";
 import { useKeyRecorder } from "../key-recorder";
 import { getSettings, NO_BINDING, saveSettings, type Binding, type ChatCommand, type Settings } from "../settings";
@@ -108,12 +108,13 @@ async function setKey(id: number, slot: Slot, binding: Binding) {
   await update(id, slot === "main" ? { key: binding } : { altKey: binding });
 }
 
-/** Why this command does nothing, or what its keys get in the way of. */
+/** Why this command does nothing, who may read the message, or what its keys get in the way of. */
 function notes(c: ChatCommand): string[] {
-  if (pasted.value === c.id) return [t("One key press sends one command: paste a single line.")];
+  if (pasted.value === c.id) return [t("One key press sends one command or message: paste a single line.")];
   const problem = textProblem(textOf(c));
+  const seen = publicNote(textOf(c));
   const keys = SLOTS.map((slot) => ({ slot, key: keyOf(c, slot) })).filter(({ key }) => key.code);
-  const found = [problem && t(problem, { n: MAX_LENGTH }), !keys.length && t("Does nothing yet: choose a key or a mouse button.")];
+  const found = [problem && t(problem, { n: MAX_LENGTH }), seen && t(seen), !keys.length && t("Does nothing yet: choose a key or a mouse button.")];
   for (const { slot, key } of keys) {
     const owner = keyOwner(props.settings, key, ownCommandId(c.id), slot);
     found.push(
@@ -128,8 +129,9 @@ function notes(c: ChatCommand): string[] {
 
 <template>
   <div ref="box" class="own">
-    <h3>{{ t("Your own commands") }}</h3>
-    <p class="help">{{ t("Type a command of the game's chat, such as /kills, and give it a key or a mouse button. One press sends it once, only while the game is in front; holding the key doesn't repeat it. LazyPoe2 doesn't check that the game knows the command.") }}</p>
+    <h3>{{ t("Your own commands and messages") }}</h3>
+    <p class="help">{{ t("Type a command of the game's chat, such as /kills, or a message, such as thanks, and give it a key or a mouse button. One press sends it once, only while the game is in front; holding the key doesn't repeat it. LazyPoe2 doesn't check that the game knows the command.") }}</p>
+    <p class="help">⚠ {{ t("A message goes to the channel open in the game's chat, and everyone there may read it. To choose the channel, start it with % for your party, & for your guild, # for global chat, $ for trade chat, or @ and a character's name for a whisper.") }}</p>
     <ul v-if="list().length">
       <li v-for="c in list()" :key="c.id" class="command" :class="{ off: !c.enabled }" :data-command="c.id">
         <div class="line">
@@ -142,8 +144,8 @@ function notes(c: ChatCommand): string[] {
             class="text"
             spellcheck="false"
             autocomplete="off"
-            :placeholder="t('Command, such as /kills')"
-            :aria-label="t('Command')"
+            :placeholder="t('/kills or thanks')"
+            :aria-label="t('Command or message')"
             :value="textOf(c)"
             @input="(pasted = null), type(c.id, ($event.target as HTMLInputElement).value)"
             @change="saveTexts"
@@ -151,7 +153,7 @@ function notes(c: ChatCommand): string[] {
           />
           <button type="button" class="delete" :disabled="deleting === c.id" :aria-expanded="deleting === c.id" @click="deleting = c.id">{{ t("Delete") }}</button>
         </div>
-        <ConfirmStrip v-if="deleting === c.id" :question="t('Delete this command?')" :action="t('Delete')" @yes="remove(c.id)" @no="keep(c.id)" />
+        <ConfirmStrip v-if="deleting === c.id" :question="t('Delete this command or message?')" :action="t('Delete')" @yes="remove(c.id)" @no="keep(c.id)" />
         <div class="line keys">
           <KeySlot
             v-for="slot in SLOTS"
@@ -169,11 +171,11 @@ function notes(c: ChatCommand): string[] {
       </li>
     </ul>
     <div class="row">
-      <button type="button" class="add" :disabled="list().length >= MAX_COMMANDS" @click="add">{{ t("Add a command") }}</button>
-      <span v-if="list().length >= MAX_COMMANDS" class="help inline">{{ t("{n} commands at most: delete one to add another.", { n: MAX_COMMANDS }) }}</span>
+      <button type="button" class="add" :disabled="list().length >= MAX_COMMANDS" @click="add">{{ t("Add a command or message") }}</button>
+      <span v-if="list().length >= MAX_COMMANDS" class="help inline">{{ t("{n} commands and messages at most: delete one to add another.", { n: MAX_COMMANDS }) }}</span>
     </div>
-    <p v-if="failed" class="note-bad">{{ t("Could not save the commands. Try again.") }}</p>
-    <p class="help">{{ t("Exported with your settings, as you typed them. Imported commands arrive turned off: read each one before turning it on.") }}</p>
+    <p v-if="failed" class="note-bad">{{ t("Could not save your commands and messages. Try again.") }}</p>
+    <p class="help">{{ t("Exported with your settings, as you typed them. Imported ones arrive turned off: read each one before turning it on.") }}</p>
   </div>
 </template>
 

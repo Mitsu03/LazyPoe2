@@ -2,12 +2,18 @@
 
 ## Unreleased
 
-**Your own chat commands**
+**Your own chat commands and messages**
 
-- Options → Chat commands: add your own commands, such as /kills, up to 20. Each has its text, a main and an alternate key (mouse buttons too), an on/off switch and Delete, which asks first. There is none until you add one; /hideout and Send /played keep their own switches.
-- One press sends one command, once, and only while the game is in front: no list of commands on a key, no repeat while it is held, and a press made while another command is being sent is dropped. Only text that starts with / and stays on one line, 100 characters at most, is ever sent.
-- A line under a command says why it does nothing (no key, not a command) or that its key is already used elsewhere. Enter and Ctrl + V can't start a chat command, /hideout included: LazyPoe2 presses them itself to send it, and the command would have started again.
+- Options → Chat commands: add your own commands, such as /kills, and messages, such as thanks, up to 20 in all. Each has its text, a main and an alternate key (mouse buttons too), an on/off switch and Delete, which asks first. There is none until you add one; /hideout and Send /played keep their own switches.
+- One press sends one command or message, once, and only while the game is in front: no list on a key, no repeat while it is held, and a press made while another one is being sent is dropped. Only one line, 100 characters at most, is ever sent.
+- A message goes to the channel open in the game's chat, and everyone there may read it: a line under it says so. Start it with % (party), & (guild), # (global), $ (trade) or @ and a character's name (whisper) to choose the channel.
+- A line also says why a command or message does nothing (no key, no text) or that its key is already used elsewhere.
 - Exported with your settings, as you typed them. Imported, they arrive turned off, so that a file from someone else can't send anything before you have read it. The log and the diagnostics give their number and their keys, never their text.
+
+**Fixed**
+
+- Enter and Ctrl + V can't send a chat command any more, /hideout included: LazyPoe2 presses them itself to send it, and the command would have started again.
+- "Press a key…" can be read in the Slate theme.
 
 ## 0.3.49
 

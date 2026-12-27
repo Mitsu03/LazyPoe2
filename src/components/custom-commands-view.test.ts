@@ -63,9 +63,11 @@ it("adds a command that says what it lacks, until it has its text and a key", as
   expect(root.all("li")).toHaveLength(0);
   await press(root, "add");
   expect(saved()).toEqual([{ id: 1, text: "", enabled: true, key: NO_BINDING, altKey: NO_BINDING }]);
-  expect(notes(root)).toEqual(["⚠ Does nothing yet: type its command.", "⚠ Does nothing yet: choose a key or a mouse button."]);
-  await type(root, "kills");
-  expect(notes(root)[0]).toContain("starts with /");
+  expect(notes(root)).toEqual(["⚠ Does nothing yet: type a command or a message.", "⚠ Does nothing yet: choose a key or a mouse button."]);
+  await type(root, "/ kills");
+  expect(notes(root)[0]).toContain("right after /");
+  await type(root, "thanks");
+  expect(notes(root)[0]).toContain("everyone may read it");
   await type(root, "/kills");
   await press(root, "key");
   await physical("F7", 0x76);
@@ -135,7 +137,7 @@ it("stops at the limit and says so", async () => {
   settings.value.customCommands = Array.from({ length: MAX_COMMANDS }, (_, i) => ({ id: i + 1, text: "/kills", enabled: false, key: NO_BINDING, altKey: NO_BINDING }));
   const { root, close } = await mount();
   expect(root.all("button", "add")[0]!.props.disabled).toBe(true);
-  expect(root.text).toContain(`${MAX_COMMANDS} commands at most`);
+  expect(root.text).toContain(`${MAX_COMMANDS} commands and messages at most`);
   close();
 });
 
@@ -149,7 +151,7 @@ it("refuses a text pasted on several lines", async () => {
     return preventDefault.mock.calls.length;
   };
   expect(await paste("/kills\n/exit")).toBe(1);
-  expect(notes(root)).toEqual(["⚠ One key press sends one command: paste a single line."]);
+  expect(notes(root)).toEqual(["⚠ One key press sends one command or message: paste a single line."]);
   expect(await paste("/exit\n")).toBe(0);
   expect(notes(root)).toEqual([]);
   close();

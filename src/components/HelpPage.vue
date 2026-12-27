@@ -174,11 +174,12 @@ const sections = computed<Section[]>(() => {
     },
     {
       icon: "settings",
-      title: "Your own chat commands",
+      title: "Your own chat commands and messages",
       steps: [
-        "Options → Chat commands → Add a command: type it as in the game, starting with /, then choose its main key, and an alternate one if you like (mouse buttons work too).",
-        "One press sends one command, once, and only while the game is in front: several commands on one key, or a command repeated while the key is held, aren't possible.",
-        "A command without a key, or whose text isn't a command, does nothing, and a line under it says why. On and Off keep its text and its keys.",
+        "Options → Chat commands → Add a command or message: type it as in the game, then choose its main key, and an alternate one if you like (mouse buttons work too). A command starts with /; anything else is a message.",
+        "A message goes to the channel open in the game's chat, and everyone there may read it. To choose the channel, start it with % for your party, & for your guild, # for global chat, $ for trade chat, or @ and a character's name for a whisper.",
+        "One press sends one command or message, once, and only while the game is in front: several on one key, or one repeated while the key is held, aren't possible.",
+        "Without a key, or with a text that can't be sent, it does nothing, and a line under it says why. On and Off keep its text and its keys.",
         "They are exported with your settings, as you typed them. Imported, they arrive turned off: read each one before turning it on.",
       ].map((step) => t(step)),
     },

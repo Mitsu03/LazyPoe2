@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import rust from "../src-tauri/src/chat_command.rs?raw";
-import { MAX_COMMANDS, MAX_LENGTH, newCommand, textProblem, typesInChat } from "./chat-commands";
+import { MAX_COMMANDS, MAX_LENGTH, newCommand, publicNote, textProblem, typesInChat } from "./chat-commands";
 import { NO_BINDING, type Binding } from "./settings";
 
 it("has the limits of the Rust side, which decides", () => {
@@ -8,9 +8,15 @@ it("has the limits of the Rust side, which decides", () => {
   expect(rust).toContain(`MAX_LENGTH: usize = ${MAX_LENGTH};`);
 });
 
-it("says what isn't a command", () => {
-  for (const text of ["/kills", " /exit ", "/invite Someone", `/${"é".repeat(MAX_LENGTH - 1)}`]) expect(textProblem(text)).toBe("");
-  for (const text of ["", "  ", "/", "/ kills", "kills", "@Someone hi", "/kills\n/exit", "/kills\r", "/a\u2028b", "/a\u202eb", "/a\tb", `/${"é".repeat(MAX_LENGTH)}`]) expect(textProblem(text)).not.toBe("");
+it("says what can't be sent", () => {
+  for (const text of ["/kills", " /exit ", "/invite Someone", "thanks", "%hello / all", "@Someone hi", "Спасибо!", `/${"é".repeat(MAX_LENGTH - 1)}`]) expect(textProblem(text)).toBe("");
+  for (const text of ["", "  ", "\u00a0", "/", "/ kills", "thanks\nbye", "\u200b", "a\u200eb", "a\ufeffb", "é".repeat(MAX_LENGTH + 1), "/kills\n/exit", "/kills\r", "/a\u2028b", "/a\u202eb", "/a\tb", `/${"é".repeat(MAX_LENGTH)}`]) expect(textProblem(text)).not.toBe("");
+});
+
+it("warns when everyone may read it", () => {
+  for (const text of ["/kills", "%hi", "&hi", "@Someone hi", "", "/ kills"]) expect(publicNote(text), text).toBe("");
+  expect(publicNote("kills")).toContain("not a command");
+  for (const text of ["#hi", " $hi"]) expect(publicNote(text), text).toContain("public");
 });
 
 it("gives each new command its own number", () => {
