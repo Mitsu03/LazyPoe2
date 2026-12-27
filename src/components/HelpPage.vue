@@ -85,6 +85,7 @@ const sections = computed<Section[]>(() => {
         "Fill the sections as on the trade site, or type in Find a filter or a modifier. The item's own value is beside a filter: click it to search at least that. Active filters are listed at the top: click one to remove it.",
         "Modifiers go in groups: And, Not, If, Count or a weighted sum. Untick a modifier, a group or a section to keep it without applying it.",
         "Press Search: 10 listings come, then 10 more on each click, up to the 100 the trade site gives. Bulk exchange searches currency and other items sold in quantity.",
+        "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.",
         "Saved trades, at the top: Save keeps the whole form under a name. Open one to fill the form again; nothing is searched until you press Search. The league is the one of your options, unless you had chosen another one in the form.",
         "Trade site opens the same search in your browser. Live search and weighted sums only work there, with your login.",
       ].map((step) => t(step)),

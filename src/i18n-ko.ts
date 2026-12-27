@@ -1429,6 +1429,7 @@ export const KO: Record<string, string> = {
   "Unidentified tier minimum": "최소 미확인 등급",
   "Unidentified items show a tier: only those of this tier or higher.": "미확인 아이템에는 등급이 표시됩니다. 이 등급 이상만 검색합니다.",
   "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "미확인 아이템은 알려진 정보인 베이스, 희귀도, 식별됨: 아니요로 검색합니다. 속성은 숨겨져 있으므로 다른 미확인 아이템의 가격이 표시됩니다. 아이템 레벨과, 표시되어 있다면 등급도 선택할 수 있습니다.",
+  "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "아이템에서 시작한 검색에서는 선택한 속성에 가격 확인과 같은 슬라이더가 있어 티어 범위 안에서 최솟값을 정합니다. 왼쪽 필터는 먼저 이름 옆의 아이템 수치를 클릭하세요. 슬라이더를 움직여도 검색은 실행되지 않으며, 최소와 최대에는 여전히 어떤 값이든 입력할 수 있습니다.",
   "Item level minimum": "최소 아이템 레벨",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
     "제작용 베이스를 찾을 때는 최소 아이템 레벨을 켜서 레벨이 낮은 아이템을 제외하세요.",

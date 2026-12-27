@@ -14,6 +14,8 @@ import LoginNote from "./LoginNote.vue";
 import SearchAge from "./SearchAge.vue";
 import TradeError from "./TradeError.vue";
 import TradeListings from "./TradeListings.vue";
+import ValueSlider from "./ValueSlider.vue";
+import { adjustable } from "../item/value-slider";
 import { gradeColourOf, itemGrades, itemVerdict, type ItemRules } from "../item/item-rules";
 import { basesTooltip } from "../item/bases-tooltip";
 import { tiersTooltip } from "../item/tiers-tooltip";
@@ -188,14 +190,6 @@ function rowTitle(r: TradeRow): string {
 const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total" || r.group === "socket";
 const shownValue = (r: TradeRow) => (Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
 
-/** Slider bounds: the tier's roll range, or half the value up to the value. */
-function bounds(r: TradeRow): [number, number] | null {
-  // A negative roll with its range ("-13(-15--10)%"): a slider too; a "reduced" line: none.
-  if (r.flag || (r.value <= 0 && !(r.negative && r.range))) return null;
-  const min = picks.value[r.key]?.min ?? r.value;
-  if (r.range) return [Math.min(r.range[0], r.value, min), Math.max(r.range[1], r.value)];
-  return [Math.min(Math.floor(r.value / 2), min), Math.ceil(r.value)];
-}
 const step = (r: TradeRow) => (r.group === "socket" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1);
 
 function toggle(r: TradeRow) {
@@ -206,14 +200,6 @@ function toggle(r: TradeRow) {
 function setBound(r: TradeRow, bound: "min" | "max", raw: string) {
   const n = raw.trim() === "" ? undefined : Number(raw.replace(",", "."));
   picks.value[r.key] = { ...picks.value[r.key], [bound]: Number.isFinite(n) ? n : undefined, checked: true };
-}
-
-/** How far the slider's handle is, for the coloured part of its bar ("40%"). */
-function fill(r: TradeRow): string {
-  const b = bounds(r);
-  if (!b || b[1] === b[0]) return "100%";
-  const v = picks.value[r.key]?.min ?? r.value;
-  return `${Math.min(100, Math.max(0, ((v - b[0]) / (b[1] - b[0])) * 100))}%`;
 }
 
 /** Ticks or unticks every row at once, values kept. */
@@ -460,16 +446,11 @@ watch([found, () => props.league], () => {
             />
           </template>
         </label>
-        <input
-          v-if="picks[r.key]?.checked && bounds(r)"
-          class="slider"
-          type="range"
-          :min="bounds(r)![0]"
-          :max="bounds(r)![1]"
-          :step="step(r)"
-          :value="picks[r.key]?.min"
-          :style="{ '--fill': fill(r) }"
-          @input="setBound(r, 'min', ($event.target as HTMLInputElement).value)"
+        <ValueSlider
+          v-if="picks[r.key]?.checked && adjustable(r)"
+          :of="adjustable(r)!"
+          :min="picks[r.key]?.min"
+          @change="(min) => setBound(r, 'min', String(min))"
         />
         <p v-if="r.target.id === 'total_augment_sockets'" class="counted">{{ t("Includes sockets with Socket-Bound Augments") }}</p>
         <p v-if="r.partOf?.length && !picks[r.key]?.checked" class="counted">{{ countedIn(r) }}</p>
@@ -578,7 +559,6 @@ p { margin: 0; }
 .row .tier.t1 { height: 1.55em; min-width: 1.55em; }
 .tier + .tier { margin-left: -0.15em; }
 .min { flex: none; width: 4em; padding: 0.08em 0.4em; text-align: right; }
-.slider { --bar: var(--price-bars); display: block; width: calc(100% - 1.75em); height: calc(var(--u) * 0.85); margin: 0 0 0.1em 1.75em; }
 .counted { margin: -0.1em 0 0.1em 1.95em; font-size: calc(var(--u) * 0.82); line-height: 1.15; color: var(--text2); }
 .payment { padding: 0.4em 0.75em; }
 .payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.6em; }

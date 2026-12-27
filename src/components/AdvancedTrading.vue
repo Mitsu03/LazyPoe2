@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ParsedItem as Item } from "../item/parser";
-import type { AdvancedSearch as Search, ExchangeSearch as Exchange, ItemHints } from "../item/advanced-trade";
+import type { AdvancedSearch as Search, ExchangeSearch as Exchange, ItemHints, ItemSliders } from "../item/advanced-trade";
 import type { Listing as Row } from "../item/trade-listing";
 import type { Offer as ExchangeOffer } from "../item/market";
 
@@ -11,6 +11,7 @@ interface Session {
   /** The league chosen here; "": the one of the options. */
   league: string;
   hints: ItemHints;
+  sliders: ItemSliders;
   /** The form as it opened: nothing is lost while it is still that. */
   initial: { search: string; exchange: string };
   /** The name of the saved trade opened in it. */
@@ -36,6 +37,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
 /** The pane of a modifier's row, by its kind on the trade site. */
 const KINDS: Record<string, string> = { Implicit: "implicit", Enchant: "implicit", Augment: "implicit", Rune: "implicit", Fractured: "defence", Desecrated: "suffix", Pseudo: "plain", Skill: "plain" };
+import ValueSlider from "./ValueSlider.vue";
+import { sliderOf } from "../item/value-slider";
 import StatPicker from "./StatPicker.vue";
 import ExchangePicker from "./ExchangePicker.vue";
 import TradeListings from "./TradeListings.vue";
@@ -63,7 +66,7 @@ import { aboutTrade, openTrade, packTrade, tradeLabel, type SavedEntry, type Tra
 import {
   activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeName, exchangeSiteUrl, filterMatches, findNames,
   findStats, GROUP_TYPES, isWeighted, needsLogin, newGroup, SECTIONS, setFilter, siteUrl, sortChoices, startFromItem, statGroupName, STATUSES, statText,
-  type FilterValue, type ItemStart, type NameChoice, type StatGroup, type StatGroupType, type TradeFilterDef, type TradeFilterGroup,
+  type FilterValue, type ItemStart, type NameChoice, type StatGroup, type StatGroupType, type StatRow, type TradeFilterDef, type TradeFilterGroup,
 } from "../item/advanced-trade";
 
 const props = defineProps<{
@@ -113,7 +116,7 @@ const saleType = () => (SALE_TYPES.some((s) => s.id === props.options?.saleType)
 /** The item's name on the exchange, for currency and the like. */
 const market = computed(() => (props.item ? marketName(props.item, modData, prices.snapshot?.values) : undefined));
 const itemStart = (): ItemStart =>
-  props.item && !market.value ? (props.start ?? startFromItem(props.item, modData, props.options)) : { search: emptySearch(saleType()), hints: {} };
+  props.item && !market.value ? (props.start ?? startFromItem(props.item, modData, props.options)) : { search: emptySearch(saleType()), hints: {}, sliders: {} };
 
 function openSession(): Session {
   const known = props.item ? SESSIONS.get(workOf(props.item)) : blank;
@@ -125,7 +128,7 @@ function openSession(): Session {
   if (wanted) Object.assign(exchange, { want: [wanted], have: exchange.have.filter((x) => x !== wanted) });
   // A copy: the price check keeps its own.
   const session: Session = reactive({
-    tab: wanted ? "exchange" : "items", search: copy(start.search), exchange, league: "", hints: start.hints, origin, initial: { search: JSON.stringify(start.search), exchange: JSON.stringify(exchange) }, saved: "", results: null, offers: null,
+    tab: wanted ? "exchange" : "items", search: copy(start.search), exchange, league: "", hints: start.hints, sliders: start.sliders, origin, initial: { search: JSON.stringify(start.search), exchange: JSON.stringify(exchange) }, saved: "", results: null, offers: null,
   });
   if (props.item) SESSIONS.set(workOf(props.item), session);
   else blank = session;
@@ -227,6 +230,13 @@ function numberOf(event: Event): number | undefined {
 }
 const change = (section: string, id: string, value: FilterValue) => setFilter(search.value, section, id, value);
 const hintOf = (section: string, id: string) => session.value.hints[`${section}.${id}`];
+/** The slider of a filter whose lowest value is asked, when the item says its own. */
+function filterSlider(section: string, f: TradeFilterDef) {
+  const { min } = valueOf(section, f.id);
+  return f.minMax && min !== undefined ? sliderOf(session.value.sliders[`${section}.${f.id}`], min) : undefined;
+}
+/** The slider of a ticked modifier the item has; none in a weighted group, which asks no value of it. */
+const rowSlider = (g: StatGroup, r: StatRow) => (r.disabled || g.disabled || isWeighted(g.type) ? undefined : sliderOf(session.value.sliders[r.id], r.min));
 const isYesNo = (f: TradeFilterDef) => !!f.option?.options.some((o) => o.text === "Yes");
 function toggleOff(section: TradeFilterGroup) {
   const off = search.value.off;
@@ -389,7 +399,7 @@ const openExchangeSite = () => { if (!noLeague() && !selfPaid()) openUrl(exchang
 watch(
   () => [
     session.value.tab, opened.value.length, sections.value.length, foundStats.value.found.length, active.value.length, search.value.off.length, names.value.found.length,
-    search.value.stats.map((g) => `${g.type}${g.rows.length}`).join(), session.value.results?.listings.length, session.value.offers?.shown, session.value.offers?.list.length,
+    search.value.stats.map((g) => `${g.type}${g.rows.length}/${g.rows.filter((r) => rowSlider(g, r)).length}`).join(), SECTIONS.flatMap((s) => s.filters.filter((f) => filterSlider(s.id, f))).length, session.value.results?.listings.length, session.value.offers?.shown, session.value.offers?.list.length,
   ].join("|"),
   layout,
 );
@@ -482,7 +492,7 @@ watch(
               <label v-if="countIn(s.id)" class="applied" :title="t('Untick to keep these filters without applying them')"><input type="checkbox" :checked="!search.off.includes(s.id)" @change="toggleOff(s)" />{{ t("Applied") }}</label>
             </div>
             <div v-if="s.unfolded" class="grid">
-              <div v-for="f in s.filters" :key="f.id" class="filter" :class="{ set: search.filters[s.id]?.[f.id], wide: f.input || (f.option && !isYesNo(f)) }" :data-filter="`${s.id}.${f.id}`">
+              <div v-for="f in s.filters" :key="f.id" class="filter" :class="{ set: search.filters[s.id]?.[f.id], sliding: filterSlider(s.id, f), wide: f.input || (f.option && !isYesNo(f)) }" :data-filter="`${s.id}.${f.id}`">
                 <span class="label" :title="f.tip ? t(f.tip) : undefined">{{ t(f.text ?? f.id) }}<button v-if="hintOf(s.id, f.id) !== undefined" type="button" class="item-value" :title="t('The item\'s value: click to search at least this')" @click="change(s.id, f.id, { min: hintOf(s.id, f.id) })">{{ hintOf(s.id, f.id) }}</button></span>
                 <span class="inputs">
                   <select v-if="f.option" :value="valueOf(s.id, f.id).option ?? ''" :aria-label="t(f.text ?? f.id)" @change="change(s.id, f.id, { option: typed($event) })">
@@ -494,6 +504,7 @@ watch(
                   </template>
                   <input v-if="f.input" type="text" class="text" :value="valueOf(s.id, f.id).input" :placeholder="t(f.input.placeholder ?? '')" :aria-label="t(f.text ?? f.id)" @change="change(s.id, f.id, { input: typed($event).trim() })" />
                 </span>
+                <ValueSlider v-if="filterSlider(s.id, f)" :of="filterSlider(s.id, f)!" :min="valueOf(s.id, f.id).min" @change="(min) => change(s.id, f.id, { min })" />
               </div>
             </div>
           </section>
@@ -515,7 +526,7 @@ watch(
               <button type="button" class="remove" :title="t('Remove this group')" :aria-label="t('Remove this group')" @click="removeGroup(gi)">✕</button>
             </div>
             <p class="hint">{{ t(helpOf(g.type)) }}<template v-if="isWeighted(g.type)"> {{ t("The trade site only answers weighted sums when you are logged in: set it here, then press Trade site.") }}</template></p>
-            <div v-for="(r, ri) in g.rows" :key="ri" class="stat-row" :data-role="KINDS[statGroupName(r.id)] ?? 'prefix'" :class="{ on: !r.disabled }">
+            <div v-for="(r, ri) in g.rows" :key="ri" class="stat-row" :data-role="KINDS[statGroupName(r.id)] ?? 'prefix'" :class="{ on: !r.disabled, sliding: rowSlider(g, r) }">
               <label class="stat-label"><input type="checkbox" :checked="!r.disabled" @change="r.disabled = !r.disabled" /><span class="kind">{{ t(statGroupName(r.id)) }}</span><span class="stat-text">{{ local(statText(r.id)) }}</span></label>
               <span class="inputs">
                 <input v-if="isWeighted(g.type)" type="number" step="any" class="weight" :value="r.weight ?? 1" :title="t('Weight')" :aria-label="t('Weight')" @change="r.weight = numberOf($event) ?? 1" />
@@ -525,6 +536,7 @@ watch(
                 </template>
                 <button type="button" class="remove" :title="t('Remove this modifier')" :aria-label="t('Remove this modifier')" @click="removeRow(g, ri)">✕</button>
               </span>
+              <ValueSlider v-if="rowSlider(g, r)" :of="rowSlider(g, r)!" :min="r.min" @change="(min) => (r.min = min)" />
             </div>
             <StatPicker @add="(id) => addStat(g, id)" @layout="layout" />
           </section>
@@ -673,6 +685,11 @@ button { padding: 0.22em 0.65em; font-size: calc(var(--u) * 0.9); }
 .stat-text { color: var(--current-mods-lit); white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
 .stat-row .kind { color: var(--text); }
 .stat-row:not(.on) .stat-text { color: var(--text2); }
+/* The slider under its line, over the whole width. */
+.sliding { flex-wrap: wrap; row-gap: 0; }
+.sliding > :first-child { flex: 1 1 0; }
+.sliding > .slider { flex: 0 0 calc(100% - 1.75em); }
+.filter.sliding > .slider { flex-basis: 100%; margin-left: 0; }
 .remove, .unname { padding: 0.15em 0.45em; }
 .results { border-top: 1px solid var(--line); margin-top: 0.6em; }
 .results .total { margin-bottom: 0.3em; }

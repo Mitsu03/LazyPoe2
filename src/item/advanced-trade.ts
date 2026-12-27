@@ -10,6 +10,7 @@ import {
   DEFAULT_TRADE_OPTIONS, presetPicks, startOptions, tradeQuery, tradeRows, tradeUrl,
   type Picks, type TradeOptions, type TradeRows,
 } from "./trade";
+import { adjustable, wholeValue, type Adjustable } from "./value-slider";
 import { exchangeSearchUrl, payingWith } from "./market";
 import { CDN } from "./currency";
 
@@ -376,7 +377,10 @@ export function activeFilters(search: AdvancedSearch): ActiveFilter[] {
 
 /** The item's own values, shown beside the filters they belong to: "section.filter" → value. */
 export type ItemHints = Record<string, number>;
+/** What the item's values can be adjusted over: "section.filter" or a stat → its sliders. */
+export type ItemSliders = Record<string, Adjustable[]>;
 export interface ItemStart {
+  sliders: ItemSliders;
   search: AdvancedSearch;
   hints: ItemHints;
 }
@@ -385,14 +389,21 @@ export interface ItemStart {
 export function startFromPriceCheck(item: ParsedItem, found: TradeRows, picks: Picks, query: object): ItemStart {
   const search = searchFromQuery(query);
   const hints: ItemHints = {};
+  const sliders: ItemSliders = {};
+  const slide = (key: string, a: Adjustable | undefined) => { if (a) (sliders[key] ??= []).push(a); };
   const first = search.stats[0]!;
   for (const r of found.rows) {
+    for (const key of r.target.kind === "equipment" ? [`equipment_filters.${r.target.id}`] : [r.target.id, ...(r.target.alts ?? [])]) slide(key, adjustable(r));
     if (r.target.kind === "equipment") hints[`equipment_filters.${r.target.id}`] = r.value;
     else if (!picks[r.key]?.checked && !item.gem) {
       first.rows.push({ id: r.target.id, disabled: true, ...(r.target.id.includes("|") ? {} : range(picks[r.key] ?? {})) });
     }
   }
-  const hint = (key: string, value: number | undefined) => { if (value !== undefined && Number.isFinite(value)) hints[key] = value; };
+  const hint = (key: string, value: number | undefined) => {
+    if (value === undefined || !Number.isFinite(value)) return;
+    hints[key] = value;
+    slide(key, wholeValue(value));
+  };
   hint("type_filters.ilvl", item.itemLevel);
   hint("type_filters.quality", item.quality);
   hint("req_filters.lvl", item.requiredLevel);
@@ -400,7 +411,7 @@ export function startFromPriceCheck(item: ParsedItem, found: TradeRows, picks: P
   hint("misc_filters.gem_sockets", item.gem?.supportSockets);
   hint("misc_filters.stack_size", item.stackSize);
   hint("misc_filters.unidentified_tier", item.unidentifiedTier);
-  return { search, hints };
+  return { search, hints, sliders };
 }
 
 /** The search the price check opens with, for an item just copied. */

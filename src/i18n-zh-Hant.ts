@@ -1388,6 +1388,7 @@ export const ZH_HANT: Record<string, string> = {
   "Unidentified tier minimum": "未鑑定階級下限",
   "Unidentified items show a tier: only those of this tier or higher.": "未鑑定物品會顯示階級：只搜尋此階級或更高的物品。",
   "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "未鑑定物品以已知資訊搜尋：基底、稀有度，以及「已鑑定：否」。其詞綴仍然隱藏，因此顯示的是其他未鑑定物品的價格。您也可以勾選物品等級，若有顯示階級也可勾選。",
+  "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "從物品開始搜尋時，已勾選的詞綴會有與查價相同的滑桿，可在該階級的範圍內設定最低數值。左側的篩選條件請先點擊名稱旁的物品數值。移動滑桿不會進行搜尋；最小與最大欄位仍可輸入任何數值。",
   "Item level minimum": "物品等級下限",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
     "對於製作用基底，啟用「物品等級下限」可排除較低等級的物品。",

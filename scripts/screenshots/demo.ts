@@ -49,6 +49,30 @@ Requires: Level 76, 76 Dex
 Item Level: 79
 --------
 Unidentified (Tier 2)`,
+  "made-oro": `Item Class: Two Hand Swords
+Rarity: Unique
+Oro's Sacrifice
+Twilight Longsword
+--------
+Quality: +20% (augmented)
+Fire Damage: 256-406 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.42 (augmented)
+--------
+Requires: Level 70, 85 Str, 85 Dex
+--------
+Item Level: 80
+--------
+{ Unique Modifier — Damage, Elemental, Fire, Attack }
+Adds 256(234-268) to 406(332-410) Fire Damage
+{ Unique Modifier — Attack, Speed }
+18(14-22)% increased Attack Speed
+{ Unique Modifier — Damage, Elemental, Fire }
+Gain 12% of Damage as Extra Fire Damage
+{ Unique Modifier }
+Gain 1 Frenzy Charge every 1 second
+--------
+Corrupted`,
   "made-dagger": `Item Class: Daggers
 Rarity: Rare
 Viper Stinger

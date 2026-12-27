@@ -8,6 +8,11 @@
 - A note says that the modifiers are hidden, that the prices are those of unidentified items of the same base, and that several uniques can share it. No total, DPS or gear score is shown for the item or for unidentified listings, and Compare stays absent.
 - The item level, and the unidentified tier when the item shows one, are offered but not ticked. The rarity and the base can be changed.
 
+**Sliders in Advanced Trading**
+
+- A search started from an item has the price check's sliders: under each ticked modifier with a rolled value, over its tier's range, and under the filters on the left that ask for one of the item's values (defences, DPS, item level, sockets…), from half the value up to it. Moving one sets the minimum and searches nothing; min and max still take any value. No slider for a modifier the item doesn't have, nor in weighted groups.
+- Price check: a modifier whose value is always the same ("Gain 12% of Damage as Extra Fire Damage" on Oro's Sacrifice, a rune, a granted skill) has no slider any more, there is nothing to adjust: its min and max boxes stay.
+
 ## 0.3.47
 
 **A listing compared with your item**
