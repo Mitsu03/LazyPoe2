@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.49
 
 **What an unidentified unique can be**
 
