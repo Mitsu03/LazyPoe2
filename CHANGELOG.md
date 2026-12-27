@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.51
 
 **Price check of crafting bases**
 
