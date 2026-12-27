@@ -13,7 +13,7 @@
 **Fixed**
 
 - Enter and Ctrl + V can't send a chat command any more, /hideout included: LazyPoe2 presses them itself to send it, and the command would have started again.
-- "Press a key…" can be read in the Slate theme.
+- "Press a key…" can be read in the Slate and gold theme.
 
 ## 0.3.49
 
