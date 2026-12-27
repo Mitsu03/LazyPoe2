@@ -54,12 +54,53 @@ describe("the pairs of an item", () => {
     const found = (await compare(ALCHEMY))!;
     expect(found).toMatchObject({ compared: true, close: false });
     expect(byUnit(found)).toMatchObject({
-      divine: { rate: "0.004 div", common: "1.51 ex", whole: { n: 250, short: "div", forOne: true }, wholeCommon: "1.51 ex", sell: "between", buy: "between" },
-      exalted: { rate: "1.5 ex", whole: { n: 2, short: "ex", forOne: false }, wholeCommon: "2 ex", sell: "best", buy: "worst" },
-      chaos: { rate: "0.0883 c", common: "1.32 ex", whole: { n: 11, short: "c", forOne: true }, wholeCommon: "1.36 ex", sell: "worst", buy: "best" },
+      divine: { rate: "0.004 div", common: "1.51 ex", whole: { n: 250, short: "div", forOne: true }, wholeCommon: "1.51 ex" },
+      exalted: { rate: "1.5 ex", whole: { n: 2, short: "ex", forOne: false }, wholeCommon: "2 ex" },
+      chaos: { rate: "0.0883 c", common: "1.32 ex", whole: { n: 11, short: "c", forOne: true }, wholeCommon: "1.36 ex" },
     });
     for (const rate of [0.4, 0.5, 0.51, 0.99, 1, 1e-6])
       expect(byUnit((await compare(details([["divine", rate, 400], ["chaos", rate, 400]])))!).chaos.whole.n, String(rate)).toBeGreaterThan(0);
+  });
+
+  it("a price rounding changes too much is shown, not compared: 1.5 ex made 2 is no best", async () => {
+    const [one, stack] = (await compare(ALCHEMY, 14))!.groups;
+    const rows = (g: typeof one) => Object.fromEntries(g!.rows.map((r) => [r.unit, r]));
+    expect(one).toMatchObject({ distorted: true, judged: true, same: false });
+    expect(rows(one)).toMatchObject({
+      exalted: { distorted: true, whole: { n: 2 }, sell: "", sellGap: "", buy: "", buyGap: "" },
+      // Not the best beside "2 ex", and no gap to a best nobody is.
+      divine: { distorted: false, sell: "between", sellGap: "", buy: "between", buyGap: "11%" },
+      // Under both 1.5 and 2 ex: the worst to sell and the best to buy, whatever the exalted price is.
+      chaos: { distorted: false, sell: "worst", sellGap: "", buy: "best" },
+    });
+    // The stack by the same rule: 1.24 c made 1 is left out, 21 ex isn't.
+    expect(stack).toMatchObject({ distorted: true, judged: true });
+    expect(rows(stack)).toMatchObject({
+      chaos: { distorted: true, sell: "", buy: "" },
+      divine: { sell: "best", buy: "worst", buyGap: "" },
+      exalted: { distorted: false, sell: "between", sellGap: "0.5%", buy: "between", buyGap: "" },
+    });
+    // A larger one: nothing left out.
+    expect((await compare(ALCHEMY, 200))!.groups[1]).toMatchObject({ distorted: false, judged: true });
+  });
+
+  it("the limit is 5%: never reached from 10 of a currency up", async () => {
+    const CORE_100 = { primary: "divine", rates: { exalted: 100, chaos: 100 } };
+    const at = async (rate: number) => byUnit((await compare(details([["exalted", rate, 400], ["chaos", 100, 400]], CORE_100)))!).exalted.distorted;
+    for (const rate of [25.1, 10.5, 10.49, 1, 1.04, 9.6, 1 / 10.5, 1 / 25.4]) expect(await at(rate), String(rate)).toBe(false);
+    for (const rate of [1.5, 1.06, 2.5, 9.49, 1 / 1.4, 1 / 2.5]) expect(await at(rate), String(rate)).toBe(true);
+  });
+
+  it("a single price left to compare: no best, no worst, not the same either", async () => {
+    const found = (await compare(details([["divine", 0.004003, 442.8], ["exalted", 1.5, 142.3]])))!;
+    expect(found.groups[0]).toMatchObject({ distorted: true, judged: false, same: false });
+    expect(found.groups[0].rows.every((r) => !r.sell && !r.buy && !r.sellGap && !r.buyGap)).toBe(true);
+  });
+
+  it("a hardly traded pair keeps its own reason, and asks for no larger stack", async () => {
+    const found = (await compare(details([["divine", 0.004003, 442.8], ["exalted", 1.5, 1], ["chaos", 0.08829, 428.2]])))!;
+    expect(found.groups[0].distorted).toBe(false);
+    expect(byUnit(found)).toMatchObject({ exalted: { thin: true, distorted: false }, divine: { sell: "best" }, chaos: { sell: "worst" } });
   });
 
   it("a stack is rounded once, so less is lost", async () => {

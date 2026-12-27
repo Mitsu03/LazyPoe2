@@ -36,6 +36,15 @@ describe("the uniques of a base", () => {
     expect(listed(readItem(uniqueBelt)!)).toEqual([]);
   });
 
+  it("never INCOMPLETE, a name of the site's list: no list when the base has only that one", () => {
+    const entries = (tradeData.items as { entries: string[][] }[]).flatMap((g) => g.entries);
+    expect(entries.some((e) => e[0] === "Chain Flail" && e[1] === "INCOMPLETE")).toBe(true);
+    expect(listed(copy("Flails", "Unique", "Chain Flail"))).toEqual([]);
+    expect(listed(copy("Spears", "Unique", "War Spear"))).toEqual([{ name: "Daevata's Wind" }]);
+    // Marked legacy by the site: left out too.
+    expect(listed(copy("Spears", "Unique", "Ironhead Spear"))).toEqual([{ name: "Tyranny's Grip" }]);
+  });
+
   it("an old version is marked, after the others", () => {
     const sceptre = listed(copy("Sceptres", "Unique", "Shrine Sceptre"));
     expect(sceptre.length).toBeGreaterThan(1);

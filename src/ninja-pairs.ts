@@ -30,9 +30,11 @@ export interface PairRate {
   wholeCommon: string;
   /** Too little is traded for this rate to mean something. */
   thin: boolean;
+  /** Rounding changes the price too much for it to be compared. */
+  distorted: boolean;
   /** By the rounded prices, as the gaps. */
   sell: Verdict;
-  /** How much less than with the best currency: "0.5%". Empty for the best. */
+  /** How much less than with the best currency: "0.5%". Empty for the best, or when none is surely the best. */
   sellGap: string;
   buy: Verdict;
   /** How much more than with the best currency. */
@@ -43,8 +45,12 @@ export interface PairRate {
 export interface PairGroup {
   count: number;
   rows: PairRate[];
-  /** The rounded prices are worth exactly the same. */
+  /** The rounded prices compared are worth exactly the same. */
   same: boolean;
+  /** Some prices are left out of the comparison, rounding changes them too much. */
+  distorted: boolean;
+  /** At least one currency is said to be the best or the worst. */
+  judged: boolean;
 }
 
 export interface PairRates {
@@ -62,6 +68,9 @@ const NEGLIGIBLE = 0.02;
 const MIN_VOLUME = 10;
 /** A pair with less than this part of the busiest one's trades isn't compared either. */
 const MIN_SHARE = 0.02;
+/** Rounding that changes a price by more than this says nothing of the currency: 1.5 ex made 2 (33%).
+ * From 10 of a currency up it never does: at most a half in 10. */
+const MAX_ROUNDING = 0.05;
 
 const positive = (n: number | undefined): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 /** Small rates keep three digits: 0.004 and 0.00403 aren't the same. Big ones keep a decimal, next to their rounded price. */
@@ -107,14 +116,20 @@ export function comparePairs(details: PairDetails, stack = 1): PairRates | null 
   const group = (count: number): PairGroup => {
     const traded = known.map((k) => {
       const whole = wholeTrade(k.rate, count);
-      return { ...k, whole, value: (k.value / k.rate) * whole.rate, exact: k.value, thin: thin(k) };
+      const distorted = !thin(k) && Math.abs(whole.rate / k.rate - 1) > MAX_ROUNDING + 1e-9;
+      return { ...k, whole, value: (k.value / k.rate) * whole.rate, exact: k.value, thin: thin(k), distorted };
     });
-    const ends = traded.filter((k) => !k.thin).map((k) => k.value);
+    const ends = traded.filter((k) => !k.thin && !k.distorted).map((k) => k.value);
     const high = Math.max(...ends);
     const low = Math.min(...ends);
-    const same = compared && equal(high, low);
+    const comparable = ends.length >= 2;
+    const same = comparable && equal(high, low);
+    // The best and the worst are only said when they hold against the prices left out too, exact or rounded.
+    const leftOut = traded.filter((k) => k.distorted).flatMap((k) => [k.exact, k.value]);
+    const topSure = leftOut.every((v) => high > v || equal(high, v));
+    const bottomSure = leftOut.every((v) => low < v || equal(low, v));
     const rows = traded.map((k): PairRate => {
-      const judged = compared && !same && !k.thin;
+      const judged = comparable && !same && !k.thin && !k.distorted;
       const atHigh = equal(k.value, high);
       const atLow = equal(k.value, low);
       return {
@@ -125,13 +140,18 @@ export function comparePairs(details: PairDetails, stack = 1): PairRates | null 
         whole: { n: k.whole.n, short: k.u.short, forOne: k.whole.forOne },
         wholeCommon: `${formatRate(k.value * common.per * count)} ${common.short}`,
         thin: k.thin,
-        sell: !judged ? "" : atHigh ? "best" : atLow ? "worst" : "between",
-        sellGap: judged && !atHigh ? formatGap(1 - k.value / high) : "",
-        buy: !judged ? "" : atLow ? "best" : atHigh ? "worst" : "between",
-        buyGap: judged && !atLow ? formatGap(k.value / low - 1) : "",
+        distorted: k.distorted,
+        sell: !judged ? "" : atHigh && topSure ? "best" : atLow && bottomSure ? "worst" : "between",
+        sellGap: judged && !atHigh && topSure ? formatGap(1 - k.value / high) : "",
+        buy: !judged ? "" : atLow && bottomSure ? "best" : atHigh && topSure ? "worst" : "between",
+        buyGap: judged && !atLow && bottomSure ? formatGap(k.value / low - 1) : "",
       };
     });
-    return { count, rows, same };
+    return {
+      count, rows, same,
+      distorted: compared && rows.some((r) => r.distorted),
+      judged: rows.some((r) => [r.sell, r.buy].some((v) => v === "best" || v === "worst")),
+    };
   };
   return {
     groups: (stack > 1 ? [1, stack] : [1]).map(group),

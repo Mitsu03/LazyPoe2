@@ -13,4 +13,8 @@ export const PENDING_TRANSLATION: readonly string[] = [
   "No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.",
   "The item's price on the trade site, with its search editable in the overlay. An unidentified unique also shows the uniques it can be, each with a button for its price.",
   "An unidentified unique: the uniques the trade site lists on its base are shown. Press Price next to one to search identified copies of it; nothing is searched before you press. LazyPoe2 can't tell which one your item is, and the list may be incomplete. “Back to the unidentified item” shows its own prices again.",
+  "Rounded too much",
+  "Rounding changes a price by more than 5%: see the stack below.",
+  "Rounding changes a price by more than 5%: copy a larger stack to compare it.",
+  "Which currency to sell or buy it with: the real rates of poe.ninja in Divine, Exalted and Chaos Orbs, and next to each the nearest whole number, since only whole currency can be traded (\"11× for 1 c\": 11 of the item for one Chaos Orb). Green and red go by the rounded prices, for one and for the stack you copied. To sell, green pays you the most and red the least; to buy, green costs you the least. No colour when the rounded prices are the same or when too little is traded. A price that rounding changes by more than 5% is shown but not compared (one Orb of Alchemy at 1.5 ex, rounded to 2): look at the stack, or copy a larger one.",
 ];

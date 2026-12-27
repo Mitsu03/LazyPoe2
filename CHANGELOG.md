@@ -6,6 +6,12 @@
 
 - Price check of an unidentified unique: the uniques the trade site lists on its base are shown (Megalomaniac, From Nothing, The Adorned… for a Diamond), with the day that list was read. LazyPoe2 can't tell which one the item is, nor how likely each one is, and says that the list may be incomplete. Old versions the trade site marks as legacy come last, with that mark. No list when no unique is known on the base.
 - **Price** next to a name searches identified copies of that unique, only when pressed: one search each time, through the same limits as the others. The name stands above the prices, and "Back to the unidentified item" shows the item's own prices again without a new search.
+- The unique the site's list calls "INCOMPLETE", on 29 weapon bases, is left out; a base that has no other shows no list.
+
+**Which currency to sell or buy with: prices that rounding distorts**
+
+- A price that rounding changes by more than 5% keeps its rounded number but gets no colour, no "Best" and no "Worst": one Orb of Alchemy at 1.5 ex, rounded to 2 ex, was wrongly the best way to sell it. A line sends you to the stack, or to a larger one. From 10 of a currency up, rounding never changes a price that much.
+- The other currencies are still compared, and one is called the best or the worst only if that also holds against the price left out. The stack follows the same rule.
 
 ## 0.3.48
 

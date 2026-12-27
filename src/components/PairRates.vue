@@ -29,6 +29,11 @@ watch(found, () => nextTick(() => emit("layout")));
 
 const verdict = (v: Verdict, gap: string, sign: string) =>
   [v === "best" ? t("Best") : v === "worst" ? t("Worst") : "", gap && (gap.startsWith("<") ? gap : sign + gap)].filter(Boolean).join(" ");
+/** Where to look when rounding changes a price too much: the stack's block when it says something. */
+const roundingNote = (count: number) =>
+  count === 1 && found.value?.groups.some((g) => g.count > 1 && g.judged)
+    ? t("Rounding changes a price by more than 5%: see the stack below.")
+    : t("Rounding changes a price by more than 5%: copy a larger stack to compare it.");
 const whole = ({ n, short, forOne }: PairRate["whole"]) => (forOne ? t("{n}× for 1 {unit}", { n, unit: short }) : `${n} ${short}`);
 </script>
 
@@ -55,18 +60,21 @@ const whole = ({ n, short, forOne }: PairRate["whole"]) => (forOne ? t("{n}× fo
           <th scope="row">{{ t(r.name) }}</th>
           <td>{{ r.rate }}<small v-if="r.common !== r.rate">= {{ r.common }}</small></td>
           <td><b>{{ whole(r.whole) }}</b><small v-if="r.wholeCommon !== whole(r.whole)">= {{ r.wholeCommon }}</small></td>
-          <td v-if="found.compared && (r.thin || g.same)" colspan="2">{{ r.thin ? t("Too few trades") : t("Same price") }}</td>
+          <td v-if="found.compared && (r.thin || r.distorted || g.same)" colspan="2">{{ r.thin ? t("Too few trades") : r.distorted ? t("Rounded too much") : t("Same price") }}</td>
           <template v-else-if="found.compared">
             <td><span :class="['verdict', r.sell]">{{ verdict(r.sell, r.sellGap, "−") }}</span></td>
             <td><span :class="['verdict', r.buy]">{{ verdict(r.buy, r.buyGap, "+") }}</span></td>
           </template>
+        </tr>
+        <tr v-if="g.distorted">
+          <td class="note" colspan="5">{{ roundingNote(g.count) }}</td>
         </tr>
       </tbody>
     </table>
     <p v-if="!found.compared">{{ t("Too few trades to say which currency is best.") }}</p>
     <template v-else>
       <p>{{ t("Only whole currency can be traded: best and worst go by the rounded prices. To sell, best pays you the most; to buy, best costs you the least.") }}</p>
-      <p v-if="found.close && found.groups.some((g) => !g.same)">{{ t("The exact rates are almost the same: the difference comes mostly from rounding.") }}</p>
+      <p v-if="found.close && found.groups.some((g) => g.judged)">{{ t("The exact rates are almost the same: the difference comes mostly from rounding.") }}</p>
     </template>
     <p class="source">{{ t("Rates from poe.ninja. The game's exchange can differ.") }}</p>
   </section>
@@ -85,6 +93,7 @@ tbody th { font-weight: 700; font-size: calc(var(--u) * 0.86); }
 small { display: block; color: var(--muted); font-size: calc(var(--u) * 0.82); }
 td { font-variant-numeric: tabular-nums; }
 td:not([colspan]) { white-space: nowrap; }
+.note { color: var(--text2); font-size: calc(var(--u) * 0.88); }
 .thin, .source { color: var(--muted); }
 .verdict { display: inline-block; white-space: nowrap; }
 .verdict.best, .verdict.worst { padding: 0.05em 0.35em; border-radius: 6px; font-weight: 700; }

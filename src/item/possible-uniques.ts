@@ -13,11 +13,15 @@ export interface PossibleUnique {
 /** The day the site's list was read ("2026-12-23"). */
 export const UNIQUES_READ_ON: string = tradeData.fetchedAt;
 
+/** On 29 weapon bases the site's list has a unique of this name: an unfinished one, left out.
+ * A few copies are listed, at 999 Divine Orbs and more (27 December 2026). */
+const NOT_LISTED = "INCOMPLETE";
+
 let byBase: Map<string, PossibleUnique[]> | undefined;
 function readUniques() {
   const found = new Map<string, PossibleUnique[]>();
   for (const [base, name, disc] of (tradeData.items as { entries: string[][] }[]).flatMap((g) => g.entries)) {
-    if (!name) continue;
+    if (!name || name === NOT_LISTED) continue;
     const list = found.get(base!) ?? found.set(base!, []).get(base!)!;
     if (!list.some((u) => u.name === name && u.disc === disc)) list.push({ name, ...(disc ? { disc } : {}) });
   }
