@@ -1223,7 +1223,7 @@ export const KO: Record<string, string> = {
   "Install and restart": "설치하고 다시 시작",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "게임에서 아이템에 마우스를 올리고 누르세요: 속성의 등급, 각 화폐가 더 추가할 수 있는 것(막대에서 클릭), 색으로 표시된 내 등급 규칙이 나옵니다.",
-  "The item's price on the trade site, with its search editable in the overlay. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
   "Opens the item's search on the trade site, in your browser.": "브라우저에서 거래소의 아이템 검색을 엽니다.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "속성 확인으로 복사한 경로석이나 서판: 속성을 내 빌드 기준으로 불가, 위험, 원함으로 표시하세요.",
@@ -1435,7 +1435,7 @@ export const KO: Record<string, string> = {
   "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "이 필터로 등록된 비슷한 미확인 아이템이 없습니다. 필터를 제거하거나 옵션 → 가격 확인에서 다른 판매 유형을 선택하세요.",
   "Unidentified tier minimum": "최소 미확인 등급",
   "Unidentified items show a tier: only those of this tier or higher.": "미확인 아이템에는 등급이 표시됩니다. 이 등급 이상만 검색합니다.",
-  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "미확인 아이템은 알려진 정보인 베이스, 희귀도, 식별됨: 아니요로 검색합니다. 속성은 숨겨져 있으므로 다른 미확인 아이템의 가격이 표시됩니다. 아이템 레벨과, 표시되어 있다면 등급도 선택할 수 있습니다.",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. A magic one is also searched from its item level. For the others you can tick it, and the tier when one shows.": "미확인 아이템은 알려진 정보인 베이스, 희귀도, 식별됨: 아니요로 검색합니다. 속성은 숨겨져 있으므로 다른 미확인 아이템의 가격이 표시됩니다. 마법 아이템은 그 아이템 레벨 이상으로도 검색합니다. 다른 아이템은 아이템 레벨을 직접 선택할 수 있으며, 등급이 표시되어 있다면 등급도 선택할 수 있습니다.",
   "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "아이템에서 시작한 검색에서는 선택한 속성에 가격 확인과 같은 슬라이더가 있어 티어 범위 안에서 최솟값을 정합니다. 왼쪽 필터는 먼저 이름 옆의 아이템 수치를 클릭하세요. 슬라이더를 움직여도 검색은 실행되지 않으며, 최소와 최대에는 여전히 어떤 값이든 입력할 수 있습니다.",
   "Item level minimum": "최소 아이템 레벨",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
@@ -2253,8 +2253,7 @@ export const KO: Record<string, string> = {
     "일부 결과는 직접 입력해야 하며 그렇게 표시됩니다: 어느 장착 증강물이 교체되는지, LazyPoe2의 데이터에 없는 바알 오브의 결과, 저항 유동체로 나온 등급.",
   "After a quality change, Armour, Evasion Rating, Energy Shield and physical damage are recalculated, as long as no modifier changed before it.":
     "퀄리티가 바뀐 뒤에는, 그 전에 바뀐 속성이 없는 한 방어도, 회피, 에너지 보호막, 물리 피해를 다시 계산합니다.",
-  "The item's sockets have their own rows too, unticked at first. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't.":
-    "아이템의 홈도 별도의 줄로 표시되며 처음에는 선택되어 있지 않습니다. 복사본에는 홈 귀속 증강물이 있는지 나오지 않습니다. 합계에는 이런 홈이 포함되고 증강 가능한 홈에는 포함되지 않습니다.",
+  "The item's sockets have their own rows too. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't. Both start unticked, except Augmentable Sockets on an exceptional base.": "아이템의 홈도 별도의 줄로 표시됩니다. 복사본에는 홈 귀속 증강물이 있는지 나오지 않습니다. 합계에는 이런 홈이 포함되고 증강 가능한 홈에는 포함되지 않습니다. 처음에는 둘 다 선택되어 있지 않지만, 특출난 베이스에서는 증강 가능한 홈이 선택됩니다.",
   "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.":
     "poe.ninja의 한 분류가 응답하지 않아도 나머지는 표시됩니다. 옵션 → 가격에 빠진 분류가 나오며 나중에 다시 요청합니다. 가격이 없는 아이템의 가치가 없다는 뜻은 아닙니다.",
   "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.":
@@ -2719,4 +2718,13 @@ export const KO: Record<string, string> = {
   "Without a key, or with a text that can't be sent, it does nothing, and a line under it says why. On and Off keep its text and its keys.": "키가 없거나 보낼 수 없는 텍스트면 아무 동작도 하지 않으며, 아래 줄에 이유가 표시됩니다. 켜기와 끄기를 바꿔도 텍스트와 키는 유지됩니다.",
   "Your own command or message": "내 명령 또는 메시지",
   "another chat command or message is being sent": "다른 채팅 명령 또는 메시지를 보내는 중입니다",
+  "Quality and sockets": "퀄리티와 홈",
+  "exceptional": "특출남",
+  "Above {n}%, the usual maximum for this item.": "이 아이템의 일반적인 최대치인 {n}%보다 높습니다.",
+  "This type of item usually has {n} at most.": "이 유형의 아이템은 보통 최대 {n}개입니다.",
+  "It may come from the corruption.": "타락으로 생긴 것일 수 있습니다.",
+  "No listing passes all of these filters together. Untick or lower one above, then press Search prices.": "이 필터를 모두 만족하는 매물이 없습니다. 위에서 하나를 선택 해제하거나 낮춘 다음 가격 검색을 누르세요.",
+  "A normal or magic item you can still craft is searched from its own item level, which decides the modifiers it can get. If it is exceptional (quality above the usual 20%, or more sockets than its type usually has), that quality or number of sockets is ticked too. Untick or change any of them.": "아직 제작할 수 있는 일반 또는 마법 아이템은 그 아이템 레벨 이상으로 검색합니다. 아이템 레벨에 따라 붙을 수 있는 속성이 정해지기 때문입니다. 특출난 아이템이면(퀄리티가 일반적인 20%보다 높거나 홈이 그 유형의 보통 개수보다 많으면) 그 퀄리티나 홈 수도 선택됩니다. 무엇이든 선택 해제하거나 바꿀 수 있습니다.",
+  "Rare, unique, corrupted, mirrored and sanctified items: what is exceptional is marked, not ticked.": "희귀, 고유, 타락, 복제, 축성 아이템: 특출난 부분은 표시만 되고 선택되지는 않습니다.",
+  "When nothing is listed, the filters the search used are shown: untick or lower one, then press Search prices. LazyPoe2 doesn't send another search by itself.": "매물이 없으면 검색에 사용한 필터가 표시됩니다. 하나를 선택 해제하거나 낮춘 다음 가격 검색을 누르세요. LazyPoe2가 스스로 다른 검색을 보내지는 않습니다.",
 };

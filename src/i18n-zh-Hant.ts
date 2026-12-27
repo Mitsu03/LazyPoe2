@@ -1191,7 +1191,7 @@ export const ZH_HANT: Record<string, string> = {
   "Install and restart": "安裝並重新啟動",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "在遊戲中將游標移到物品上並按下：顯示其詞綴的階層、每種通貨還能新增什麼（點擊通貨列中的一種），以及以顏色表示的階層規則。",
-  "The item's price on the trade site, with its search editable in the overlay. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "物品在交易網站上的價格，搜尋條件可在疊加視窗中編輯。未鑑定的傳奇物品也會列出可能的傳奇物品，每件都有查詢價格的按鈕。點擊以眼睛按鈕開啟的刊登中的一行，即可依該數值由高到低或由低到高排序。",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "物品在交易網站上的價格，搜尋條件可在疊加視窗中編輯。普通或魔法物品會預先勾選物品等級，以及使基底成為卓越的條件：品質高於 20% 或多出一個插槽。未鑑定的傳奇物品也會列出可能的傳奇物品，每件都有查詢價格的按鈕。點擊以眼睛按鈕開啟的刊登中的一行，即可依該數值由高到低或由低到高排序。",
   "Opens the item's search on the trade site, in your browser.": "在您的瀏覽器中於交易網站開啟該物品的搜尋。",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "以詞綴檢查複製的換界石或碑牌：將其詞綴標記為對您的流派無法進行、危險或想要。",
@@ -1395,7 +1395,7 @@ export const ZH_HANT: Record<string, string> = {
   "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "以這些篩選條件，沒有類似的未鑑定物品在售。請移除一個篩選條件，或在 「選項 → 查價」 選擇其他刊登類型。",
   "Unidentified tier minimum": "未鑑定階級下限",
   "Unidentified items show a tier: only those of this tier or higher.": "未鑑定物品會顯示階級：只搜尋此階級或更高的物品。",
-  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "未鑑定物品以已知資訊搜尋：基底、稀有度，以及「已鑑定：否」。其詞綴仍然隱藏，因此顯示的是其他未鑑定物品的價格。您也可以勾選物品等級，若有顯示階級也可勾選。",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. A magic one is also searched from its item level. For the others you can tick it, and the tier when one shows.": "未鑑定物品以已知資訊搜尋：基底、稀有度，以及「已鑑定：否」。其詞綴仍然隱藏，因此顯示的是其他未鑑定物品的價格。魔法物品還會以其物品等級為下限搜尋。其他物品可自行勾選物品等級，若有顯示階級也可勾選。",
   "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "從物品開始搜尋時，已勾選的詞綴會有與查價相同的滑桿，可在該階級的範圍內設定最低數值。左側的篩選條件請先點擊名稱旁的物品數值。移動滑桿不會進行搜尋；最小與最大欄位仍可輸入任何數值。",
   "Item level minimum": "物品等級下限",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
@@ -2181,8 +2181,7 @@ export const ZH_HANT: Record<string, string> = {
     "部分結果由您輸入，並會註明：替換了哪個已鑲嵌的增幅、瓦爾寶珠產生而 LazyPoe2 資料中沒有的結果、抗性熔劑給予的階層。",
   "After a quality change, Armour, Evasion Rating, Energy Shield and physical damage are recalculated, as long as no modifier changed before it.":
     "品質變更後，只要在此之前沒有詞綴改變，就會重新計算護甲、閃避值、能量護盾與物理傷害。",
-  "The item's sockets have their own rows too, unticked at first. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't.":
-    "物品的插槽也有自己的列，一開始未勾選。複製內容未說明是否鑲嵌插槽綁定的增幅：總數會計入它們，「可增幅插槽」則不會。",
+  "The item's sockets have their own rows too. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't. Both start unticked, except Augmentable Sockets on an exceptional base.": "物品的插槽也有自己的列。複製內容未說明是否鑲嵌插槽綁定的增幅：總數會計入它們，「可增幅插槽」則不會。兩者一開始都未勾選，但卓越基底的「可增幅插槽」除外。",
   "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.":
     "當 poe.ninja 的某個類別沒有回應時，其他類別仍會顯示。「選項 → 價格」會列出缺少的類別，稍後會再次請求：沒有價格的物品並不等於價值為零。",
   "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.":
@@ -2640,4 +2639,13 @@ export const ZH_HANT: Record<string, string> = {
   "Without a key, or with a text that can't be sent, it does nothing, and a line under it says why. On and Off keep its text and its keys.": "沒有按鍵，或文字無法傳送時，不會有任何作用，下方會有一行說明原因。切換開啟與關閉會保留文字與按鍵。",
   "Your own command or message": "您自己的指令或訊息",
   "another chat command or message is being sent": "正在傳送另一個聊天指令或訊息",
+  "Quality and sockets": "品質與插槽",
+  "exceptional": "卓越",
+  "Above {n}%, the usual maximum for this item.": "高於 {n}%，即此物品一般的上限。",
+  "This type of item usually has {n} at most.": "此類物品一般最多 {n} 個。",
+  "It may come from the corruption.": "可能來自汙染。",
+  "No listing passes all of these filters together. Untick or lower one above, then press Search prices.": "沒有刊登同時符合所有這些篩選條件。請在上方取消勾選或調低其中一項，然後按「搜尋價格」。",
+  "A normal or magic item you can still craft is searched from its own item level, which decides the modifiers it can get. If it is exceptional (quality above the usual 20%, or more sockets than its type usually has), that quality or number of sockets is ticked too. Untick or change any of them.": "仍可製作的普通或魔法物品，會以其自身的物品等級為下限搜尋，因為物品等級決定可出現的詞綴。若物品為卓越（品質高於一般的 20%，或插槽多於此類物品的一般數量），該品質或插槽數量也會勾選。您可以取消勾選或變更任何一項。",
+  "Rare, unique, corrupted, mirrored and sanctified items: what is exceptional is marked, not ticked.": "稀有、傳奇、已汙染、已複製與聖化物品：卓越之處只會標示，不會勾選。",
+  "When nothing is listed, the filters the search used are shown: untick or lower one, then press Search prices. LazyPoe2 doesn't send another search by itself.": "沒有任何刊登時，會顯示搜尋所用的篩選條件：取消勾選或調低其中一項，然後按「搜尋價格」。LazyPoe2 不會自行再送出搜尋。",
 };
