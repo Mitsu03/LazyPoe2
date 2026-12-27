@@ -59,6 +59,22 @@ Upgrades a Normal item to a Rare item with 4 modifiers
 --------
 Right click this item then left click a normal item to apply it.
 `,
+  "made-divine": `Item Class: Stackable Currency
+Rarity: Currency
+Divine Orb
+--------
+Stack Size: 1/10
+--------
+Randomises the numeric values of modifiers on an item
+`,
+  "made-divines": `Item Class: Stackable Currency
+Rarity: Currency
+Divine Orb
+--------
+Stack Size: 11/10
+--------
+Randomises the numeric values of modifiers on an item
+`,
   "made-oro": `Item Class: Two Hand Swords
 Rarity: Unique
 Oro's Sacrifice
@@ -320,7 +336,7 @@ mockIPC(
         // Prices in divines (sample values).
         return {
           items: [
-            { id: "divine", name: "Divine Orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
+            { id: "divine", name: "Divine Orb", detailsId: "divine-orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
             { id: "greater-chaos", name: "Greater Chaos Orb" }, { id: "annul", name: "Orb of Annulment" },
             { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy", detailsId: "orb-of-alchemy" },
             // The Potent ones without a price, on purpose.
@@ -336,16 +352,19 @@ mockIPC(
             ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),
           ],
         };
-      // poe.ninja's answer of 27 December 2026. &pairs=same|few|none: no real difference, hardly traded, no answer.
+      // poe.ninja's answer of 27 December 2026. &pairs=same|few|none: the same once rounded, hardly traded, no answer.
       case "price_details": {
         const kind = params.get("pairs");
         if (kind === "none") throw new Error("no answer");
         const volume = kind === "few" ? 0.004 : 1;
         return {
-          core: { primary: "divine", rates: { exalted: 376.8, chaos: 25.13 } },
-          pairs: [
-            { id: "divine", rate: 0.004003, volumePrimaryValue: 442.8 * volume },
-            { id: "exalted", rate: 1.5, volumePrimaryValue: kind === "thin" ? 4 : 142.3 * volume },
+          core: { primary: "divine", rates: kind === "same" ? { exalted: 500, chaos: 25 } : { exalted: 376.8, chaos: 25.13 } },
+          pairs: (args as { id: string }).id === "divine-orb" ? [
+            { id: "exalted", rate: 376.8, volumePrimaryValue: 13796 * volume },
+            { id: "chaos", rate: 25.1, volumePrimaryValue: 9210 * volume },
+          ] : [
+            { id: "divine", rate: kind === "same" ? 0.004 : 0.004003, volumePrimaryValue: 442.8 * volume },
+            { id: "exalted", rate: kind === "same" ? 2 : 1.5, volumePrimaryValue: kind === "thin" ? 4 : 142.3 * volume },
             { id: "chaos", rate: kind === "same" ? 0.1 : 0.08829, volumePrimaryValue: 428.2 * volume },
           ],
         };

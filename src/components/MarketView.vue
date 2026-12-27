@@ -158,7 +158,7 @@ watch([one, stack, sparkline], layout);
       <template v-if="missing">{{ t("Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.", { list: missing }) }}</template>
     </p>
 
-    <PairRates v-if="one" :name="name" @layout="layout" />
+    <PairRates v-if="one" :name="name" :stack="item.stackSize" @layout="layout" />
 
     <section v-if="sellers" class="prices">
       <TradeError v-if="error" :key="error" :error="error" />

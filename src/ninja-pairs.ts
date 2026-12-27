@@ -23,23 +23,40 @@ export interface PairRate {
   rate: string;
   /** "1.33 ex": the same in one currency for all the pairs. */
   common: string;
+  /** Only whole currency is traded: the nearest whole number of it (25 c for 25.1), or, for what is
+   * worth less than one, how many of the item for one of it (11 for 1 c). Never 0. */
+  whole: { n: number; short: string; forOne: boolean };
+  /** What the rounded trade is worth, in the same currency as `common`. */
+  wholeCommon: string;
   /** Too little is traded for this rate to mean something. */
   thin: boolean;
+  /** By the rounded prices, as the gaps. */
   sell: Verdict;
-  /** How much less than with the best currency, in %. */
-  sellGap: number;
+  /** How much less than with the best currency: "0.5%". Empty for the best. */
+  sellGap: string;
   buy: Verdict;
-  /** How much more than with the best currency, in %. */
-  buyGap: number;
+  /** How much more than with the best currency. */
+  buyGap: string;
+}
+
+/** The pairs for one item, or for a whole stack (rounded once, not item by item). */
+export interface PairGroup {
+  count: number;
+  rows: PairRate[];
+  /** The rounded prices are worth exactly the same. */
+  same: boolean;
 }
 
 export interface PairRates {
-  rows: PairRate[];
-  /** "compared"; "same": no real difference; "few": fewer than two pairs trade enough. */
-  state: "compared" | "same" | "few";
+  /** One item, then the stack when there are several. */
+  groups: PairGroup[];
+  /** False: fewer than two pairs trade enough. */
+  compared: boolean;
+  /** The exact rates are practically the same: rounding makes most of the difference. */
+  close: boolean;
 }
 
-/** Rates closer than this are the same: they move more than that within the hour. */
+/** Exact rates closer than this are practically the same: they move more than that within the hour. */
 const NEGLIGIBLE = 0.02;
 /** Traded an hour, in Divine Orbs: under it, one player's exchange makes the rate. */
 const MIN_VOLUME = 10;
@@ -47,11 +64,26 @@ const MIN_VOLUME = 10;
 const MIN_SHARE = 0.02;
 
 const positive = (n: number | undefined): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
-/** Small rates keep three digits: 0.004 and 0.00403 aren't the same. */
-const formatRate = (v: number) => (v < 1 ? String(Number(v.toPrecision(3))) : formatPrice(v));
+/** Small rates keep three digits: 0.004 and 0.00403 aren't the same. Big ones keep a decimal, next to their rounded price. */
+const formatRate = (v: number) => (v < 1 ? String(Number(v.toPrecision(3))) : v >= 100 ? String(Number(v.toFixed(1))) : formatPrice(v));
+/** Worth the same, but for the computer's own rounding. */
+const equal = (a: number, b: number) => Math.abs(a / b - 1) < 1e-9;
+/** A decimal under 1%; a difference is never written as 0%. */
+const formatGap = (gap: number) => {
+  const percent = gap * 100;
+  return percent >= 0.95 ? `${Math.round(percent)}%` : percent >= 0.05 ? `${percent.toFixed(1)}%` : "<0.1%";
+};
 
-/** The pairs of an item side by side (null: nothing to compare, fewer than two rates). */
-export function comparePairs(details: PairDetails): PairRates | null {
+/** The nearest whole trade for `count` items at this rate, and the price of one item it makes. */
+function wholeTrade(rate: number, count: number) {
+  const total = rate * count;
+  if (total >= 1) return { n: Math.round(total), forOne: false, rate: Math.round(total) / count };
+  const items = Math.round(1 / rate);
+  return { n: items, forOne: true, rate: 1 / items };
+}
+
+/** The pairs of an item side by side, for one and for the stack (null: nothing to compare, fewer than two rates). */
+export function comparePairs(details: PairDetails, stack = 1): PairRates | null {
   const { primary, rates } = details.core ?? {};
   /** How many of this currency for one of the primary one. */
   const per = (id: string) => (id === primary ? 1 : rates?.[id]);
@@ -68,44 +100,55 @@ export function comparePairs(details: PairDetails): PairRates | null {
   const busiest = Math.max(...known.map((k) => k.volume));
   const thin = (k: (typeof known)[number]) => k.volume < Math.max(MIN_VOLUME, busiest * MIN_SHARE);
   const solid = known.filter((k) => !thin(k));
-  const high = Math.max(...solid.map((k) => k.value));
-  const low = Math.min(...solid.map((k) => k.value));
-  const state = solid.length < 2 ? "few" : high / low - 1 < NEGLIGIBLE ? "same" : "compared";
+  const compared = solid.length >= 2;
+  const values = solid.map((k) => k.value);
   // One currency for all: Divine Orbs for what is worth several, Exalted Orbs for the rest.
   const common = Math.max(...known.map((k) => k.value)) * divine >= 5 ? { per: divine, short: "div" } : { per: exalted, short: "ex" };
-  /** Which end a value is at: the nearer one, when it is close enough to it to be the same. */
-  const end = (value: number) => {
-    const fromHigh = high / value - 1;
-    const fromLow = value / low - 1;
-    return Math.min(fromHigh, fromLow) >= NEGLIGIBLE ? "between" : fromHigh <= fromLow ? "high" : "low";
+  const group = (count: number): PairGroup => {
+    const traded = known.map((k) => {
+      const whole = wholeTrade(k.rate, count);
+      return { ...k, whole, value: (k.value / k.rate) * whole.rate, exact: k.value, thin: thin(k) };
+    });
+    const ends = traded.filter((k) => !k.thin).map((k) => k.value);
+    const high = Math.max(...ends);
+    const low = Math.min(...ends);
+    const same = compared && equal(high, low);
+    const rows = traded.map((k): PairRate => {
+      const judged = compared && !same && !k.thin;
+      const atHigh = equal(k.value, high);
+      const atLow = equal(k.value, low);
+      return {
+        unit: k.u.id,
+        name: k.u.name,
+        rate: `${formatRate(k.rate * count)} ${k.u.short}`,
+        common: `${formatRate(k.exact * common.per * count)} ${common.short}`,
+        whole: { n: k.whole.n, short: k.u.short, forOne: k.whole.forOne },
+        wholeCommon: `${formatRate(k.value * common.per * count)} ${common.short}`,
+        thin: k.thin,
+        sell: !judged ? "" : atHigh ? "best" : atLow ? "worst" : "between",
+        sellGap: judged && !atHigh ? formatGap(1 - k.value / high) : "",
+        buy: !judged ? "" : atLow ? "best" : atHigh ? "worst" : "between",
+        buyGap: judged && !atLow ? formatGap(k.value / low - 1) : "",
+      };
+    });
+    return { count, rows, same };
   };
-  const rows = known.map((k): PairRate => {
-    const compared = state === "compared" && !thin(k);
-    const at = compared ? end(k.value) : "";
-    return {
-      unit: k.u.id,
-      name: k.u.name,
-      rate: `${formatRate(k.rate)} ${k.u.short}`,
-      common: `${formatRate(k.value * common.per)} ${common.short}`,
-      thin: thin(k),
-      sell: at === "high" ? "best" : at === "low" ? "worst" : at,
-      sellGap: compared ? Math.round((1 - k.value / high) * 100) : 0,
-      buy: at === "low" ? "best" : at === "high" ? "worst" : at,
-      buyGap: compared ? Math.round((k.value / low - 1) * 100) : 0,
-    };
-  });
-  return { rows, state };
+  return {
+    groups: (stack > 1 ? [1, stack] : [1]).map(group),
+    compared,
+    close: compared && Math.max(...values) / Math.min(...values) - 1 < NEGLIGIBLE,
+  };
 }
 
 const KEPT = 60 * 60 * 1000;
 /** An item poe.ninja didn't answer about: not asked again before this. */
 const RETRY = 10 * 60 * 1000;
-const cache = new Map<string, { until: number; answer: Promise<PairRates | null> }>();
+const cache = new Map<string, { until: number; answer: Promise<PairDetails | null> }>();
 /** poe.ninja refused, or asked to slow down: no request about any item before then. */
 let pausedUntil = 0;
 
-/** The pairs of an item (English name), in the prices' league. Null: unknown, or no answer. */
-export function pairRates(name: string): Promise<PairRates | null> {
+/** poe.ninja's pairs of an item (English name), in the prices' league. Null: unknown, or no answer. */
+export function pairDetails(name: string): Promise<PairDetails | null> {
   const s = prices.snapshot;
   const [page, id] = s?.pages?.[name]?.split("/") ?? [];
   const category = Object.keys(CATEGORY_PAGES).find((c) => CATEGORY_PAGES[c] === page);
@@ -114,8 +157,8 @@ export function pairRates(name: string): Promise<PairRates | null> {
   const kept = cache.get(key);
   if (kept && kept.until > Date.now()) return kept.answer;
   if (pausedUntil > Date.now()) return Promise.resolve(null);
-  const entry = { until: Date.now() + KEPT, answer: Promise.resolve<PairRates | null>(null) };
-  entry.answer = invoke<PairDetails>("price_details", { league: s.league, category, id }).then(comparePairs).catch((e) => {
+  const entry = { until: Date.now() + KEPT, answer: Promise.resolve<PairDetails | null>(null) };
+  entry.answer = invoke<PairDetails>("price_details", { league: s.league, category, id }).catch((e) => {
     debugLog(`prices: the pairs of ${id} failed: ${e}`);
     entry.until = Date.now() + RETRY;
     if (/answered (403|429)/.test(String(e))) pausedUntil = Date.now() + KEPT;

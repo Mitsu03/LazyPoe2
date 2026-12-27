@@ -21,8 +21,8 @@
 
 **Which currency to sell or buy with**
 
-- Currency, runes, essences, fragments… (Alt + V, Alt + F): under the price, poe.ninja's real rates in Divine, Exalted and Chaos Orbs, each also written in one same currency. "Best" in green and "Worst" in red, with the difference in %: to sell, the best is the currency that pays you the most; to buy, the one that costs you the least.
-- No best or worst when the rates are within 2% of each other. A pair with too few trades (under 10 Divine Orbs an hour, or under 2% of the busiest pair's) says so and isn't compared; a missing one isn't shown.
+- Currency, runes, essences, fragments… (Alt + V, Alt + F): under the price, poe.ninja's real rates in Divine, Exalted and Chaos Orbs, each also written in one same currency. Only whole currency can be traded, so the nearest whole number stands next to each rate (25 c for 25.1), with what it is then worth; an item worth less than one reads "11× for 1 c". A copied stack is also shown as a whole, rounded once. "Best" in green and "Worst" in red go by these rounded prices, with the difference in % (a decimal under 1%): to sell, the best is the currency that pays you the most; to buy, the one that costs you the least.
+- No best or worst when the rounded prices are exactly the same; when the exact rates are within 2% of each other, a line says that the difference comes mostly from rounding. A pair with too few trades (under 10 Divine Orbs an hour, or under 2% of the busiest pair's) says so and isn't compared; a missing one isn't shown.
 - One request to poe.ninja per item looked at, kept for an hour. When it doesn't answer, the price shows as before.
 
 ## 0.3.47
