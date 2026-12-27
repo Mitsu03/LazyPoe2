@@ -3,7 +3,7 @@
 // with its affix type, name, tier and tags. An item in another language keeps its own texts
 // for display; french.ts then finds its English base and mod names.
 
-import { ALL_WORDS, everyWord, firstMatch, GAME_LANGUAGES, GAME_WORDS, isPrefixWord, type GameLanguage, type GameWords, type HeaderWords } from "./game-words";
+import { ALL_WORDS, everyWord, firstMatch, GAME_LANGUAGES, GAME_WORDS, isPrefixWord, withoutNotes, type GameLanguage, type GameWords, type HeaderWords } from "./game-words";
 import { parseWeaponStats, type WeaponStats } from "./weapon";
 import kalguuran from "../data/kalguuran-skills.json";
 
@@ -148,7 +148,7 @@ export function markKalguuran(item: ParsedItem) {
 
 const MARKS = ALL_WORDS.flatMap((w) => Object.entries(w.marks ?? {}));
 /** The game's own marks around a term ("[Resistance|抗性]"), which some Chinese texts leave on the copy; one of them is never closed. */
-const bareTerms = (line: string) => (line.includes("[") ? line.replace(/\[[^\][|]*\|([^\][|]*)\]/g, "$1").replace(/\[[A-Za-z]+\|/g, "") : line).replace(/(?<=\p{Script=Han})\(\.\.\.\)/u, "");
+const bareTerms = (line: string) => (line.includes("[") ? line.replace(/\[[^\][|]*\|([^\][|]*)\]/g, "$1").replace(/\[[A-Za-z]+\|/g, "") : line);
 /** Full-width digits, "+" and "%" a Chinese text could hold. */
 const halfWidth = (line: string) => line.replace(/[０-９＋％]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 /** "(룬)" → "(rune)": most languages' copies keep the English word. */
@@ -159,7 +159,7 @@ function englishMark(line: string): string {
 }
 
 export function parseItem(text: string): ParsedItem | null {
-  const lines = text.replace(/\r/g, "").replace(/[\u00a0\u202f]/g, " ").split("\n").map((l) => englishMark(bareTerms(halfWidth(l.trimEnd()))));
+  const lines = text.replace(/\r/g, "").replace(/[\u00a0\u202f]/g, " ").split("\n").map((l) => withoutNotes(englishMark(bareTerms(halfWidth(l.trimEnd())))));
   const sections: string[][] = [];
   let current: string[] = [];
   for (const line of lines) {

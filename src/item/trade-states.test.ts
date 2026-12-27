@@ -89,7 +89,7 @@ describe("enchantments in the price check", () => {
     const { query } = tradeQuery(found, { ench0: { checked: true } }, DEFAULT_TRADE_OPTIONS, item) as any;
     const either = query.stats[1];
     expect(either).toMatchObject({ type: "count", value: { min: 1 } });
-    expect(either.filters.map((f: any) => [f.id, typeof f.value.option])).toEqual(Array(2).fill(["enchant.stat_2954116742", "number"]));
+    expect(either.filters.map((f: any) => [f.id, f.value])).toEqual(["1155", "48006"].map((option) => [`enchant.stat_2954116742|${option}`, {}]));
     // And back in Advanced Trading, as rows it knows.
     for (const r of searchFromQuery({ query }).stats[1]!.rows) expect(statText(r.id)).toBe("Allocates Devastation");
   });

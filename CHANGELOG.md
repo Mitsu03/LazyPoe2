@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- Price check: the lines a unique draws from a list can be ticked and searched, such as "Grants Lesser Molten Affinity" on Pale Sovereign's Demand. All 97 Affinities of the trade site are known (19 Lesser, 59 Moderate, 19 Greater), alone or in any combination, and those the site adds later will be with the daily data. The same goes for "Passives in Radius of … can be Allocated", keystones, "Legacy of …", ring sizes, and "+# to Level of all … Skills", whose value is now searched too.
+- These searches found nothing even when the line was known: passives instilled on an amulet or allocated by an item ("Allocates …") are now searched the way the trade site expects.
+- The game's own notes, "(...)" and "Unscalable Value", are no longer shown on the lines, in the price check, the mod check and the comparisons.
+
+**Changed**
+
+- These lines are ticked at first on a unique, like a rolled value, as they tell copies apart. Options → Price check → A unique's lines ticked at first still decides: all of them, or none.
+
 ## 0.3.51
 
 **Price check of crafting bases**

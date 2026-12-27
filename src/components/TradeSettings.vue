@@ -145,7 +145,7 @@ onUnmounted(() => unlisten?.());
     <p class="name next">{{ t("A unique's lines ticked at first") }}</p>
     <label class="check">
       <input type="radio" name="trade-unique" :checked="(trade().uniqueTicks ?? 'rolled') === 'rolled'" @change="update({ uniqueTicks: 'rolled' })" />
-      {{ t("Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)") }}
+      {{ t("Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)") }}
     </label>
     <label class="check">
       <input type="radio" name="trade-unique" :checked="trade().uniqueTicks === 'all'" @change="update({ uniqueTicks: 'all' })" />

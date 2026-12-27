@@ -73,16 +73,24 @@ const LOCAL_LANGUAGES = GAME_LANGUAGES.filter((l): l is Exclude<GameLanguage, "e
 export const localData = (data: ModData, language: string | undefined): LocalData | undefined =>
   LOCAL_LANGUAGES.some((l) => l === language) ? data[language as Exclude<GameLanguage, "en">] : undefined;
 
+/** The clients in other languages can leave an affinity's name in English ("賦予Lesser Bewitchment Affinity"), even
+ *  where the trade site translates it: that name is one stat's. */
+function affinityStat(line: string, data: ModData): string | undefined {
+  const name = /[a-z' ]+ affinity$/.exec(statKey(line))?.[0].trim().split(" ") ?? [];
+  return name.map((_, i) => `grants ${name.slice(i).join(" ")}`).find((key) => data.trade?.[key]);
+}
 /** The English stat key of a copied line, whatever its language; undefined for a text no language knows. */
 export function knownStat(line: string, data: ModData, item?: ParsedItem): string | undefined {
   const own = item && localData(data, item.language);
   const told = item?.statKeys?.[memoryKey(line, own)];
   if (told) return told;
+  // A text of the trade site as it is, in English: no language's own ("Vaal Pact" on any copy).
+  if (data.trade?.[statKey(line)]) return statKey(line);
   for (const language of LOCAL_LANGUAGES) {
     const english = localStats(line, data[language])[0]?.english;
     if (english) return english;
   }
-  return undefined;
+  return affinityStat(line, data);
 }
 /** The line in English, in small letters, with its own values; as it is when no language knows it. */
 export function englishLine(line: string, data: ModData): string {

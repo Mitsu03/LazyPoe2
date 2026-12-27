@@ -406,6 +406,11 @@ export const everyWord = (pick: (words: GameWords) => RegExp | undefined): RegEx
 /** "賦予技能: 等級 16 錨落 (最大等級 18)". */
 const MAX_LEVEL = /\s*[(（]最大等級 ?\d+[)）]$/;
 const UNSCALABLE = everyWord((w) => w.unscalable);
+/** The modifier line without the advanced copy's notes: "(...)" or "()", put after a choice drawn from a list
+ *  ("Grants Lesser Molten Affinity(...)", "Passives in Radius of Emergency Aid() can be Allocated") where a
+ *  number has its range, and " — Unscalable Value". */
+export const withoutNotes = (line: string): string =>
+  UNSCALABLE.reduce((text, re) => text.replace(re, ""), line.replace(/\s*\((?:\.\.\.|…)?\)/g, ""));
 /** The line without what the game adds after it: "(implicit)", "(rune)"…, " — Unscalable Value". */
 export const bareLine = (line: string): string =>
   UNSCALABLE.reduce((text, re) => text.replace(re, ""), line).replace(MAX_LEVEL, "").replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");

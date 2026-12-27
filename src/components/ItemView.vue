@@ -844,7 +844,7 @@ onUnmounted(() => headObserver.disconnect());
       <h3 class="tab-label">{{ t("Unique modifiers") }}</h3>
       <ul class="current">
         <li v-for="(mod, i) in uniqueMods" :key="i" class="glass-row" :data-role="mod.kind === 'implicit' ? 'implicit' : 'defence'" :class="{ implicit: mod.kind === 'implicit' }">
-          <span class="mod-lines"><span v-for="line in mod.lines" :key="line"><GameTerms :text="line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, '')" /></span></span>
+          <span class="mod-lines"><span v-for="line in mod.lines" :key="line"><GameTerms :text="line" /></span></span>
         </li>
       </ul>
     </div>

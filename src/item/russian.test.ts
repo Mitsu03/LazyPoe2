@@ -70,7 +70,7 @@ describe("real copies of Russian clients", () => {
     const unknown = items.flatMap(([, i]) => (i.mods.length ? tradeRows(i, modData).unknown : []));
     // The first three are the same in English: a text changed since, a skill and runes the app's data leaves out.
     expect(unknown).toEqual([
-      "Похищение восстанавливает здоровье в зависимости как от вашего физического урона, так и от вашего урона от молнии — Неизменяемое значение",
+      "Похищение восстанавливает здоровье в зависимости как от вашего физического урона, так и от вашего урона от молнии",
       "Дарует умение: Бросок копья",
       "50% увеличение урона от атак по редким или уникальным врагам",
       "Наносит 5% от урона в виде дополнительного урона от каждой стихии",

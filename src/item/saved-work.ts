@@ -7,7 +7,7 @@ import { craftContext, craftMethods, type CraftMethod } from "./craft-catalogue"
 import { NOT_RECALCULATED } from "./craft-simulation";
 import { sameLines, withoutValues } from "./quality";
 import type { CraftLog, CraftSession, CraftState, CraftStep } from "./craft-simulation";
-import { GAME_LANGUAGES } from "./game-words";
+import { GAME_LANGUAGES, withoutNotes } from "./game-words";
 import type { ParsedItem, ParsedMod } from "./parser";
 import type { ModData } from "./possible-mods";
 import type { UtilityAssumptions } from "./utility-crafting";
@@ -125,7 +125,8 @@ const LIFTED_STOPS = ["This modifier changes how many modifiers the item can hav
 const MOD_KINDS = ["prefix", "suffix", "implicit", "unique", "other"];
 function readMod(x: unknown): ParsedMod | undefined {
   const m = raw(x);
-  const lines = texts(m.lines);
+  // Saved up to 0.3.51 with the copy's own notes, which a copy read now doesn't keep.
+  const lines = texts(m.lines).map(withoutNotes);
   if (!MOD_KINDS.includes(m.kind) || !lines.length) return undefined;
   return { ...only(m, ["qualifier", "name", "family", "change"], isText), ...only(m, ["tier"], isNumber), kind: m.kind, tags: texts(m.tags), lines };
 }

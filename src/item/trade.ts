@@ -334,6 +334,11 @@ interface StatLine {
   reduced?: boolean;
 }
 
+/** A stat with a choice: the site has one entry for each, "<stat>|<option>" ("Grants Lesser Molten Affinity"). */
+const isChoice = (id: string | undefined) => !!id?.includes("|");
+/** Whether a line has a value to compare. The number of a jewel that conquers its passives is a seed: neither
+ *  more nor less is better. */
+const hasValue = (value: number | undefined, id: string | undefined, english: string) => value !== undefined && !(isChoice(id) && /\bconquered by\b/.test(english));
 /** A tablet's "10 uses remaining": the trade site lists the singular text only. */
 const oneUse = (key: string) => key.replace(/# uses remaining$/, "# use remaining");
 function statId(english: string, kind: "explicit" | "implicit" | "rune", local: boolean, data: ModData): { id?: string; sign: number; alts?: string[] } {
@@ -545,7 +550,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
         same.tier = Math.min(same.tier ?? 99, mod.tier ?? 99);
         return;
       }
-      lines.push({ key: `m${m}l${l}`, line, english, group, id, alts, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier, reduced: sign < 0 });
+      lines.push({ key: `m${m}l${l}`, line, english, group, id, alts, value: (value ?? 0) * sign, flag: !hasValue(value, id, english), range, tier: mod.tier, reduced: sign < 0 });
     });
   });
 
@@ -559,7 +564,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       const { value, range } = lineValue(line, data, english);
       if (!id) return unknown.push(line);
       const more = kind === "enchant" ? { range, alts, reduced: sign < 0 } : {};
-      lines.push({ key: `${prefix}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, ...more });
+      lines.push({ key: `${prefix}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: !hasValue(value, id, english), ...more });
     });
   // Allocations use the official explicit stat with a discrete option, never an invented ID.
   extra("alloc", "skill", item.allocations, "explicit");
@@ -724,10 +729,11 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       // A unique: its name fixes the item, so the lines whose value was rolled are what tell copies apart.
       // Granted skills and runes stay unticked (runes can be swapped).
       const ticks = preset === "exact" ? "all" : (options.uniqueTicks ?? "rolled");
+      // Drawn from a list ("Grants Lesser Molten Affinity"): rolled too, though it has no range.
       // Its implicits too: a unique's implicit can be rolled ("Has 1(1-2) Charm Slot").
       const line = (x: TradeRow) =>
         (x.group === "unique" || x.group === "implicit" || (x.group === "enchant" && preset === "exact")) &&
-        (ticks === "all" || (ticks === "rolled" && !!x.range && x.range[0] !== x.range[1]));
+        (ticks === "all" || (ticks === "rolled" && (isChoice(x.target.id) || (!!x.range && x.range[0] !== x.range[1]))));
       // Totals, defences and DPS follow the same option as on other items.
       checked = r.parts ? totalTicked(r, line) : line(r) && ownRow(r);
     } else if (preset !== "base") {
@@ -735,7 +741,7 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
         checked = totalTicked(r, (part) => isMod(part) && wanted(part));
       } else if (isMod(r)) {
         checked = ownRow(r) && wanted(r);
-      } else if (r.group === "skill" && r.target.id.includes("|")) {
+      } else if (r.group === "skill" && isChoice(r.target.id)) {
         checked = true;
       } else if (r.group === "enchant") {
         // Added to the item after it dropped, and few share it: up to the user, unless everything is asked.
@@ -770,11 +776,9 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
   if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType,options.states?.corrupted);
   const filters: object[] = [];
-  /** A stat with a choice ("Allocates …") is asked by its option, not by a value. */
-  const statFilter = (target: string, value: object) => {
-    const [id, option] = target.split("|");
-    return { id, value: option === undefined ? value : { option: Number(option) }, disabled: false };
-  };
+  /** A stat with a choice ("Allocates …") is asked by the site's whole id, "<stat>|<option>". With the option as
+   *  the value, the site finds nothing (28 December 2026: 0 listings, against 990 for Lesser Molten Affinity). */
+  const statFilter = (id: string, value: object) => ({ id, value, disabled: false });
   const either: object[] = [];
   const equipment: Record<string, { min?: number; max?: number }> = {};
   const byType: typeof equipment = {};

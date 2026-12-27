@@ -199,8 +199,8 @@ describe("unique with runes and a granted skill", () => {
     expect(row("Curses you inflict can affect Hexproof Enemies")).toMatchObject({ group: "unique", target: { id: "explicit.stat_1367119630" }, flag: true });
     expect(row("Withered you inflict has infinite Duration").target.id).toBe("explicit.stat_1354656031");
     // Fixed: not ticked by "rolled", ticked by "all".
-    expect(ticked({})).not.toContain("Curses you inflict have infinite Duration — Unscalable Value");
-    expect(ticked({ uniqueTicks: "all" })).toContain("Curses you inflict have infinite Duration — Unscalable Value");
+    expect(ticked({})).not.toContain("Curses you inflict have infinite Duration");
+    expect(ticked({ uniqueTicks: "all" })).toContain("Curses you inflict have infinite Duration");
   });
 
   it("ticks the rolled lines, all of them, or none, as the options say", () => {
