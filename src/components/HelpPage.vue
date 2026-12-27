@@ -102,6 +102,7 @@ const sections = computed<Section[]>(() => {
         "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.",
         "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.",
         "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.",
+        "An unidentified unique: the uniques the trade site lists on its base are shown. Press Price next to one to search identified copies of it; nothing is searched before you press. LazyPoe2 can't tell which one your item is, and the list may be incomplete. “Back to the unidentified item” shows its own prices again.",
         "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.",
         "The item's sockets have their own rows too, unticked at first. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't.",
         "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.",

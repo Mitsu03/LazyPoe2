@@ -20,11 +20,11 @@ import { gradeColourOf, itemGrades, itemVerdict, type ItemRules } from "../item/
 import { basesTooltip } from "../item/bases-tooltip";
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
-import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../mod-data";
-import { t } from "../i18n";
+import { t, tradeTexts } from "../i18n";
 import { LEAGUE_UNKNOWN } from "../league";
 import type { ParsedItem } from "../item/parser";
 import {
@@ -50,6 +50,7 @@ import {
   type ItemStates,
   type SearchRarity,
 } from "../item/trade";
+import { possibleUniques, UNIQUES_READ_ON, type PossibleUnique } from "../item/possible-uniques";
 import { startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
 import { debugLog } from "../debug";
 import { currencyName, errorText } from "../item/listing";
@@ -118,6 +119,11 @@ function setLevelLimit(text: string) {
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
 /** Corrupted, Mirrored, Sanctified, Fractured: with or without at first, changed by the user. */
 const states = ref<ItemStates>(startStates());
+/** An unidentified unique: what it can be, and the one whose identified copies are searched instead (a click only). */
+const uniques = computed(() => possibleUniques(props.item, found.value));
+const asUnique = shallowRef<PossibleUnique>();
+/** Its name in the interface language, when the data has it. */
+const uniqueName = (u: PossibleUnique) => tradeTexts()?.text(u.name) ?? u.name;
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -222,7 +228,7 @@ function toggleExclusions() {
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, minUnidentifiedTier: minimumTier.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, minUnidentifiedTier: minimumTier.value, asUnique: asUnique.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
 /** An item whose base and kind are unknown, or no league yet: says so, and no search is sent. */
@@ -241,7 +247,9 @@ async function search() {
 }
 
 // Prices: the same search, sent from the app to the trade site, cheapest first.
-type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number; at:number; reused:boolean };
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number; at:number; reused:boolean;
+  /** The possible unique these prices are of (undefined: the item as copied). */
+  unique?: PossibleUnique };
 const results = ref<SearchResults | null>(null);
 const loading = ref(false);
 const priceError = ref("");
@@ -286,10 +294,11 @@ async function searchPrices(fresh = false) {
   const query = currentQuery();
   const currency = priceCurrency.value;
   const exclusions=[...excludedCurrencies.value];
+  const unique = asUnique.value;
   await runSearch(
     () => invoke<SearchAnswer>("trade_search", { league: props.league, query, fresh }),
     async (r) => {
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0, ...answeredAt(r) };
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0, unique, ...answeredAt(r) };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
     // The listings chosen in the options: 10 a request.
@@ -302,6 +311,20 @@ async function searchPrices(fresh = false) {
   );
   nextTick(() => emit("layout"));
 }
+/** The unidentified item's own prices, kept while a possible unique's are shown: going back sends nothing. */
+let ownResults: SearchResults | null = null;
+/** The prices of one of the possible uniques, or of the item as copied again. The others' never stay under its name. */
+function showUnique(u?: PossibleUnique) {
+  if (loading.value || u === asUnique.value) return;
+  if (!asUnique.value) ownResults = results.value;
+  asUnique.value = u;
+  results.value = null;
+  priceError.value = "";
+  if (!u && ownResults) {
+    results.value = ownResults;
+    nextTick(() => emit("layout"));
+  } else searchPrices();
+}
 // Each new item: its prices searched once, right away (two requests; none when the same search was
 // answered less than two minutes ago, see trade_cache.rs).
 onUnmounted(() => { runSearch.invalidate(); results.value = null; });
@@ -309,6 +332,8 @@ watch([found, () => props.league], () => {
   runSearch.invalidate();
   loading.value = false;
   results.value = null;
+  asUnique.value = undefined;
+  ownResults = null;
   searchPrices();
 }, { immediate: true });
 
@@ -322,8 +347,24 @@ watch([found, () => props.league], () => {
     </header>
     <div v-if="item.unidentified" class="pane hidden-mods">
       <b>{{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</b>
-      <p v-for="note in unidentifiedNotes(item, baseSearched)" :key="note">{{ t(note) }}</p>
+      <template v-if="!asUnique"><p v-for="note in unidentifiedNotes(item, baseSearched)" :key="note">{{ t(note) }}</p></template>
     </div>
+    <section v-if="uniques.length" class="pane uniques">
+      <h3>{{ t("Uniques it can be") }} ({{ uniques.length }})</h3>
+      <p>{{ t("The uniques the trade site lists on this base ({date}). LazyPoe2 can't tell which one it is, nor how likely each one is, and the list may be incomplete.", { date: UNIQUES_READ_ON }) }}</p>
+      <ul>
+        <li v-for="u in uniques" :key="u.name + u.disc" :class="{ shown: u === asUnique }">
+          <span class="unique-name">{{ uniqueName(u) }}<small v-if="u.disc" :title="t('An old version, marked legacy by the trade site')"> ({{ t("legacy") }})</small></span>
+          <button type="button" class="small" :class="{ active: u === asUnique }" :aria-pressed="u === asUnique" :disabled="loading" :title="t('Searches the trade site for identified copies of {name}. It counts towards the site\'s limit.', { name: uniqueName(u) })" @click="showUnique(u)">
+            {{ u === asUnique ? t("Shown") : t("Price") }}
+          </button>
+        </li>
+      </ul>
+      <div v-if="asUnique" class="as-unique">
+        <p>{{ t("Prices of identified copies of {name}: your item may be another unique.", { name: uniqueName(asUnique) }) }}</p>
+        <button type="button" class="small" :disabled="loading" @click="showUnique()">{{ t("Back to the unidentified item") }}</button>
+      </div>
+    </section>
     <p v-if="ownScore" class="pane own-score" :style="{ color: readable(ownScore.verdict?.color ?? 'var(--muted)') }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
     </p>
@@ -353,7 +394,7 @@ watch([found, () => props.league], () => {
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: item.baseLabel ?? found.base }) }}
     </label>
-    <label v-if="!found.unique || item.unidentified" class="check base" :title="t('Only items of this rarity, as on the trade site')">
+    <label v-if="(!found.unique || item.unidentified) && !asUnique" class="check base" :title="t('Only items of this rarity, as on the trade site')">
       {{ t("Rarity") }}
       <select v-model="rarity" class="rarity">
         <option value="any">{{ t("Any rarity (no filter)") }}</option>
@@ -378,7 +419,7 @@ watch([found, () => props.league], () => {
       {{ t("Item level minimum") }}
       <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" :aria-label="t('Item level minimum')" @click.stop />
     </label>
-    <label v-if="item.unidentifiedTier" class="check base" :title="t('Unidentified items show a tier: only those of this tier or higher.')">
+    <label v-if="item.unidentifiedTier && !asUnique" class="check base" :title="t('Unidentified items show a tier: only those of this tier or higher.')">
       <input v-model="useTier" type="checkbox" />
       {{ t("Unidentified tier minimum") }}
       <input v-model="tierInput" class="level" type="number" min="1" step="1" :aria-label="t('Unidentified tier minimum')" @click.stop />
@@ -494,13 +535,15 @@ watch([found, () => props.league], () => {
       <LoginNote />
       <TradeError v-if="priceError" :key="priceError" :error="priceError" />
       <template v-if="results">
+        <p v-if="results.unique" class="prices-of">{{ t("{name}, identified copies", { name: uniqueName(results.unique) }) }}</p>
+        <p v-else-if="uniques.length" class="prices-of">{{ t("Unidentified items of this base") }}</p>
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
           <span v-if="results.unpriced"> · {{ t("{n} fetched listings had no usable price and were omitted.", { n: results.unpriced }) }}</span>
           <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
-        <p v-if="item.unidentified && !results.total" class="none-listed">{{ t(NO_UNIDENTIFIED) }}</p>
+        <p v-if="item.unidentified && !results.total" class="none-listed">{{ results.unique ? t("No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.") : t(NO_UNIDENTIFIED) }}</p>
         <SearchAge :at="results.at" :reused="results.reused" :busy="loading" :stale="stale" @refresh="searchPrices(true)" />
         <TradeListings
           v-if="results.listings.length"
@@ -529,6 +572,16 @@ p { margin: 0; }
 .own-score { padding-block: 0.2em; }
 .hidden-mods { padding: 0.35em 0.75em; color: var(--text2); font-size: calc(var(--u) * 0.9); line-height: 1.25; }
 .hidden-mods b { color: var(--warn); }
+.uniques { color: var(--text2); font-size: calc(var(--u) * 0.9); line-height: 1.25; }
+.uniques h3 { margin: 0; color: var(--text); font-size: inherit; }
+.uniques ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: 0.2em 0.9em; max-height: 16em; margin: 0.35em 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.uniques li { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+.unique-name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.uniques li.shown .unique-name { font-weight: 700; }
+.uniques button { flex: none; }
+.as-unique { display: flex; align-items: center; gap: 0.6em; margin-top: 0.4em; }
+.as-unique p { flex: 1; min-width: 0; color: var(--warn); }
+.prices .prices-of { padding: 0.15em 0.9em 0; color: var(--text); font-weight: 700; }
 .prices .none-listed { padding: 0 0.9em; color: var(--warn); }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25em; }
 .craft-row { padding: 0.35em 0.45em; color: var(--text2); font-size: calc(var(--u) * 0.84); line-height: 1.2; }

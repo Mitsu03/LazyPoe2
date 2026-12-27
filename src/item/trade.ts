@@ -13,6 +13,7 @@ import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possib
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
 import { gemQuery } from "./gem-trade";
+import type { PossibleUnique } from "./possible-uniques";
 
 export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 
@@ -32,6 +33,8 @@ export interface TradeOptions {
   minItemLevel?: number;
   /** Unidentified items only: the lowest tier shown on them; set in the panel. */
   minUnidentifiedTier?: number;
+  /** An unidentified unique: identified copies of this unique instead; chosen in the panel. */
+  asUnique?: PossibleUnique;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
@@ -757,16 +760,19 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
       either.push({ type: "count", value: { min: 1 }, filters: [r.target.id, ...r.target.alts].map((id) => statFilter(id, value)) });
     else filters.push(statFilter(r.target.id, value));
   }
+  const asUnique = item.unidentified && found.unique && found.resolved ? options.asUnique : undefined;
   const byCategory = !!found.category && (!found.resolved || (!found.unique && !options.sameBase));
   // An unidentified item: its own rarity unless another is asked for, uniques included.
   const wanted = options.rarity ?? (item.unidentified ? startRarity(item, options.rarityFilter) : "any");
-  const rarity = found.unique && !item.unidentified ? "unique" : wanted !== "any" ? wanted : found.unique ? undefined : "nonunique";
+  const rarity = asUnique || (found.unique && !item.unidentified) ? "unique" : wanted !== "any" ? wanted : found.unique ? undefined : "nonunique";
   const typeFilters: Record<string, unknown> = rarity ? { rarity: { option: rarity } } : {};
   if (byCategory) typeFilters.category = { option: found.category };
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const states = { ...startStates(), ...options.states };
   const asked: [string, object][] = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
-  if (item.unidentified) {
+  // Said in the search too, so that every price shown is really of an identified copy.
+  if (asUnique) asked.push(["identified", { option: "true" }]);
+  else if (item.unidentified) {
     asked.push(["identified", { option: "false" }]);
     if (options.minUnidentifiedTier) asked.push(["unidentified_tier", { min: options.minUnidentifiedTier }]);
   }
@@ -781,6 +787,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     },
   };
   if (!byCategory && found.resolved) query.type = found.base;
+  if (asUnique) query.name = asUnique.disc ? { option: asUnique.name, discriminator: asUnique.disc } : asUnique.name;
   // An unidentified unique's name isn't known: whatever the copy has there is never sent as one.
   if (found.unique && item.name && !item.unidentified) query.name = item.englishName ?? item.name;
   return { query, sort: { price: "asc" } };

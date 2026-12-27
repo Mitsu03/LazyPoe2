@@ -36,7 +36,7 @@ const features = computed<Feature[]>(() => {
       icon: "coins",
       name: "Price check",
       key: keys?.tradeSearch,
-      text: "The item's price on the trade site, with its search editable in the overlay.",
+      text: "The item's price on the trade site, with its search editable in the overlay. An unidentified unique also shows the uniques it can be, each with a button for its price.",
     },
     {
       icon: "hammer",

@@ -65,6 +65,68 @@ it("price check of a unique: said in words, no score, no preset, its listings wi
   close();
 });
 
+const searches = () => calls.invoke.mock.calls.filter(([c]) => c === "trade_search").length;
+const button = (root: ViewNode, text: string) => root.all("button").find((b) => b.text.trim() === text)!;
+const row = (root: ViewNode, name: string) => root.all("section", "uniques")[0]!.all("li").find((li) => li.text.includes(name))!;
+
+it("the uniques it can be: listed without a search, priced on a click, and back without another one", async () => {
+  const { root, problems, close } = await open(TradePanel as Component, DIAMOND);
+  const list = root.all("section", "uniques")[0]!;
+  expect(list.all("li").length).toBeGreaterThanOrEqual(8);
+  expect(list.text).toContain("can't tell which one it is");
+  expect(list.text).toContain("may be incomplete");
+  expect(searches()).toBe(1);
+  expect(root.all("p", "prices-of")[0]!.text).toBe("Unidentified items of this base");
+
+  await click(row(root, "Megalomaniac").all("button")[0]!);
+  await flush();
+  expect(searches()).toBe(2);
+  expect(lastQuery()).toMatchObject({ name: "Megalomaniac", type: "Diamond", filters: { misc_filters: { filters: { identified: { option: "true" } } } } });
+  expect(root.all("p", "prices-of")[0]!.text).toBe("Megalomaniac, identified copies");
+  expect(list.text).toContain("Prices of identified copies of Megalomaniac: your item may be another unique.");
+  expect(row(root, "Megalomaniac").all("button")[0]!.text.trim()).toBe("Shown");
+  // What was said of the unidentified prices isn't said of these.
+  expect(root.all("div", "hidden-mods")[0]!.text).not.toContain("these are the prices of unidentified");
+  // Pressed again: nothing more is sent.
+  await click(row(root, "Megalomaniac").all("button")[0]!);
+  expect(searches()).toBe(2);
+
+  await click(button(root, "Back to the unidentified item"));
+  await flush();
+  expect(searches()).toBe(2);
+  expect(root.all("p", "prices-of")[0]!.text).toBe("Unidentified items of this base");
+  expect(root.all("tr").length).toBeGreaterThan(0);
+  expect(root.text).not.toContain("ticks changed: search again");
+  await click(button(root, "Search prices (0)"));
+  expect(lastQuery().name).toBeUndefined();
+  expect(problems).toEqual([]);
+  close();
+});
+
+it("a refused search never leaves other prices under the unique's name; none listed is said", async () => {
+  const { root, close } = await open(TradePanel as Component, DIAMOND);
+  const answer = calls.invoke.getMockImplementation()!;
+  calls.invoke.mockImplementation(async (command: string, args: any) => { if (command === "trade_search") throw "wait:30"; return answer(command, args); });
+  await click(row(root, "The Adorned").all("button")[0]!);
+  await flush();
+  expect(root.all("p", "prices-of")).toHaveLength(0);
+  expect(root.all("table")).toHaveLength(0);
+  calls.invoke.mockImplementation(answer);
+  ids = [];
+  await click(row(root, "From Nothing").all("button")[0]!);
+  await flush();
+  expect(root.all("p", "none-listed")[0]!.text).toContain("No identified copy of this unique");
+  close();
+});
+
+it("no list for a rare, nor for a base without a known unique", async () => {
+  for (const text of [GLOVES, DIAMOND.replace("Diamond", "Quite New Jewel")]) {
+    const { root, close } = await open(TradePanel as Component, text);
+    expect(root.all("section", "uniques")).toHaveLength(0);
+    close();
+  }
+});
+
 it("nothing listed: said in words", async () => {
   ids = [];
   const { root, close } = await open(TradePanel as Component, GLOVES);

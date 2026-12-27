@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**What an unidentified unique can be**
+
+- Price check of an unidentified unique: the uniques the trade site lists on its base are shown (Megalomaniac, From Nothing, The Adorned… for a Diamond), with the day that list was read. LazyPoe2 can't tell which one the item is, nor how likely each one is, and says that the list may be incomplete. Old versions the trade site marks as legacy come last, with that mark. No list when no unique is known on the base.
+- **Price** next to a name searches identified copies of that unique, only when pressed: one search each time, through the same limits as the others. The name stands above the prices, and "Back to the unidentified item" shows the item's own prices again without a new search.
+
 ## 0.3.48
 
 **Price check of unidentified items**
