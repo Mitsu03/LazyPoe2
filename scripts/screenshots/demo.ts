@@ -246,6 +246,7 @@ const settings = {
   trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "normal-magic" },
   chatCommands: params.get("chat") === "1",
   travelAccepted: 0,
+  tradeLogin: 0,
   playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
@@ -269,7 +270,7 @@ mockWindows(view === "overlay" ? "overlay" : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
-let travel = { on: !!params.get("travel"), login: params.get("travel") === "login", state: params.get("login") ?? "unknown" };
+let travel = { on: ["on", "login"].includes(params.get("travel") ?? ""), login: ["login", "saved"].includes(params.get("travel") ?? ""), state: params.get("login") ?? "unknown" };
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -325,18 +326,18 @@ mockIPC(
             ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),
           ],
         };
-      // &travel=on|login: turned on, without or with a (made up) login. &login=recognised|ignored|refused.
+      // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused.
       case "travel_status":
         return travel;
       case "travel_turn_on":
-        travel = { on: true, login: false, state: "unknown" };
+        travel = { ...travel, on: true };
         return travel;
       case "travel_turn_off":
-        travel = { on: false, login: false, state: "unknown" };
+        travel = { ...travel, on: false };
         return travel;
       case "travel_sign_in":
       case "travel_sign_out":
-        travel = { on: true, login: cmd === "travel_sign_in", state: "unknown" };
+        travel = { on: cmd === "travel_sign_in" && travel.on, login: cmd === "travel_sign_in", state: "unknown" };
         return travel;
       case "trade_travel":
         // &refuse=…: the error of the app.

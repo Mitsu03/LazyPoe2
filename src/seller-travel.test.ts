@@ -78,7 +78,11 @@ describe("the code keeps the limits", () => {
     expect(code(buildRs)).toContain('"travel_turn_on"');
     // The acceptance is written in one place, from the ticked box.
     expect(found(rust, /travel_accepted = (?!=)([^;]+);/g)).toEqual([
-      "backup.rs: current.travel_accepted", "settings.rs: 0", "settings.rs: settings.travel_accepted", "trade_session.rs: 0", "trade_session.rs: NOTICE",
+      "backup.rs: current.travel_accepted", "settings.rs: 0", "settings.rs: settings.travel_accepted", "trade_session.rs: 0", "trade_session.rs: 0", "trade_session.rs: NOTICE",
+    ]);
+    // Nor does a file or a window say that a login may be used.
+    expect(found(rust, /trade_login = (?!=)([^;]+);/g)).toEqual([
+      "backup.rs: current.trade_login", "settings.rs: settings.trade_login", "trade_session.rs: 0", "trade_session.rs: LOGIN_NOTICE", "trade_session.rs: LOGIN_NOTICE",
     ]);
   });
 
@@ -121,19 +125,25 @@ describe("the warning and its explanation", () => {
     const info = await import("./travel-info");
     expect(info.TRAVEL_WARNING).toBe("⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.");
     expect(info.TRAVEL_ACCEPT).toBe("I understand that my account could be sanctioned or banned, and I turn this on at my own risk.");
-    // The login also goes with the searches: said under the warning, in the explanation and in the help.
-    expect(info.TRAVEL_SEARCHES).toContain("with each price check and each search");
+    // The login goes with the searches, travel on or off: said before it is saved, with its risk, in the
+    // explanation and in the help.
+    expect(info.LOGIN_USE).toContain("your price checks and searches go to www.pathofexile.com with your account");
+    expect(info.LOGIN_USE).toContain("not faster ones");
+    expect(info.LOGIN_RISK).toContain("GGG has not documented these searches, nor this use of your login, for other apps");
+    expect(info.LOGIN_RISK).toContain("Sign out to search without an account.");
+    expect(info.LOGIN_SECRET).toContain("Never share it, never post it.");
     expect(info.LOGIN_FACTS.join(" ")).toContain("with each of your price checks and searches");
-    expect(ui["components/TravelSettings.vue"]).toContain("t(TRAVEL_SEARCHES)");
-    expect(ui["components/HelpPage.vue"]).toContain("your login also goes to the trade site with your price checks and searches");
-    expect(ui["components/HelpGuide.vue"]).toContain("which then also goes with your searches");
-    expect(info.TRAVEL_SEARCHES).toContain("To avoid it, sign out or turn this off");
+    const options = ui["components/TravelSettings.vue"]!;
+    for (const text of ["LOGIN_USE", "LOGIN_SECRET", "LOGIN_RISK"]) expect(options.indexOf(`t(${text})`), text).toBeGreaterThan(0);
+    expect(options.indexOf("t(LOGIN_RISK)")).toBeLessThan(options.indexOf('class="sign-in"'));
+    expect(ui["components/HelpPage.vue"]).toContain("your price checks and searches go with your account");
+    expect(ui["components/HelpGuide.vue"]).toContain("turning travel off keeps that login for your searches");
     expect(rust["trade_session.rs"]).toContain(`const IGNORED: &str = "${info.LOGIN_STOPPED}";`);
-    const texts = [info.TRAVEL_WARNING, info.LOGIN_STOPPED, info.TRAVEL_SEARCHES, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
+    const texts = [info.TRAVEL_WARNING, info.LOGIN_STOPPED, info.LOGIN_USE, info.LOGIN_RISK, info.LOGIN_SECRET, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
     const french = new Set(dictionaryKeys(frenchSource, "FR"));
     expect(texts.filter((text) => !french.has(text) || !ES[text] || !RU[text] || !KO[text] || !ZH_HANT[text])).toEqual([]);
-    // A higher limit isn't promised: it isn't measured.
-    expect(texts.filter((text) => /(?:higher|raise|more) .*(?:limit|searches)/i.test(text))).toEqual([]);
+    // More searches: only as measured, dated, and never promised.
+    expect(info.LOGIN_USE).toContain("(measured on 27 December 2026; GGG can change this)");
     // Nothing that plays the risk down.
     expect(texts.filter((text) => /gr[ae]y area|tolerat|\bsafe\b|without (?:being )?ban|reddit|PoE Overlay|temporary/i.test(text))).toEqual([]);
   });
@@ -173,13 +183,15 @@ describe("the views", () => {
 
   /** A list of offers, with travel as the app says it is. */
   async function open(view: "TradeListings" | "ExchangeOffers" | "TravelSettings", status: { on: boolean; login: boolean; state?: string }) {
+    let now = status;
     calls.invoke.mockImplementation(async (command: string) => {
       if (command === "travel_status") return status;
       if (command === "trade_travel") return answerTravel();
-      if (command === "travel_turn_on") return { on: true, login: false };
-      if (command === "travel_sign_in") return { on: true, login: true };
-      if (command === "travel_sign_out") return { on: true, login: false };
-      if (command === "travel_turn_off") return { on: false, login: false };
+      // As trade_session.rs answers: two choices, but no travel without a login once signed out.
+      if (command === "travel_turn_on") return (now = { ...now, on: true });
+      if (command === "travel_sign_in") return (now = { ...now, login: true });
+      if (command === "travel_sign_out") return (now = { on: false, login: false });
+      if (command === "travel_turn_off") return (now = { ...now, on: false });
     });
     const component = (view === "TradeListings" ? await import("./components/TradeListings.vue") : view === "ExchangeOffers" ? await import("./components/ExchangeOffers.vue") : await import("./components/TravelSettings.vue")).default as Component;
     const root = new ViewNode("root");
@@ -191,8 +203,8 @@ describe("the views", () => {
     return { root, errors, houses: () => root.all("button", "hideout"), close: () => app.unmount() };
   }
 
-  it.each(["TradeListings", "ExchangeOffers"] as const)("%s: no button, no risk line while it is off", async (view) => {
-    const { root, houses } = await open(view, { on: false, login: false });
+  it.each([["TradeListings", false], ["ExchangeOffers", false], ["TradeListings", true], ["ExchangeOffers", true]] as const)("%s: no button, no risk line while it is off (login saved: %s)", async (view, login) => {
+    const { root, houses } = await open(view, { on: false, login });
     expect(houses()).toHaveLength(0);
     expect(root.text).not.toMatch(/hideout|More information/);
     expect(calls.invoke.mock.calls.map(([c]) => c)).toEqual(["travel_status"]);
@@ -242,6 +254,9 @@ describe("the views", () => {
   it.each([
     [{ on: false, login: false }, "Searches: without an account."],
     [{ on: true, login: false }, "Searches: without an account."],
+    [{ on: false, login: true, state: "unknown" }, "Searches: with your account."],
+    [{ on: false, login: true, state: "recognised" }, "Searches: with your account, recognised by the trade site."],
+    [{ on: false, login: true, state: "refused" }, "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check."],
     [{ on: true, login: true, state: "unknown" }, "Searches: with your account."],
     [{ on: true, login: true, state: "recognised" }, "Searches: with your account, recognised by the trade site."],
     [{ on: true, login: true, state: "ignored" }, "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check."],
@@ -265,11 +280,11 @@ describe("the views", () => {
     const { root } = await open("TravelSettings", { on: false, login: false });
     expect(root.text).toContain(TRAVEL_WARNING);
     expect(root.text).toContain(TRAVEL_ACCEPT);
-    // No login asked for while it is off.
-    expect(root.all("input", "secret")).toHaveLength(0);
+    // The login is a choice of its own: its field is there, travel on or off.
+    expect(root.all("input", "secret")).toHaveLength(1);
     const turnOn = root.all("button", "turn-on")[0]!;
     expect(turnOn.props.disabled).toBe(true);
-    const box = root.all("input")[0]! as ViewNode & { checked?: boolean };
+    const box = root.all("label", "accept")[0]!.all("input")[0]! as ViewNode & { checked?: boolean };
     box.checked = true;
     box.listeners.change!({});
     await flush();
@@ -277,14 +292,55 @@ describe("the views", () => {
     await click(turnOn);
     await flush();
     expect(sent("travel_turn_on")).toEqual([{ accepted: true }]);
-    // On: the warning stays, the login can be given, and turned off again.
+    // On: the warning stays, and it can be turned off again.
     expect(root.text).toContain(TRAVEL_WARNING);
     expect(root.all("input", "secret")).toHaveLength(1);
     await click(root.all("button", "turn-off")[0]!);
     await flush();
     expect(sent("travel_turn_off")).toHaveLength(1);
-    expect(root.all("input", "secret")).toHaveLength(0);
+    expect(root.all("input", "secret")).toHaveLength(1);
     expect(root.all("button", "turn-on")[0]!.props.disabled).toBe(true);
+  });
+
+  it("a login without travel, then travel, turned off again: the login stays; Sign out ends both", async () => {
+    const { root } = await open("TravelSettings", { on: false, login: false });
+    const line = () => root.all("p", "searches-state")[0]!.text;
+    const field = root.all("input", "secret")[0]! as ViewNode & { _assign?: unknown };
+    field.value = "0123456789abcdef0123456789abcdef";
+    field.listeners.input!({ target: field });
+    await flush();
+    await click(root.all("button", "sign-in")[0]!);
+    await flush();
+    expect(sent("travel_sign_in")).toHaveLength(1);
+    expect(line()).toBe("Searches: with your account.");
+    expect(root.all("button", "turn-on")).toHaveLength(1);
+    // Never shown again.
+    expect(root.all("input", "secret")[0]!.props.value).toBe("******");
+
+    const box = root.all("label", "accept")[0]!.all("input")[0]! as ViewNode & { checked?: boolean };
+    box.checked = true;
+    box.listeners.change!({});
+    await flush();
+    await click(root.all("button", "turn-on")[0]!);
+    await flush();
+    await click(root.all("button", "turn-off")[0]!);
+    await flush();
+    expect(line()).toBe("Searches: with your account.");
+    expect(root.text).toContain("A saved login stays, for your searches.");
+    expect(sent("travel_sign_out")).toEqual([]);
+
+    await click(root.all("button", "sign-out")[0]!);
+    await flush();
+    expect(line()).toBe("Searches: without an account.");
+    expect(root.all("button", "turn-on")).toHaveLength(1);
+  });
+
+  it("turned off, a click still on its way sends nothing, and Rust refuses it too", async () => {
+    await open("TradeListings", { on: false, login: true });
+    const { travelTo } = await import("./travel");
+    expect(await travelTo(TICKET, () => {})).toBe(false);
+    expect(sent("trade_travel")).toEqual([]);
+    expect(rust["trade.rs"]).toContain("travel_login(trade_session::on(&app), || trade_session::usable(&app)).ok_or(NO_LOGIN)?");
   });
 
   it("“More information about this” gives the exact quotes and opens the official pages", async () => {

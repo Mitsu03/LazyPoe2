@@ -941,12 +941,26 @@ export const ZH_HANT: Record<string, string> = {
   "Turned off": "已關閉",
   "Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.":
     "在刊登旁加上房屋按鈕：點擊一次即可讓您的角色前往賣家的藏身處。除非您開啟，否則為關閉。",
-  "It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.":
-    "這需要您在 Path of Exile 網站的登入（POESESSID）。任何取得它的人都能以您的身分登入：絕不要分享或公開。",
   "Turn on": "開啟",
-  "Turn off and delete my login": "關閉並刪除我的登入",
   "Sign out": "登出",
   "Trade-site login": "交易網站登入",
+  "With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).": "儲存登入後，您的查價與搜尋會以您的帳號傳送到 www.pathofexile.com。網站因此允許更多次搜尋，但不會更快：5 分鐘內最多 60 次，而非 30 次，每分鐘仍為 15 次（2026 年 12 月 27 日測得；GGG 可能會更改）。",
+  "At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.": "風險自負：GGG 未向其他應用程式公開說明這些搜尋，也未說明這樣使用您的登入，且網站可以將它們與您的帳號連結。若要不使用帳號搜尋，請登出。",
+  "Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.": "您的登入就是 Path of Exile 網站的 POESESSID。它可以存取您的帳號：任何取得它的人都能以您的身分登入。絕不要分享或公開。",
+  "It also needs your trade-site login, above.": "它還需要上方的交易網站登入。",
+  "It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account.": "它只會透過 HTTPS 傳送到 www.pathofexile.com：隨您的每次查價與搜尋及其刊登一起傳送，若您開啟了前往功能，也會在前往時傳送。網站只向已登入的帳號提供前往憑證。",
+  "“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches.": "「登出」會將它從這台電腦刪除並關閉前往功能。「關閉」只會停止前往：登入會保留，供您搜尋使用。",
+  "Turn off": "關閉",
+  "Travel to hideout is off. A saved login stays, for your searches.": "「前往藏身處」已關閉。已儲存的登入會保留，供您搜尋使用。",
+  "Travel to hideout is on.": "「前往藏身處」已開啟。",
+  "Paste it here and click Save. Your next search goes with your account.": "貼到這裡並點擊「儲存」。您的下一次搜尋會使用您的帳號。",
+  "Login deleted from this PC. Travel to hideout is off.": "登入已從這台電腦刪除。「前往藏身處」已關閉。",
+  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.": "預設關閉，風險自負：請閱讀「選項 → 查價」中的警告與「關於此事的更多資訊」。在該處儲存您的交易網站登入，然後勾選方塊並開啟前往功能。",
+  "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.": "在同一處的「關閉」會移除按鈕，並保留您的登入供搜尋使用。「登出」會刪除登入並關閉前往功能。",
+  "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.": "選用：在「選項 → 查價」儲存您的交易網站登入，您的查價與搜尋就會使用您的帳號。前往賣家的藏身處是另一個選項，預設關閉。",
+  "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.": "網站識別帳號時，會允許更多次搜尋，但不會更快：5 分鐘內最多 60 次，而非 30 次，但每分鐘仍為 15 次（2026 年 12 月 27 日測得）。這並非保證：GGG 可能會更改這些限制，您仍可能需要等待。",
+  "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.": "風險自負：GGG 未向其他應用程式公開說明這樣使用登入。它可以存取您的帳號：絕不要分享。「登出」會將它從這台電腦刪除，之後的搜尋不使用帳號。",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "選用功能，預設關閉，風險自負：刊登旁的房屋按鈕。這需要您儲存在「選項 → 查價」的交易網站登入；關閉前往功能後，該登入會保留供您搜尋使用。GGG 未向其他應用程式公開說明此功能，您的帳號可能受到處分。開啟前請先閱讀「選項 → 查價」。",
   "Where do I find it?": "在哪裡可以找到？",
   "In your browser, open pathofexile.com and log in.": "在您的瀏覽器中開啟 pathofexile.com 並登入。",
   "Press F12 to open the developer tools.": "按 F12 開啟開發人員工具。",
@@ -954,15 +968,10 @@ export const ZH_HANT: Record<string, string> = {
     "Chrome、Edge、Opera、Brave：Application 分頁 → Cookies → https://www.pathofexile.com。Firefox：Storage 分頁 → Cookies → https://www.pathofexile.com。",
   "Find the line named POESESSID and copy its value (32 letters and digits).":
     "找到名為 POESESSID 的一行並複製其值（32 個字母與數字）。",
-  "Paste it here and click Save. The house buttons work from your next search.":
-    "貼到這裡並點擊「儲存」。房屋按鈕從您下一次搜尋起生效。",
   "Logging out of the website makes this login stop working.": "登出網站會使此登入失效。",
   "Travel to hideout is on. It also needs your login, above.": "「前往藏身處」已開啟。它還需要上方的登入。",
-  "Travel to hideout is off, and your login is deleted from this PC.": "「前往藏身處」已關閉，您的登入已從這台電腦刪除。",
   "Login saved on this PC.": "登入已儲存在這台電腦上。",
-  "Login deleted from this PC.": "登入已從這台電腦刪除。",
   "Tick the box first.": "請先勾選方塊。",
-  "Turn it on first.": "請先開啟此功能。",
   "This doesn't look like a POESESSID (32 letters and digits).": "這看起來不像 POESESSID（32 個字母與數字）。",
   "Windows could not encrypt it.": "Windows 無法將它加密。",
   "⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.":
@@ -1012,8 +1021,6 @@ export const ZH_HANT: Record<string, string> = {
   "What LazyPoe2 does with your login": "LazyPoe2 如何處理您的登入",
   "It is encrypted on this PC: only your Windows account can read it.":
     "它在這台電腦上加密：只有您的 Windows 帳戶能讀取。",
-  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with each of your price checks and searches and the offers they ask for. The site only gives the travel ticket to a logged-in account.":
-    "它只會透過 HTTPS 傳送到 www.pathofexile.com：在您前往時，以及此功能開啟期間，隨您的每次查價與搜尋及其刊登一起傳送。網站只向已登入的帳號提供前往憑證。",
   "The trade site limits searches: try again in {min} min {secs} s.":
     "交易網站限制搜尋次數：請在 {min} 分 {secs} 秒後再試。",
   "The wait asked by the trade site is over: you can search again.":
@@ -1024,8 +1031,6 @@ export const ZH_HANT: Record<string, string> = {
     "{age}前搜尋。",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "將此搜尋再次傳送到交易網站，以取得目前的刊登。這會計入網站的次數限制。",
-  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
-    "只要這裡儲存了登入，它不只在前往時傳送：每次查價與每次搜尋也會一併傳送到 www.pathofexile.com，因此網站可以將它們與您的帳號連結。若要避免，請登出或關閉此功能：之後的搜尋就不會使用帳號。",
   "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
     "登入未被識別或已過期：搜尋不會使用您的帳號。請在「選項 → 查價」中儲存新的登入。",
   "Searches: with your account.":
@@ -1034,27 +1039,16 @@ export const ZH_HANT: Record<string, string> = {
     "搜尋：使用您的帳號，交易網站已識別。",
   "Searches: without an account.":
     "搜尋：不使用帳號。",
-  "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.":
-    "網站識別帳號時，會允許更多搜尋：5 分鐘內最多 60 次，而非 30 次，但每分鐘仍為 15 次（2026 年 12 月 27 日測得）。這並非保證：GGG 可能會更改這些限制，您仍可能需要等待。前往功能的風險仍由您自負：請勿只為此而開啟。",
-  "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
-    "此功能開啟且已儲存登入時，您的登入也會隨查價與搜尋傳送到交易網站，而不只是在前往時。",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
     "短時間內再次進行相同的搜尋，會顯示相同的結果及其經過時間，且不會傳送任何內容：「重新整理」會再次詢問交易網站。網站要求等待時，會顯示剩餘秒數。",
   "It is never written in the logs, the exported files or the diagnostic info.":
     "它絕不會寫入記錄檔、匯出的檔案或診斷資訊。",
-  "“Turn off” and “Sign out” delete it from this PC.": "「關閉」與「登出」會將它從這台電腦刪除。",
   "Official pages read on 23 December 2026: they may have changed since.":
     "官方頁面閱讀於 2026 年 12 月 23 日：之後可能已有變更。",
-  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, which then also goes with your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.":
-    "選用功能，預設關閉，風險自負：刊登旁的房屋按鈕。這需要您的交易網站登入，該登入也會隨您的搜尋一起傳送。GGG 未向其他應用程式公開說明此功能，您的帳號可能受到處分。開啟前請先閱讀「選項 → 查價」。",
-  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.":
-    "預設關閉，風險自負：請閱讀「選項 → 查價」中的警告與「關於此事的更多資訊」。勾選方塊、開啟功能，然後儲存您的交易網站登入。",
   "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.":
     "接著，房屋按鈕會顯示在立即購買的刊登與交易所的賣家旁。點擊一次傳送一次前往請求；沒有您的點擊就不會傳送。",
   "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.":
     "當交易網站拒絕或要求等待時，LazyPoe2 會告知，且不會自行重試。",
-  "Turn off, in the same place, removes the buttons and deletes your login from this PC.":
-    "在同一處的「關閉」會移除按鈕，並從這台電腦刪除您的登入。",
   "The file also holds an account name.": "檔案中也包含一個帳號名稱。",
   "Your account name and supporter code stay as they are.": "您的帳號名稱與支持者代碼會保持不變。",
   "Add them": "新增它們",

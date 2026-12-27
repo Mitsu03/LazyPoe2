@@ -648,24 +648,35 @@ const FR: Record<string, string> = {
   "Turned on": "Activé",
   "Turned off": "Désactivé",
   "Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.": "Ajoute un bouton maison à côté des offres : un clic emmène votre personnage au repaire du vendeur. Désactivé tant que vous ne l'activez pas.",
-  "It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.": "Il nécessite votre connexion au site de Path of Exile (POESESSID). Quiconque l'a est connecté à votre place : ne la partagez jamais, ne la publiez jamais.",
   "Turn on": "Activer",
-  "Turn off and delete my login": "Désactiver et supprimer ma connexion",
   "Sign out": "Se déconnecter",
   "Trade-site login": "Connexion au site d'échange",
+  "With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).": "Une fois votre connexion enregistrée, vos vérifications de prix et vos recherches partent vers www.pathofexile.com avec votre compte. Le site en permet alors davantage, pas de plus rapides : jusqu'à 60 en 5 minutes au lieu de 30, toujours 15 par minute (mesuré le 27 décembre 2026 ; GGG peut changer cela).",
+  "At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.": "À vos risques : GGG n'a documenté ni ces recherches, ni cet usage de votre connexion pour les autres applications, et le site peut les relier à votre compte. Déconnectez-vous pour chercher sans compte.",
+  "Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.": "Votre connexion est le POESESSID du site de Path of Exile. Il donne accès à votre compte : quiconque l'a est connecté à votre place. Ne le partagez jamais, ne le publiez jamais.",
+  "It also needs your trade-site login, above.": "Il lui faut aussi votre connexion au site d'échange, ci-dessus.",
+  "It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account.": "Elle n'est envoyée qu'à www.pathofexile.com, en HTTPS : avec chacune de vos vérifications de prix et de vos recherches et avec les offres qu'elles demandent, et avec un voyage si vous l'avez activé. Le site ne donne le ticket de voyage qu'à un compte connecté.",
+  "“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches.": "« Se déconnecter » la supprime de ce PC et désactive le voyage. « Désactiver » arrête seulement le voyage : la connexion reste, pour vos recherches.",
+  "Turn off": "Désactiver",
+  "Travel to hideout is off. A saved login stays, for your searches.": "Le voyage au repaire est désactivé. Une connexion enregistrée reste, pour vos recherches.",
+  "Travel to hideout is on.": "Le voyage au repaire est activé.",
+  "Paste it here and click Save. Your next search goes with your account.": "Collez-la ici et cliquez sur Enregistrer. Votre prochaine recherche part avec votre compte.",
+  "Login deleted from this PC. Travel to hideout is off.": "Connexion supprimée de ce PC. Le voyage au repaire est désactivé.",
+  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.": "Désactivé par défaut, et à vos risques : lisez l'avertissement et « Plus d'informations à ce sujet » dans Options → Prix. Enregistrez-y votre connexion au site d'échange, puis cochez la case et activez le voyage.",
+  "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.": "Désactiver, au même endroit, retire les boutons et garde votre connexion pour vos recherches. Se déconnecter supprime la connexion et désactive le voyage.",
+  "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.": "Facultatif : enregistrez votre connexion au site d'échange dans Options → Prix, et vos vérifications de prix et vos recherches partent avec votre compte. Le voyage au repaire d'un vendeur est un choix à part, désactivé par défaut.",
+  "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.": "Quand le site reconnaît le compte, il laisse faire plus de recherches, pas de plus rapides : jusqu'à 60 en 5 minutes au lieu de 30, mais toujours 15 par minute (mesuré le 27 décembre 2026). Ce n'est pas garanti : GGG peut changer ces limites, et il faudra parfois encore attendre.",
+  "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.": "À vos risques : GGG n'a pas documenté cet usage de la connexion pour les autres applications. Elle donne accès à votre compte : ne la partagez jamais. Se déconnecter la supprime de ce PC, et les recherches partent sans compte.",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "Facultatif, désactivé par défaut, à vos risques : un bouton maison à côté des offres. Il nécessite votre connexion au site d'échange, enregistrée dans Options → Prix ; désactiver le voyage garde cette connexion pour vos recherches. GGG ne l'a pas documenté pour les autres applications, et votre compte pourrait être sanctionné. Lisez Options → Prix avant de l'activer.",
   "Where do I find it?": "Où la trouver ?",
   "In your browser, open pathofexile.com and log in.": "Dans votre navigateur, ouvrez pathofexile.com et connectez-vous.",
   "Press F12 to open the developer tools.": "Appuyez sur F12 pour ouvrir les outils de développement.",
   "Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.": "Chrome, Edge, Opera, Brave : onglet Application → Cookies → https://www.pathofexile.com. Firefox : onglet Stockage → Cookies → https://www.pathofexile.com.",
   "Find the line named POESESSID and copy its value (32 letters and digits).": "Trouvez la ligne nommée POESESSID et copiez sa valeur (32 lettres et chiffres).",
-  "Paste it here and click Save. The house buttons work from your next search.": "Collez-la ici et cliquez sur Enregistrer. Les boutons maison fonctionnent dès votre prochaine recherche.",
   "Logging out of the website makes this login stop working.": "Se déconnecter du site rend cette connexion inutilisable.",
   "Travel to hideout is on. It also needs your login, above.": "Le voyage au repaire est activé. Il lui faut aussi votre connexion, ci-dessus.",
-  "Travel to hideout is off, and your login is deleted from this PC.": "Le voyage au repaire est désactivé, et votre connexion est supprimée de ce PC.",
   "Login saved on this PC.": "Connexion enregistrée sur ce PC.",
-  "Login deleted from this PC.": "Connexion supprimée de ce PC.",
   "Tick the box first.": "Cochez d'abord la case.",
-  "Turn it on first.": "Activez-le d'abord.",
   "This doesn't look like a POESESSID (32 letters and digits).": "Ceci ne ressemble pas à un POESESSID (32 lettres et chiffres).",
   "Windows could not encrypt it.": "Windows n'a pas pu la chiffrer.",
   "⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.": "⚠ À vos risques. Ce bouton utilise une partie du site de Path of Exile que GGG n'a pas documentée pour les autres applications. Les règles de GGG interdisent la rétro-ingénierie de ces parties, et disent que les enfreindre peut faire fermer les comptes du développeur et des utilisateurs. LazyPoe2 ne peut pas vous en protéger et ne peut pas en être tenu responsable.",
@@ -700,8 +711,6 @@ const FR: Record<string, string> = {
   "Leave it off, and use the button on the official trade site.": "Laissez-le désactivé, et utilisez le bouton du site d'échange officiel.",
   "What LazyPoe2 does with your login": "Ce que LazyPoe2 fait de votre connexion",
   "It is encrypted on this PC: only your Windows account can read it.": "Elle est chiffrée sur ce PC : seul votre compte Windows peut la lire.",
-  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with each of your price checks and searches and the offers they ask for. The site only gives the travel ticket to a logged-in account.":
-    "Elle n'est envoyée qu'à www.pathofexile.com, en HTTPS : quand vous voyagez et, tant que ceci est activé, avec chacune de vos vérifications de prix et de vos recherches et avec les offres qu'elles demandent. Le site ne donne le ticket de voyage qu'à un compte connecté.",
   "The trade site limits searches: try again in {min} min {secs} s.":
     "Le site d'échange limite les recherches : réessayez dans {min} min {secs} s.",
   "The wait asked by the trade site is over: you can search again.":
@@ -712,8 +721,6 @@ const FR: Record<string, string> = {
     "Recherche faite il y a {age}.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Renvoie cette recherche au site d'échange, pour les offres actuelles. Elle compte dans la limite du site.",
-  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
-    "Tant qu'une connexion est enregistrée ici, elle ne part pas seulement avec un voyage : elle part aussi vers www.pathofexile.com avec chaque vérification de prix et chaque recherche, que le site peut donc relier à votre compte. Pour l'éviter, déconnectez-vous ou désactivez ceci : les recherches partent alors sans compte.",
   "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
     "Connexion non reconnue ou expirée : les recherches partent sans votre compte. Enregistrez-en une nouvelle dans Options → Prix.",
   "Searches: with your account.":
@@ -722,21 +729,12 @@ const FR: Record<string, string> = {
     "Recherches : avec votre compte, reconnu par le site d'échange.",
   "Searches: without an account.":
     "Recherches : sans compte.",
-  "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.":
-    "Quand le site reconnaît le compte, il laisse faire plus de recherches : jusqu'à 60 en 5 minutes au lieu de 30, mais toujours 15 par minute (mesuré le 27 décembre 2026). Ce n'est pas garanti : GGG peut changer ces limites, et il faudra parfois encore attendre. Le voyage reste à vos risques : ne l'activez pas seulement pour cela.",
-  "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
-    "Tant que c'est activé et qu'une connexion est enregistrée, elle part aussi vers le site d'échange avec vos vérifications de prix et vos recherches, pas seulement avec un voyage.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
     "La même recherche refaite peu après montre le même résultat, avec son âge, et n'envoie rien : Actualiser interroge de nouveau le site d'échange. Quand le site demande d'attendre, les secondes restantes sont affichées.",
   "It is never written in the logs, the exported files or the diagnostic info.": "Elle n'est jamais écrite dans les journaux, les fichiers exportés ni les infos de diagnostic.",
-  "“Turn off” and “Sign out” delete it from this PC.": "« Désactiver » et « Se déconnecter » la suppriment de ce PC.",
   "Official pages read on 23 December 2026: they may have changed since.": "Pages officielles lues le 23 décembre 2026 : elles ont pu changer depuis.",
-  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, which then also goes with your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.":
-    "Facultatif, désactivé par défaut, à vos risques : un bouton maison à côté des offres. Il nécessite votre connexion au site d'échange, qui part alors aussi avec vos recherches. GGG ne l'a pas documenté pour les autres applications, et votre compte pourrait être sanctionné. Lisez Options → Prix avant de l'activer.",
-  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.": "Désactivé par défaut, et à vos risques : lisez l'avertissement et « Plus d'informations à ce sujet » dans Options → Prix. Cochez la case, activez-le, puis enregistrez votre connexion au site d'échange.",
   "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.": "Un bouton maison apparaît alors à côté des offres en achat immédiat et des vendeurs de l'échange. Un clic envoie une demande de voyage ; aucune ne part sans votre clic.",
   "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.": "Quand le site d'échange refuse ou demande d'attendre, LazyPoe2 le dit et ne réessaie pas tout seul.",
-  "Turn off, in the same place, removes the buttons and deletes your login from this PC.": "Désactiver, au même endroit, retire les boutons et supprime votre connexion de ce PC.",
   "The file also holds an account name.": "Le fichier contient aussi un nom de compte.",
   "Your account name and supporter code stay as they are.": "Votre nom de compte et votre code de soutien restent inchangés.",
   "Add them": "Les ajouter",

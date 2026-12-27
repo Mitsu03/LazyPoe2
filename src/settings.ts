@@ -217,6 +217,8 @@ export interface Settings {
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
   /** Travel to a seller's hideout: the version of its warning accepted, 0 = off. Changed by travel_turn_on and travel_turn_off only. */
   travelAccepted: number;
+  /** The trade-site login saved for the searches, travel on or off. Changed by travel_sign_in, travel_sign_out and travel_turn_off only. */
+  tradeLogin: number;
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Chat commands (F5 = /hideout): one press sends one command, once. Off until the user turns them on. */
   chatCommands: boolean;

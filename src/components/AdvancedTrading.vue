@@ -95,7 +95,7 @@ const error = ref("");
 watchTravel();
 /** The trade site refuses heavy searches without a login: said in words, with what to do. */
 const tradeError = (e: unknown) =>
-  /too complex/i.test(String(e)) && !(travelState.on && travelState.login && !loginStopped())
+  /too complex/i.test(String(e)) && !(travelState.login && !loginStopped())
     ? t("The trade site finds this search too heavy to answer without a login. Use fewer modifiers here, or press Trade site: it opens the same search there, where your login raises the limit.")
     : errorText(e);
 const run = latestSearch();

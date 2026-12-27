@@ -1046,12 +1046,26 @@ export const RU: Record<string, string> = {
   "Turned off": "Выключено",
   "Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.":
     "Добавляет рядом с предложениями кнопку с домиком: один щелчок переносит вашего персонажа в убежище продавца. Выключено, пока вы сами не включите.",
-  "It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.":
-    "Нужен ваш вход на сайт Path of Exile (POESESSID). Любой, у кого он есть, входит как вы: никому его не давайте и нигде не публикуйте.",
   "Turn on": "Включить",
-  "Turn off and delete my login": "Выключить и удалить мой вход",
   "Sign out": "Выйти",
   "Trade-site login": "Вход на торговый сайт",
+  "With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).": "Когда вход сохранён, ваши проверки цены и поиски уходят на www.pathofexile.com с вашим аккаунтом. Сайт тогда разрешает больше поисков, но не более быстрых: до 60 за 5 минут вместо 30, по-прежнему 15 в минуту (измерено 27 декабря 2026 года; GGG может это изменить).",
+  "At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.": "На ваш страх и риск: GGG не документировала для других приложений ни эти поиски, ни такое использование вашего входа, и сайт может связать их с вашим аккаунтом. Выйдите, чтобы искать без аккаунта.",
+  "Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.": "Ваш вход — это POESESSID сайта Path of Exile. Он даёт доступ к вашему аккаунту: любой, у кого он есть, входит как вы. Никому его не давайте и нигде не публикуйте.",
+  "It also needs your trade-site login, above.": "Нужен ещё ваш вход на торговый сайт, выше.",
+  "It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account.": "Он отправляется только на www.pathofexile.com по HTTPS: с каждой вашей проверкой цены и каждым поиском, с запросом их предложений, а также при переходе, если вы его включили. Сайт выдаёт билет на переход только вошедшему аккаунту.",
+  "“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches.": "«Выйти» удаляет его с этого ПК и выключает переход. «Выключить» останавливает только переход: вход остаётся для ваших поисков.",
+  "Turn off": "Выключить",
+  "Travel to hideout is off. A saved login stays, for your searches.": "Переход в убежище выключен. Сохранённый вход остаётся для ваших поисков.",
+  "Travel to hideout is on.": "Переход в убежище включён.",
+  "Paste it here and click Save. Your next search goes with your account.": "Вставьте его сюда и нажмите «Сохранить». Следующий поиск уйдёт с вашим аккаунтом.",
+  "Login deleted from this PC. Travel to hideout is off.": "Вход удалён с этого ПК. Переход в убежище выключен.",
+  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.": "По умолчанию выключено и на ваш страх и риск: прочтите предупреждение и «Подробнее об этом» в «Настройки → Проверка цены». Сохраните там вход на торговый сайт, затем поставьте отметку и включите переход.",
+  "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.": "«Выключить» в том же месте убирает кнопки и сохраняет вход для ваших поисков. «Выйти» удаляет вход и выключает переход.",
+  "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.": "Необязательно: сохраните вход на торговый сайт в «Настройки → Проверка цены», и ваши проверки цены и поиски пойдут с вашим аккаунтом. Переход в убежище продавца — отдельный выбор, по умолчанию выключенный.",
+  "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.": "Когда сайт распознаёт аккаунт, он разрешает больше поисков, но не более быстрых: до 60 за 5 минут вместо 30, но по-прежнему 15 в минуту (измерено 27 декабря 2026 года). Это не гарантировано: GGG может изменить эти лимиты, и иногда всё равно придётся ждать.",
+  "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.": "На ваш страх и риск: GGG не документировала такое использование входа для других приложений. Он даёт доступ к вашему аккаунту: никому его не давайте. «Выйти» удаляет его с этого ПК, и поиск идёт без аккаунта.",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "Необязательно, по умолчанию выключено, на ваш страх и риск: кнопка с домиком рядом с предложениями. Нужен вход на торговый сайт, сохранённый в «Настройки → Проверка цены»; если выключить переход, вход остаётся для ваших поисков. GGG не документировала её для других приложений, и ваш аккаунт может получить санкции. Прочтите «Настройки → Проверка цены», прежде чем включать.",
   "Where do I find it?": "Где его найти?",
   "In your browser, open pathofexile.com and log in.":
     "Откройте в браузере pathofexile.com и войдите.",
@@ -1060,18 +1074,12 @@ export const RU: Record<string, string> = {
     "Chrome, Edge, Opera, Brave: вкладка Application → Cookies → https://www.pathofexile.com. Firefox: вкладка Storage → Cookies → https://www.pathofexile.com.",
   "Find the line named POESESSID and copy its value (32 letters and digits).":
     "Найдите строку POESESSID и скопируйте её значение (32 буквы и цифры).",
-  "Paste it here and click Save. The house buttons work from your next search.":
-    "Вставьте его сюда и нажмите «Сохранить». Кнопки с домиком заработают со следующего поиска.",
   "Logging out of the website makes this login stop working.":
     "Если выйти из аккаунта на сайте, этот вход перестанет работать.",
   "Travel to hideout is on. It also needs your login, above.":
     "Переход в убежище включён. Нужен ещё ваш вход, выше.",
-  "Travel to hideout is off, and your login is deleted from this PC.":
-    "Переход в убежище выключен, ваш вход удалён с этого ПК.",
   "Login saved on this PC.": "Вход сохранён на этом ПК.",
-  "Login deleted from this PC.": "Вход удалён с этого ПК.",
   "Tick the box first.": "Сначала поставьте отметку.",
-  "Turn it on first.": "Сначала включите.",
   "This doesn't look like a POESESSID (32 letters and digits).":
     "Это не похоже на POESESSID (32 буквы и цифры).",
   "Windows could not encrypt it.": "Windows не удалось зашифровать его.",
@@ -1129,8 +1137,6 @@ export const RU: Record<string, string> = {
   "What LazyPoe2 does with your login": "Что LazyPoe2 делает с вашим входом",
   "It is encrypted on this PC: only your Windows account can read it.":
     "Он зашифрован на этом ПК: прочитать его может только ваша учётная запись Windows.",
-  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with each of your price checks and searches and the offers they ask for. The site only gives the travel ticket to a logged-in account.":
-    "Он отправляется только на www.pathofexile.com по HTTPS: при переходе и, пока функция включена, с каждой вашей проверкой цены и каждым поиском, а также с запросом их предложений. Сайт выдаёт билет на переход только вошедшему аккаунту.",
   "The trade site limits searches: try again in {min} min {secs} s.":
     "Торговый сайт ограничивает поиск: повторите через {min} мин {secs} с.",
   "The wait asked by the trade site is over: you can search again.":
@@ -1141,8 +1147,6 @@ export const RU: Record<string, string> = {
     "Поиск выполнен {age} назад.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Снова отправляет этот поиск на торговый сайт, чтобы получить текущие предложения. Он учитывается в лимите сайта.",
-  "While a login is saved here, it doesn't only go with a travel: it also goes to www.pathofexile.com with each price check and each search, so the site can link them to your account. To avoid it, sign out or turn this off: searches then go without an account.":
-    "Пока здесь сохранён вход, он отправляется не только при переходе: он уходит на www.pathofexile.com и с каждой проверкой цены, и с каждым поиском, поэтому сайт может связать их с вашим аккаунтом. Чтобы этого не было, выйдите или выключите функцию: тогда поиск идёт без аккаунта.",
   "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
     "Вход не распознан или устарел: поиск идёт без вашего аккаунта. Сохраните новый в «Настройки → Проверка цены».",
   "Searches: with your account.":
@@ -1151,28 +1155,16 @@ export const RU: Record<string, string> = {
     "Поиск: с вашим аккаунтом, торговый сайт его распознал.",
   "Searches: without an account.":
     "Поиск: без аккаунта.",
-  "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.":
-    "Когда сайт распознаёт аккаунт, он разрешает больше поисков: до 60 за 5 минут вместо 30, но по-прежнему 15 в минуту (измерено 27 декабря 2026 года). Это не гарантировано: GGG может изменить эти лимиты, и иногда всё равно придётся ждать. Переход остаётся на ваш страх и риск: не включайте его только ради этого.",
-  "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.":
-    "Пока функция включена и вход сохранён, он отправляется на торговый сайт и с вашими проверками цены и поисками, а не только при переходе.",
   "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
     "Тот же поиск, повторённый вскоре, показывает тот же результат и его возраст и ничего не отправляет: «Обновить» снова запрашивает торговый сайт. Когда сайт просит подождать, показаны оставшиеся секунды.",
   "It is never written in the logs, the exported files or the diagnostic info.":
     "Он никогда не записывается в журналы, экспортированные файлы и данные диагностики.",
-  "“Turn off” and “Sign out” delete it from this PC.":
-    "«Выключить» и «Выйти» удаляют его с этого ПК.",
   "Official pages read on 23 December 2026: they may have changed since.":
     "Официальные страницы прочитаны 23 декабря 2026: с тех пор они могли измениться.",
-  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, which then also goes with your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.":
-    "Необязательно, по умолчанию выключено, на ваш страх и риск: кнопка с домиком рядом с предложениями. Нужен ваш вход на торговый сайт, который тогда отправляется и с вашими поисками. GGG не документировала её для других приложений, и ваш аккаунт может получить санкции. Прочтите «Настройки → Проверка цены», прежде чем включать.",
-  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.":
-    "По умолчанию выключено и на ваш страх и риск: прочтите предупреждение и «Подробнее об этом» в «Настройки → Проверка цены». Поставьте отметку, включите, затем сохраните вход на торговый сайт.",
   "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.":
     "После этого кнопка с домиком появляется рядом с предложениями с мгновенным выкупом и у продавцов на бирже. Один щелчок отправляет один запрос на переход; без вашего щелчка ничего не отправляется.",
   "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.":
     "Если торговый сайт отказывает или просит подождать, LazyPoe2 сообщает об этом и не повторяет попытку сам.",
-  "Turn off, in the same place, removes the buttons and deletes your login from this PC.":
-    "«Выключить» в том же месте убирает кнопки и удаляет ваш вход с этого ПК.",
   "The file also holds an account name.": "В файле есть и имя аккаунта.",
   "Your account name and supporter code stay as they are.":
     "Имя вашего аккаунта и код поддержки останутся прежними.",

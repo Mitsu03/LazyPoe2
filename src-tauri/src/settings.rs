@@ -659,6 +659,9 @@ pub struct Settings {
     /// Travel to a seller's hideout (trade_session.rs): the version of its warning the user accepted,
     /// 0 = off. Only `travel_turn_on` and `travel_turn_off` change it: not a window's save, nor a backup.
     pub travel_accepted: u32,
+    /// The trade-site login was saved on its own, for the searches, travel turned on or not: the version of
+    /// what is said before saving it, 0 = never. Changed by trade_session.rs only, as the one above.
+    pub trade_login: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -706,6 +709,7 @@ impl Default for Settings {
             supporter: None,
             last_seen_version: String::new(),
             travel_accepted: 0,
+            trade_login: 0,
         }
     }
 }
@@ -776,6 +780,7 @@ fn apply_changes(settings: &mut Settings, changes: serde_json::Value) -> Result<
     }
     // Only turned on through its warning.
     next.travel_accepted = settings.travel_accepted;
+    next.trade_login = settings.trade_login;
     *settings = next;
     Ok(())
 }
@@ -1204,11 +1209,12 @@ mod update_tests {
     #[test]
     fn a_window_cannot_turn_travel_on_by_saving_settings() {
         let mut settings = Settings::default();
-        apply_changes(&mut settings, serde_json::json!({ "travelAccepted": 1, "language": "fr" })).unwrap();
-        assert_eq!((settings.travel_accepted, settings.language.as_str()), (0, "fr"));
+        apply_changes(&mut settings, serde_json::json!({ "travelAccepted": 1, "tradeLogin": 1, "language": "fr" })).unwrap();
+        assert_eq!((settings.travel_accepted, settings.trade_login, settings.language.as_str()), (0, 0, "fr"));
         settings.travel_accepted = 1;
+        settings.trade_login = 1;
         apply_changes(&mut settings, serde_json::json!({ "language": "es" })).unwrap();
-        assert_eq!(settings.travel_accepted, 1);
+        assert_eq!((settings.travel_accepted, settings.trade_login), (1, 1));
     }
 
     #[test]

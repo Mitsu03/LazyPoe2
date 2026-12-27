@@ -13,6 +13,12 @@
 - A search started from an item has the price check's sliders: under each ticked modifier with a rolled value, over its tier's range, and under the filters on the left that ask for one of the item's values (defences, DPS, item level, sockets…), from half the value up to it. Moving one sets the minimum and searches nothing; min and max still take any value. No slider for a modifier the item doesn't have, nor in weighted groups.
 - Price check: a modifier whose value is always the same ("Gain 12% of Damage as Extra Fire Damage" on Oro's Sacrifice, a rune, a granted skill) has no slider any more, there is nothing to adjust: its min and max boxes stay.
 
+**The trade-site login without travel to hideout**
+
+- Options → Price check has two separate choices. **Trade-site login**: once your login (POESESSID) is saved, your price checks and searches go with your account, which allows more of them. What it is used for, that it gives access to your account and that GGG hasn't documented this use is said before the field. **Travel to a seller's hideout**: still off by default, with its warning and its box to tick.
+- Turning travel off now only hides the house buttons and refuses any travel: the login stays, for the searches ("Turn off" instead of "Turn off and delete my login"). Sign out deletes the login and turns travel off.
+- Nothing changes for players who had travel on: travel, login and searches go on as before. A login left on the PC by an earlier version with travel off is deleted, never used. As before, neither the login nor these two choices go in a backup.
+
 ## 0.3.47
 
 **A listing compared with your item**

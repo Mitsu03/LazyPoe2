@@ -115,15 +115,22 @@ const sections = computed<Section[]>(() => {
       steps: [t("Hover an item and press {key}: the same search opens on the official trade site, in your browser.", { key: keyLabel(k?.tradeSite) })],
     },
     {
+      icon: "search",
+      title: "Trade-site login",
+      steps: [
+        "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.",
+        "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.",
+        "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "house",
       title: "Travel to a seller's hideout",
       steps: [
-        "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.",
+        "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.",
         "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.",
-        "While it is on and a login is saved, your login also goes to the trade site with your price checks and searches, not only with a travel.",
-        "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don't turn it on just for this.",
         "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.",
-        "Turn off, in the same place, removes the buttons and deletes your login from this PC.",
+        "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.",
       ].map((step) => t(step)),
     },
     {

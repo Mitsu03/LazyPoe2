@@ -1,4 +1,5 @@
-// Travel to a seller's hideout, for the lists of offers: whether the user turned it on, and the one
+// The trade-site login saved or not, and travel to a seller's hideout, for the lists of offers: whether
+// the user turned it on (apart from the login, which the searches use on their own), and the one
 // request a click on the house button sends (trade_travel in trade.rs, which also refuses a second
 // one while the first is answered). Nothing here sends it by itself.
 
@@ -8,6 +9,7 @@ import { listen } from "@tauri-apps/api/event";
 import { t } from "./i18n";
 
 export interface TravelStatus {
+  /** Travel turned on, whether a login is saved or not. */
   on: boolean;
   /** Whether a trade-site login is saved (its value never comes here). */
   login: boolean;
@@ -17,7 +19,7 @@ export interface TravelStatus {
 
 export const travelState = reactive<TravelStatus>({ on: false, login: false, state: "unknown" });
 /** The saved login no longer works: the searches go without it. */
-export const loginStopped = () => travelState.on && travelState.login && (travelState.state === "ignored" || travelState.state === "refused");
+export const loginStopped = () => travelState.login && (travelState.state === "ignored" || travelState.state === "refused");
 /** A travel of this window is waiting for its answer: every house button waits. */
 export const travelling = ref(false);
 
