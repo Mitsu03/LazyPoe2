@@ -40,7 +40,7 @@ watchTravel();
  *  writes a hybrid modifier on two lines, and two modifiers of one stat on a single one. */
 const scores = computed(() => new Map(props.listings.map((l) => {
   const { rules, itemClass = "" } = props, sections = l.item?.sections ?? [];
-  if (!rules || !l.item) return [l.id, undefined];
+  if (!rules || !l.item || l.item.unidentified) return [l.id, undefined];
   const affixes = l.item.copy?.affixes ?? [];
   // Without the modifiers' names: by the text of each line.
   if (!affixes.length || affixes.some((a) => !a.mod.name)) return [l.id, { total: listingScore(sections, itemClass, rules), lines: listingLinePoints(sections, itemClass, rules) }];
@@ -56,7 +56,8 @@ const scores = computed(() => new Map(props.listings.map((l) => {
 const scoreOf = (l: Listing) => scores.value.get(l.id)?.total;
 /** Each line's points of a listing (for the opened item). */
 const linePoints = (l: Listing) => scores.value.get(l.id)?.lines ?? [];
-const showScores = computed(() => !!props.rules && hasScores(props.rules));
+/** No column for unidentified items only: their hidden modifiers have no score. */
+const showScores = computed(() => !!props.rules && hasScores(props.rules) && props.listings.some((l) => !l.item?.unidentified));
 /** A listing's verdict (its colour; the worst one dimmed, the best one highlighted). */
 const verdictOf = (l: Listing) => {
   const s = scoreOf(l);
@@ -150,6 +151,7 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
               <span v-if="linePoints(l)[si]?.[i] != null" class="pts">+{{ linePoints(l)[si][i] }}</span>
             </p>
           </div>
+          <p v-if="l.item.unidentified" class="prop">{{ t("Unidentified") }}</p>
           <p v-if="l.item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
           <button
             v-if="canCompare(l)" type="button" class="compare-button" :class="{ on: compared[l.id] }" :aria-expanded="!!compared[l.id]"

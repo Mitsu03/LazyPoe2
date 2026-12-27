@@ -1381,6 +1381,13 @@ export const ZH_HANT: Record<string, string> = {
   "Clipboard is busy": "剪貼簿忙碌中",
   "Could not write the chat command to the clipboard": "無法將聊天指令寫入剪貼簿",
   "Turn on the Send /played button in Wealth": "請在「財富」中開啟「傳送 /played」按鈕",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same base.": "此物品的詞綴已隱藏：這些是相同基底未鑑定物品的價格。",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.": "此物品的詞綴已隱藏：這些是同類型未鑑定物品的價格，不限基底。",
+  "Several uniques can share this base: the one you get may be worth much more, or much less.": "多個傳奇物品可能共用此基底：您得到的那個可能貴得多，也可能便宜得多。",
+  "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "以這些篩選條件，沒有類似的未鑑定物品在售。請移除一個篩選條件，或在 「選項 → 查價」 選擇其他刊登類型。",
+  "Unidentified tier minimum": "未鑑定階級下限",
+  "Unidentified items show a tier: only those of this tier or higher.": "未鑑定物品會顯示階級：只搜尋此階級或更高的物品。",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "未鑑定物品以已知資訊搜尋：基底、稀有度，以及「已鑑定：否」。其詞綴仍然隱藏，因此顯示的是其他未鑑定物品的價格。您也可以勾選物品等級，若有顯示階級也可勾選。",
   "Item level minimum": "物品等級下限",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
     "對於製作用基底，啟用「物品等級下限」可排除較低等級的物品。",

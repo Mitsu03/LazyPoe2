@@ -48,7 +48,7 @@ import { LEAGUE_UNKNOWN } from "../league";
 import { loadLeagues, prices } from "../prices";
 import type { ParsedItem } from "../item/parser";
 import type { ItemRules } from "../item/item-rules";
-import { SALE_TYPES, type TradeOptions } from "../item/trade";
+import { SALE_TYPES, unidentifiedNotes, type TradeOptions } from "../item/trade";
 import { exchangeOffers, exchangeRates, marketName, payingWith, sortOffers } from "../item/market";
 import { errorText } from "../item/listing";
 import LoginNote from "./LoginNote.vue";
@@ -139,6 +139,11 @@ const exchange = computed(() => session.value.exchange);
 const shown = computed(tradeTexts);
 const local = (english: string) => shown.value?.text(english) ?? english;
 const active = computed(() => activeFilters(search.value));
+/** What the prices are of, while the search from an unidentified item asks for unidentified ones. */
+const hiddenNotes = computed(() => {
+  const asked = search.value.filters.misc_filters?.identified?.option === "false" && !search.value.off.includes("misc_filters");
+  return props.item?.unidentified && asked ? unidentifiedNotes(props.item, !!search.value.type) : [];
+});
 const countIn = (section: string) => Object.keys(search.value.filters[section] ?? {}).length;
 /** What is unfolded: the first section, and those the item fills. */
 const startOpen = () => ["type_filters", ...SECTIONS.map((s) => s.id).filter((id) => id !== "type_filters" && countIn(id))];
@@ -423,6 +428,7 @@ watch(
       </footer>
       <TradeError v-if="error" :key="error" :error="error" />
 
+      <p v-if="hiddenNotes.length" class="pane intro hidden-mods">{{ hiddenNotes.map((note) => t(note)).join(" ") }}</p>
       <div class="pane active-list">
         <strong>{{ active.length ? t("Active filters ({n})", { n: active.length }) : t("No filter yet: every item on sale matches.") }}</strong>
         <button v-for="a in active" :key="a.key" type="button" class="chip" :class="{ off: a.off }" :title="t(a.off ? 'Switched off, not applied. Click to remove it' : 'Click to remove this filter')" @click="a.clear(search)">

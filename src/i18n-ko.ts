@@ -1422,6 +1422,13 @@ export const KO: Record<string, string> = {
   "Clipboard is busy": "클립보드를 사용할 수 없습니다",
   "Could not write the chat command to the clipboard": "채팅 명령을 클립보드에 쓰지 못했습니다",
   "Turn on the Send /played button in Wealth": "재산에서 /played 보내기 버튼을 켜세요",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same base.": "이 아이템의 속성은 숨겨져 있습니다. 표시된 가격은 같은 베이스의 미확인 아이템 가격입니다.",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.": "이 아이템의 속성은 숨겨져 있습니다. 표시된 가격은 베이스와 관계없이 같은 종류의 미확인 아이템 가격입니다.",
+  "Several uniques can share this base: the one you get may be worth much more, or much less.": "여러 고유 아이템이 이 베이스를 공유할 수 있습니다. 실제로 나오는 아이템은 훨씬 비쌀 수도, 훨씬 쌀 수도 있습니다.",
+  "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "이 필터로 등록된 비슷한 미확인 아이템이 없습니다. 필터를 제거하거나 옵션 → 가격 확인에서 다른 판매 유형을 선택하세요.",
+  "Unidentified tier minimum": "최소 미확인 등급",
+  "Unidentified items show a tier: only those of this tier or higher.": "미확인 아이템에는 등급이 표시됩니다. 이 등급 이상만 검색합니다.",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "미확인 아이템은 알려진 정보인 베이스, 희귀도, 식별됨: 아니요로 검색합니다. 속성은 숨겨져 있으므로 다른 미확인 아이템의 가격이 표시됩니다. 아이템 레벨과, 표시되어 있다면 등급도 선택할 수 있습니다.",
   "Item level minimum": "최소 아이템 레벨",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
     "제작용 베이스를 찾을 때는 최소 아이템 레벨을 켜서 레벨이 낮은 아이템을 제외하세요.",

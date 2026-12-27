@@ -32,6 +32,8 @@ import {
   presetPicks,
   SALE_TYPES,
   UNKNOWN_BASE,
+  NO_UNIDENTIFIED,
+  unidentifiedNotes,
   tradeQuery,
   tradeRows,
   tradeUrl,
@@ -41,6 +43,7 @@ import {
   type TradeOptions,
   type TradeRow,
   startRarity,
+  startSameBase,
   startStates,
   type ItemStates,
   type SearchRarity,
@@ -70,7 +73,8 @@ const emit = defineEmits<{ back: [];
 
 // This item's own gear score and verdict, and its colours for the title bar or border, as in the
 // item view.
-const ownScore = computed(() => (props.ownLevels && props.gradeRules ? itemVerdict(props.item, modData, props.gradeRules, props.ownLevels) : undefined));
+// Hidden modifiers have none.
+const ownScore = computed(() => (!props.item.unidentified && props.ownLevels && props.gradeRules ? itemVerdict(props.item, modData, props.gradeRules, props.ownLevels) : undefined));
 const ownGrade = computed(() => (props.gradeRules ? gradeColourOf(itemGrades(props.item, modData, props.gradeRules)) : undefined));
 watch(
   () => ({ grade: ownGrade.value, score: ownScore.value?.verdict?.color }),
@@ -83,7 +87,7 @@ const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.
 const found = computed(() => tradeRows(props.item, modData));
 /** On the item's name, as in the item view: the bases of the same kind, by level. */
 const baseTooltip = computed(() => basesTooltip(props.item, modData));
-const sameBase = ref(opts.value.sameBase);
+const sameBase = ref(startSameBase(props.item, opts.value.sameBase));
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
 const useItemLevel = ref(false);
@@ -92,6 +96,15 @@ const minimumItemLevel = computed(() => {
   const n = Number(itemLevelInput.value);
   return useItemLevel.value && Number.isInteger(n) && n >= 1 && n <= 100 ? n : undefined;
 });
+/** Unidentified items: the lowest tier searched, the item's own at first; offered, never ticked by itself. */
+const useTier = ref(false);
+const tierInput = ref(String(props.item.unidentifiedTier ?? ""));
+const minimumTier = computed(() => {
+  const n = Number(tierInput.value);
+  return useTier.value && Number.isInteger(n) && n >= 1 ? n : undefined;
+});
+/** Whether the search asks for the item's own base (its kind of item otherwise). */
+const baseSearched = computed(() => found.value.resolved && (sameBase.value || found.value.unique || !found.value.category));
 /** The level searched: the item's at first, changed by the user. */
 const levelLimit = ref(props.item.requiredLevel ?? 1);
 function setLevelLimit(text: string) {
@@ -114,7 +127,9 @@ function apply(p: Preset) {
 watch(
   found,
   () => {
-    sameBase.value = opts.value.sameBase;
+    sameBase.value = startSameBase(props.item, opts.value.sameBase);
+    useTier.value = false;
+    tierInput.value = String(props.item.unidentifiedTier ?? "");
     maxRequiredLevel.value = false;
     useItemLevel.value = false;
     itemLevelInput.value = String(props.item.itemLevel ?? "");
@@ -221,7 +236,7 @@ function toggleExclusions() {
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, minUnidentifiedTier: minimumTier.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
 
 defineExpose({ search });
 /** An item whose base and kind are unknown, or no league yet: says so, and no search is sent. */
@@ -319,6 +334,10 @@ watch([found, () => props.league], () => {
       <h2 :class="{ hint: baseTooltip }" :title="baseTooltip || undefined">{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
+    <div v-if="item.unidentified" class="pane hidden-mods">
+      <b>{{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</b>
+      <p v-for="note in unidentifiedNotes(item, baseSearched)" :key="note">{{ t(note) }}</p>
+    </div>
     <p v-if="ownScore" class="pane own-score" :style="{ color: readable(ownScore.verdict?.color ?? 'var(--muted)') }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
     </p>
@@ -333,7 +352,8 @@ watch([found, () => props.league], () => {
       <span>{{ t("Every filter of the trade site, from this search.") }}</span>
     </p>
     </div>
-    <div class="pane presets">
+    <!-- Nothing to tick from hidden modifiers. -->
+    <div v-if="!item.unidentified" class="pane presets">
       <button :class="{ active: preset === 'similar' }" :title="t('The good tiers, values a bit lowered (Options → Price check)')" @click="apply('similar')">
         {{ t("Similar") }}
       </button>
@@ -347,13 +367,14 @@ watch([found, () => props.league], () => {
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: item.baseLabel ?? found.base }) }}
     </label>
-    <label v-if="!found.unique" class="check base" :title="t('Only items of this rarity, as on the trade site')">
+    <label v-if="!found.unique || item.unidentified" class="check base" :title="t('Only items of this rarity, as on the trade site')">
       {{ t("Rarity") }}
       <select v-model="rarity" class="rarity">
         <option value="any">{{ t("Any rarity (no filter)") }}</option>
         <option value="normal">{{ t("Normal") }}</option>
         <option value="magic">{{ t("Magic") }}</option>
         <option value="rare">{{ t("Rare") }}</option>
+        <option v-if="item.unidentified && found.unique" value="unique">{{ t("Unique") }}</option>
       </select>
     </label>
     <div class="states" role="group" :aria-label="t('State of the items searched')" :title="t('The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.')">
@@ -370,6 +391,11 @@ watch([found, () => props.league], () => {
       <input v-model="useItemLevel" type="checkbox" />
       {{ t("Item level minimum") }}
       <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" :aria-label="t('Item level minimum')" @click.stop />
+    </label>
+    <label v-if="item.unidentifiedTier" class="check base" :title="t('Unidentified items show a tier: only those of this tier or higher.')">
+      <input v-model="useTier" type="checkbox" />
+      {{ t("Unidentified tier minimum") }}
+      <input v-model="tierInput" class="level" type="number" min="1" step="1" :aria-label="t('Unidentified tier minimum')" @click.stop />
     </label>
     <p v-if="!item.gem && preset === 'base'" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
     <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
@@ -493,6 +519,7 @@ watch([found, () => props.league], () => {
           <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
+        <p v-if="item.unidentified && !results.total" class="none-listed">{{ t(NO_UNIDENTIFIED) }}</p>
         <SearchAge :at="results.at" :reused="results.reused" :busy="loading" :stale="stale" @refresh="searchPrices(true)" />
         <TradeListings
           v-if="results.listings.length"
@@ -519,6 +546,9 @@ h2.hint { width: fit-content; cursor: help; text-decoration: underline dotted 1p
 p { margin: 0; }
 .meta { margin-top: 0.15em; font-size: calc(var(--u) * 0.87); line-height: 1.2; }
 .own-score { padding-block: 0.2em; }
+.hidden-mods { padding: 0.35em 0.75em; color: var(--text2); font-size: calc(var(--u) * 0.9); line-height: 1.25; }
+.hidden-mods b { color: var(--warn); }
+.prices .none-listed { padding: 0 0.9em; color: var(--warn); }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25em; }
 .craft-row { padding: 0.35em 0.45em; color: var(--text2); font-size: calc(var(--u) * 0.84); line-height: 1.2; }
 .craft-row > span { display: block; padding: 0.25em 0.35em 0; }

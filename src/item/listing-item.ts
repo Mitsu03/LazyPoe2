@@ -20,6 +20,8 @@ export interface ListingItem {
   base: string;
   ilvl?: number;
   corrupted: boolean;
+  /** Its modifiers are hidden: no gear score. */
+  unidentified?: boolean;
   /** "Quality: +12%", "Evasion Rating: 422"… */
   properties: string[];
   sections: ListingSection[];
@@ -73,6 +75,7 @@ export function listingItem(item: any): ListingItem | undefined {
     base,
     ilvl: typeof item.ilvl === "number" ? item.ilvl : undefined,
     corrupted: !!item.corrupted,
+    ...(item.identified === false ? { unidentified: true } : {}),
     properties,
     sections: SECTIONS.map(([kind, key]) => ({ kind, lines: modLines(item[key]) })).filter((s) => s.lines.length),
     copy: listingCopy(item, mods, plainText, properties),

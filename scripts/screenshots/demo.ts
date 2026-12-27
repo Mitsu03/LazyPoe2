@@ -31,6 +31,24 @@ Item Level: 80
 12(6-16)% increased Damage with Bows
 { Suffix Modifier "of Haste" (Tier: 1) — Attack, Speed }
 3(2-4)% increased Attack Speed`,
+  "made-unidentified-unique": `Item Class: Jewels
+Rarity: Unique
+Diamond
+--------
+Item Level: 82
+--------
+Unidentified`,
+  "made-unidentified-rare": `Item Class: Gloves
+Rarity: Rare
+Engraved Bracers
+--------
+Evasion Rating: 139
+--------
+Requires: Level 76, 76 Dex
+--------
+Item Level: 79
+--------
+Unidentified (Tier 2)`,
   "made-dagger": `Item Class: Daggers
 Rarity: Rare
 Viper Stinger

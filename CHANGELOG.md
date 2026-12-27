@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**Price check of unidentified items**
+
+- Magic, rare and unique items can now be price checked before they are identified, "Unidentified (Tier N)", waystones and tablets included: the magnifier, Alt + F, Alt + T, the Price tab and Advanced Trading. The search uses what is known: the base, the item's own rarity and Identified: No. A unique is searched among unidentified uniques of its base, never by a name.
+- A note says that the modifiers are hidden, that the prices are those of unidentified items of the same base, and that several uniques can share it. No total, DPS or gear score is shown for the item or for unidentified listings, and Compare stays absent.
+- The item level, and the unidentified tier when the item shows one, are offered but not ticked. The rarity and the base can be changed.
+
 ## 0.3.47
 
 **A listing compared with your item**

@@ -1526,6 +1526,13 @@ export const RU: Record<string, string> = {
   "Could not write the chat command to the clipboard":
     "Не удалось записать команду чата в буфер обмена",
   "Turn on the Send /played button in Wealth": "Включить кнопку «Отправить /played» в «Богатстве»",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same base.": "Свойства этого предмета скрыты: это цены неопознанных предметов с той же базой.",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.": "Свойства этого предмета скрыты: это цены неопознанных предметов того же типа с любой базой.",
+  "Several uniques can share this base: the one you get may be worth much more, or much less.": "У нескольких уникальных предметов может быть эта база: ваш может стоить намного дороже или намного дешевле.",
+  "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "С этими фильтрами нет в продаже ни одного такого неопознанного предмета. Уберите фильтр или выберите другой тип объявлений в разделе «Настройки → Проверка цены».",
+  "Unidentified tier minimum": "Минимальный ранг неопознанного предмета",
+  "Unidentified items show a tier: only those of this tier or higher.": "На неопознанных предметах указан ранг: только предметы этого ранга или выше.",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. You can also tick its item level, and its tier when it shows one.": "Неопознанный предмет ищется по тому, что о нём известно: база, редкость и «Опознанный: Нет». Его свойства остаются скрытыми, поэтому показаны цены других неопознанных предметов. Можно также отметить уровень предмета и его ранг, если он указан.",
   "Item level minimum": "Минимальный уровень предмета",
   "For crafting bases, enable Item level minimum to exclude lower-level items.":
     "Для основ под крафт включите «Минимальный уровень предмета», чтобы исключить предметы более низкого уровня.",

@@ -7,7 +7,7 @@ import tradeData from "../data/trade-data.json";
 import type { ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
 import {
-  DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows, tradeUrl,
+  DEFAULT_TRADE_OPTIONS, presetPicks, startOptions, tradeQuery, tradeRows, tradeUrl,
   type Picks, type TradeOptions, type TradeRows,
 } from "./trade";
 import { exchangeSearchUrl, payingWith } from "./market";
@@ -399,14 +399,13 @@ export function startFromPriceCheck(item: ParsedItem, found: TradeRows, picks: P
   hint("misc_filters.gem_level", item.gem?.level);
   hint("misc_filters.gem_sockets", item.gem?.supportSockets);
   hint("misc_filters.stack_size", item.stackSize);
-  if (item.unidentified) setFilter(search, "misc_filters", "identified", { option: "false" });
+  hint("misc_filters.unidentified_tier", item.unidentifiedTier);
   return { search, hints };
 }
 
 /** The search the price check opens with, for an item just copied. */
 export function startFromItem(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): ItemStart {
-  const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
-  opts.rarity ??= startRarity(item, opts.rarityFilter);
+  const opts = startOptions(item, options);
   const found = tradeRows(item, data);
   const picks = presetPicks(found, "similar", opts);
   return startFromPriceCheck(item, found, picks, tradeQuery(found, picks, opts, item));
