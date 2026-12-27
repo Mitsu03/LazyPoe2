@@ -32,6 +32,7 @@ const COMMANDS: &[&str] = &[
     "travel_sign_out",
     "price_leagues",
     "price_overview",
+    "price_details",
     "open_options",
     "open_help",
     "back_to_overlay",

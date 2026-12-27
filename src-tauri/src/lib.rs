@@ -348,6 +348,7 @@ pub fn run() {
             trade_session::travel_sign_out,
             prices::price_leagues,
             prices::price_overview,
+            prices::price_details,
             tray::open_options,
             tray::open_help,
             tray::back_to_overlay,

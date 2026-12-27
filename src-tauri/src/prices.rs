@@ -46,9 +46,45 @@ pub async fn price_overview(league: String, category: String) -> Result<Value, S
     get(url).await
 }
 
+/// poe.ninja's name of an item in an address: "orb-of-alchemy".
+fn valid_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 100 && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+/// The real rates of one item: what it trades for in each main currency, and how much of it.
+#[tauri::command]
+pub async fn price_details(league: String, category: String, id: String) -> Result<Value, String> {
+    if !CATEGORIES.contains(&category.as_str()) {
+        return Err(format!("unknown price category {category}"));
+    }
+    if !valid_id(&id) {
+        return Err("invalid item name".into());
+    }
+    let url = reqwest::Url::parse_with_params(
+        &format!("{API}/economy/exchange/current/details"),
+        &[("league", league.as_str()), ("type", category.as_str()), ("id", id.as_str())],
+    )
+    .map_err(|e| e.to_string())?;
+    get(url).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_asks_about_plain_names_and_known_categories() {
+        for id in ["orb-of-alchemy", "seviras-first-signet", "rune2"] {
+            assert!(valid_id(id), "{id}");
+        }
+        for id in ["", "Orb", "a b", "../x", "a&type=x", "é", &"a".repeat(101)] {
+            assert!(!valid_id(id), "{id}");
+        }
+        tauri::async_runtime::block_on(async {
+            assert!(price_details("Standard".into(), "Other".into(), "orb-of-alchemy".into()).await.is_err());
+            assert!(price_details("Standard".into(), "Currency".into(), "../x".into()).await.is_err());
+        });
+    }
 
     /// Reaches poe.ninja: run with `cargo test -- --ignored`.
     #[test]
@@ -60,6 +96,8 @@ mod tests {
             let overview = price_overview("Standard".into(), "Currency".into()).await.expect("overview");
             assert!(overview["lines"].as_array().is_some_and(|l| !l.is_empty()));
             assert!(price_overview("Standard".into(), "Other".into()).await.is_err());
+            let details = price_details("Standard".into(), "Currency".into(), "divine-orb".into()).await.expect("details");
+            assert!(details["pairs"].as_array().is_some_and(|p| !p.is_empty()));
         });
     }
 }

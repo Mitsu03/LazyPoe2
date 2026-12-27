@@ -105,6 +105,7 @@ const sections = computed<Section[]>(() => {
         "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.",
         "The item's sockets have their own rows too, unticked at first. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't.",
         "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.",
+        "Which currency to sell or buy it with: the real rates of poe.ninja in Divine, Exalted and Chaos Orbs, side by side in the same currency. To sell, green pays you the most and red the least; to buy, green costs you the least. No colour when the difference is under 2% or when too little is traded.",
         "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.",
       ].map((step) => t(step, { key: keyLabel(k?.tradeSearch) })),
     },

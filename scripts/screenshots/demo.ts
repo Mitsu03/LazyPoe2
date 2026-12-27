@@ -49,6 +49,16 @@ Requires: Level 76, 76 Dex
 Item Level: 79
 --------
 Unidentified (Tier 2)`,
+  "made-alchemy": `Item Class: Stackable Currency
+Rarity: Currency
+Orb of Alchemy
+--------
+Stack Size: 14/20
+--------
+Upgrades a Normal item to a Rare item with 4 modifiers
+--------
+Right click this item then left click a normal item to apply it.
+`,
   "made-oro": `Item Class: Two Hand Swords
 Rarity: Unique
 Oro's Sacrifice
@@ -312,7 +322,7 @@ mockIPC(
           items: [
             { id: "divine", name: "Divine Orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
             { id: "greater-chaos", name: "Greater Chaos Orb" }, { id: "annul", name: "Orb of Annulment" },
-            { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy" },
+            { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy", detailsId: "orb-of-alchemy" },
             // The Potent ones without a price, on purpose.
             ...EMOTIONS.map((name) => ({ id: name, name })),
             ...stashNames.map((name) => ({ id: name, name })),
@@ -326,6 +336,20 @@ mockIPC(
             ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),
           ],
         };
+      // poe.ninja's answer of 27 December 2026. &pairs=same|few|none: no real difference, hardly traded, no answer.
+      case "price_details": {
+        const kind = params.get("pairs");
+        if (kind === "none") throw new Error("no answer");
+        const volume = kind === "few" ? 0.004 : 1;
+        return {
+          core: { primary: "divine", rates: { exalted: 376.8, chaos: 25.13 } },
+          pairs: [
+            { id: "divine", rate: 0.004003, volumePrimaryValue: 442.8 * volume },
+            { id: "exalted", rate: 1.5, volumePrimaryValue: kind === "thin" ? 4 : 142.3 * volume },
+            { id: "chaos", rate: kind === "same" ? 0.1 : 0.08829, volumePrimaryValue: 428.2 * volume },
+          ],
+        };
+      }
       // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused.
       case "travel_status":
         return travel;

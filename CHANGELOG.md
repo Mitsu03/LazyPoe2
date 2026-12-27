@@ -19,6 +19,12 @@
 - Turning travel off now only hides the house buttons and refuses any travel: the login stays, for the searches ("Turn off" instead of "Turn off and delete my login"). Sign out deletes the login and turns travel off.
 - Nothing changes for players who had travel on: travel, login and searches go on as before. A login left on the PC by an earlier version with travel off is deleted, never used. As before, neither the login nor these two choices go in a backup.
 
+**Which currency to sell or buy with**
+
+- Currency, runes, essences, fragments… (Alt + V, Alt + F): under the price, poe.ninja's real rates in Divine, Exalted and Chaos Orbs, each also written in one same currency. "Best" in green and "Worst" in red, with the difference in %: to sell, the best is the currency that pays you the most; to buy, the one that costs you the least.
+- No best or worst when the rates are within 2% of each other. A pair with too few trades (under 10 Divine Orbs an hour, or under 2% of the busiest pair's) says so and isn't compared; a missing one isn't shown.
+- One request to poe.ninja per item looked at, kept for an hour. When it doesn't answer, the price shows as before.
+
 ## 0.3.47
 
 **A listing compared with your item**

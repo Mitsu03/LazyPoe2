@@ -24,7 +24,7 @@ export const PRICE_UNITS: { id: PriceUnit; name: string; short: string }[] = [
 /** Overviews read: every category of poe.ninja's PoE2 economy (must match prices.rs). */
 const CATEGORIES = ["Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores", "Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium", "Forgemarks"];
 /** Each category's part of poe.ninja's page addresses (Forgemarks: not known, no page). */
-const CATEGORY_PAGES: Record<string, string> = {
+export const CATEGORY_PAGES: Record<string, string> = {
   Currency: "currency", Fragments: "fragments", Abyss: "abyssal-bones", UncutGems: "uncut-gems",
   LineageSupportGems: "lineage-support-gems", Essences: "essences", SoulCores: "soul-cores", Idols: "idols",
   Runes: "runes", Ritual: "omens", Expedition: "expedition", Delirium: "liquid-emotions",
