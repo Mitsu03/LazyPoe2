@@ -779,7 +779,7 @@ export const ES: Record<string, string> = {
   "This code doesn't match this name or e-mail. Check both, as written in the e-mail you received.": "Este código no corresponde a este nombre o correo electrónico. Compruebe ambos, tal como aparecen en el correo que recibió.",
   "Version {version} is available.": "La versión {version} está disponible.",
   "Chat commands": "Comandos de chat",
-  "Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)": "Aquellas cuyo valor es variable, p. ej. 295(200-300)% increased Armour (las demás son iguales en todas las copias)",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "Aquellas que salen al azar: un valor, p. ej. 295(200-300)% increased Armour, o una opción, p. ej. Grants Lesser Molten Affinity (las demás son iguales en todas las copias)",
   "All of them": "Todas",
   "None: searched by its name only": "Ninguna: se busca solo por su nombre",
   "best tiers (0: none)": "mejores grados (0: ninguno)",

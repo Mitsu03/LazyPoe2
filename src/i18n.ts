@@ -584,7 +584,7 @@ const FR: Record<string, string> = {
   "In stock": "En stock",
   "Search again": "Chercher à nouveau",
   "A unique's lines ticked at first": "Lignes d'un unique cochées au départ",
-  "Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)": "Celles dont la valeur est tirée au hasard, par ex. 295(200-300)% d'armure augmentée (les autres sont les mêmes sur chaque exemplaire)",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "Celles qui sont tirées au hasard : une valeur, par ex. 295(200-300)% d'armure augmentée, ou un choix, par ex. Grants Lesser Molten Affinity (les autres sont les mêmes sur chaque exemplaire)",
   "All of them": "Toutes",
   "None: searched by its name only": "Aucune : cherché par son nom seulement",
   "Granted skills": "Compétences conférées",

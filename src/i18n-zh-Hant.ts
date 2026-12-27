@@ -895,8 +895,7 @@ export const ZH_HANT: Record<string, string> = {
     "此代碼與名稱或電子郵件不符。請依照您收到的郵件內容核對兩者。",
   "Version {version} is available.": "版本 {version} 已可使用。",
   "Chat commands": "聊天指令",
-  "Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)":
-    "數值為隨機骰出的詞綴，例如 增加295(200-300)%護甲值（其他詞綴在每件上都相同）",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "隨機決定的詞綴：數值，例如 增加295(200-300)%護甲值，或選項，例如 賦予低階熔火親和（其他詞綴在每件上都相同）",
   "All of them": "全部",
   "None: searched by its name only": "無：僅以名稱搜尋",
   "best tiers (0: none)": "個最佳階層（0：無）",

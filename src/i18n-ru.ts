@@ -993,8 +993,7 @@ export const RU: Record<string, string> = {
     "Этот код не подходит к этому имени или e-mail. Проверьте и то и другое по полученному письму.",
   "Version {version} is available.": "Доступна версия {version}.",
   "Chat commands": "Команды чата",
-  "Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)":
-    "Те, значение которых выбрано случайно, например 295(200-300)% повышение брони (остальные одинаковы на всех экземплярах)",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "Те, что выбраны случайно: значение, например 295(200-300)% повышение брони, или вариант, например «Дарует Lesser Molten Affinity» (остальные одинаковы на всех экземплярах)",
   "All of them": "Все",
   "None: searched by its name only": "Никакие: поиск только по названию",
   "best tiers (0: none)": "лучших тиров (0: нет)",

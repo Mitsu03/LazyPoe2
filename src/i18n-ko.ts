@@ -920,8 +920,7 @@ export const KO: Record<string, string> = {
     "이 코드는 입력한 이름이나 이메일과 맞지 않습니다. 받은 이메일에 적힌 대로 둘 다 확인하세요.",
   "Version {version} is available.": "{version} 버전을 사용할 수 있습니다.",
   "Chat commands": "채팅 명령",
-  "Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)":
-    "수치가 변동되는 줄만, 예: 방어도 295(200-300)% 증가 (나머지는 모든 아이템에서 같음)",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "무작위로 정해지는 줄만: 수치, 예: 방어도 295(200-300)% 증가, 또는 선택지, 예: 하위 용암 친화력 부여 (나머지는 모든 아이템에서 같음)",
   "All of them": "전부",
   "None: searched by its name only": "없음: 이름으로만 검색",
   "best tiers (0: none)": "상위 등급 (0: 없음)",

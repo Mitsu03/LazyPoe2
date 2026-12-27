@@ -26,6 +26,48 @@ const sameEverywhere = (text: string): Text => ({ en: text, fr: text, es: text }
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
 {
+  "version": "0.3.52",
+  "kind": "fixes",
+  "title": {
+    "en": "Uniques: Affinities and other random lines can be searched",
+    "fr": "Uniques : les Affinités et autres lignes tirées au hasard peuvent être cherchées",
+    "es": "Únicos: ya se pueden buscar las Afinidades y otras líneas al azar",
+    "ru": "Уникальные предметы: поиск по Affinity и другим случайным строкам",
+    "ko": "고유 아이템: 친화력 등 무작위로 정해지는 줄 검색 가능",
+    "zh-Hant": "傳奇物品：親和與其他隨機選項的詞綴可以搜尋了"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Fixed: the price check now knows the “Grants … Affinity” lines of Pale Sovereign's Demand. They are ticked at first and searched the way the trade site expects: all 97 Affinities it lists, alone or together.",
+          "fr": "Corrigé : la recherche de prix reconnaît maintenant les lignes « Grants … Affinity » du Pale Sovereign's Demand. Elles sont cochées au départ et cherchées comme le site d’échange l’attend : les 97 Affinités de sa liste, seules ou ensemble.",
+          "es": "Corregido: la consulta de precio ya reconoce las líneas «Grants … Affinity» de Pale Sovereign's Demand. Están marcadas al inicio y se buscan como lo espera el sitio de comercio: las 97 Afinidades de su lista, solas o juntas.",
+          "ru": "Исправлено: проверка цены теперь распознаёт строки «Дарует … Affinity» на Pale Sovereign's Demand. Они отмечены сразу, и поиск отправляется в том виде, которого ждёт сайт торговли: все 97 Affinity из его списка, по одной или вместе.",
+          "ko": "수정: 이제 가격 확인이 Pale Sovereign's Demand의 “… 친화력 부여” 줄을 인식합니다. 처음부터 선택되며 거래소가 요구하는 형식으로 검색합니다. 거래소 목록에 있는 친화력 97개 모두, 하나만 또는 함께 검색할 수 있습니다.",
+          "zh-Hant": "已修正：查價現在能辨識 Pale Sovereign's Demand 的「賦予…親和」詞綴。它們會預先勾選，並以交易網站要求的格式搜尋：網站列出的 97 種親和全部支援，單獨或一起搜尋皆可。"
+        },
+        {
+          "en": "The same goes for the other lines drawn from a list: keystones, “Passives in Radius of …”, “Legacy of …”, ring sizes and “Allocates …”. The value of “+# to Level of all … Skills” is searched too.",
+          "fr": "Même correction pour les autres lignes tirées d’une liste : keystones, « Passives in Radius of … », « Legacy of … », tailles d’anneau et « Allocates … ». La valeur de « +# to Level of all … Skills » est cherchée aussi.",
+          "es": "Lo mismo vale para las demás líneas sacadas de una lista: keystones, «Passives in Radius of …», «Legacy of …», tamaños de anillo y «Allocates …». También se busca el valor de «+# to Level of all … Skills».",
+          "ru": "То же касается других строк, выбираемых из списка: ключевые умения (keystones), «Passives in Radius of …», «Legacy of …», размеры кольца и «Allocates …». Значение «+# to Level of all … Skills» тоже учитывается в поиске.",
+          "ko": "목록에서 정해지는 다른 줄도 마찬가지입니다: 키스톤, “Passives in Radius of …”, “Legacy of …”, 고리 크기, “Allocates …”. “+# to Level of all … Skills”의 수치도 함께 검색합니다.",
+          "zh-Hant": "其他從清單中抽出的詞綴也一併修正：核心天賦（keystones）、「Passives in Radius of …」、「Legacy of …」、環的大小以及「Allocates …」。「+# to Level of all … Skills」的數值現在也會納入搜尋。"
+        },
+        {
+          "en": "The mod check, the comparisons and Advanced Trading read these lines too.",
+          "fr": "L’analyse des mods, les comparaisons et l’Échange avancé lisent aussi ces lignes.",
+          "es": "La revisión de mods, las comparaciones y el Comercio avanzado también leen estas líneas.",
+          "ru": "Проверка свойств, сравнения и расширенная торговля тоже распознают эти строки.",
+          "ko": "속성 확인, 비교, 고급 거래에서도 이 줄들을 인식합니다.",
+          "zh-Hant": "詞綴檢查、比較與進階交易也能辨識這些詞綴。"
+        }
+      ]
+    }
+  ]
+},
+{
   "version": "0.3.51",
   "kind": "features",
   "title": {
