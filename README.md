@@ -180,6 +180,14 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 > **"Windows protected your PC"?** The installer isn't code-signed (certificates are expensive for a free tool). Click **More info → Run anyway**.
 
+### Linux
+
+LazyPoe2 itself is made for Windows. For Linux, [phillipo6](https://github.com/phillipo6) maintains an **unofficial version**: this same app with a Linux layer around it, so that it can follow new versions easily.
+
+**[Get it from phillipo6's repository](https://github.com/phillipo6/LazyPoe2)**, which also has the install instructions and what differs from Windows. One difference: the optional trade-site login is stored in another way than on Windows ([details](https://github.com/phillipo6/LazyPoe2/blob/main/linux/README.md#what-differs-from-windows)).
+
+It isn't built or tested by LazyPoe2's author, and it can be behind the Windows version. Please report problems specific to Linux [on phillipo6's repository](https://github.com/phillipo6/LazyPoe2/issues), not here. Thanks to phillipo6 for this work!
+
 ## Getting started
 
 1. Start LazyPoe2: an icon appears in the system tray, near the clock. Click it to open the window, and the ⚙ button for the options (tick *Start with Windows* there).
@@ -194,6 +202,8 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 **Will the price check get me rate-limited?** Each price check or Advanced Trading search is one search, plus one request per 10 prices; a bulk exchange search is a single request. LazyPoe2 follows the trade site's limits, the site's own count of your requests included, and counts down the wait when there is one. The same search asked again within two minutes isn't sent again: its result is shown with its age, and **Refresh** asks the site for real. With a saved login that the site recognises, travel turned on or not, the limits are higher but not gone: see [Game interaction and privacy](#game-interaction-and-privacy). A search uses up the limit of your internet address, shared with the trade site open in your browser.
 
 **Are the mod chances exact?** They are the game's spawn weights as published by [poe2db](https://poe2db.tw/), so they are as good as that data. A few mods have no known weight (shown as **?**), and desecrated mods have none at all, so no chance is shown for abyssal bones. For a few item classes (swords, axes, daggers, claws, flails, traps, some shields) poe2db has no weights yet: the chances use the same mods' weights on other items, and the tooltip says so. Flasks, charms and jewels have none. It's marked experimental: turn it off in ⚙ Options → Experimental if you prefer.
+
+**Does it work on Linux?** Not this version, which is for Windows only. phillipo6 maintains an unofficial Linux version: see [Linux](#linux).
 
 **Does it need an update after each game patch?** Usually not: the mod data is refreshed every day on this repository, and LazyPoe2 downloads it by itself (once a day). New versions of the app are only needed for new features.
 
