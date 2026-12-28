@@ -356,7 +356,7 @@ mockWindows(view === "overlay" ? "overlay" : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
-let travel = { on: ["on", "login"].includes(params.get("travel") ?? ""), login: ["login", "saved"].includes(params.get("travel") ?? ""), state: params.get("login") ?? "unknown" };
+let travel = { on: ["on", "login"].includes(params.get("travel") ?? ""), login: ["login", "saved"].includes(params.get("travel") ?? ""), state: params.get("login") ?? "unknown", doubt: params.has("doubt") };
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -433,8 +433,9 @@ mockIPC(
           ],
         };
       }
-      // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused.
+      // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused, &doubt.
       case "travel_status":
+      case "travel_login_again":
         return travel;
       case "travel_turn_on":
         travel = { ...travel, on: true };
@@ -444,7 +445,7 @@ mockIPC(
         return travel;
       case "travel_sign_in":
       case "travel_sign_out":
-        travel = { on: cmd === "travel_sign_in" && travel.on, login: cmd === "travel_sign_in", state: "unknown" };
+        travel = { on: cmd === "travel_sign_in" && travel.on, login: cmd === "travel_sign_in", state: "unknown", doubt: false };
         return travel;
       case "trade_travel":
         // &refuse=…: the error of the app.
@@ -525,8 +526,8 @@ mockIPC(
         return stashPixels;
       case "show_labels":
         return emit("labels", args);
-      case "overlay_max_height":
-        return Number(params.get("maxh") ?? 4000);
+      case "overlay_room":
+        return { width: Number(params.get("maxw") ?? 4000), height: Number(params.get("maxh") ?? 4000) };
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "supporter_status":

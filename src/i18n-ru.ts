@@ -1054,8 +1054,6 @@ export const RU: Record<string, string> = {
     "Торговый сайт не ответил. Переход мог всё же начаться: посмотрите в игру, прежде чем нажимать снова.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "Торговый сайт не принял этот переход: возможно, предмет продан. Повторно ничего не отправлялось.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "Торговый сайт отклонил ваш вход, поэтому LazyPoe2 больше не будет его отправлять. Если он устарел, сохраните новый в «Настройки → Проверка цены».",
   "Travel to a seller's hideout": "Переход в убежище продавца",
   "Turned on": "Включено",
   "Turned off": "Выключено",
@@ -1162,8 +1160,6 @@ export const RU: Record<string, string> = {
     "Поиск выполнен {age} назад.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Снова отправляет этот поиск на торговый сайт, чтобы получить текущие предложения. Он учитывается в лимите сайта.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "Вход не распознан или устарел: поиск идёт без вашего аккаунта. Сохраните новый в «Настройки → Проверка цены».",
   "Searches: with your account.":
     "Поиск: с вашим аккаунтом.",
   "Searches: with your account, recognised by the trade site.":
@@ -3027,4 +3023,17 @@ export const RU: Record<string, string> = {
   "Advanced Trading can look for other levels, qualities and sockets of this gem.": "Расширенная торговля может искать этот камень с другими уровнями, качеством и гнёздами.",
   "This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.": "Этот камень продаётся на игровой бирже (Currency Exchange), которой нет на торговом сайте. Цена poe.ninja выше взята оттуда.",
   "Lineage Support Gems: their poe.ninja price shows at the top, with its league, whatever the trade site finds. They are traded at the game's Currency Exchange, which the trade site doesn't list. A gem without any price says so.": "Династические камни поддержки: их цена на poe.ninja показана вверху вместе с лигой, что бы ни нашёл торговый сайт. Ими торгуют на игровой бирже (Currency Exchange), которой нет на торговом сайте. Если цены нет вовсе, об этом сказано.",
+  "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later.": "Торговый сайт сейчас не распознаёт сохранённый вход: поиски идут без вашего аккаунта. LazyPoe2 хранит его и попробует снова позже.",
+  "The trade site refused this request, sent with your login. Nothing was changed: you can try again.": "Торговый сайт отклонил этот запрос, отправленный с вашим входом. Ничего не изменено: можно попробовать снова.",
+  "The trade site's last answers didn't show your account. Your login is still used: nothing to do for now.": "В последних ответах торгового сайта вашего аккаунта не было видно. Вход по-прежнему используется: пока ничего делать не нужно.",
+  "If you logged out of pathofexile.com, or the site ended that session, only a new POESESSID will work: save it in Options → Price check.": "Если вы вышли из аккаунта на pathofexile.com или сайт завершил этот сеанс, подойдёт только новый POESESSID: сохраните его в «Настройки → Проверка цены».",
+  "GGG says that logging out of its website and back in changes your POESESSID and makes the previous one invalid. It doesn't say how long one lasts.": "GGG сообщает, что выход из аккаунта на её сайте и повторный вход меняют POESESSID, а прежний становится недействительным. Сколько он действует, не сказано.",
+  "One player's account from 2021, not a rule of GGG: a login made with Steam ended with the browser, one made by email with “Remember me” lasted about a month.": "Рассказ одного игрока в 2021 году, а не правило GGG: вход через Steam заканчивался вместе с браузером, вход по почте с «Remember me» держался около месяца.",
+  "Search again with my saved login": "Искать снова с сохранённым входом",
+  "Sends this search again with the login already saved, without pasting it. One search; it counts towards the site's limit.": "Снова отправляет этот поиск с уже сохранённым входом, вставлять его заново не нужно. Один поиск; он учитывается в лимите сайта.",
+  "Try this login again": "Попробовать этот вход снова",
+  "Your next search will try this login again.": "Следующий поиск снова попробует этот вход.",
+  "GGG's post": "Сообщение GGG",
+  "The player's post": "Сообщение игрока",
+  "One answer without your account never stops your login: LazyPoe2 waits for several signs. When the site really no longer knows it, searches go without your account, the login stays saved, and LazyPoe2 tries it again by itself with one of your later searches, a few times, further and further apart. “Search again with my saved login” tries it at once.": "Один ответ без вашего аккаунта никогда не отключает вход: LazyPoe2 ждёт нескольких признаков. Когда сайт действительно его больше не знает, поиски идут без аккаунта, вход остаётся сохранённым, и LazyPoe2 сам пробует его снова с одним из ваших следующих поисков — несколько раз, всё реже. «Искать снова с сохранённым входом» пробует его сразу.",
 };

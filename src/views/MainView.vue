@@ -19,6 +19,7 @@ import { createPlayedReturn } from "../wealth/played-return";
 import WealthPanel from "../components/WealthPanel.vue";
 import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
+import { onPageScale, pageScale } from "../page-scale";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
@@ -132,8 +133,12 @@ function dismissMainView() {
   enterCode.value = false;
   optionsSearch.value = null;
 }
+/** Windows' text size enlarges the page but not the window: the window follows it. */
+const fitMainWindow = () => { invoke("fit_main_window", { pageScale: pageScale() }).catch(() => {}); };
+const stopPageScale = onPageScale(fitMainWindow);
 onMounted(async () => {
   watchDebugState();
+  fitMainWindow();
   try {
     settings.value = await getSettings();
     dailyUpdateCheck();
@@ -165,6 +170,7 @@ onMounted(async () => {
   }
 });
 onUnmounted(() => {
+  stopPageScale();
   playedReturn.cancel();
   unlisten?.();
   unlistenSettings?.();

@@ -12,8 +12,18 @@ export const TRAVEL_WARNING = say("⚠ Use at your own risk. This button uses a 
 export const LOGIN_USE = say("With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).");
 export const LOGIN_RISK = say("At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.");
 export const LOGIN_SECRET = say("Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.");
-/** The same words as IGNORED in trade_session.rs. */
-export const LOGIN_STOPPED = say("Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.");
+/** The same words as STOPPED in trade_session.rs. */
+export const LOGIN_STOPPED = say("The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later.");
+/** The same words as DENIED in trade_session.rs. */
+export const LOGIN_DENIED = say("The trade site refused this request, sent with your login. Nothing was changed: you can try again.");
+/** Not sure yet: said quietly. */
+export const LOGIN_DOUBT = say("The trade site's last answers didn't show your account. Your login is still used: nothing to do for now.");
+export const LOGIN_CHANGED = say("If you logged out of pathofexile.com, or the site ended that session, only a new POESESSID will work: save it in Options → Price check.");
+/** What ends a login: GGG's own words (Community_Team, 14 December 2022), then what is only a testimony. */
+export const LOGIN_ENDS = say("GGG says that logging out of its website and back in changes your POESESSID and makes the previous one invalid. It doesn't say how long one lasts.");
+export const LOGIN_ENDS_URL = "https://www.pathofexile.com/forum/view-thread/3328601";
+export const LOGIN_LASTS = say("One player's account from 2021, not a rule of GGG: a login made with Steam ended with the browser, one made by email with “Remember me” lasted about a month.");
+export const LOGIN_LASTS_URL = "https://www.pathofexile.com/forum/view-thread/3008542";
 export const TRAVEL_ACCEPT = say("I understand that my account could be sanctioned or banned, and I turn this on at my own risk.");
 
 export interface Source {

@@ -20,10 +20,11 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use tauri::AppHandle;
 use tauri_plugin_http::reqwest;
-use tauri_plugin_http::reqwest::header::{COOKIE, HeaderMap, HeaderValue};
+use tauri_plugin_http::reqwest::header::{COOKIE, HeaderMap, HeaderValue, SET_COOKIE};
 
 use crate::trade_cache::{self, Key};
-use crate::trade_session::{self, LoginState};
+use crate::trade_login::{LoginState, Sign};
+use crate::trade_session;
 
 const API: &str = "https://www.pathofexile.com/api/trade2";
 /// Listings fetched in one request (the API's maximum).
@@ -105,7 +106,7 @@ fn retry_after(headers: &HeaderMap) -> Option<u64> {
 
 /// One line for the log: the mode, the limits and where they stand. Only names, digits and separators
 /// of these headers: nothing of the login, the account or the search.
-fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: &HeaderMap, took: Duration) -> String {
+fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: &HeaderMap, given: Option<&str>, took: Duration) -> String {
     let numbers = |text: &str| {
         let kept: String = text.chars().filter(|c| c.is_ascii_digit() || matches!(c, ':' | ',')).take(120).collect();
         if kept.is_empty() { "none".to_string() } else { kept }
@@ -116,7 +117,7 @@ fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: 
         .map(|p| format!("{} limits {} state {}", p.name.chars().take(20).collect::<String>(), numbers(&p.limits), numbers(&p.state)))
         .collect();
     format!(
-        "Trade search {} login{}: answer {status}{}; {}; retry-after {}; {} ms",
+        "Trade search {} login{}: answer {status}{}; {}; retry-after {}{}; {} ms",
         with_or_without(account),
         // As known before this search: its own listings tell, just after.
         match (account, known) {
@@ -129,8 +130,22 @@ fn measure(account: bool, known: LoginState, status: u16, moved: bool, headers: 
         if moved { " (redirected)" } else { "" },
         if rules.is_empty() { "no limits given".into() } else { rules.join("; ") },
         retry_after(headers).map_or("none".into(), |secs| secs.to_string()),
+        given.map(|what| format!("; the site gives {what}")).unwrap_or_default(),
         took.as_millis(),
     )
+}
+
+/// Whether the answer to a request sent with the login hands out a session, in fixed words: only for
+/// the log, to know if the site ever renews one. Its value is neither kept nor written.
+fn session_given(headers: &HeaderMap, sent: &HeaderValue) -> Option<&'static str> {
+    let given = headers.get_all(SET_COOKIE).iter().filter_map(|v| v.to_str().ok()?.split(';').next().map(str::trim)).find(|c| c.starts_with("POESESSID"))?;
+    Some(if sent.to_str().is_ok_and(|sent| sent == given) { "the same session" } else { "another session" })
+}
+
+/// Whether the site counted a search for an account, from the limits it gives. None: it gave none.
+fn account_limits(headers: &HeaderMap) -> Option<bool> {
+    let given: Vec<_> = policies(headers).into_iter().filter(|p| !triples(&p.limits).is_empty()).collect();
+    if given.is_empty() { None } else { Some(given.iter().any(|p| p.name == "account")) }
 }
 
 fn with_or_without(account: bool) -> &'static str {
@@ -309,18 +324,26 @@ fn with_login(request: reqwest::RequestBuilder, login: &str) -> Result<reqwest::
 /// A search, its listings or offers. With the login when there is one to send (`trade_session::usable`):
 /// the listings then carry their travel ticket. Sent once, whatever the answer.
 async fn send(app: &AppHandle, login: Option<&str>, kind: Kind, request: impl FnOnce(reqwest::Client) -> reqwest::RequestBuilder) -> Result<Value, String> {
-    let (status, body) = ask(kind, login.is_some(), prepare(login, request)?).await?;
-    // 401 or 403 to a request that had the login: it isn't sent any more, and the user is told.
-    if let Some(login) = login.filter(|_| is_refusal(status)) {
-        learned(app, login, LoginState::Refused);
-        return Err(trade_session::REFUSED.into());
+    let Answer { status, body, account_limits } = ask(kind, login.is_some(), prepare(login, request)?).await?;
+    let Some(login) = login else { return read(status, &body) };
+    if is_refusal(status, &body) {
+        learned(app, login, Sign::Denied(status.as_u16()));
+        return Err(refused().into());
+    }
+    if let Some(known) = account_limits.filter(|_| matches!(kind, Kind::Search) && status.is_success()) {
+        learned(app, login, if known { Sign::AccountLimits } else { Sign::NoAccountLimits });
     }
     read(status, &body)
 }
 
+/// What the user reads of a refusal.
+fn refused() -> &'static str {
+    trade_session::stopped().unwrap_or(trade_session::DENIED)
+}
+
 /// Every window hears of a change, for its notice and Options.
-fn learned(app: &AppHandle, login: &str, state: LoginState) {
-    if trade_session::learned(login, state) {
+fn learned(app: &AppHandle, login: &str, sign: Sign) {
+    if trade_session::learned(login, sign) {
         trade_session::tell(app);
     }
 }
@@ -329,20 +352,20 @@ fn learned(app: &AppHandle, login: &str, state: LoginState) {
 /// find out). It answers an expired login as if there were none: 200, without any ticket.
 ///
 /// - One ticket is enough for yes: without an account there is none.
-/// - No takes several Instant Buyout offers (`instant`: the search asked for these only), of several
+/// - A sign of no (trade_login.rs asks for several) takes several Instant Buyout offers (`instant`: the search asked for these only), of several
 ///   sellers, and not one ticket. In-person offers, or a few of one seller (the user's own can't be
 ///   travelled to), say nothing.
-fn recognised(listings: &Value, instant: bool) -> LoginState {
+fn recognised(listings: &Value, instant: bool) -> Option<Sign> {
     let listings: Vec<&Value> = listings.as_array().into_iter().flatten().map(|entry| &entry["listing"]).filter(|l| l.is_object()).collect();
     let ticket = |l: &&Value| ["hideout_token", "whisper_token"].iter().any(|name| l[name].as_str().is_some_and(|t| !t.is_empty()));
     if listings.iter().any(ticket) {
-        return LoginState::Recognised;
+        return Some(Sign::Tickets);
     }
     let mut sellers: Vec<_> = listings.iter().filter_map(|l| l["account"]["name"].as_str()).collect();
     let enough = sellers.len() >= 3;
     sellers.sort_unstable();
     sellers.dedup();
-    if instant && enough && sellers.len() >= 2 { LoginState::Ignored } else { LoginState::Unknown }
+    (instant && enough && sellers.len() >= 2).then_some(Sign::NoTickets)
 }
 
 fn prepare(login: Option<&str>, request: impl FnOnce(reqwest::Client) -> reqwest::RequestBuilder) -> Result<reqwest::RequestBuilder, String> {
@@ -352,8 +375,17 @@ fn prepare(login: Option<&str>, request: impl FnOnce(reqwest::Client) -> reqwest
     }
 }
 
-fn is_refusal(status: reqwest::StatusCode) -> bool {
-    matches!(status.as_u16(), 401 | 403)
+/// 401 or 403, from the API itself: its errors are JSON. A page of Cloudflare's, or of a site that is
+/// down, says nothing of the login.
+fn is_refusal(status: reqwest::StatusCode, body: &[u8]) -> bool {
+    matches!(status.as_u16(), 401 | 403) && serde_json::from_slice::<Value>(body).is_ok_and(|answer| answer["error"].is_object())
+}
+
+struct Answer {
+    status: reqwest::StatusCode,
+    body: Vec<u8>,
+    /// `account_limits` of its headers.
+    account_limits: Option<bool>,
 }
 
 fn read(status: reqwest::StatusCode, body: &[u8]) -> Result<Value, String> {
@@ -366,14 +398,17 @@ fn read(status: reqwest::StatusCode, body: &[u8]) -> Result<Value, String> {
 }
 
 /// `account`: the request carries the login.
-async fn ask(kind: Kind, account: bool, request: reqwest::RequestBuilder) -> Result<(reqwest::StatusCode, Vec<u8>), String> {
+async fn ask(kind: Kind, account: bool, request: reqwest::RequestBuilder) -> Result<Answer, String> {
     with_limiter(kind, |l| l.leave(account, Instant::now())).map_err(|secs| format!("wait:{secs}"))?;
-    let asked = request.try_clone().and_then(|r| r.build().ok()).map(|r| r.url().clone());
+    if account && matches!(kind, Kind::Search) {
+        trade_session::leaves();
+    }
+    let asked = request.try_clone().and_then(|r| r.build().ok());
     let started = Instant::now();
     let response = request.send().await.map_err(|e| e.to_string())?;
     let now = Instant::now();
     let status = response.status();
-    let moved = asked.is_some_and(|url| url != *response.url());
+    let moved = asked.as_ref().is_some_and(|r| r.url() != response.url());
     let headers = response.headers().clone();
     let wait = with_limiter(kind, |l| {
         l.learn(account, &headers, now);
@@ -388,14 +423,17 @@ async fn ask(kind: Kind, account: bool, request: reqwest::RequestBuilder) -> Res
     // themselves keep few.
     let took = started.elapsed();
     match kind {
-        Kind::Search => crate::log::line(measure(account, trade_session::state(), status.as_u16(), moved, &headers, took)),
+        Kind::Search => {
+            let given = asked.as_ref().and_then(|r| session_given(&headers, r.headers().get(COOKIE)?));
+            crate::log::line(measure(account, trade_session::state(), status.as_u16(), moved, &headers, given, took));
+        }
         Kind::Fetch => crate::log::line(measure_listings(account, status.as_u16(), took)),
         Kind::Exchange | Kind::Travel => {}
     }
     if status.as_u16() == 429 {
         return Err(format!("wait:{}", wait.unwrap_or(60)));
     }
-    Ok((status, body.map_err(|e| e.to_string())?.to_vec()))
+    Ok(Answer { status, body: body.map_err(|e| e.to_string())?.to_vec(), account_limits: account_limits(&headers) })
 }
 
 fn search_request(client: reqwest::Client, league: &str, query: &str) -> reqwest::RequestBuilder {
@@ -406,9 +444,11 @@ fn search_request(client: reqwest::Client, league: &str, query: &str) -> reqwest
 /// when the answer to the same search was reused (`fresh`: never, the user asked to refresh).
 #[tauri::command]
 pub async fn trade_search(app: AppHandle, league: String, query: Value, fresh: bool) -> Result<Value, String> {
-    let login = trade_session::usable(&app);
+    // A new try of a stopped login: an answer kept without it still does, nothing is sent for the try alone.
+    let trying = trade_session::trying();
+    let login = trade_session::usable_for_search(&app);
     let query = query.to_string();
-    let key = Key::Search { account: login.is_some(), league, query };
+    let mut key = Key::Search { account: login.is_some() && !trying, league, query };
     if !fresh && let Some((mut answer, age)) = trade_cache::get(&key) {
         crate::debug::line(format!("[trade] same search as {} s ago: nothing sent", age.as_secs()));
         answer["age"] = age.as_secs().into();
@@ -418,6 +458,10 @@ pub async fn trade_search(app: AppHandle, league: String, query: Value, fresh: b
     crate::debug::line(format!("[trade] search in {league}"));
     let result = send(&app, login.as_deref(), Kind::Search, |client| search_request(client, league, query)).await?;
     crate::debug::line(format!("[trade] {} results", result["total"]));
+    // Kept as the next search will ask for it: without the login, if it was just stopped or its try failed.
+    if let Key::Search { account, .. } = &mut key {
+        *account = login.is_some() && trade_session::stopped().is_none();
+    }
     trade_cache::put(key, &result);
     Ok(result)
 }
@@ -449,11 +493,10 @@ pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>, in
         return Ok(listings);
     }
     let listings = send(&app, login.as_deref(), Kind::Fetch, |client| client.get(&url)).await?["result"].take();
-    if let Some(login) = &login {
-        match recognised(&listings, instant) {
-            LoginState::Unknown => {}
-            state => learned(&app, login, state),
-        }
+    if let Some(login) = &login
+        && let Some(sign) = recognised(&listings, instant)
+    {
+        learned(&app, login, sign);
     }
     if let Some(key) = key {
         trade_cache::put(key, &listings);
@@ -504,8 +547,8 @@ fn travel_request(client: &reqwest::Client, login: &str, ticket: &str) -> Result
 
 /// What the site's answer means, in fixed texts: its own isn't shown.
 fn travel_answer(status: reqwest::StatusCode, body: &[u8]) -> Result<(), String> {
-    if is_refusal(status) {
-        return Err(trade_session::REFUSED.into());
+    if is_refusal(status, body) {
+        return Err(refused().into());
     }
     let accepted = status.is_success() && serde_json::from_slice::<Value>(body).is_ok_and(|answer| answer["success"].as_bool() != Some(false) && answer["error"].is_null());
     if accepted { Ok(()) } else { Err(NOT_ACCEPTED.into()) }
@@ -515,7 +558,7 @@ fn travel_answer(status: reqwest::StatusCode, body: &[u8]) -> Result<(), String>
 #[tauri::command]
 pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
     let _one = OneTravel::begin(&TRAVELLING)?;
-    if let Some(why) = trade_session::stopped(trade_session::state()) {
+    if let Some(why) = trade_session::stopped() {
         return Err(why.into());
     }
     // Turned off, nothing is asked for, whatever a window sends.
@@ -524,10 +567,10 @@ pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
         return Err(NO_TICKET.into());
     }
     match ask(Kind::Travel, true, travel_request(&login_client()?, &login, &token)?).await {
-        Ok((status, body)) => {
+        Ok(Answer { status, body, .. }) => {
             crate::debug::line(format!("[trade] travel to hideout: the site answered {}", status.as_u16()));
-            if is_refusal(status) {
-                learned(&app, &login, LoginState::Refused);
+            if is_refusal(status, &body) {
+                learned(&app, &login, Sign::Denied(status.as_u16()));
             }
             travel_answer(status, &body)
         }
@@ -753,10 +796,10 @@ mod tests {
             ("X-Rate-Limit-Ip-State", "1:10:0,1:60:0"),
         ];
         assert_eq!(
-            measure(true, LoginState::Recognised, 200, false, &headers(&given), Duration::from_micros(431_900)),
+            measure(true, LoginState::Recognised, 200, false, &headers(&given), None, Duration::from_micros(431_900)),
             "Trade search WITH login (account recognised: yes): answer 200; account limits 3:5:60 state 1:5:0; ip limits 5:10:60,15:60:300 state 1:10:0,1:60:0; retry-after none; 431 ms"
         );
-        assert_eq!(measure(false, LoginState::Unknown, 429, true, &headers(&[("Retry-After", "77")]), secs(2)), "Trade search WITHOUT login: answer 429 (redirected); no limits given; retry-after 77; 2000 ms");
+        assert_eq!(measure(false, LoginState::Unknown, 429, true, &headers(&[("Retry-After", "77")]), None, secs(2)), "Trade search WITHOUT login: answer 429 (redirected); no limits given; retry-after 77; 2000 ms");
         assert_eq!(measure_listings(true, 200, Duration::from_millis(98)), "Trade offers WITH login: answer 200; 98 ms");
         assert_eq!(measure_listings(false, 429, Duration::ZERO), "Trade offers WITHOUT login: answer 429; 0 ms");
         // Whatever the site would put there: only digits and separators, and short.
@@ -767,6 +810,7 @@ mod tests {
             200,
             false,
             &headers(&[("X-Rate-Limit-Rules", "Ip,Name#1234"), ("X-Rate-Limit-Ip", "Seller POESESSID=zz"), ("X-Rate-Limit-Ip-State", &long), ("Set-Cookie", LOGIN), ("X-Account", "Name")]),
+            None,
             secs(1),
         );
         assert!(!odd.contains(LOGIN) && !odd.contains("Name") && !odd.contains("Seller") && !odd.contains("POESESSID"), "{odd}");
@@ -778,16 +822,59 @@ mod tests {
         let offer = |seller: &str, ticket: Value| json!({ "id": "x", "listing": { "account": { "name": seller }, "hideout_token": ticket }, "item": {} });
         let none = |seller: &str| offer(seller, Value::Null);
         let without = json!([none("A#1"), none("B#2"), none("C#3")]);
-        assert_eq!(recognised(&without, true), LoginState::Ignored);
+        assert_eq!(recognised(&without, true), Some(Sign::NoTickets));
         // One ticket among them, on an offer to buy at once or in person: the account is known.
-        assert_eq!(recognised(&json!([none("A#1"), none("B#2"), offer("C#3", "ticket".into())]), true), LoginState::Recognised);
+        assert_eq!(recognised(&json!([none("A#1"), none("B#2"), offer("C#3", "ticket".into())]), true), Some(Sign::Tickets));
         let in_person = json!({ "listing": { "account": { "name": "D#4" }, "whisper_token": "ticket" } });
-        assert_eq!(recognised(&json!([none("A#1"), in_person]), false), LoginState::Recognised);
+        assert_eq!(recognised(&json!([none("A#1"), in_person]), false), Some(Sign::Tickets));
         // Nothing sure: a search that isn't only of Instant Buyout, no listing left, too few, or one seller.
-        assert_eq!(recognised(&without, false), LoginState::Unknown);
+        assert_eq!(recognised(&without, false), None);
         for unsure in [json!([]), Value::Null, json!([null, null, null]), json!([none("A#1"), none("B#2"), null]), json!([none("A#1"), none("A#1"), none("A#1"), none("A#1")]), json!([{}, {}, {}])] {
-            assert_eq!(recognised(&unsure, true), LoginState::Unknown, "{unsure}");
+            assert_eq!(recognised(&unsure, true), None, "{unsure}");
         }
+    }
+
+    #[test]
+    fn only_the_api_itself_refuses_a_login() {
+        let refusal = |status: u16, body: &str| is_refusal(reqwest::StatusCode::from_u16(status).unwrap(), body.as_bytes());
+        let error = r#"{"error":{"code":8,"message":"Unauthorized"}}"#;
+        assert!(refusal(401, error) && refusal(403, error));
+        // Cloudflare's page, an empty answer, an outage, a bad search, a wait.
+        for (status, body) in [(403, "<!DOCTYPE html><title>Just a moment...</title>"), (401, ""), (403, "{}"), (503, "<html>"), (500, error), (400, error), (429, error), (200, error)] {
+            assert!(!refusal(status, body), "{status} {body}");
+        }
+    }
+
+    /// The limits the site gave on 27 and 28 December 2026, with a login it knew and with one it no longer did.
+    #[test]
+    fn the_limits_of_a_search_tell_if_the_account_is_known() {
+        let known = [("X-Rate-Limit-Rules", "Account,Ip"), ("X-Rate-Limit-Account", "3:5:60"), ("X-Rate-Limit-Ip", "8:10:60,15:60:120,60:300:1800,600:10800:3600")];
+        let visitor = [("X-Rate-Limit-Rules", "Ip"), ("X-Rate-Limit-Ip", "5:10:60,15:60:300,30:300:1800,600:21600:3600")];
+        assert_eq!(account_limits(&headers(&known)), Some(true));
+        assert_eq!(account_limits(&headers(&visitor)), Some(false));
+        // None given, or not readable: nothing said.
+        for nothing in [&[][..], &[("X-Rate-Limit-Rules", "Ip")], &[("X-Rate-Limit-Rules", "Ip"), ("X-Rate-Limit-Ip", "x")]] {
+            assert_eq!(account_limits(&headers(nothing)), None);
+        }
+    }
+
+    #[test]
+    fn the_log_tells_a_renewed_session_without_its_value() {
+        let other = "f".repeat(32);
+        let sent = HeaderValue::from_str(&format!("POESESSID={LOGIN}")).unwrap();
+        let given = |cookies: &[&str]| {
+            let mut all = HeaderMap::new();
+            for cookie in cookies {
+                all.append(SET_COOKIE, HeaderValue::from_str(cookie).unwrap());
+            }
+            session_given(&all, &sent)
+        };
+        assert_eq!(given(&[]), None);
+        assert_eq!(given(&["__cf_bm=x; path=/"]), None);
+        assert_eq!(given(&["__cf_bm=x", &format!("POESESSID={LOGIN}; path=/; HttpOnly")]), Some("the same session"));
+        assert_eq!(given(&[&format!("POESESSID={other}; path=/")]), Some("another session"));
+        let line = measure(true, LoginState::Unknown, 200, false, &headers(&[]), given(&[&format!("POESESSID={other}")]), secs(1));
+        assert!(line.ends_with("; retry-after none; the site gives another session; 1000 ms") && !line.contains(&other), "{line}");
     }
 
     #[test]
@@ -795,18 +882,18 @@ mod tests {
         let end = "Connection: close\r\nContent-Length: 0\r\n\r\n";
         let client = builder().redirect(reqwest::redirect::Policy::none()).retry(reqwest::retry::never()).build().unwrap();
         // Not three searches with the login at once: the limits before the first answer hold the third back.
-        for (kind, status, refused) in [(Kind::Search, "401 Unauthorized", true), (Kind::Fetch, "403 Forbidden", true), (Kind::Exchange, "500 Internal Server Error", false)] {
+        for (kind, status) in [(Kind::Search, "401 Unauthorized"), (Kind::Fetch, "403 Forbidden"), (Kind::Exchange, "500 Internal Server Error")] {
             let (url, count) = fake_site(Box::leak(format!("HTTP/1.1 {status}\r\n{end}").into_boxed_str()));
-            let (code, _) = tauri::async_runtime::block_on(ask(kind, true, client.post(&url).body("{}"))).unwrap();
-            assert_eq!(is_refusal(code), refused);
+            let answer = tauri::async_runtime::block_on(ask(kind, true, client.post(&url).body("{}"))).unwrap();
+            assert_eq!(answer.status.as_str(), &status[..3]);
             std::thread::sleep(Duration::from_millis(50));
             assert_eq!(count.load(Ordering::SeqCst), 1, "{status}");
         }
         // The site's own state gives a longer wait than Retry-After: that one is told, and kept without the login.
         let limited = format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 10\r\nX-Rate-Limit-Rules: Ip\r\nX-Rate-Limit-Ip: 5:10:60\r\nX-Rate-Limit-Ip-State: 6:10:60\r\n{end}");
         let (url, count) = fake_site(Box::leak(limited.into_boxed_str()));
-        assert_eq!(tauri::async_runtime::block_on(ask(Kind::Search, true, client.post(&url).body("{}"))).unwrap_err(), "wait:60");
-        assert!(tauri::async_runtime::block_on(ask(Kind::Search, false, client.post(&url).body("{}"))).unwrap_err().starts_with("wait:"));
+        assert_eq!(tauri::async_runtime::block_on(ask(Kind::Search, true, client.post(&url).body("{}"))).err().unwrap(), "wait:60");
+        assert!(tauri::async_runtime::block_on(ask(Kind::Search, false, client.post(&url).body("{}"))).err().unwrap().starts_with("wait:"));
         assert_eq!(count.load(Ordering::SeqCst), 1);
     }
 
@@ -853,13 +940,13 @@ mod tests {
         };
         for (answer, status) in answers {
             let whole = if answer.is_empty() || answer.contains("200 OK") { answer } else { Box::leak(format!("{answer}{END}").into_boxed_str()) };
-            assert_eq!(ask_once(whole).2.ok().map(|(s, _)| s.as_u16()), status, "{answer}");
+            assert_eq!(ask_once(whole).2.ok().map(|a| a.status.as_u16()), status, "{answer}");
         }
         // 429: then nothing is sent until the time the site gave.
         let (url, count, got) = ask_once(Box::leak(format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 77\r\n{END}").into_boxed_str()));
-        assert_eq!(got.unwrap_err(), "wait:77");
+        assert_eq!(got.err().unwrap(), "wait:77");
         let again = tauri::async_runtime::block_on(ask(Kind::Travel, true, client.post(&url).body("{}")));
-        assert!(again.unwrap_err().starts_with("wait:"));
+        assert!(again.err().unwrap().starts_with("wait:"));
         assert_eq!(count.load(Ordering::SeqCst), 1);
     }
 
@@ -886,7 +973,10 @@ mod tests {
         let answer = |status: u16, body: &str| travel_answer(reqwest::StatusCode::from_u16(status).unwrap(), body.as_bytes());
         assert_eq!(answer(200, r#"{"success":true}"#), Ok(()));
         for status in [401, 403] {
-            assert_eq!(answer(status, LOGIN), Err(trade_session::REFUSED.into()));
+            let told = answer(status, r#"{"error":{"code":8,"message":"Unauthorized"}}"#).unwrap_err();
+            assert!([trade_session::DENIED, trade_session::STOPPED].contains(&told.as_str()), "{told}");
+            // Not the API's words: nothing about the login.
+            assert_eq!(answer(status, LOGIN), Err(NOT_ACCEPTED.into()));
         }
         for (status, body) in [(200, r#"{"success":false}"#), (200, r#"{"error":{"message":"x"}}"#), (200, "<html>"), (302, ""), (400, LOGIN), (404, "{}"), (500, "")] {
             assert_eq!(answer(status, body), Err(NOT_ACCEPTED.into()), "{status} {body}");

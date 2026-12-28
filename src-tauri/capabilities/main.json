@@ -7,6 +7,7 @@
   ],
   "permissions": [
     "allow-wealth-capture",
+    "allow-fit-main-window",
     "allow-played-answers",
     "allow-send-played",
     "core:event:allow-listen",
@@ -70,6 +71,7 @@
     "allow-trade-exchange",
     "allow-trade-travel",
     "allow-travel-status",
+    "allow-travel-login-again",
     "allow-travel-turn-on",
     "allow-travel-turn-off",
     "allow-travel-sign-in",

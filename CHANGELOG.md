@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- The overlay was cut on the right and at the bottom, "Search prices" out of sight, on computers where Windows' Text size (Settings → Accessibility → Text size) is above 100 %. Windows enlarges what LazyPoe2 shows by that much, and the overlay's window didn't follow: resizing it only helped for a second. All the windows now follow it, from 100 to 225 %, with any display scale, on every display, and at once when you change it. There is nothing to change in Windows.
+- With that setting, each resize also made the saved text of the overlay smaller. It no longer does; a size too small to be read goes back to normal, and one still too small for you only has to be enlarged once, from the overlay's edges.
+- The main window opens larger with that setting, so that as much of it stays in view. The overlay and the notes stay under the mouse while you move them.
+- Price check: when the overlay is taller than the game (small screen, large text), "Search prices", "Trade site" and "Back to the mods" stay in sight at the bottom.
+- An overlay too wide for the place beside the stash or the inventory covers part of it instead of going out of the screen.
+- A pinned overlay no longer changes the saved text size when its currencies are shown or hidden, or when it goes from the price check to the mods.
+- "Record a problem" and the log say the page's scale beside the display's.
+
+**Changed: your trade-site login is no longer given up at the first bad answer**
+
+- Until now, a single list of offers without your account, or one refusal, stopped your login until LazyPoe2 restarted. It now takes several signs of two kinds, and more of them, over five minutes, for a login the site has already recognised. A site that is down or a Cloudflare page no longer counts against it.
+- When the site really stops recognising it, your login stays saved. LazyPoe2 tries it again by itself with one of your later searches (after 15 minutes, then 30, 60 and 120), without any extra request, and uses it again as soon as the site knows it.
+- "Search again with my saved login", under the prices, tries it at once without pasting it. The same is in Options → Price check.
+- This can't bring back a session the site has ended: a new POESESSID then has to be saved. The message no longer says that your login expired, which LazyPoe2 can't know, but when it has to be replaced: GGG writes that logging out of its website and back in changes your POESESSID. Options and the detailed help say what is known of how long one lasts, and what is only a player's account.
+- The log says why the login is stopped or used again, and whether a newly saved one differs from the one before, never the login itself.
+
 ## 0.3.53
 
 **New: guided recipes in Advanced Crafting (experimental)**

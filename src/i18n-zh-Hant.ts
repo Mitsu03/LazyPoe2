@@ -949,8 +949,6 @@ export const ZH_HANT: Record<string, string> = {
     "交易網站沒有回應。前往可能仍已開始：再次點擊前請先查看遊戲。",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "交易網站未接受這次前往：物品可能已售出。沒有再次傳送。",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "交易網站拒絕了您的登入，因此 LazyPoe2 不會再傳送它。若已過期，請在「選項 → 查價」中儲存新的登入。",
   "Travel to a seller's hideout": "前往賣家的藏身處",
   "Turned on": "已開啟",
   "Turned off": "已關閉",
@@ -1046,8 +1044,6 @@ export const ZH_HANT: Record<string, string> = {
     "{age}前搜尋。",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "將此搜尋再次傳送到交易網站，以取得目前的刊登。這會計入網站的次數限制。",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "登入未被識別或已過期：搜尋不會使用您的帳號。請在「選項 → 查價」中儲存新的登入。",
   "Searches: with your account.":
     "搜尋：使用您的帳號。",
   "Searches: with your account, recognised by the trade site.":
@@ -2760,4 +2756,17 @@ export const ZH_HANT: Record<string, string> = {
   "Advanced Trading can look for other levels, qualities and sockets of this gem.": "進階交易可以搜尋此寶石的其他等級、品質與插槽。",
   "This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.": "此寶石在遊戲內的通貨交易所（Currency Exchange）交易，交易網站不會列出。上方的 poe.ninja 價格即來自該處。",
   "Lineage Support Gems: their poe.ninja price shows at the top, with its league, whatever the trade site finds. They are traded at the game's Currency Exchange, which the trade site doesn't list. A gem without any price says so.": "血脈輔助寶石：無論交易網站找到什麼，其 poe.ninja 價格都會顯示在頂端並附上聯盟。它們在遊戲內的通貨交易所（Currency Exchange）交易，交易網站不會列出。沒有任何價格的寶石會註明。",
+  "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later.": "交易網站目前無法識別您儲存的登入：搜尋不會使用您的帳號。LazyPoe2 會保留它，稍後再試。",
+  "The trade site refused this request, sent with your login. Nothing was changed: you can try again.": "交易網站拒絕了這個使用您登入傳送的請求。沒有任何變更：您可以再試一次。",
+  "The trade site's last answers didn't show your account. Your login is still used: nothing to do for now.": "交易網站最近的回應沒有顯示您的帳號。您的登入仍在使用：目前不需要做任何事。",
+  "If you logged out of pathofexile.com, or the site ended that session, only a new POESESSID will work: save it in Options → Price check.": "如果您已登出 pathofexile.com，或網站已結束該工作階段，則只有新的 POESESSID 才有效：請在「選項 → 查價」儲存。",
+  "GGG says that logging out of its website and back in changes your POESESSID and makes the previous one invalid. It doesn't say how long one lasts.": "GGG 表示，登出其網站後再次登入會變更您的 POESESSID，並使先前的失效，但沒有說明它能維持多久。",
+  "One player's account from 2021, not a rule of GGG: a login made with Steam ended with the browser, one made by email with “Remember me” lasted about a month.": "這是一位玩家在 2021 年的經驗，並非 GGG 的規則：以 Steam 登入會隨瀏覽器關閉而結束，以電子郵件登入並勾選「Remember me」則約可維持一個月。",
+  "Search again with my saved login": "使用我儲存的登入重新搜尋",
+  "Sends this search again with the login already saved, without pasting it. One search; it counts towards the site's limit.": "使用已儲存的登入再次傳送此搜尋，無須重新貼上。只有一次搜尋；會計入網站的次數限制。",
+  "Try this login again": "再試一次此登入",
+  "Your next search will try this login again.": "您的下一次搜尋會再試一次此登入。",
+  "GGG's post": "GGG 的貼文",
+  "The player's post": "該玩家的貼文",
+  "One answer without your account never stops your login: LazyPoe2 waits for several signs. When the site really no longer knows it, searches go without your account, the login stays saved, and LazyPoe2 tries it again by itself with one of your later searches, a few times, further and further apart. “Search again with my saved login” tries it at once.": "單一次沒有顯示您帳號的回應絕不會停用您的登入：LazyPoe2 會等待多個跡象。當網站確實不再識別它時，搜尋會不使用您的帳號，登入仍會保留，LazyPoe2 會自動用您之後的某次搜尋再試，只試幾次，且間隔越來越長。「使用我儲存的登入重新搜尋」會立即再試。",
 };

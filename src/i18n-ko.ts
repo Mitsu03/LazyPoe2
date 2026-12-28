@@ -976,8 +976,6 @@ export const KO: Record<string, string> = {
     "거래소가 응답하지 않았습니다. 이동이 이미 시작되었을 수 있으니 다시 클릭하기 전에 게임을 확인하세요.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "거래소가 이 이동을 받아들이지 않았습니다. 아이템이 팔렸을 수 있습니다. 다시 보내지 않았습니다.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "거래소가 로그인을 거부해 LazyPoe2는 이를 다시 보내지 않습니다. 만료되었다면 옵션 → 가격 확인에서 새로 저장하세요.",
   "Travel to a seller's hideout": "판매자의 은신처로 이동",
   "Turned on": "켜짐",
   "Turned off": "꺼짐",
@@ -1077,8 +1075,6 @@ export const KO: Record<string, string> = {
     "{age} 전에 검색했습니다.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "현재 매물을 보기 위해 이 검색을 거래소에 다시 보냅니다. 거래소의 검색 제한에 포함됩니다.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "로그인이 인식되지 않거나 만료되었습니다. 계정 없이 검색합니다. 옵션 → 가격 확인에서 새로 저장하세요.",
   "Searches: with your account.":
     "검색: 내 계정으로.",
   "Searches: with your account, recognised by the trade site.":
@@ -2836,4 +2832,17 @@ export const KO: Record<string, string> = {
   "Advanced Trading can look for other levels, qualities and sockets of this gem.": "고급 거래에서 이 젬의 다른 레벨, 퀄리티, 홈을 찾을 수 있습니다.",
   "This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.": "이 젬은 게임 내 화폐 거래소(Currency Exchange)에서 거래되며, 거래소 사이트에는 나오지 않습니다. 위의 poe.ninja 가격은 그곳의 가격입니다.",
   "Lineage Support Gems: their poe.ninja price shows at the top, with its league, whatever the trade site finds. They are traded at the game's Currency Exchange, which the trade site doesn't list. A gem without any price says so.": "혈통 보조 젬: 거래소 검색 결과와 관계없이 poe.ninja 가격이 리그와 함께 맨 위에 표시됩니다. 이 젬은 게임 내 화폐 거래소(Currency Exchange)에서 거래되며, 거래소 사이트에는 나오지 않습니다. 가격이 전혀 없는 젬은 그렇다고 알려 줍니다.",
+  "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later.": "거래소가 지금은 저장된 로그인을 인식하지 못합니다. 검색은 내 계정 없이 보내집니다. LazyPoe2는 로그인을 보관하고 나중에 다시 시도합니다.",
+  "The trade site refused this request, sent with your login. Nothing was changed: you can try again.": "거래소가 로그인과 함께 보낸 이 요청을 거부했습니다. 바뀐 것은 없으니 다시 시도해도 됩니다.",
+  "The trade site's last answers didn't show your account. Your login is still used: nothing to do for now.": "거래소의 최근 응답에 내 계정이 나타나지 않았습니다. 로그인은 계속 사용 중이며, 지금은 할 일이 없습니다.",
+  "If you logged out of pathofexile.com, or the site ended that session, only a new POESESSID will work: save it in Options → Price check.": "pathofexile.com에서 로그아웃했거나 사이트가 그 세션을 끝냈다면 새 POESESSID만 작동합니다. 옵션 → 가격 확인에서 저장하세요.",
+  "GGG says that logging out of its website and back in changes your POESESSID and makes the previous one invalid. It doesn't say how long one lasts.": "GGG에 따르면 웹사이트에서 로그아웃했다가 다시 로그인하면 POESESSID가 바뀌고 이전 것은 무효가 됩니다. 얼마나 오래 유지되는지는 밝히지 않았습니다.",
+  "One player's account from 2021, not a rule of GGG: a login made with Steam ended with the browser, one made by email with “Remember me” lasted about a month.": "GGG의 규칙이 아니라 2021년 한 플레이어의 경험담입니다. Steam으로 한 로그인은 브라우저를 닫으면 끝났고, ‘Remember me’를 켠 이메일 로그인은 한 달 정도 유지되었습니다.",
+  "Search again with my saved login": "저장된 로그인으로 다시 검색",
+  "Sends this search again with the login already saved, without pasting it. One search; it counts towards the site's limit.": "이미 저장된 로그인으로 이 검색을 다시 보냅니다. 다시 붙여 넣을 필요가 없습니다. 검색 한 번이며, 거래소의 검색 제한에 포함됩니다.",
+  "Try this login again": "이 로그인 다시 시도",
+  "Your next search will try this login again.": "다음 검색에서 이 로그인을 다시 시도합니다.",
+  "GGG's post": "GGG의 게시글",
+  "The player's post": "플레이어의 게시글",
+  "One answer without your account never stops your login: LazyPoe2 waits for several signs. When the site really no longer knows it, searches go without your account, the login stays saved, and LazyPoe2 tries it again by itself with one of your later searches, a few times, further and further apart. “Search again with my saved login” tries it at once.": "내 계정이 나타나지 않은 응답 한 번으로 로그인이 중단되는 일은 없습니다. LazyPoe2는 여러 신호를 기다립니다. 사이트가 정말로 더 이상 인식하지 못하면 검색은 계정 없이 보내지고, 로그인은 저장된 채로 남으며, LazyPoe2가 이후의 검색 중 하나로 스스로 다시 시도합니다. 몇 번만, 점점 더 긴 간격으로 시도합니다. ‘저장된 로그인으로 다시 검색’을 누르면 바로 시도합니다.",
 };

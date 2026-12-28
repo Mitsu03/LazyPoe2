@@ -13,13 +13,19 @@ export interface TravelStatus {
   on: boolean;
   /** Whether a trade-site login is saved (its value never comes here). */
   login: boolean;
-  /** What the trade site made of it: "ignored" (it answers as if there were none) and "refused" aren't sent any more. */
+  /** What the trade site made of it: "ignored" (it answers as if there were none) and "refused" aren't sent for now. */
   state: "unknown" | "recognised" | "ignored" | "refused";
+  /** Still sent, but the site's last answers didn't show the account. */
+  doubt: boolean;
 }
 
-export const travelState = reactive<TravelStatus>({ on: false, login: false, state: "unknown" });
-/** The saved login no longer works: the searches go without it. */
+export const travelState = reactive<TravelStatus>({ on: false, login: false, state: "unknown", doubt: false });
+/** The site no longer knows the saved login: the searches go without it, until it is tried again (trade_login.rs). */
 export const loginStopped = () => travelState.login && (travelState.state === "ignored" || travelState.state === "refused");
+/** Not sure yet, and the login is still used. */
+export const loginDoubted = () => travelState.login && !loginStopped() && travelState.doubt;
+/** The login already saved goes with the user's next search. Nothing is sent here. */
+export const loginAgain = () => invoke<TravelStatus>("travel_login_again").then((s) => Object.assign(travelState, s));
 /** A travel of this window is waiting for its answer: every house button waits. */
 export const travelling = ref(false);
 
