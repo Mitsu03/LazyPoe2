@@ -1,25 +1,24 @@
 <script setup lang="ts">
 // Fork only: a notice that the original project has a newer version. No install button on purpose.
-import { onMounted } from "vue";
+// In the main window, which also does the checking (see upstream-notice.ts).
+import { onMounted, onUnmounted } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
 import { t } from "../i18n";
-import { getSettings } from "../settings";
-import { UPSTREAM_RELEASES, checkUpstreamVersion, upstreamNotice } from "../upstream-notice";
+import { UPSTREAM_RELEASES, followUpstreamNotice, hideUpstreamNotice, upstreamNotice, watchUpstreamVersion } from "../upstream-notice";
 
-onMounted(async () => {
-  // Same switch as the update check ("Check for updates" in the options).
-  if ((await getSettings()).checkUpdates) checkUpstreamVersion();
-});
+let release: (() => void)[] = [];
+onMounted(() => (release = [followUpstreamNotice(), watchUpstreamVersion()]));
+onUnmounted(() => release.forEach((stop) => stop()));
 </script>
 
 <template>
-  <div v-if="upstreamNotice.version && !upstreamNotice.dismissed" class="note-warn upstream-notice" role="status">
+  <div v-if="upstreamNotice" class="note-warn upstream-notice" role="status">
     <span>
-      {{ t("LazyPoe2 {version} is out in the original project (this fork is {current}). It isn't installed here: sync the fork to get it.", { version: upstreamNotice.version, current: upstreamNotice.current }) }}
+      {{ t("LazyPoe2 {version} is out in the original project (this fork is {current}). It isn't installed here: sync the fork to get it.", upstreamNotice) }}
     </span>
     <button @click="openUrl(UPSTREAM_RELEASES)">{{ t("What's new") }}</button>
-    <button :title="t('Hide')" :aria-label="t('Hide')" @click="upstreamNotice.dismissed = true"><AppIcon name="x" /></button>
+    <button :title="t('Hide')" :aria-label="t('Hide')" @click="hideUpstreamNotice"><AppIcon name="x" /></button>
   </div>
 </template>
 

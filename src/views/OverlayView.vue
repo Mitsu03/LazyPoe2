@@ -30,6 +30,7 @@ import { hasModPool, readTiers, screenItem } from "../item/screen-families";
 import { matchPriced } from "../item/screen-language";
 import { screenMessage } from "../screen-message";
 import MarketView from "../components/MarketView.vue";
+import UpstreamOverlayNotice from "../components/UpstreamOverlayNotice.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
 import { canPriceCheck } from "../item/gem-trade";
@@ -929,6 +930,7 @@ async function searchTrade() {
       @open-option="openOptions"
       @layout="onLayout"
     />
+    <UpstreamOverlayNotice @layout="onLayout" />
     <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->
     <footer v-if="!supporter" class="donate">
       <button :title="t('LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.')" @click="openUrl(DONATE_URL)">
