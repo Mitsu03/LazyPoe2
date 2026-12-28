@@ -1,85 +1,79 @@
-# Guided crafting recipes, and prices for Lineage Support Gems
+# No more cut windows with a larger Windows text size, and a steadier trade-site login
 
-## LazyPoe2 0.3.53 — English
+## LazyPoe2 0.3.54 — English
 
 > ⚠ **Spanish, Russian, Korean and Traditional Chinese — Beta: translated by AI. The developer doesn't speak these languages, so mistakes are likely. Please report them!**
 > Report a mistake: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- New, experimental: three guided recipes in Advanced Crafting, for a ring, a helmet with Energy Shield only, and a body armour with Armour only or Evasion only. Tick the modifiers you accept: LazyPoe2 reads the item, even one already begun, and says the next step, why, and what to do if it fails.
-- These recipes are adapted from a Reddit post by a player of the community. No result is promised, what isn't confirmed says so, and nothing is done in the game.
-- Method 1 can't be filled wrong any more: its lists grey out what can't go with the rest of your goal, and say why.
-- Fixed: the price check shows the poe.ninja price of Lineage Support Gems, even when the trade site finds nothing: they are traded at the game's Currency Exchange, which it doesn't list.
-- Fixed: skill and support gems copied from the game in French or Spanish are recognised in the price check.
-- Fixed: Method 1 recognises the modifiers Essences give, and no longer refuses the few modifiers that also have a Desecrated version.
+- Fixed: the overlay was cut on the right and at the bottom, “Search prices” out of sight, when Windows' text size (Settings → Accessibility → Text size) is above 100%. All the windows now follow it. There is nothing to change in Windows.
+- Fixed: with that setting, each resize also made the overlay's saved text smaller. If yours is still too small, enlarge the overlay once from its edges.
+- Price check: when the overlay is taller than the game, its search buttons stay in sight at the bottom.
+- Trade-site login: LazyPoe2 no longer gives it up after a single bad answer. It waits for several signs, keeps your login saved, and tries it again with a few of your later searches. A button tries it at once.
+- What this can't do: a session the site has ended stays ended, for example after you log out of pathofexile.com. A new POESESSID then has to be saved in Options → Price check.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-## LazyPoe2 0.3.53 — 🇫🇷 Français
+## LazyPoe2 0.3.54 — 🇫🇷 Français
 
-**Des recettes d'artisanat guidées, et le prix des gemmes de soutien de lignée**
+**Plus de fenêtres coupées quand le texte de Windows est agrandi, et une connexion au site d'échange plus stable**
 
 > ⚠ **Espagnol, russe, coréen et chinois traditionnel — Bêta : traduit par une IA. Le développeur ne parle pas ces langues : des erreurs sont probables. Merci de les signaler !**
 > Signaler une erreur : [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Nouveau, expérimental : trois recettes guidées dans l'Artisanat avancé, pour une bague, un casque avec bouclier d'énergie seulement, et une armure de torse avec armure seulement ou évasion seulement. Cochez les modificateurs que vous acceptez : LazyPoe2 lit l'objet, même déjà commencé, et dit l'étape suivante, pourquoi, et quoi faire en cas d'échec.
-- Ces recettes sont adaptées d'un post Reddit d'un joueur de la communauté. Aucun résultat n'est promis, ce qui n'est pas confirmé est signalé, et rien n'est fait dans le jeu.
-- La méthode 1 ne peut plus être mal remplie : ses listes grisent ce qui ne va pas avec le reste de votre objectif, et disent pourquoi.
-- Corrigé : la recherche de prix affiche le prix poe.ninja des gemmes de soutien de lignée, même quand le site d'échange ne trouve rien : elles s'échangent à la bourse du jeu (Currency Exchange), qu'il ne liste pas.
-- Corrigé : les gemmes d'aptitude et de soutien copiées depuis le jeu en français ou en espagnol sont reconnues par la recherche de prix.
-- Corrigé : la méthode 1 reconnaît les modificateurs donnés par les Essences, et ne refuse plus les quelques modificateurs qui ont aussi une version profanée.
+- Corrigé : l'overlay était coupé à droite et en bas, « Chercher les prix » hors de vue, quand la taille du texte de Windows (Paramètres → Accessibilité → Taille du texte) dépasse 100 %. Toutes les fenêtres la suivent désormais. Il n'y a rien à changer dans Windows.
+- Corrigé : avec ce réglage, chaque redimensionnement réduisait aussi le texte enregistré de l'overlay. Si le vôtre est encore trop petit, agrandissez l'overlay une fois par ses bords.
+- Recherche de prix : quand l'overlay est plus haut que le jeu, ses boutons de recherche restent visibles en bas.
+- Connexion au site d'échange : LazyPoe2 ne l'abandonne plus après une seule mauvaise réponse. Il attend plusieurs signes, garde votre connexion enregistrée et la réessaie avec quelques-unes de vos recherches suivantes. Un bouton la réessaie tout de suite.
+- Ce que cela ne peut pas faire : une session à laquelle le site a mis fin le reste, par exemple après une déconnexion de pathofexile.com. Il faut alors enregistrer un nouveau POESESSID dans Options → Prix.
 
-## LazyPoe2 0.3.53 — Español
+## LazyPoe2 0.3.54 — Español
 
-**Recetas de fabricación guiadas y precios de las gemas de asistencia de linaje**
+**Se acabaron las ventanas cortadas con el texto de Windows ampliado, y una sesión del sitio de comercio más estable**
 
 > ⚠ **Beta: traducido por IA. El desarrollador no habla este idioma, así que es probable que haya errores. ¡Por favor, avísele de ellos!**
 > Informar de un error: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Nuevo, experimental: tres recetas guiadas en Fabricación avanzada, para un anillo, un casco solo con escudo de energía y una armadura corporal solo con armadura o solo con evasión. Marque los modificadores que acepta: LazyPoe2 lee el objeto, incluso uno ya empezado, y dice el paso siguiente, por qué, y qué hacer si falla.
-- Estas recetas están adaptadas de una publicación de Reddit de un jugador de la comunidad. No se promete ningún resultado, lo que no está confirmado se indica y no se hace nada en el juego.
-- El método 1 ya no se puede rellenar mal: sus listas muestran en gris lo que no es compatible con el resto de su objetivo, y dicen por qué.
-- Corregido: la consulta de precio muestra el precio de poe.ninja de las gemas de asistencia de linaje, aunque el sitio de comercio no encuentre nada: se intercambian en el mercado del juego (Currency Exchange), que ese sitio no muestra.
-- Corregido: la consulta de precio reconoce las gemas de habilidad y de asistencia copiadas del juego en francés o en español.
-- Corregido: el método 1 reconoce los modificadores que dan las Esencias y ya no rechaza los pocos modificadores que también tienen una versión profanada.
+- Corregido: el overlay se cortaba por la derecha y por abajo, con «Buscar precios» fuera de la vista, cuando el tamaño del texto de Windows (Configuración → Accesibilidad → Tamaño del texto) supera el 100 %. Ahora todas las ventanas lo siguen. No hay que cambiar nada en Windows.
+- Corregido: con ese ajuste, cada cambio de tamaño también reducía el texto guardado del overlay. Si el suyo sigue siendo demasiado pequeño, agrande el overlay una vez desde sus bordes.
+- Consulta de precio: cuando el overlay es más alto que el juego, sus botones de búsqueda siguen a la vista abajo.
+- Sesión del sitio de comercio: LazyPoe2 ya no la abandona tras una sola respuesta mala. Espera varias señales, conserva su sesión guardada y vuelve a probarla con algunas de sus búsquedas posteriores. Un botón la prueba al momento.
+- Lo que esto no puede hacer: una sesión que el sitio ha terminado sigue terminada, por ejemplo tras cerrar la sesión en pathofexile.com. Entonces hay que guardar un POESESSID nuevo en Opciones → Consulta de precio.
 
-## LazyPoe2 0.3.53 — Русский
+## LazyPoe2 0.3.54 — Русский
 
-**Рецепты крафта с подсказками и цены династических камней поддержки**
+**Окна больше не обрезаются при увеличенном тексте Windows, а вход на торговый сайт стал устойчивее**
 
 > ⚠ **Бета: переведено ИИ. Разработчик не говорит на этом языке, поэтому ошибки вероятны. Пожалуйста, сообщайте о них!**
 > Сообщить об ошибке: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Новое, экспериментально: три рецепта с подсказками в расширенном крафте — для кольца, шлема только с энергетическим щитом и нательного доспеха только с бронёй или только с уклонением. Отметьте устраивающие вас свойства: LazyPoe2 читает предмет, даже уже начатый, и говорит следующий шаг, почему он нужен и что делать при неудаче.
-- Рецепты составлены по мотивам поста одного из игроков сообщества на Reddit. Результат не обещан, о неподтверждённом сказано прямо, и в игре ничего не делается.
-- Метод 1 больше нельзя заполнить неправильно: в списках серым показано то, что не сочетается с остальной целью, и сказано почему.
-- Исправлено: проверка цены показывает цену poe.ninja для династических камней поддержки, даже если торговый сайт ничего не находит: ими торгуют на игровой бирже (Currency Exchange), которой на нём нет.
-- Исправлено: проверка цены распознаёт камни умений и поддержки, скопированные из игры на французском или испанском.
-- Исправлено: метод 1 распознаёт свойства от сущностей и больше не отклоняет те немногие свойства, у которых есть и очернённая версия.
+- Исправлено: оверлей обрезался справа и снизу, и «Найти цены» не было видно, если размер текста Windows (Параметры → Специальные возможности → Размер текста) больше 100%. Теперь все окна ему следуют. В Windows ничего менять не нужно.
+- Исправлено: при этой настройке каждое изменение размера ещё и уменьшало сохранённый текст оверлея. Если он у вас всё ещё слишком мелкий, один раз растяните оверлей за края.
+- Проверка цены: если оверлей выше окна игры, кнопки поиска остаются видны внизу.
+- Вход на торговый сайт: LazyPoe2 больше не отказывается от него после одного неудачного ответа. Он ждёт нескольких признаков, хранит ваш вход и пробует его снова с несколькими из следующих поисков. Кнопка пробует его сразу.
+- Чего это не может: сеанс, завершённый сайтом, не восстановится, например после выхода из аккаунта на pathofexile.com. Тогда нужно сохранить новый POESESSID в «Настройки → Проверка цены».
 
-## LazyPoe2 0.3.53 — 한국어
+## LazyPoe2 0.3.54 — 한국어
 
-**안내 제작법과 혈통 보조 젬 가격**
+**Windows 텍스트를 키워도 창이 잘리지 않고, 거래소 로그인이 더 안정적입니다**
 
 > ⚠ **베타: AI가 번역했습니다. 개발자는 이 언어를 할 줄 모르므로 오류가 있을 가능성이 높습니다. 오류를 발견하면 꼭 알려 주세요!**
 > 오류 신고: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 새 기능, 실험적: 고급 제작에 안내 제작법 세 가지가 생겼습니다. 반지, 에너지 보호막만 있는 투구, 방어도만 있거나 회피만 있는 갑옷용입니다. 허용할 속성을 선택하면 LazyPoe2가 이미 제작을 시작한 아이템도 읽고 다음 단계, 이유, 실패했을 때 할 일을 알려 줍니다.
-- 이 제작법은 커뮤니티의 한 플레이어가 Reddit에 올린 글을 바탕으로 했습니다. 결과를 보장하지 않고, 확인되지 않은 것은 그렇다고 표시하며, 게임에서는 아무것도 하지 않습니다.
-- 이제 방법 1을 잘못 채울 수 없습니다. 목록에서 나머지 목표와 함께할 수 없는 것은 회색으로 표시되고 이유가 나옵니다.
-- 수정: 거래소에서 아무것도 찾지 못해도 가격 확인에 혈통 보조 젬의 poe.ninja 가격이 표시됩니다. 이 젬은 거래소 사이트에 나오지 않는 게임 내 화폐 거래소(Currency Exchange)에서 거래됩니다.
-- 수정: 프랑스어나 스페인어 게임에서 복사한 스킬 젬과 보조 젬을 가격 확인이 인식합니다.
-- 수정: 방법 1이 에센스로 얻은 속성을 인식하며, 훼손 버전도 있는 몇몇 속성을 더 이상 거부하지 않습니다.
+- 수정: Windows 텍스트 크기(설정 → 접근성 → 텍스트 크기)가 100%보다 크면 오버레이의 오른쪽과 아래쪽이 잘려 ‘가격 검색’이 보이지 않았습니다. 이제 모든 창이 이 설정을 따릅니다. Windows에서 바꿀 것은 없습니다.
+- 수정: 이 설정에서는 크기를 조절할 때마다 저장된 오버레이 텍스트도 작아졌습니다. 아직 너무 작다면 가장자리를 끌어 오버레이를 한 번 키우세요.
+- 가격 확인: 오버레이가 게임보다 높아도 검색 버튼이 아래쪽에 계속 보입니다.
+- 거래소 로그인: LazyPoe2는 이제 나쁜 응답 한 번으로 로그인을 포기하지 않습니다. 여러 신호를 기다리고, 로그인을 저장해 두며, 이후의 검색 몇 번에서 다시 시도합니다. 버튼을 누르면 바로 시도합니다.
+- 할 수 없는 것: pathofexile.com에서 로그아웃한 경우처럼 사이트가 끝낸 세션은 되살릴 수 없습니다. 그때는 옵션 → 가격 확인에서 새 POESESSID를 저장해야 합니다.
 
-## LazyPoe2 0.3.53 — 繁體中文
+## LazyPoe2 0.3.54 — 繁體中文
 
-**引導式製作配方，以及血脈輔助寶石的價格**
+**放大 Windows 文字時視窗不再被截斷，交易網站登入也更穩定**
 
 > ⚠ **測試版：由 AI 翻譯。開發者不會說這種語言，因此很可能有錯誤。發現錯誤請回報！**
 > 回報錯誤：[GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 新功能（實驗性）：進階製作新增三個引導配方，適用於戒指、只有能量護盾的頭盔，以及只有護甲或只有閃避的胸甲。勾選您接受的詞綴：LazyPoe2 會讀取物品（即使已經開始製作），告訴您下一步、原因，以及失敗時該怎麼做。
-- 這些配方改編自社群中一位玩家的 Reddit 貼文。不保證任何結果，尚未確認的內容會註明，且不會在遊戲中執行任何操作。
-- 方法 1 不會再填錯：清單會將無法與其餘目標並存的詞綴顯示為灰色，並說明原因。
-- 已修正：即使交易網站找不到任何結果，查價也會顯示血脈輔助寶石的 poe.ninja 價格：它們在遊戲內的通貨交易所（Currency Exchange）交易，該網站不會列出。
-- 已修正：查價現在能辨識從法文或西班牙文遊戲複製的技能寶石與輔助寶石。
-- 已修正：方法 1 能辨識精髓給予的詞綴，且不再拒絕少數同時擁有褻瀆版本的詞綴。
+- 已修正：當 Windows 文字大小（設定 → 協助工具 → 文字大小）超過 100% 時，疊加視窗的右側和底部會被截斷，看不到「搜尋價格」。現在所有視窗都會跟隨此設定。不需要在 Windows 中變更任何設定。
+- 已修正：使用該設定時，每次調整大小都會讓疊加視窗儲存的文字變小。如果您的文字仍然太小，請從邊緣將疊加視窗放大一次。
+- 查價：當疊加視窗比遊戲高時，搜尋按鈕會保持顯示在底部。
+- 交易網站登入：LazyPoe2 不再因為一次不良回應就放棄。它會等待多個跡象，保留您儲存的登入，並用您之後的幾次搜尋再試。按一下按鈕可立即再試。
+- 無法做到的事：網站已結束的工作階段無法恢復，例如在您登出 pathofexile.com 之後。此時必須在「選項 → 查價」儲存新的 POESESSID。
