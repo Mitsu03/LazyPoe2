@@ -62,6 +62,8 @@
     background-repeat: no-repeat; background-position: right 0.55em center; background-size: 0.62em;
   }
   option, optgroup { background: var(--field-solid); color: var(--text); }
+  /* A choice that can't be taken: dimmed, still to be read. */
+  option:disabled { color: color-mix(in srgb, var(--text) 60%, var(--field-solid)); }
   :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
   :is(input, select, textarea):disabled { color: var(--muted); border-color: var(--line); cursor: default; }
   input[type="number"] { appearance: textfield; }

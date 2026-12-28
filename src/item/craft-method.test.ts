@@ -3,9 +3,9 @@ import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import uniqueBelt from "./fixtures/unique-belt.txt?raw";
 import magicRelic from "./fixtures/magic-relic.txt?raw";
-import { craftContext, craftMethods, methodStatus, type SimulatedMod } from "./craft-catalogue";
+import { craftContext, craftMethods, familiesClash, methodStatus, type SimulatedMod } from "./craft-catalogue";
 import { FRACTURE_CHANGE, planMethod, type MethodPlan, type PlanAction } from "./craft-method";
-import { atHighest, goalChoices, goalOf, goalProblems, goalWarnings, keepGoal, wantedFamily, type GoalSlot, type MethodGoal } from "./craft-method-goal";
+import { atHighest, firstChoice, GOAL_SLOTS, goalChoices, goalOf, goalProblems, goalRules, goalWarnings, keepGoal, slotProblem, wantedFamily, type GoalSlot, type MethodGoal } from "./craft-method-goal";
 import { newSession, startCraft, type CraftStage, type CraftState } from "./craft-simulation";
 import { parseItem, type ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
@@ -57,12 +57,12 @@ describe("the goal", () => {
   const refused = (g: MethodGoal, item: ParsedItem, text: RegExp) => expect(goalProblems(g, item, data).map((p) => p.text).join("\n")).toMatch(text);
   it("refuses an impossible one, and says why", () => {
     refused({ big1: goal.big1 }, amulet, /Choose BIG MOD 1 and BIG MOD 2/);
-    refused({ ...noFinal, final: { kind: "prefix", type: "IncreasedLife", tier: 1 } }, amulet, /prefixes wanted/);
-    refused({ ...goal, nice3: { kind: "suffix", type: "Strength", tier: 1 } }, amulet, /suffixes wanted/);
-    refused({ ...goal, nice3: { ...goal.big2! } }, amulet, /exclude each other/);
-    refused({ ...goal, big2: { kind: "prefix", type: "LocalPhysicalDamagePercent", tier: 1 } }, amulet, /can't be on this base/);
-    refused({ ...goal, nice4: goal.final, final: undefined }, amulet, /only be FINAL MOD/);
-    expect(goalProblems(goal, { ...amulet, itemLevel: 70 }, data)).toContainEqual({ text: expect.stringContaining("need an item of level"), vars: { slot: "BIG MOD 1", need: 75, level: 70 } });
+    refused({ ...noFinal, final: { kind: "prefix", type: "IncreasedLife", tier: 1 } }, amulet, /Prefixes full/);
+    refused({ ...goal, nice3: { kind: "suffix", type: "Strength", tier: 1 } }, amulet, /Suffixes full/);
+    refused({ ...goal, nice3: { ...goal.big2! } }, amulet, /Already {slot}/);
+    refused({ ...goal, big2: { kind: "prefix", type: "LocalPhysicalDamagePercent", tier: 1 } }, amulet, /Not on this base/);
+    refused({ ...goal, nice4: goal.final, final: undefined }, amulet, /FINAL MOD only/);
+    expect(goalProblems(goal, { ...amulet, itemLevel: 70 }, data)).toContainEqual({ slot: "big1", text: "Needs item level {need}", vars: { need: 75 } });
   });
   it("refuses an item that can't be guided", () => {
     refused(goal, { ...amulet, corrupted: true }, /Corrupted/);
@@ -95,6 +95,141 @@ describe("the goal", () => {
     expect(atHighest(["+41(33-41) to maximum Life", "36(33-38)% increased Evasion Rating"])).toBe(false);
     expect(atHighest(["+(33-41) to maximum Life"])).toBeUndefined();
     expect(atHighest(["+3 to Level of all Spell Skills"])).toBe(true);
+  });
+});
+
+describe("a goal that can't be filled wrong", () => {
+  const why = (g: MethodGoal, slot: GoalSlot, kind: "prefix" | "suffix", type: string, item: ParsedItem = amulet, tier?: number) => {
+    const rules = goalRules(item, data)!;
+    const first = firstChoice(wantedFamily({ kind, type }, rules.choices)!, rules);
+    const p = slotProblem(g, slot, { ...first, tier: tier ?? first.tier }, rules);
+    return p && [p.text.replace(/\{(\w+)\}/g, (_, k: string) => String(p.vars![k])), !!p.fixed];
+  };
+  const { big1, big2, nice3, nice4, nice5 } = goal;
+  it("refuses the same modifier twice, and says where it already is", () => {
+    for (const slot of ["big2", "nice3", "final"] as const) expect(why({ big1 }, slot, "suffix", big1!.type)).toEqual(["Already BIG MOD 1", false]);
+    expect(why({ big1 }, "big1", "suffix", big1!.type)).toBeUndefined(); // its own slot
+  });
+  it("refuses one excluded by another, whatever the names", () => {
+    // Two families of one group: the hybrid defence of a body armour, and a level of all skills beside one kind.
+    const all = [...choices.final.prefixes, ...choices.final.suffixes];
+    const pairs = all.flatMap((a) => all.filter((b) => a !== b && a.type !== b.type && familiesClash(a.type, b.type, data)).map((b) => [a, b] as const));
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const [a, b] of pairs) {
+      const at = { kind: a.kind as "prefix", type: a.type, tier: 1 };
+      expect(slotProblem({ nice3: at }, "final", { kind: b.kind as "prefix", type: b.type, tier: 9 }, goalRules(amulet, data)!)).toMatchObject({ text: "Excluded by {slot}", vars: { slot: "NICE MOD 3" } });
+    }
+  });
+  it("refuses a fourth prefix, and frees the lists as soon as a choice changes", () => {
+    const full = { big2, nice3, nice5 };
+    expect(why(full, "nice4", "prefix", "IncreasedLife")).toEqual(["Prefixes full: 3 at most", false]);
+    expect(why(full, "nice4", "suffix", nice4!.type)).toBeUndefined();
+    expect(why(full, "nice3", "prefix", "IncreasedLife")).toBeUndefined(); // in place of one of them
+    expect(why({ ...full, nice5: undefined }, "nice4", "prefix", "IncreasedLife")).toBeUndefined();
+    expect(why({ ...full, nice3: big1 }, "nice4", "prefix", nice3!.type)).toBeUndefined();
+  });
+  it("counts two of each on a jewel", () => {
+    const jewel = parseItem("Item Class: Jewels\nRarity: Normal\nRuby\n--------\nItem Level: 82")!;
+    const [a, b, c] = goalChoices(jewel, data)!.usual.prefixes.filter((f, i, l) => l.slice(0, i).every((x) => !familiesClash(x.type, f.type, data)));
+    const at = (f: typeof a) => ({ kind: "prefix" as const, type: f!.type, tier: 1 });
+    expect(why({ big1: at(a), big2: at(b) }, "nice3", "prefix", c!.type, jewel)).toEqual(["Prefixes full: 2 at most", false]);
+  });
+  it("says the item level a modifier needs, and never starts on a tier out of reach", () => {
+    const low = { ...amulet, itemLevel: 20 };
+    expect(why({}, "big1", "suffix", big1!.type, { ...amulet, itemLevel: 1 })![0]).toMatch(/Needs item level \d+/);
+    for (const f of choices.usual.prefixes) {
+      const first = firstChoice(f, goalRules(low, data)!), tier = f.allTiers.find((x) => x.tier === first.tier)!;
+      expect(tier.level <= 20 || !f.allTiers.some((x) => x.level <= 20)).toBe(true);
+    }
+  });
+  it("counts the item's Fractured modifiers: their place, what they exclude, their tier", () => {
+    const item = rare({ ...LIFE(), qualifier: "Fractured" }, MANA());
+    expect(why({ big2, nice3 }, "nice5", "prefix", nice5!.type, item)).toEqual(["Prefixes full: the item's Fractured one takes a place", true]);
+    expect(why({ big2, nice3 }, "nice5", "prefix", "IncreasedLife", item)).toBeUndefined(); // it is that one
+    expect(why({ big2, nice3 }, "nice5", "suffix", nice4!.type, item)).toBeUndefined();
+    const lower = rare(mod("suffix", nice4!.type, 3, "Fractured"));
+    expect(why({}, "big1", "suffix", nice4!.type, lower, 2)).toEqual(["The item's Fractured one is T3", true]);
+    expect(firstChoice(wantedFamily(nice4!, choices)!, goalRules(lower, data)!).tier).toBe(3);
+    expect(next(item)).toMatchObject({ state: "restart" });
+    expect(next(lower)).toMatchObject({ state: "restart" });
+  });
+  it("points at the slot of a kept goal the item can't have any more", () => {
+    const gloves = { ...parseItem(rareGloves)!, mods: [] };
+    const problems = goalProblems(goal, gloves, data);
+    expect(problems.find((p) => p.slot === "big2")?.text).toBe("Not on this base");
+    expect(problems.every((p) => p.slot)).toBe(true);
+    expect(planMethod(gloves, goal, data)).toMatchObject({ state: "stuck" });
+  });
+  it("takes a modifier that also has a Desecrated-only version as BIG MOD, its tiers numbered without it", () => {
+    const mace = parseItem("Item Class: One Hand Maces\nRarity: Normal\nWooden Club\n--------\nItem Level: 82")!;
+    const g: MethodGoal = { big1: { kind: "suffix", type: "AdditionalFissureChance", tier: 1 }, big2: { kind: "prefix", type: "LocalPhysicalDamagePercent", tier: 1 } };
+    expect(goalProblems(g, mace, data)).toEqual([]);
+    const fissure = (name: string, lines: string[]): ParsedItem => ({ ...mace, rarity: "Rare", isAdvancedCopy: true, mods: [{ kind: "suffix", name, tier: 1, tags: [], lines }] });
+    expect(planMethod(fissure("of Earthshattering", ["Skills which create Fissures have a 50(40-60)% chance to create an additional Fissure"]), g, data).got.big1).toBe(0);
+    expect(planMethod(fissure("of Amanamu", ["Skills which create Fissures have a 20(15-25)% chance to create an additional Fissure"]), g, data).got.big1).toBeUndefined();
+  });
+  it("random allowed choices never give an impossible goal, on many bases, Fractured or not", () => {
+    const random = seeded(4242);
+    const one = <T>(list: T[]) => list[Math.floor(random() * list.length)]!;
+    const names = Object.keys(data.bases).filter((n) => !goalProblems({}, { ...amulet, itemClass: data.bases[n]!.itemClass, baseType: n }, data).some((p) => /Method 1 needs|relics/.test(p.text)));
+    const classes = [...new Set(names.map((n) => data.bases[n]!.itemClass))];
+    expect(classes.length).toBeGreaterThan(20);
+    let checked = 0;
+    for (const itemClass of classes) for (let run = 0; run < 4; run++) {
+      const base: ParsedItem = { ...amulet, itemClass, baseType: one(names.filter((n) => data.bases[n]!.itemClass === itemClass)), itemLevel: one([12, 45, 68, 82]) };
+      const list = goalChoices(base, data)!;
+      const usual = [...list.usual.prefixes, ...list.usual.suffixes], final = [...list.final.prefixes, ...list.final.suffixes];
+      if (!usual.length) continue;
+      const f = one(usual), tier = one(f.allTiers);
+      const item: ParsedItem = run % 2 ? { ...base, rarity: "Rare", isAdvancedCopy: true, mods: [{ kind: f.kind as "prefix", name: tier.name, tier: tier.tier, tags: [], lines: tier.text.split("\n"), family: f.type, qualifier: "Fractured" } as SimulatedMod] } : base;
+      const rules = goalRules(item, data)!;
+      let g: MethodGoal = {};
+      for (let i = 0; i < 25; i++) {
+        const slot = one([...GOAL_SLOTS]);
+        if (random() < 0.2) { const { [slot]: _gone, ...rest } = g; g = rest; }
+        else {
+          const open = (slot === "final" ? final : usual).map((x) => firstChoice(x, rules)).filter((w) => !slotProblem(g, slot, w, rules));
+          if (open.length) {
+            const w = one(open);
+            const tiers = wantedFamily(w, rules.choices)!.allTiers.map((x) => ({ ...w, tier: x.tier })).filter((x) => !slotProblem(g, slot, x, rules));
+            g = { ...g, [slot]: one(tiers) };
+          }
+        }
+        expect(goalProblems(g, item, data).filter((p) => !/Choose BIG MOD/.test(p.text)), `${item.baseType} ${JSON.stringify(g)}`).toEqual([]);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(2000);
+  }, 120_000);
+});
+
+describe("an Essence's modifier, copied from the game", () => {
+  const ring = (essence: string, qualifier = "Crafted ") => parseItem(`Item Class: Rings
+Rarity: Rare
+Storm Loop
+Prismatic Ring
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 14(12-19) to 25(22-32) Physical Damage to Attacks
+{ ${qualifier}Suffix Modifier "of the Essence" (Tier: 1) }
+${essence}`)!;
+  const RARITY = "17(15-18)% increased Rarity of Items found";
+  const g: MethodGoal = { big1: { kind: "prefix", type: "PhysicalDamage", tier: 1 }, big2: { kind: "suffix", type: "ItemFoundRarityIncrease", tier: 1 } };
+  it("is known by its text and range, tier included", () => {
+    const tier = wantedFamily(g.big2!, goalChoices(ring(RARITY), data)!)!.allTiers.find((x) => x.text.startsWith("(15-18)%"))!.tier;
+    const at = (n: number): MethodGoal => ({ ...g, big2: { ...g.big2!, tier: n } });
+    for (const q of ["Crafted ", "", "Fractured Crafted "]) expect(planMethod(ring(RARITY, q), at(tier), data)).toMatchObject({ state: "done", got: { big2: 1 } });
+    if (tier > 1) expect(planMethod(ring(RARITY), at(tier - 1), data).got.big2).toBeUndefined();
+  });
+  it("is said to be unknown when its text doesn't tell, and never removed as unwanted", () => {
+    const plan = planMethod(ring("Something new"), g, data);
+    expect(plan.why[0]).toEqual({ text: "LazyPoe2 can't read {n} of the modifiers: check them yourself.", vars: { n: 1 } });
+    // Fractured and unknown: neither "start again" nor a plan.
+    expect(planMethod(ring("Something new", "Fractured Crafted "), g, data)).toMatchObject({ state: "stuck" });
+    // On a side where nothing is missing, it is one more unwanted modifier.
+    expect(planMethod(ring("Something new"), { ...g, big2: { kind: "prefix", type: "IncreasedLife", tier: 1 } }, data).why.map((w) => w.text).join()).not.toContain("can't read");
   });
 });
 

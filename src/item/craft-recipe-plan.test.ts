@@ -226,6 +226,13 @@ describe("the body armour", () => {
   });
 });
 
+it("doesn't spend anything on an item whose Fractured modifier shuts out the heart of the recipe", () => {
+  // Too low a tier of the one suffix the body armour is built around: nothing can bring a better one.
+  expect(next(item("body", "Rare", ARMOUR, ["suffix", "ArmourAppliesToElementalDamage", 5, "Fractured"]), "body")).toMatchObject({ state: "restart" });
+  expect(next(item("body", "Rare", ARMOUR, fractured(APPLIES)), "body").state).toBe("guide");
+  expect(next(item("body", "Rare", ARMOUR, fractured(RES)), "body").state).toBe("guide");
+});
+
 it("keeps an orb off a side where nothing is wanted, and stops when all that was asked for is there", () => {
   const few: RecipeGoal = { recipe: "helmet", wanted: goals.helmet.wanted.filter((w) => ["LocalEnergyShield", "LocalEnergyShieldPercent", "FireResistance"].includes(w.type)) };
   expect(shape(planRecipe(item("helmet", "Rare", ES, ["prefix", "LocalEnergyShield"], RES), few, data))).toEqual(["done", 6, undefined]);

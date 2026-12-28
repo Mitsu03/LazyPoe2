@@ -9,6 +9,18 @@
 - What isn't confirmed says so, such as catalyst quality with Omen of Greater Exaltation. Corruption by a Vaal Armourer's Infuser comes last, with a warning.
 - Adapted from a Reddit post by a player of the community. No result is promised, and nothing is done in the game.
 
+**Changed: Method 1 can't be filled wrong any more**
+
+- Its lists only let you take what keeps your goal possible. The rest is greyed out and says why: already chosen and where, excluded by which modifier, prefixes or suffixes full, item level too low, or the item's Fractured modifier. Changing or emptying a slot, BIG MOD 1 and 2 included, frees the other lists at once.
+- A goal kept from another item, or that the item can't have any more, is shown to be corrected, with the reason beside the slot concerned. A goal that needs another base says so before you start.
+- The guided recipes say in the same way which modifiers the item can't have, and stop at once when its Fractured modifier leaves no place for what the recipe is built around, instead of letting you spend more on it.
+
+**Fixed**
+
+- Method 1 recognises the modifiers Essences give, on an item copied from the game. A modifier it can't read is said to be unknown: it is no longer taken for one you don't want.
+- Method 1 refused as a BIG MOD, or numbered wrongly, the few modifiers that also have a Desecrated version: additional Fissure (maces), Maximum Darkness and Shade Limit (daggers), 2 additional Projectiles (staves), Trap Limit.
+- Lists show the values of the best tier the item's level allows, no longer those of a T1 out of reach.
+
 ## 0.3.52
 
 **Fixed**

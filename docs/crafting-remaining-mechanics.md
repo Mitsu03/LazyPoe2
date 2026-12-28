@@ -45,6 +45,8 @@ Schéma d'origine (« Crafting Basics », avant la 1.0) adapté : trois modifica
 | Necromancy sur un côté plein | Remplace un modificateur de ce côté, choisi on ne sait comment : le plan ne la conseille que si ce côté a un emplacement libre. |
 | Valeur du Divine Orb | Comparée au maximum de la plage lue dans la copie ; inconnue après un ajout ou un Divine simulé. |
 | Objectif | En mémoire seulement. Repris pour une nouvelle copie de même base et même niveau d'objet, sans certitude que ce soit le même objet (dit dans la vue). Absent des artisanats enregistrés. |
+| Choix possibles | Une seule règle, `slotProblem`, pour les listes et pour `goalProblems` : doublon, exclusion, côté plein, niveau d'objet, mods Fractured de l'objet. |
+| Mods qui ont aussi une version Desecrated | L'objectif demande la version ordinaire, ses tiers numérotés sans l'autre ; la version Desecrated n'est pas comptée comme obtenue. |
 | Chances | Seulement celles du moteur : retrait et fracture. Pas de chance d'ensemble ni de coût total prévu. |
 
 Les notes officielles 1.0.0 n'ont pas pu être lues (page vide).
@@ -61,7 +63,7 @@ Les notes officielles 1.0.0 n'ont pas pu être lues (page vide).
 | Côté d'un os | Toujours avec Sinistral ou Dextral Necromancy, et seulement sur un côté libre. |
 | Niveau d'objet 82 | Dans les données, seul le T1 des résistances au feu, au froid et à la foudre le demande sur ces trois types d'objet. Niveau 81 : déviation, Armour contre les dégâts élémentaires, résistance au chaos. |
 | Perfect Exalted Orb (niveau 50 et plus) | Ne donne jamais la rareté (préfixe niveau 47, suffixe 40) ni les niveaux des serviteurs du casque (41) : dit à côté de l'option. |
-| Modificateur d'Essence copié du jeu | Le jeu le nomme « of the Essence », inconnu des données (vu sur une copie espagnole) : famille et tier retrouvés par son texte et sa plage, pour ces recettes seulement. |
+| Modificateur d'Essence copié du jeu | Le jeu le nomme « of the Essence », inconnu des données (vu sur une copie espagnole) : famille et tier retrouvés par son texte et sa plage (recettes et Method 1, `withEssenceMods`). Sans texte qui tranche : dit illisible. |
 | Modificateur illisible | Jamais dit mauvais ni à marquer : l'app demande de le vérifier. |
 | Seuils de vente et rentabilité du post | Avis de l'auteur : absents de l'app. |
 

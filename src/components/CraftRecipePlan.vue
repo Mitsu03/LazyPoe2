@@ -7,7 +7,7 @@ import AppIcon from "./AppIcon.vue";
 import CraftAdvice from "./CraftAdvice.vue";
 import { modData } from "../mod-data";
 import { itemModText, t } from "../i18n";
-import { goalChoices, tierInReach, wantedFamily, type Said, type WantedMod } from "../item/craft-method-goal";
+import { anyModText, firstChoice, goalRules, slotProblem, tierProblem, wantedFamily, type Said, type SlotProblem, type WantedMod } from "../item/craft-method-goal";
 import {
   acceptedMod, defaultGoal, keepRecipe, RECIPE_CREDIT, RECIPE_IDS, recipeBlocked, recipeFamilies, recipeFor, recipeOf, recipeProblems, RECIPES, recipeWarnings,
   type RecipeGoal,
@@ -44,8 +44,14 @@ watch(() => props.source, (source) => {
 
 const blocked = computed(() => (shown.value ? recipeBlocked(props.item, modData) : undefined));
 const suits = computed(() => (shown.value ? recipeFor(props.item, modData) : undefined));
-const chosen = computed(() => (suits.value ? draft.value ?? defaultGoal(suits.value, props.item, modData) : undefined));
-const choices = computed(() => (shown.value ? goalChoices(props.item, modData) : undefined));
+const chosen = computed(() => (suits.value ? (draft.value?.recipe === suits.value ? draft.value : undefined) ?? defaultGoal(suits.value, props.item, modData) : undefined));
+const rules = computed(() => (shown.value ? goalRules(props.item, modData) : undefined));
+const choices = computed(() => rules.value?.choices);
+/** Why the item can't have a modifier, whatever else is accepted. */
+const whyNot = (wanted: WantedMod) => rules.value && slotProblem({}, "final", wanted, rules.value);
+/** A modifier the user adds: also at the tier the item has it Fractured. */
+const fitting = (family: ModFamily): WantedMod => { const w = acceptedMod(family, props.item); return { ...w, tier: Math.max(w.tier, firstChoice(family, rules.value!).tier) }; };
+const because = (why?: SlotProblem) => (why ? ` — ${tell(why)}` : "");
 const textOf = (family: ModFamily, tier = 1) => itemModText((family.allTiers.find((x) => x.tier === tier) ?? family.allTiers[0]!).text, props.item.language).split("\n").join(" / ");
 const wantedOf = (family: ModFamily) => chosen.value?.wanted.find((w) => w.kind === family.kind && w.type === family.type);
 
@@ -63,17 +69,19 @@ const groups = computed(() => {
       key: `${kind}:${family.type}`,
       text: textOf(family, wantedOf(family)?.tier),
       wanted: wantedOf(family),
-      off: !family.allTiers.some((x) => tierInReach(family, x, props.item)),
+      why: whyNot(wantedOf(family) ?? fitting(family)),
     })),
+    // Kept from another base: only to be unticked.
+    strays: chosen.value!.wanted.filter((w) => w.kind === kind && !wantedFamily(w, choices.value!)).map((w) => ({ w, text: itemModText(anyModText(w, modData), props.item.language).split("\n").join(" / ") })),
     more: (kind === "prefix" ? usual.prefixes : usual.suffixes).filter((f) => !listed.some((x) => x.kind === kind && x.type === f.type))
-      .map((f) => ({ type: f.type, text: textOf(f) })).sort((a, b) => a.text.localeCompare(b.text)),
+      .map((f) => ({ type: f.type, text: textOf(f), why: whyNot(fitting(f)) })).sort((a, b) => a.text.localeCompare(b.text)),
   }));
 });
 const change = (wanted: WantedMod[]) => { draft.value = { recipe: suits.value!, wanted }; };
 function toggle(family: ModFamily) {
   const { wanted } = chosen.value!;
   const at = wantedOf(family);
-  change(at ? wanted.filter((w) => w !== at) : [...wanted, acceptedMod(family, props.item)]);
+  change(at ? wanted.filter((w) => w !== at) : [...wanted, fitting(family)]);
 }
 const accept = (family: ModFamily, tier: number) => { const at = wantedOf(family); change(chosen.value!.wanted.map((w) => (w === at ? { ...w, tier } : w))); };
 function add(kind: AffixKind, event: Event) {
@@ -140,14 +148,17 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
         <fieldset v-for="g in groups" :key="g.kind">
           <legend>{{ t(g.title) }}</legend>
           <div v-for="r in g.rows" :key="r.key" class="row">
-            <label :class="{ off: !r.wanted }"><input type="checkbox" :checked="!!r.wanted" :disabled="r.off && !r.wanted" @change="toggle(r.family)" /> <span>{{ r.text }} <span v-if="r.family.abyssal" class="hint">{{ t("Bones only") }}</span></span></label>
+            <label :class="{ off: !r.wanted }"><input type="checkbox" :checked="!!r.wanted" :disabled="!!r.why && !r.wanted" @change="toggle(r.family)" /> <span>{{ r.text }} <span v-if="r.family.abyssal" class="hint">{{ t("Bones only") }}</span> <span v-if="r.why" :class="r.wanted ? 'warn' : 'hint'">{{ tell(r.why) }}</span></span></label>
             <select v-if="r.wanted" :aria-label="t('Worst tier accepted: {slot}', { slot: r.text })" :value="String(r.wanted.tier)" @change="accept(r.family, valueOf($event))">
-              <option v-for="x in r.family.allTiers" :key="x.tier" :value="String(x.tier)" :disabled="!tierInReach(r.family, x, item)">{{ x.tier === 1 ? t("T1 only") : t("T{tier} or better", { tier: x.tier }) }}</option>
+              <option v-for="x in r.family.allTiers" :key="x.tier" :value="String(x.tier)" :disabled="x.tier !== r.wanted.tier && !!tierProblem({ ...r.wanted, tier: x.tier }, r.family, rules!)">{{ x.tier === 1 ? t("T1 only") : t("T{tier} or better", { tier: x.tier }) }}</option>
             </select>
+          </div>
+          <div v-for="s in g.strays" :key="s.w.type" class="row">
+            <label><input type="checkbox" checked @change="change(chosen!.wanted.filter((w) => w !== s.w))" /> <span>{{ s.text }} <span class="warn">{{ t("Not on this base") }}</span></span></label>
           </div>
           <select v-if="g.more.length" class="more" :aria-label="g.kind === 'prefix' ? t('Accept another prefix…') : t('Accept another suffix…')" @change="add(g.kind, $event)">
             <option value="">{{ g.kind === "prefix" ? t("Accept another prefix…") : t("Accept another suffix…") }}</option>
-            <option v-for="m in g.more" :key="m.type" :value="m.type">{{ m.text }}</option>
+            <option v-for="m in g.more" :key="m.type" :value="m.type" :disabled="!!m.why">{{ m.text }}{{ because(m.why) }}</option>
           </select>
         </fieldset>
         <p v-for="(p, i) in problems" :key="`p${i}`" class="warn">{{ tell(p) }}</p>

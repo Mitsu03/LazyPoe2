@@ -4,15 +4,13 @@
 // follow a community post, corrected where the game's texts or the engine say otherwise
 // (docs/crafting-remaining-mechanics.md).
 
-import { craftMethods, type SimulatedMod } from "./craft-catalogue";
+import { craftMethods } from "./craft-catalogue";
 import { ANNUL, craftEngine, EXALTED, graded, LIGHT, outcomeGives, sideOmen, type PlanAction } from "./craft-method";
-import { goalChoices, orbLevel, readMods, said, wantedFamily, type Said, type WantedMod } from "./craft-method-goal";
+import { goalChoices, goalRules, orbLevel, readMods, said, slotProblem, UNREAD, wantedFamily, withEssenceMods, type Said, type WantedMod } from "./craft-method-goal";
 import { RECIPES, recipeProblems, type RecipeGoal } from "./craft-recipes";
-import { unrolled } from "./craft-simulation";
 import { boneFor, REFORGE_MATERIALS, reforgeSlot } from "./currency";
-import { frenchModText, localData, statKey } from "./french";
 import { isDesecrated, isFractured, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
-import { findBaseName, type AffixKind, type ModData } from "./possible-mods";
+import { type AffixKind, type ModData } from "./possible-mods";
 import { utilityData } from "./utility-crafting";
 
 /** Marks the texts shown through t(): i18n-sources.test.ts reads them. */
@@ -59,31 +57,6 @@ const ONE_ACCEPTED = say("A modifier you accept.");
 const BAD_LATER = say("Go on: modifiers you don't want can be marked together at the end.");
 const FOR_EVER = say("The results are random, Fractured and there for good. A Fractured item can't be marked again: mark all of these now, in one pass.");
 
-/**
- * The game names an Essence's modifier "of the Essence", which the mod data doesn't know: its family
- * and tier are found by its text and range among those the Essences guarantee on this item.
- */
-export function withEssenceMods(item: ParsedItem, data: ModData): ParsedItem {
-  const choices = goalChoices(item, data);
-  const itemClass = data.bases[findBaseName(item, data) ?? ""]?.itemClass;
-  if (!choices || !itemClass) return item;
-  const local = localData(data, item.language);
-  const signature = (lines: string[]) => lines.map((line) => `${statKey(line)}|${unrolled(line).match(/\d+(?:[.,]\d+)?/g)?.join() ?? ""}`).join("\n");
-  let found = false;
-  const mods = (item.mods as SimulatedMod[]).map((mod) => {
-    if (mod.family || !mod.qualifier?.includes("Crafted") || (mod.kind !== "prefix" && mod.kind !== "suffix")) return mod;
-    const mine = signature(mod.lines);
-    for (const { kind, type, text } of data.essences.flatMap((e) => e.targets.filter((x) => x.classes.includes(itemClass)))) {
-      if (kind !== mod.kind || !type || ![text, frenchModText(text, local)].some((x) => signature(x.split("\n")) === mine)) continue;
-      found = true;
-      // No name: the tier is then read from the text, as for a simulated Essence.
-      return { ...mod, name: undefined, family: type, tier: wantedFamily({ kind, type }, choices)?.allTiers.find((x) => x.text === text)?.tier };
-    }
-    return mod;
-  });
-  return found ? { ...item, mods } : item;
-}
-
 export function planRecipe(copied: ParsedItem, goal: RecipeGoal, data: ModData): RecipePlan {
   const item = withEssenceMods(copied, data);
   const recipe = RECIPES[goal.recipe];
@@ -124,6 +97,14 @@ export function planRecipe(copied: ParsedItem, goal: RecipeGoal, data: ModData):
     const top = Math.max(...scores);
     return top > 0 ? list[scores.indexOf(top)] : undefined;
   }
+
+  // --- Lost already: the item's Fractured modifiers leave no place for what the recipe is built around.
+  const rules = goalRules(item, data)!;
+  const CORE_LOST = said(goal.recipe === "ring" ? say("The ring has no flat damage or Life you accept, and nothing in the recipe can add one any more.")
+    : goal.recipe === "helmet" ? say("The helmet has no Energy Shield prefix you accept, and nothing in the recipe can add one any more.")
+    : say("The body armour misses its defence prefix or the suffix that uses it, and nothing in the recipe can add it any more."));
+  if (!unread.length && recipe.core.some((group) => !has(group) && goal.wanted.every((w) => !group.includes(w.type) || slotProblem({}, "final", w, rules))))
+    return plan("restart", recipe.steps, { ...read, why: [CORE_LOST] });
 
   if (item.rarity !== "Rare") return begin();
 
@@ -332,7 +313,7 @@ export function planRecipe(copied: ParsedItem, goal: RecipeGoal, data: ModData):
     .filter(({ name }) => { const outcome = outcomeOf(item, name); return !!outcome && marks.every((i) => outcome.removable?.includes(i)); });
   const light = loose.some((m) => isDesecrated(item.mods[m.index]!)) && outcomeOf(item, ANNUL, [LIGHT])
     ? [act(ANNUL, [LIGHT], { note: said(say("Removes the Desecrated modifier and nothing else: another bone can then be used.")) })] : [];
-  const doubts = unread.length ? [said(say("LazyPoe2 can't read {n} of the modifiers: check them yourself."), { n: unread.length })] : [];
+  const doubts = unread.length ? [said(UNREAD, { n: unread.length })] : [];
   if (marks.length && materials.length) {
     // The user marks only these: no accepted modifier is at risk.
     const mark = (method: string, note?: string): RecipeAction => ({ method, omens: [], count: marks.length, ...(note ? { note: said(note) } : {}) });
@@ -353,9 +334,7 @@ export function planRecipe(copied: ParsedItem, goal: RecipeGoal, data: ModData):
   if (!coreHeld && !unread.length)
     return plan("restart", last, {
       ...read, others: light,
-      why: [said(goal.recipe === "ring" ? say("The ring has no flat damage or Life you accept, and nothing in the recipe can add one any more.")
-        : goal.recipe === "helmet" ? say("The helmet has no Energy Shield prefix you accept, and nothing in the recipe can add one any more.")
-        : say("The body armour misses its defence prefix or the suffix that uses it, and nothing in the recipe can add it any more."))],
+      why: [CORE_LOST],
     });
 
   // --- The end: the finishing touches the engine allows.
