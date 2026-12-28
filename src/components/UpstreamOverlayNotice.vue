@@ -25,7 +25,9 @@ watch(upstreamNotice, async () => {
 </template>
 
 <style scoped>
-.upstream-line { display: flex; align-items: center; gap: 0.6em; margin-top: 0.25em; padding: 0.2em 0.4em 0.2em 1em; font-size: calc(var(--u) * 0.86); }
+/* In sight while a long item scrolls, over "Support LazyPoe2" when that line is there. */
+.upstream-line { position: sticky; bottom: 0; z-index: 3; background: linear-gradient(var(--warn-pane), var(--warn-pane)), var(--lead-solid); box-shadow: 0 0 0 0.3em var(--lead-solid); display: flex; align-items: center; gap: 0.6em; margin-top: 0.25em; padding: 0.2em 0.4em 0.2em 1em; font-size: calc(var(--u) * 0.86); }
+.upstream-line:not(:last-child) { bottom: 2.6em; }
 .upstream-line span { flex: 1; }
 .upstream-line button { flex: none; padding: 0.15em 0.4em; }
 </style>
