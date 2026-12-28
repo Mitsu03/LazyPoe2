@@ -11,7 +11,7 @@ import { gameName, itemModText, language, t } from "../i18n";
 import { craftingText } from "../crafting-text";
 import { priceLabel, prices, valueLabel } from "../prices";
 import { affixSlots, type ParsedItem } from "../item/parser";
-import { familyChances, familyKey, formatChance } from "../item/chances";
+import { chanceText, familyChances, familyKey, formatChance } from "../item/chances";
 import { currencyById, iconByName, omenIdle, toggledOmens, withOmen } from "../item/currency";
 import {
   anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, INSTILLING, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
@@ -20,7 +20,7 @@ import {
 import { activeOmens, craftDrafts, craftSessions, currentState, INSTIL_REPLACES, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "../item/craft-simulation";
 import { workOf } from "../item/item-work";
 import { INSTILLING_EMOTIONS, localInstilled, type InstilPassive } from "../item/instilling";
-import type { ModFamily, ModTier } from "../item/possible-mods";
+import { weightsDated, type ModFamily, type ModTier } from "../item/possible-mods";
 import type { UtilityAssumptions } from "../item/utility-crafting";
 import type { CraftDraft } from "../item/saved-work";
 
@@ -30,7 +30,7 @@ const emit = defineEmits<{ layout: []; back: [] }>();
 const session = shallowRef<CraftSession>(craftSessions.get(workOf(props.item)) ?? newSession(props.item));
 const omens = ref<string[]>([]);
 const query = ref("");
-const onlyUsable = ref(false);
+const onlyUsable = ref(true);
 const opened = ref<CraftFamilyId[]>([]);
 const chosen = ref<string | null>(null);
 const showRecipes = ref(false);
@@ -62,7 +62,8 @@ const ORDER = { yes: 0, maybe: 1, no: 2, info: 3 };
 
 /** A method's name: the game's, or LazyPoe2's own. */
 const methodName = (name: string) => (name === INSTILLING ? t(name) : gameName(name));
-const found = computed(() => searchMethods(methods.value, query.value, methodName).filter((m) => !onlyUsable.value || usable(m)));
+const matching = computed(() => searchMethods(methods.value, query.value, methodName));
+const found = computed(() => (onlyUsable.value ? matching.value.filter(usable) : matching.value));
 const families = computed(() =>
   CRAFT_FAMILIES.map((f) => {
     const list = found.value.filter((m) => m.family === f.id);
@@ -210,8 +211,7 @@ const familyLists = computed(() => {
   if (s?.type !== "family") return [];
   const chances = props.showChances && s.weighted ? familyChances([...s.prefixes, ...s.suffixes]) : null;
   const chance = (f: ModFamily) => {
-    const c = chances?.families.get(familyKey(f));
-    return !chances ? "" : c?.chance === undefined ? "?" : `${c.partial ? "≥ " : ""}${formatChance(c.chance)}`;
+    return !chances ? "" : chanceText(chances.families.get(familyKey(f)), !!ctx.value.baseName && weightsDated(ctx.value.baseName, modData));
   };
   return [
     { title: "Prefixes", rows: s.prefixes },
@@ -564,7 +564,8 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <label><input v-model="onlyUsable" type="checkbox" /> {{ t("Only what works on this item") }}</label>
           </div>
           <p class="hint">{{ t("{n} methods and materials. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work, i for information.", { n: found.length }) }}</p>
-          <p v-if="!found.length" class="warn">{{ t("Nothing matches this search.") }}</p>
+          <p v-if="!matching.length" class="warn">{{ t("Nothing matches this search.") }}</p>
+          <p v-else-if="found.length < matching.length" class="hidden-methods" :class="found.length ? 'hint' : 'warn'">{{ t("Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.", { n: matching.length - found.length }) }}</p>
           <div v-for="f in families" :key="f.id">
             <button type="button" class="family" :aria-expanded="isOpen(f.id)" :disabled="!!query.trim()" @click="toggleFamily(f.id)">
               <AppIcon :name="isOpen(f.id) ? 'chevron-down' : 'chevron-right'" /> {{ t(f.name) }}
@@ -604,7 +605,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .pre { white-space: pre-line; }
 .price { color: var(--accent); font-size: calc(var(--u) * 0.93); font-weight: 600; white-space: nowrap; }
 .columns { display: flex; flex-direction: column; gap: 0.25em; }
-.side, .main { min-width: 0; box-sizing: border-box; background: color-mix(in srgb, var(--page) var(--glass), transparent); border-radius: 5px; padding: 0.6em 0.8em; }
+.side, .main { min-width: 0; box-sizing: border-box; background: var(--page); border-radius: 5px; padding: 0.6em 0.8em; }
 .main { scroll-margin-top: 4em; }
 /* Wide enough: the item stays beside the methods. */
 @container (min-width: 46em) {
@@ -624,7 +625,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .ask .hint { color: inherit; }
 .ask strong { color: var(--text); }
 .mod { display: flex; align-items: center; gap: 0.5em; width: 100%; box-sizing: border-box; padding: 0.18em 0.6em; font-size: calc(var(--u) * 0.94); line-height: 1.2; }
-.mod-pick { color: inherit; font-weight: 400; text-align: left; background: color-mix(in srgb, var(--role) var(--glass), transparent); outline: 1.5px dashed var(--role-text); outline-offset: -3px; }
+.mod-pick { color: inherit; font-weight: 400; text-align: left; background: var(--role); outline: 1.5px dashed var(--role-text); outline-offset: -3px; }
 .mod-pick:hover:not(:disabled) { background: var(--lit); color: var(--text); }
 .mod-pick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .mod-pick.marked, .mod-pick.marked:hover:not(:disabled) { background: var(--field); color: var(--text2); outline: 2px solid var(--bad-line); outline-offset: -2px; }

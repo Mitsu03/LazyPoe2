@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ParsedItem as Item } from "../item/parser";
-import type { AdvancedSearch as Search, ExchangeSearch as Exchange, ItemHints } from "../item/advanced-trade";
+import type { AdvancedSearch as Search, ExchangeSearch as Exchange, ItemHints, ItemSliders } from "../item/advanced-trade";
 import type { Listing as Row } from "../item/trade-listing";
 import type { Offer as ExchangeOffer } from "../item/market";
 
@@ -11,13 +11,14 @@ interface Session {
   /** The league chosen here; "": the one of the options. */
   league: string;
   hints: ItemHints;
+  sliders: ItemSliders;
   /** The form as it opened: nothing is lost while it is still that. */
   initial: { search: string; exchange: string };
   /** The name of the saved trade opened in it. */
   saved: string;
   /** The price check's search it started from, to tell when that one changed since. */
   origin: string;
-  results: { id: string; total: number; ids: string[]; fetched: number; own: number; listings: Row[]; query: string; league: string } | null;
+  results: { id: string; total: number; ids: string[]; fetched: number; own: number; listings: Row[]; query: string; league: string; at: number; reused: boolean } | null;
   offers: { total: number; list: ExchangeOffer[]; shown: number; query: string; league: string } | null;
 }
 /** The search of each item (found again when it is copied again), and the one without an item, kept while the overlay shows something else. */
@@ -28,37 +29,46 @@ let blank: Session | undefined;
 <script setup lang="ts">
 // Advanced Trading: the official trade site's search form, with every filter it offers, and its
 // bulk exchange. A search is sent only when the user presses Search (or Load more), never by
-// itself; the trade site's own page opens with the same filters.
+// itself; the trade site's own page opens with the same filters. The same search pressed again within
+// two minutes shows the same result, with its age: Refresh sends it again.
 import { computed, nextTick, onUnmounted, reactive, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
 /** The pane of a modifier's row, by its kind on the trade site. */
 const KINDS: Record<string, string> = { Implicit: "implicit", Enchant: "implicit", Augment: "implicit", Rune: "implicit", Fractured: "defence", Desecrated: "suffix", Pseudo: "plain", Skill: "plain" };
+import ValueSlider from "./ValueSlider.vue";
+import { sliderOf } from "../item/value-slider";
 import StatPicker from "./StatPicker.vue";
 import ExchangePicker from "./ExchangePicker.vue";
 import TradeListings from "./TradeListings.vue";
+import ListingSortNote from "./ListingSortNote.vue";
+import { nextSort, recentAnswers, sortOf } from "../item/listing-sort";
 import ExchangeOffers from "./ExchangeOffers.vue";
 import SavedList from "./SavedList.vue";
 import { modData } from "../mod-data";
-import { t } from "../i18n";
+import { t, tradeTexts } from "../i18n";
 import { debugLog } from "../debug";
 import { LEAGUE_UNKNOWN } from "../league";
 import { loadLeagues, prices } from "../prices";
 import type { ParsedItem } from "../item/parser";
 import type { ItemRules } from "../item/item-rules";
-import { SALE_TYPES, type TradeOptions } from "../item/trade";
+import { SALE_TYPES, unidentifiedNotes, type TradeOptions } from "../item/trade";
 import { exchangeOffers, exchangeRates, marketName, payingWith, sortOffers } from "../item/market";
 import { errorText } from "../item/listing";
+import LoginNote from "./LoginNote.vue";
+import SearchAge from "./SearchAge.vue";
+import TradeError from "./TradeError.vue";
+import { loginStopped, travelState, watchTravel } from "../travel";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
-import { isOwnAccount, toListing } from "../item/trade-listing";
+import { answeredAt, isOwnAccount, toListing, type SearchAnswer } from "../item/trade-listing";
 import { latestSearch } from "../item/latest-search";
 import { workOf } from "../item/item-work";
 import { aboutTrade, openTrade, packTrade, tradeLabel, type SavedEntry, type TradeForm } from "../item/saved-work";
 import {
   activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeName, exchangeSiteUrl, filterMatches, findNames,
-  findStats, GROUP_TYPES, isWeighted, needsLogin, newGroup, SECTIONS, setFilter, siteUrl, sortChoices, startFromItem, statGroupName, STATUSES, statText,
-  type FilterValue, type ItemStart, type NameChoice, type StatGroup, type StatGroupType, type TradeFilterDef, type TradeFilterGroup,
+  findStats, GROUP_TYPES, isWeighted, needsLogin, newGroup, SECTIONS, setFilter, siteUrl, sortByListing, sortChoices, startFromItem, statGroupName, STATUSES, statText,
+  type FilterValue, type ItemStart, type NameChoice, type StatGroup, type StatGroupType, type StatRow, type TradeFilterDef, type TradeFilterGroup,
 } from "../item/advanced-trade";
 
 const props = defineProps<{
@@ -84,9 +94,10 @@ const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 // --- Searching ---------------------------------------------------------------------------------
 const loading = ref(false);
 const error = ref("");
+watchTravel();
 /** The trade site refuses heavy searches without a login: said in words, with what to do. */
 const tradeError = (e: unknown) =>
-  /too complex/i.test(String(e))
+  /too complex/i.test(String(e)) && !(travelState.login && !loginStopped())
     ? t("The trade site finds this search too heavy to answer without a login. Use fewer modifiers here, or press Trade site: it opens the same search there, where your login raises the limit.")
     : errorText(e);
 const run = latestSearch();
@@ -107,7 +118,7 @@ const saleType = () => (SALE_TYPES.some((s) => s.id === props.options?.saleType)
 /** The item's name on the exchange, for currency and the like. */
 const market = computed(() => (props.item ? marketName(props.item, modData, prices.snapshot?.values) : undefined));
 const itemStart = (): ItemStart =>
-  props.item && !market.value ? (props.start ?? startFromItem(props.item, modData, props.options)) : { search: emptySearch(saleType()), hints: {} };
+  props.item && !market.value ? (props.start ?? startFromItem(props.item, modData, props.options)) : { search: emptySearch(saleType()), hints: {}, sliders: {} };
 
 function openSession(): Session {
   const known = props.item ? SESSIONS.get(workOf(props.item)) : blank;
@@ -119,7 +130,7 @@ function openSession(): Session {
   if (wanted) Object.assign(exchange, { want: [wanted], have: exchange.have.filter((x) => x !== wanted) });
   // A copy: the price check keeps its own.
   const session: Session = reactive({
-    tab: wanted ? "exchange" : "items", search: copy(start.search), exchange, league: "", hints: start.hints, origin, initial: { search: JSON.stringify(start.search), exchange: JSON.stringify(exchange) }, saved: "", results: null, offers: null,
+    tab: wanted ? "exchange" : "items", search: copy(start.search), exchange, league: "", hints: start.hints, sliders: start.sliders, origin, initial: { search: JSON.stringify(start.search), exchange: JSON.stringify(exchange) }, saved: "", results: null, offers: null,
   });
   if (props.item) SESSIONS.set(workOf(props.item), session);
   else blank = session;
@@ -129,7 +140,15 @@ const session = ref<Session>(openSession());
 const search = computed(() => session.value.search);
 const exchange = computed(() => session.value.exchange);
 
+/** The site's names and modifiers as shown, in the languages that have them. */
+const shown = computed(tradeTexts);
+const local = (english: string) => shown.value?.text(english) ?? english;
 const active = computed(() => activeFilters(search.value));
+/** What the prices are of, while the search from an unidentified item asks for unidentified ones. */
+const hiddenNotes = computed(() => {
+  const asked = search.value.filters.misc_filters?.identified?.option === "false" && !search.value.off.includes("misc_filters");
+  return props.item?.unidentified && asked ? unidentifiedNotes(props.item, !!search.value.type) : [];
+});
 const countIn = (section: string) => Object.keys(search.value.filters[section] ?? {}).length;
 /** What is unfolded: the first section, and those the item fills. */
 const startOpen = () => ["type_filters", ...SECTIONS.map((s) => s.id).filter((id) => id !== "type_filters" && countIn(id))];
@@ -201,7 +220,7 @@ const sections = computed(() =>
     return { ...s, filters: finding ? s.filters.filter((f) => filterMatches(s, f, finder.value, t)) : s.filters, unfolded: finding || opened.value.includes(s.id) };
   }).filter((s) => s.filters.length),
 );
-const foundStats = computed(() => findStats(finder.value, "", 8));
+const foundStats = computed(() => findStats(finder.value, "", 8, shown.value));
 
 // --- Filters -----------------------------------------------------------------------------------
 const valueOf = (section: string, id: string): FilterValue => search.value.filters[section]?.[id] ?? {};
@@ -213,6 +232,13 @@ function numberOf(event: Event): number | undefined {
 }
 const change = (section: string, id: string, value: FilterValue) => setFilter(search.value, section, id, value);
 const hintOf = (section: string, id: string) => session.value.hints[`${section}.${id}`];
+/** The slider of a filter whose lowest value is asked, when the item says its own. */
+function filterSlider(section: string, f: TradeFilterDef) {
+  const { min } = valueOf(section, f.id);
+  return f.minMax && min !== undefined ? sliderOf(session.value.sliders[`${section}.${f.id}`], min) : undefined;
+}
+/** The slider of a ticked modifier the item has; none in a weighted group, which asks no value of it. */
+const rowSlider = (g: StatGroup, r: StatRow) => (r.disabled || g.disabled || isWeighted(g.type) ? undefined : sliderOf(session.value.sliders[r.id], r.min));
 const isYesNo = (f: TradeFilterDef) => !!f.option?.options.some((o) => o.text === "Yes");
 function toggleOff(section: TradeFilterGroup) {
   const off = search.value.off;
@@ -223,7 +249,7 @@ function toggleOff(section: TradeFilterGroup) {
 const NAMES_SHOWN = 12;
 const nameLimit = ref(NAMES_SHOWN);
 const nameListed = ref(false);
-const names = computed(() => (nameListed.value ? findNames(search.value.term, nameLimit.value) : { found: [], total: 0 }));
+const names = computed(() => (nameListed.value ? findNames(search.value.term, nameLimit.value, shown.value) : { found: [], total: 0 }));
 function typeName(text: string) {
   search.value.term = text;
   nameLimit.value = NAMES_SHOWN;
@@ -267,7 +293,7 @@ function removeRow(group: StatGroup, index: number) {
 }
 const sorts = computed(() => sortChoices(search.value));
 /** The cheapest first; by anything else, the highest or the latest first. */
-const setSort = (key: string) => { search.value.sort = { key, dir: key === "price" ? "asc" : "desc" }; };
+const setSort = (key: string) => sortByListing(search.value, key === "price" ? null : { key, dir: "desc" });
 const sortDirection = computed(() => (search.value.sort.dir === "asc" ? t("Lowest first: click for the highest first") : t("Highest first: click for the lowest first")));
 
 // --- Listings ----------------------------------------------------------------------------------
@@ -280,7 +306,7 @@ async function fetchNext(own: Session) {
   const r = own.results!;
   const ids = r.ids.slice(r.fetched, r.fetched + PAGE);
   if (!ids.length) return;
-  const answer = (await invoke<any[]>("trade_fetch", { searchId: r.id, ids })).filter(Boolean);
+  const answer = (await invoke<any[]>("trade_fetch", { searchId: r.id, ids, instant: !!instantBuyoutFromSearch(r.query) })).filter(Boolean);
   if (own.results !== r) return;
   r.fetched += ids.length;
   // The user's own listings are left out, unless a seller was asked for.
@@ -289,7 +315,10 @@ async function fetchNext(own: Session) {
   r.own += answer.length - kept.length;
   r.listings.push(...kept.map((x) => toListing(x, instantBuyoutFromSearch(r.query))));
 }
-async function searchItems() {
+/** The listings shown come from a click on a line of an opened one (their first one opens). */
+const fromClick = ref(false);
+/** `fresh`: sent even if the same search was just answered (the Refresh button). */
+async function searchItems(fresh = false, clicked = false) {
   if (noLeague()) return;
   // Always refused without a login: not sent.
   if (needsLogin(search.value)) {
@@ -301,17 +330,41 @@ async function searchItems() {
   const where = league.value;
   debugLog(`advanced trading search in ${where}: ${JSON.stringify(sent)}`);
   await run(
-    () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: where, query: sent }),
+    () => invoke<SearchAnswer>("trade_search", { league: where, query: sent, fresh }),
     async (r) => {
-      own.results = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, own: 0, listings: [], query: JSON.stringify(sent), league: where };
+      fromClick.value = clicked;
+      own.results = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, own: 0, listings: [], query: JSON.stringify(sent), league: where, ...answeredAt(r) };
       const res = own.results;
       await fetchNext(own);
       // The number of listings chosen in the options.
       if (props.options?.listings === 20 && own.results === res) await fetchNext(own);
+      if (own.results === res) answers.put(`${where}\n${res.query}`, res);
     },
     state,
   );
   showResults();
+}
+/** The order of the listings shown (null: by price). */
+const shownSort = computed(() => (session.value.results ? sortOf(session.value.results.query) : null));
+/** This item's last answers, by league and search: an order clicked again within 2 minutes sends nothing. */
+const answers = recentAnswers<NonNullable<Session["results"]>>();
+watch(() => props.item, () => answers.clear());
+/** A line of an opened listing clicked: highest first, lowest first, then by price again; the order
+ *  menu follows. One search at a time; an order answered in the last 2 minutes is shown again. */
+async function sortListings(key: string | null) {
+  if (loading.value || !session.value.results) return;
+  const own = session.value, shown = own.results, before = { ...search.value.sort };
+  sortByListing(search.value, key === null ? null : nextSort(shownSort.value, key));
+  const kept = answers.get(`${league.value}\n${JSON.stringify(query())}`);
+  if (kept) {
+    error.value = "";
+    fromClick.value = true;
+    own.results = kept;
+    return layout();
+  }
+  await searchItems(false, true);
+  // Refused or not sent: the menu says the order of the listings still shown.
+  if (own.results === shown && session.value === own) own.search.sort = before;
 }
 async function loadMore() {
   const own = session.value;
@@ -374,7 +427,7 @@ const openExchangeSite = () => { if (!noLeague() && !selfPaid()) openUrl(exchang
 watch(
   () => [
     session.value.tab, opened.value.length, sections.value.length, foundStats.value.found.length, active.value.length, search.value.off.length, names.value.found.length,
-    search.value.stats.map((g) => `${g.type}${g.rows.length}`).join(), session.value.results?.listings.length, session.value.offers?.shown, session.value.offers?.list.length,
+    search.value.stats.map((g) => `${g.type}${g.rows.length}/${g.rows.filter((r) => rowSlider(g, r)).length}`).join(), SECTIONS.flatMap((s) => s.filters.filter((f) => filterSlider(s.id, f))).length, session.value.results?.listings.length, session.value.offers?.shown, session.value.offers?.list.length,
   ].join("|"),
   layout,
 );
@@ -405,18 +458,19 @@ watch(
 
     <template v-if="session.tab === 'items'">
       <footer class="actions">
-        <button type="button" class="primary" :disabled="loading" @click="searchItems">{{ loading ? t("Searching…") : t("Search") }}</button>
+        <button type="button" class="primary" :disabled="loading" @click="searchItems()">{{ loading ? t("Searching…") : t("Search") }}</button>
         <button type="button" class="site" :title="t('Opens the same search on the official trade site, in your browser')" @click="openSite">{{ t("Trade site") }} <AppIcon name="external-link" /></button>
         <button v-if="item && !market" type="button" class="from-item" :title="t('Forget the changes and start again from the item')" @click="reset(true)">{{ t("Restart from the item") }}</button>
         <button type="button" class="clear" :title="t('Remove every filter')" @click="reset(false)">{{ t("Clear all") }}</button>
         <button type="button" class="back" @click="emit('back')">{{ back }}</button>
       </footer>
-      <p v-if="error" class="error note-bad" role="alert">{{ error }}</p>
+      <TradeError v-if="error" :key="error" :error="error" />
 
+      <p v-if="hiddenNotes.length" class="pane intro hidden-mods">{{ hiddenNotes.map((note) => t(note)).join(" ") }}</p>
       <div class="pane active-list">
         <strong>{{ active.length ? t("Active filters ({n})", { n: active.length }) : t("No filter yet: every item on sale matches.") }}</strong>
         <button v-for="a in active" :key="a.key" type="button" class="chip" :class="{ off: a.off }" :title="t(a.off ? 'Switched off, not applied. Click to remove it' : 'Click to remove this filter')" @click="a.clear(search)">
-          {{ t(a.label) }}<b v-if="a.value">{{ t(a.value) }}</b> <span aria-hidden="true">✕</span>
+          {{ a.stat ? local(a.stat).split("\n")[0] : t(a.label) }}<b v-if="a.value">{{ a.names ? a.names.map(local).join(" ") : t(a.value) }}</b> <span aria-hidden="true">✕</span>
         </button>
       </div>
 
@@ -425,14 +479,14 @@ watch(
           <div class="field name">
             <label for="trade-name">{{ t("Name, base or text") }}</label>
             <div v-if="search.name || search.type" class="chosen-name">
-              <span>{{ [search.name, search.type].filter(Boolean).join(" · ") }}<template v-if="search.disc"> ({{ search.disc }})</template></span>
+              <span>{{ [search.name, search.type].filter(Boolean).map(local).join(" · ") }}<template v-if="search.disc"> ({{ search.disc }})</template></span>
               <button type="button" class="unname" :title="t('Search any item instead')" :aria-label="t('Search any item instead')" @click="search.name = search.type = search.disc = ''">✕</button>
             </div>
             <input v-else id="trade-name" type="search" :value="search.term" :placeholder="t('Unique, base type, gem…')" @input="typeName(typed($event))" />
             <template v-if="names.total">
               <ul class="names">
                 <li v-for="n in names.found" :key="n.name + n.type + n.disc">
-                  <button type="button" class="name-choice" @click="pickName(n)"><b v-if="n.name">{{ n.name }}</b> {{ n.type }}<template v-if="n.disc"> ({{ n.disc }})</template><span class="kind">{{ t(n.group) }}</span></button>
+                  <button type="button" class="name-choice" @click="pickName(n)"><b v-if="n.name">{{ local(n.name) }}</b> {{ local(n.type) }}<template v-if="n.disc"> ({{ n.disc }})</template><span class="kind">{{ t(n.group) }}</span></button>
                 </li>
                 <li v-if="names.total > names.found.length"><button type="button" class="more" @click="nameLimit += 60">{{ t("Show more ({shown} of {total})", { shown: names.found.length, total: names.total }) }}</button></li>
               </ul>
@@ -446,7 +500,7 @@ watch(
             <label>{{ t("Sort by") }}
               <span class="sort">
                 <select class="order" :value="search.sort.key" @change="setSort(typed($event))">
-                  <option v-for="s in sorts" :key="s.key" :value="s.key">{{ s.stat ? t(s.name, { stat: s.stat }) : s.group ? t(s.name, { n: s.group }) : t(s.name) }}</option>
+                  <option v-for="s in sorts" :key="s.key" :value="s.key">{{ s.stat ? t(s.name, { stat: local(s.stat) }) : s.group ? t(s.name, { n: s.group }) : t(s.name) }}</option>
                 </select>
                 <button type="button" class="dir" :title="sortDirection" :aria-label="sortDirection" @click="search.sort.dir = search.sort.dir === 'asc' ? 'desc' : 'asc'"><AppIcon :name="search.sort.dir === 'asc' ? 'chevron-up' : 'chevron-down'" /></button>
               </span>
@@ -455,7 +509,7 @@ watch(
 
           <input class="finder" type="search" :value="finder" :placeholder="t('Find a filter or a modifier')" :aria-label="t('Find a filter or a modifier')" @input="finder = typed($event)" />
           <ul v-if="foundStats.total" class="found-stats">
-            <li v-for="s in foundStats.found" :key="s.id + s.text"><button type="button" class="found-stat" :title="t('Add this modifier')" @click="addToFirst(s.id)">+ <span class="kind">{{ t(s.group) }}</span> {{ s.text }}</button></li>
+            <li v-for="s in foundStats.found" :key="s.id + s.text"><button type="button" class="found-stat" :title="t('Add this modifier')" @click="addToFirst(s.id)">+ <span class="kind">{{ t(s.group) }}</span> {{ local(s.text) }}</button></li>
             <li v-if="foundStats.total > foundStats.found.length" class="hint">{{ t("{n} modifiers in all: type more words, or add one from a group, under Modifiers.", { n: foundStats.total }) }}</li>
           </ul>
           <p v-if="finder.trim() && !sections.length && !foundStats.total" class="hint">{{ t("No filter or modifier has these words.") }}</p>
@@ -466,7 +520,7 @@ watch(
               <label v-if="countIn(s.id)" class="applied" :title="t('Untick to keep these filters without applying them')"><input type="checkbox" :checked="!search.off.includes(s.id)" @change="toggleOff(s)" />{{ t("Applied") }}</label>
             </div>
             <div v-if="s.unfolded" class="grid">
-              <div v-for="f in s.filters" :key="f.id" class="filter" :class="{ set: search.filters[s.id]?.[f.id], wide: f.input || (f.option && !isYesNo(f)) }" :data-filter="`${s.id}.${f.id}`">
+              <div v-for="f in s.filters" :key="f.id" class="filter" :class="{ set: search.filters[s.id]?.[f.id], sliding: filterSlider(s.id, f), wide: f.input || (f.option && !isYesNo(f)) }" :data-filter="`${s.id}.${f.id}`">
                 <span class="label" :title="f.tip ? t(f.tip) : undefined">{{ t(f.text ?? f.id) }}<button v-if="hintOf(s.id, f.id) !== undefined" type="button" class="item-value" :title="t('The item\'s value: click to search at least this')" @click="change(s.id, f.id, { min: hintOf(s.id, f.id) })">{{ hintOf(s.id, f.id) }}</button></span>
                 <span class="inputs">
                   <select v-if="f.option" :value="valueOf(s.id, f.id).option ?? ''" :aria-label="t(f.text ?? f.id)" @change="change(s.id, f.id, { option: typed($event) })">
@@ -478,6 +532,7 @@ watch(
                   </template>
                   <input v-if="f.input" type="text" class="text" :value="valueOf(s.id, f.id).input" :placeholder="t(f.input.placeholder ?? '')" :aria-label="t(f.text ?? f.id)" @change="change(s.id, f.id, { input: typed($event).trim() })" />
                 </span>
+                <ValueSlider v-if="filterSlider(s.id, f)" :of="filterSlider(s.id, f)!" :min="valueOf(s.id, f.id).min" @change="(min) => change(s.id, f.id, { min })" />
               </div>
             </div>
           </section>
@@ -499,8 +554,8 @@ watch(
               <button type="button" class="remove" :title="t('Remove this group')" :aria-label="t('Remove this group')" @click="removeGroup(gi)">✕</button>
             </div>
             <p class="hint">{{ t(helpOf(g.type)) }}<template v-if="isWeighted(g.type)"> {{ t("The trade site only answers weighted sums when you are logged in: set it here, then press Trade site.") }}</template></p>
-            <div v-for="(r, ri) in g.rows" :key="ri" class="stat-row" :data-role="KINDS[statGroupName(r.id)] ?? 'prefix'" :class="{ on: !r.disabled }">
-              <label class="stat-label"><input type="checkbox" :checked="!r.disabled" @change="r.disabled = !r.disabled" /><span class="kind">{{ t(statGroupName(r.id)) }}</span><span class="stat-text">{{ statText(r.id) }}</span></label>
+            <div v-for="(r, ri) in g.rows" :key="ri" class="stat-row" :data-role="KINDS[statGroupName(r.id)] ?? 'prefix'" :class="{ on: !r.disabled, sliding: rowSlider(g, r) }">
+              <label class="stat-label"><input type="checkbox" :checked="!r.disabled" @change="r.disabled = !r.disabled" /><span class="kind">{{ t(statGroupName(r.id)) }}</span><span class="stat-text">{{ local(statText(r.id)) }}</span></label>
               <span class="inputs">
                 <input v-if="isWeighted(g.type)" type="number" step="any" class="weight" :value="r.weight ?? 1" :title="t('Weight')" :aria-label="t('Weight')" @change="r.weight = numberOf($event) ?? 1" />
                 <template v-else>
@@ -509,6 +564,7 @@ watch(
                 </template>
                 <button type="button" class="remove" :title="t('Remove this modifier')" :aria-label="t('Remove this modifier')" @click="removeRow(g, ri)">✕</button>
               </span>
+              <ValueSlider v-if="rowSlider(g, r)" :of="rowSlider(g, r)!" :min="r.min" @change="(min) => (r.min = min)" />
             </div>
             <StatPicker @add="(id) => addStat(g, id)" @layout="layout" />
           </section>
@@ -525,9 +581,13 @@ watch(
               <span v-if="session.results.own"> · {{ t("{n} of your own left out", { n: session.results.own }) }}</span>
               <span v-if="stale" class="stale"> · {{ t("the search changed: press Search again") }}</span>
             </p>
+            <LoginNote />
+            <SearchAge :at="session.results.at" :reused="session.results.reused" :busy="loading" :stale="stale" @refresh="searchItems(true)" />
+            <ListingSortNote v-if="shownSort" :sort="shownSort" :busy="loading" @price="sortListings(null)" />
             <TradeListings
-              v-if="session.results.listings.length" :listings="session.results.listings" :league="session.results.league" :query="query"
-              :rules="item ? rules : undefined" :item-class="item?.itemClass" :score-levels="scoreLevels" @layout="layout" @error="(text) => (error = text)"
+              v-if="session.results.listings.length" :key="session.results.query" :open-first="fromClick" :listings="session.results.listings" :league="session.results.league" :query="query"
+              :rules="item ? rules : undefined" :item-class="item?.itemClass" :item="item" :score-levels="scoreLevels" :sort="shownSort" :busy="loading"
+              @layout="layout" @error="(text) => (error = text)" @sort="sortListings"
             />
             <p v-if="!session.results.total" class="hint">{{ t("Nothing on sale matches: remove a filter, or lower a value.") }}</p>
             <div v-if="session.results.fetched < session.results.ids.length" class="more-row">
@@ -547,13 +607,13 @@ watch(
         <button type="button" class="clear" :title="t('Remove every filter')" @click="resetExchange">{{ t("Clear all") }}</button>
         <button type="button" class="back" @click="emit('back')">{{ back }}</button>
       </footer>
-      <p v-if="error" class="error note-bad" role="alert">{{ error }}</p>
+      <TradeError v-if="error" :key="error" :error="error" />
       <div class="columns">
         <div class="filters">
           <ExchangePicker class="want" :title="t('What I want')" :chosen="exchange.want" @change="(ids) => (exchange.want = ids)" @layout="layout" />
           <ExchangePicker class="have" :title="t('What I have')" :chosen="exchange.have" @change="(ids) => (exchange.have = ids)" @layout="layout" />
           <p v-if="!exchange.have.length" class="hint">{{ t("With nothing here, sellers asking for any currency are shown.") }}</p>
-          <p v-else-if="leftOut" class="hint">{{ t("{name} is what you want: it is left out of what you pay with.", { name: exchangeName(exchange.want[0]!) }) }}</p>
+          <p v-else-if="leftOut" class="hint">{{ t("{name} is what you want: it is left out of what you pay with.", { name: local(exchangeName(exchange.want[0]!)) }) }}</p>
         </div>
         <div class="right">
           <h3>{{ t("Exchange options") }}</h3>
@@ -567,7 +627,7 @@ watch(
           <section v-if="session.offers" ref="shownResults" class="results">
             <h3>{{ t("Offers") }}</h3>
             <p class="total">{{ t("{n} sellers on the exchange", { n: session.offers.total.toLocaleString() }) }}<span v-if="staleOffers" class="stale"> · {{ t("the search changed: press Search again") }}</span></p>
-            <ExchangeOffers v-if="session.offers.list.length" :offers="sortedOffers.slice(0, session.offers.shown)" :item-name="exchangeName" @layout="layout" @error="(text) => (error = text)" />
+            <ExchangeOffers v-if="session.offers.list.length" :offers="sortedOffers.slice(0, session.offers.shown)" :item-name="(id) => local(exchangeName(id))" @layout="layout" @error="(text) => (error = text)" />
             <p v-else class="hint">{{ t("No seller matches: ask for less stock, or accept other currencies.") }}</p>
             <button v-if="session.offers.shown < session.offers.list.length" type="button" class="load-more" @click="session.offers.shown += OFFERS_SHOWN">{{ t("Show more ({shown} of {total})", { shown: session.offers.shown, total: session.offers.list.length }) }}</button>
           </section>
@@ -604,7 +664,7 @@ button { padding: 0.22em 0.65em; font-size: calc(var(--u) * 0.9); }
 .chip b { margin-left: 0.35em; color: var(--accent); }
 .chip.off { background: transparent; color: var(--muted); outline: 1px dashed var(--line2); outline-offset: -1px; text-decoration: line-through; }
 .columns { display: flex; flex-direction: column; gap: 0.25em; }
-.filters, .right { min-width: 0; box-sizing: border-box; padding: 0.55em 0.7em; background: color-mix(in srgb, var(--page) var(--glass), transparent); border-radius: 5px; }
+.filters, .right { min-width: 0; box-sizing: border-box; padding: 0.55em 0.7em; background: var(--page); border-radius: 5px; }
 /* Wide enough: the filters stay beside the modifiers and the listings. */
 @container (min-width: 46em) {
   .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
@@ -648,13 +708,18 @@ button { padding: 0.22em 0.65em; font-size: calc(var(--u) * 0.9); }
 .group { background: var(--pane); border-radius: 5px; padding: 0.35em 0.5em; margin-top: 0.25em; }
 .group-head { display: flex; align-items: center; gap: 0.35em; }
 .group-head .remove { margin-left: auto; }
-.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 0.4em; margin-top: 0.15em; padding: 0.16em 0.45em; border-radius: 5px; background: color-mix(in srgb, var(--role) var(--glass), transparent); }
+.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 0.4em; margin-top: 0.15em; padding: 0.16em 0.45em; border-radius: 5px; background: var(--role); }
 .stat-row.on { background: var(--lit); box-shadow: inset 0 0 0 1.5px var(--sel); }
 .stat-label { display: flex; align-items: baseline; gap: 0.45em; min-width: 0; font-size: calc(var(--u) * 0.93); line-height: 1.2; cursor: pointer; }
 .stat-label input { align-self: center; }
 .stat-text { color: var(--current-mods-lit); white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
 .stat-row .kind { color: var(--text); }
 .stat-row:not(.on) .stat-text { color: var(--text2); }
+/* The slider under its line, over the whole width. */
+.sliding { flex-wrap: wrap; row-gap: 0; }
+.sliding > :first-child { flex: 1 1 0; }
+.sliding > .slider { flex: 0 0 calc(100% - 1.75em); }
+.filter.sliding > .slider { flex-basis: 100%; margin-left: 0; }
 .remove, .unname { padding: 0.15em 0.45em; }
 .results { border-top: 1px solid var(--line); margin-top: 0.6em; }
 .results .total { margin-bottom: 0.3em; }

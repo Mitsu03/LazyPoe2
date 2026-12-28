@@ -55,11 +55,11 @@ it("guides from the goal chosen, opens the step with its omens, and follows the 
   first.close();
 
   // The same item copied again in the game, in the other languages of the interface.
-  for (const lang of ["fr", "es"] as const) {
+  for (const lang of ["fr", "es", "ru", "ko", "zh-Hant"] as const) {
     language.value = lang;
     const again = open(rareGloves.replace('{ Prefix Modifier "Unreal"', '{ Fractured Prefix Modifier "Unreal"'));
     const shown = again.root.all("div", "guide")[0]!.text;
-    expect(shown).toContain(lang === "fr" ? "Étape 6 sur 12" : "Paso 6 de 12");
+    expect(shown).toContain({ fr: "Étape 6 sur 12", es: "Paso 6 de 12", ru: "Шаг 6 из 12", ko: "12단계 중 6단계", "zh-Hant": "步驟 6，共 12 步" }[lang]);
     expect(shown).not.toMatch(/\b(the|modifier|item|you)\b/i);
     expect(again.problems).toEqual([]);
     again.close();

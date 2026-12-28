@@ -1,5 +1,8 @@
 import data from "../data/utility-crafting.json";
 import type { ParsedItem } from "./parser";
+import { ALL_WORDS, everyWord, firstMatch } from "./game-words";
+import { englishLine, statKey } from "./french";
+import type { ModData } from "./possible-mods";
 import { specialisedPreview } from "./specialised-crafting";
 import runeforging from "../data/runeforging.json";
 import kalguuran from "../data/kalguuran-skills.json";
@@ -16,13 +19,19 @@ const martial = ["One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand A
 const texts = (item: ParsedItem) => item.mods.flatMap(m=>m.lines);
 type Augment = (typeof data.augments)[number];
 const AUGMENT_CLASSES: Record<string,string>={"Helmets":"Helmet","Body Armours":"Body Armour","Sceptres":"Sceptre","Wands":"Wand","Staves":"Staff","Quarterstaves":"Warstaff","Quarterstaff":"Warstaff","Bows":"Bow","Crossbows":"Crossbow","Spears":"Spear","Talismans":"Talisman","Daggers":"Dagger","Bucklers":"Buckler","One Hand Maces":"One Hand Mace","Two Hand Maces":"Two Hand Mace","One Hand Swords":"One Hand Sword","Two Hand Swords":"Two Hand Sword","One Hand Axes":"One Hand Axe","Two Hand Axes":"Two Hand Axe"};
+/** Whether an effect's target ("Boots", "Wand or Staff") covers this item class. */
+const covers = (label: string, itemClass: string | undefined): boolean => label.split(/, | or /).some(part=>{
+  const key=AUGMENT_CLASSES[part]??part;
+  return key==="All Equipment" || key===itemClass || key==="Armour" && armour.includes(itemClass??"") || key==="Shields" && ["TowerShield","Targe","CrestShield","Buckler"].includes(itemClass??"") || key==="Martial Weapon" && martial.includes(itemClass??"") || key==="Caster Weapon" && ["Wand","Staff","Sceptre"].includes(itemClass??"") || key==="Weapon" && [...martial,"Wand","Staff","Sceptre"].includes(itemClass??"");
+});
 /** The effects an augment has on this item class, Bonded ones left out. */
 export function augmentEffects(augment: Augment, itemClass: string | undefined): string[] {
-  const matches = (label: string): boolean => label.split(/, | or /).some(part=>{
-    const key=AUGMENT_CLASSES[part]??part;
-    return key==="All Equipment" || key===itemClass || key==="Armour" && armour.includes(itemClass??"") || key==="Shields" && ["TowerShield","Targe","CrestShield","Buckler"].includes(itemClass??"") || key==="Martial Weapon" && martial.includes(itemClass??"") || key==="Caster Weapon" && ["Wand","Staff","Sceptre"].includes(itemClass??"") || key==="Weapon" && [...martial,"Wand","Staff","Sceptre"].includes(itemClass??"");
-  });
-  return augment.effects.filter(e=>!e.bonded && matches(e.text.split(": ")[0])).map(e=>e.text);
+  return augment.effects.filter(e=>!e.bonded && covers(e.text.split(": ")[0], itemClass)).map(e=>e.text);
+}
+/** The same, with the effects whose target isn't read ("Other Shields"): they may be this item's too. */
+export function maybeAugmentEffects(augment: Augment, itemClass: string | undefined): string[] {
+  const unread = (label: string) => ![...armour,...martial,"Wand","Staff","Sceptre"].some(c=>covers(label,c));
+  return augment.effects.filter(e=>!e.bonded && (covers(e.text.split(": ")[0], itemClass) || unread(e.text.split(": ")[0]))).map(e=>e.text);
 }
 /** The game's own text: "Once socketed it cannot be retrieved or replaced." */
 const irreplaceable = (augment: Augment) => /cannot be retrieved or replaced/.test(augment.directions ?? "");
@@ -45,36 +54,39 @@ export function withUsualSockets(assumptions: UtilityAssumptions, item: ParsedIt
   if (assumptions.socketLimit !== undefined || usual === undefined || (item.augmentSockets ?? 0) > usual) return assumptions;
   return { ...assumptions, socketLimit: usual, usualLimit: true };
 }
+const english = (text: string) => `${statKey(text)}|${(text.match(/\d+(?:\.\d+)?/g) ?? []).join()}`;
 /** What fills the sockets, as the item's lines show it. `exact`: socketed by a step, so its lines are
  *  known to be one augment's. A copied line may add several augments up, or be one of several of the same. */
 export interface SocketedEffect { lines: number[]; exact: boolean; fixed: boolean }
-export function socketedEffects(item: ParsedItem, itemClass: string | undefined): SocketedEffect[] {
+export function socketedEffects(item: ParsedItem, itemClass: string | undefined, mods?: ModData): SocketedEffect[] {
   const known = data.augments.map(augment=>({augment,effects:augmentEffects(augment,itemClass)})).filter(x=>x.effects.length);
   const out: SocketedEffect[] = [];
+  /** A line copied from a game in another language, read back in English. */
+  const isEffect = (effect: string, line: string) => effect === line || !!mods && item.language !== "en" && english(effect) === english(englishLine(line, mods));
   for(let i=0;i<item.runes.length;){
     // A step writes the whole effect, target included; a copied line has no target.
     const added = known.filter(x=>x.effects.every((e,n)=>item.runes[i+n]===e)).sort((a,b)=>b.effects.length-a.effects.length);
     const size = added[0]?.effects.length ?? 1;
-    const same = added.length ? added.filter(x=>x.effects.length===size) : known.filter(x=>x.effects.some(e=>e.slice(e.indexOf(": ")+2)===item.runes[i]));
+    const same = added.length ? added.filter(x=>x.effects.length===size) : known.filter(x=>x.effects.some(e=>isEffect(e.slice(e.indexOf(": ")+2),item.runes[i]!)));
     out.push({lines:Array.from({length:size},(_,n)=>i+n), exact:!!added.length, fixed:same.length>0 && same.every(x=>irreplaceable(x.augment))});
     i+=size;
   }
   return out;
 }
-/** The official texts in the game's three languages (the trade site's own lists). */
-const CAP_IS = /^(?:Maximum Quality is|La Qualit[ée] maximale est(?: de)?|La calidad máxima es(?: de)?) (\d+) ?%/i;
-const CAP_MORE = /^\+?(\d+)(?:\([^)]*\))? ?% (?:to Maximum Quality|à la Qualit[ée] maximale|a la calidad máxima)/i;
-const CAP_WORDS = /maximum quality|qualit[ée] max|calidad máx/i;
+/** The official texts in the game's languages (the trade site's own lists). */
+const CAP_IS = everyWord((w) => w.cap.is);
+const CAP_MORE = everyWord((w) => w.cap.more);
+const CAP_WORDS = everyWord((w) => w.cap.words);
 export function maximumQuality(item: ParsedItem): number | undefined {
   let cap = 20;
   // A socketed effect a step added starts with its target: "One Hand Maces: Maximum Quality is 40%".
   for (const text of [...texts(item), ...item.runes.map(line=>line.replace(/^[^:]+: /,""))]) {
-    const absolute = CAP_IS.exec(text);
+    const absolute = firstMatch(CAP_IS, text);
     if (absolute) return Number(absolute[1]);
-    const extra = CAP_MORE.exec(text);
+    const extra = firstMatch(CAP_MORE, text);
     if (extra) cap += Number(extra[1]);
     // About the cap in words LazyPoe2 doesn't know: not ignored, which would leave 20%.
-    else if (CAP_WORDS.test(text)) return undefined;
+    else if (firstMatch(CAP_WORDS, text)) return undefined;
   }
   return cap;
 }
@@ -101,7 +113,7 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
   }
   if(name==="Verisium Runeforging"){
     if(item.corrupted)return no("Corrupted items cannot be Runeforged.");
-    const recipes=runeforging.recipes.filter(r=>r.input===baseName && (r.oreInput || (item.rarity==="Unique" ? r.inputUnique===item.name : !r.inputUnique)));
+    const recipes=runeforging.recipes.filter(r=>r.input===baseName && (r.oreInput || (item.rarity==="Unique" ? r.inputUnique===(item.englishName??item.name) : !r.inputUnique)));
     if(recipes.length!==1)return {eligible:null,effect:"Transforms the equipment base at the Verisium Anvil.",limit:"No single verified recipe matches this base. Unique upgrades, special materials and bench state are not inferred."};
     const recipe=recipes[0];
     if(!recipe.oreInput && itemClass && itemClass!==recipe.itemClass)return no("Copied item class does not match this base transformation.");
@@ -138,7 +150,7 @@ export function utilityPreview(item: ParsedItem, itemClass: string | undefined, 
     if(!itemClass) return {eligible:null,effect:catalyst.effect,limit:"Item class is unknown."};
     if(!(catalyst.refined ? itemClass==="Jewel" : ["Ring","Amulet"].includes(itemClass))) return no("This catalyst targets a different item class.");
     const raw=(item.qualityType??"").toLowerCase().replace(/ modifiers?$/,"").replace("attributes","attribute");
-    const current=raw==="defence" ? "defences" : raw;
+    const current=raw==="defence" ? "defences" : ALL_WORDS.flatMap(w=>w.catalysts??[]).find(([re])=>re.test(raw))?.[1] ?? raw;
     const tag = catalyst.tag;
     const cap=maximumQuality(item);
     // A type LazyPoe2 can't read (another language): what this catalyst does to it isn't known.

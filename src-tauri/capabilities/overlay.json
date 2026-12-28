@@ -41,6 +41,7 @@
     "allow-saved-delete",
     "allow-price-leagues",
     "allow-price-overview",
+    "allow-price-details",
     "allow-trade-exchange",
     "allow-trade-travel",
     "allow-travel-status",
@@ -56,6 +57,7 @@
     "allow-remember-overlay-position",
     "allow-open-options",
     "allow-open-help",
+    "allow-screen-read-stash",
     "allow-show-labels",
     "allow-hide-labels"
   ]

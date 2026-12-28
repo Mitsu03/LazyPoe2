@@ -1,8 +1,9 @@
-// Parser for the text Path of Exile 2 puts on the clipboard, in English, French or Spanish.
+// Parser for the text Path of Exile 2 puts on the clipboard, in every language of game-words.ts.
 // Supports the advanced copy (Ctrl+Alt+C), which annotates each modifier
-// with its affix type, name, tier and tags. A French item keeps its French texts
+// with its affix type, name, tier and tags. An item in another language keeps its own texts
 // for display; french.ts then finds its English base and mod names.
 
+import { ALL_WORDS, everyWord, firstMatch, GAME_LANGUAGES, GAME_WORDS, isPrefixWord, withoutNotes, type GameLanguage, type GameWords, type HeaderWords } from "./game-words";
 import { parseWeaponStats, type WeaponStats } from "./weapon";
 import kalguuran from "../data/kalguuran-skills.json";
 
@@ -20,7 +21,7 @@ export interface ParsedMod {
   lines: string[];
 }
 
-export type GameLanguage = "en" | "fr" | "es";
+export type { GameLanguage };
 
 export interface Defences {
   armour?: number;
@@ -28,20 +29,20 @@ export interface Defences {
   energyShield?: number;
 }
 
-/** Defence lines of the properties section, English or French. */
-export const DEFENCE_LINES: [keyof Defences, RegExp][] = [
-  ["armour", /^(?:Armour|Armadura|Armure) ?: (\d+)/],
-  ["evasion", /^(?:Evasion Rating|Índice de evasión|Score d['’][ée]vasion|[ÉE]vasion) ?: (\d+)/],
-  ["energyShield", /^(?:Energy Shield|Escudo de energía|Bouclier d['’][ée]nergie) ?: (\d+)/],
-];
+/** Defence lines of the properties section, one of each language. */
+export const DEFENCE_LINES: [keyof Defences, RegExp][] = ALL_WORDS.flatMap((w) => Object.entries(w.defences) as [keyof Defences, RegExp][]);
 
 export interface ParsedItem {
   /** Language of the game client that copied the item. */
   language?: GameLanguage;
   /** Item class as shown in game (in the game's language). */
   itemClassLabel?: string;
-  /** Base name as shown in game, for French items. */
+  /** Base name as shown in game, for an item in another language than English. */
   baseLabel?: string;
+  /** A unique's English name, when the copy is in another language. */
+  englishName?: string;
+  /** Stat key of a line -> its English one, for the texts this language uses for several stats. */
+  statKeys?: Record<string, string>;
   itemClass: string;
   rarity: string;
   /** Rare/unique name. Undefined for normal and magic items. */
@@ -84,103 +85,81 @@ export interface ParsedItem {
   stackSize?: number;
 }
 
-/** "Grants Skill: Level 17 X", as the game and the official trade site write it; in Spanish the level comes last. */
-const SKILL_LINE = /^(?:Grants Skill|Conf[èe]re la comp[ée]tence|Octroie l['’]Aptitude|Otorga la habilidad)\s*:\s*(.+)$/i;
-const SKILL_LEVEL = /^(?:Level|Niveau|Nivel)\s+(\d+)\s+(.+)$/i;
-const SKILL_LEVEL_LAST = /^(.+?) de nivel (\d+)(\s*\([^)]*\))?$/i;
-/** The skill a line grants and its level; `level` undefined when the line has none. */
+const SKILL_LINES = everyWord((w) => w.skill);
+const LEVEL_FIRST = ALL_WORDS.filter((w) => w.levelFirst).map((w) => w.skillLevel);
+const LEVEL_LAST = ALL_WORDS.filter((w) => !w.levelFirst).map((w) => w.skillLevel);
+const SKILL_NUMBERS = everyWord((w) => w.skillNumber);
+/** The skill a line grants and its level ("Grants Skill: Level 17 X"; in some languages the level comes last);
+ *  `level` undefined when the line has none. */
 export function grantedSkill(line: string): { name: string; level?: number } | undefined {
-  const said = SKILL_LINE.exec(line)?.[1];
+  const said = firstMatch(SKILL_LINES, line)?.[1];
   if (!said) return undefined;
-  const first = SKILL_LEVEL.exec(said);
+  const first = firstMatch(LEVEL_FIRST, said);
   if (first) return { name: first[2]!, level: Number(first[1]) };
-  const last = SKILL_LEVEL_LAST.exec(said);
+  const last = firstMatch(LEVEL_LAST, said);
   // "(augmented)" stays with the name, as when the level comes first.
   return last ? { name: last[1]! + (last[3] ?? ""), level: Number(last[2]) } : { name: said };
 }
 /** The same line at another level, in its own language. */
-export const withSkillLevel = (line: string, level: number) => line.replace(/((?:Level|Niveau|Nivel)\s+)\d+/i, `$1${level}`);
+export function withSkillLevel(line: string, level: number): string {
+  const re = SKILL_NUMBERS.find((r) => r.test(line));
+  return re ? line.replace(re, `$1${level}$2`) : line;
+}
 
 export const SECTION_SEPARATOR = "--------";
 
 const MOD_HEADER =
   /^\{ (?:(.+?) )?(Prefix|Suffix|Implicit|Unique) Modifier(?: "([^"]*)")?(?: \((?:Tier|Rank): (\d+)\))?(?: [—–-] (.+?))? \}$/;
 
-/** Words of the copied text, per game language. */
-interface Labels {
-  itemClass: RegExp;
-  rarity: RegExp;
-  itemLevel: RegExp;
-  quality: RegExp;
-  corrupted: string;
-  sanctified: string;
-  mirrored: string;
-  unidentified: string;
-  rarities: Record<string, string>;
-}
-
-const LABELS: Record<GameLanguage, Labels> = {
-  en: {
-    itemClass: /^Item Class: (.+)$/,
-    rarity: /^Rarity: (.+)$/,
-    itemLevel: /^Item Level: (\d+)/,
-    quality: /^Quality: \+(\d+)%/,
-    corrupted: "Corrupted",
-    sanctified: "Sanctified",
-    mirrored: "Mirrored",
-    unidentified: "Unidentified",
-    rarities: {},
-  },
-  es: {
-    itemClass: /^Clase de objeto: (.+)$/, rarity: /^Rareza: (.+)$/,
-    itemLevel: /^Nivel de objeto: (\d+)/, quality: /^Calidad: \+(\d+)%/,
-    corrupted: "Corrupto", sanctified: "Santificado", mirrored: "Reflejado", unidentified: "Sin identificar",
-    rarities: { Normal: "Normal", Mágico: "Magic", Raro: "Rare", Único: "Unique" },
-  },
-  fr: {
-    itemClass: /^Classe d['’]objet ?: (.+)$/,
-    rarity: /^Raret[ée] ?: (.+)$/,
-    itemLevel: /^Niveau de l['’]objet ?: (\d+)/,
-    quality: /^Qualit[ée] ?: \+(\d+)%/,
-    corrupted: "Corrompu",
-    sanctified: "Sanctifié",
-    mirrored: "Reflété",
-    unidentified: "Non identifié",
-    rarities: { Normal: "Normal", Magique: "Magic", Rare: "Rare", Unique: "Unique" },
-  },
-};
-
 /**
- * Localized modifier header, e.g. { Préfixe : « Name » (Palier : 7) — Vie }. Read loosely
+ * Modifier header of another language, e.g. { Préfixe : « Name » (Palier : 7) — Vie }. Read loosely
  * (words in any order), since the exact layout varies with the qualifiers.
  */
-function localizedModHeader(line: string): RegExpExecArray | null {
+function localizedModHeader(line: string, words: HeaderWords): RegExpExecArray | null {
   const outer = /^\{ (.+) \}$/.exec(line);
   if (!outer) return null;
   const [body, tags] = outer[1].split(" — ");
-  const kind = /pr[ée]fixe|prefijo/i.test(body)
+  const kind = words.prefix.test(body)
     ? "Prefix"
-    : /suffixe|sufijo/i.test(body)
+    : words.suffix.test(body)
       ? "Suffix"
-      : /implicite|implícito/i.test(body)
+      : words.implicit.test(body)
         ? "Implicit"
-        : /unique|único/i.test(body)
+        : words.unique.test(body)
           ? "Unique"
           : undefined;
   if (!kind) return null;
   const qualifiers = [
-    /fissur[ée]|fracturado/i.test(body) ? "Fractured" : "",
-    /profan[ée]|profanado/i.test(body) ? "Desecrated" : "",
-    /artisanat|fabricación/i.test(body) ? "Crafted" : "",
+    words.fractured.test(body) ? "Fractured" : "",
+    words.desecrated.test(body) ? "Desecrated" : "",
+    words.crafted.test(body) ? "Crafted" : "",
+    words.vaal?.test(body) ? "Vaal" : "",
   ].filter(Boolean);
   const name = /[«"]\s*([^»"]+?)\s*[»"]/.exec(body)?.[1];
-  const tier = /(?:Palier|Rang|Grado) ?: ?(\d+)/.exec(body)?.[1];
+  const tier = words.tier.exec(body)?.[1];
   const match = [line, qualifiers.join(" ") || undefined, kind, name, tier, tags] as unknown as RegExpExecArray;
   return match;
 }
 
+/** Kalguuran skill gems, by their English name (for another language: once it is known). */
+export function markKalguuran(item: ParsedItem) {
+  if (item.gem?.kind === "skill" && kalguuran.skills.includes(item.baseType)) item.gem.kalguuran = true;
+}
+
+const MARKS = ALL_WORDS.flatMap((w) => Object.entries(w.marks ?? {}));
+/** The game's own marks around a term ("[Resistance|抗性]"), which some Chinese texts leave on the copy; one of them is never closed. */
+const bareTerms = (line: string) => (line.includes("[") ? line.replace(/\[[^\][|]*\|([^\][|]*)\]/g, "$1").replace(/\[[A-Za-z]+\|/g, "") : line);
+/** Full-width digits, "+" and "%" a Chinese text could hold. */
+const halfWidth = (line: string) => line.replace(/[０-９＋％]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+/** "(룬)" → "(rune)": most languages' copies keep the English word. */
+function englishMark(line: string): string {
+  if (!line.includes("(")) return line;
+  const mark = MARKS.find(([local]) => line.includes(` (${local})`));
+  return mark ? line.replace(` (${mark[0]})`, ` (${mark[1]})`) : line;
+}
+
 export function parseItem(text: string): ParsedItem | null {
-  const lines = text.replace(/\r/g, "").split("\n").map((l) => l.trimEnd());
+  const lines = text.replace(/\r/g, "").replace(/[\u00a0\u202f]/g, " ").split("\n").map((l) => withoutNotes(englishMark(bareTerms(halfWidth(l.trimEnd())))));
   const sections: string[][] = [];
   let current: string[] = [];
   for (const line of lines) {
@@ -192,12 +171,15 @@ export function parseItem(text: string): ParsedItem | null {
     }
   }
   sections.push(current);
+  // An item the character can't use says so first, and its name comes in a section of its own.
+  const notice = sections[0]?.findIndex((l) => ALL_WORDS.some((w) => w.cannotUse && l.startsWith(w.cannotUse))) ?? -1;
+  if (notice >= 0 && sections.length > 1) sections.splice(0, 2, [...sections[0]!.filter((_, i) => i !== notice), ...sections[1]!]);
 
   const header = sections[0] ?? [];
-  const language = (Object.keys(LABELS) as GameLanguage[]).find((lang) => header.some((l) => LABELS[lang].itemClass.test(l))) ??
+  const language = GAME_LANGUAGES.find((lang) => header.some((l) => GAME_WORDS[lang].itemClass.test(l))) ??
     (header.includes("Rarity: Gem") && sections.some(s=>s.some(l=>l.startsWith("Place one or more Skill Gems into this Meta Gem"))) ? "en" : undefined);
   if (!language) return null;
-  const labels = LABELS[language];
+  const labels = GAME_WORDS[language];
   const find = (re: RegExp) => header.map((l) => re.exec(l)?.[1]).find(Boolean)?.trim();
   const itemClass = find(labels.itemClass) ?? (header.includes("Rarity: Gem") ? "Skill Gems" : undefined);
   const rarityText = find(labels.rarity);
@@ -219,8 +201,9 @@ export function parseItem(text: string): ParsedItem | null {
     enchants: [],
     mods: [],
   };
-  if(["Skill Gems","Support Gems"].includes(itemClass)) item.gem={kind:itemClass==="Support Gems"?"support":"skill"};
-  if(item.gem?.kind==="skill" && kalguuran.skills.includes(item.baseType)) item.gem.kalguuran=true;
+  const gemKind = labels.gems[itemClass];
+  if(gemKind) item.gem={kind:gemKind};
+  markKalguuran(item);
 
   for (const section of sections.slice(1)) {
     parseSection(section, item, labels);
@@ -237,46 +220,47 @@ export function parseItem(text: string): ParsedItem | null {
   return item;
 }
 
-function parseSection(section: string[], item: ParsedItem, labels: Labels): void {
+const LEVELS = everyWord((w) => w.level), REQUIRES = everyWord((w) => w.requires), REQUIREMENTS = everyWord((w) => w.requirements);
+const STACKS = everyWord((w) => w.stack), SOCKETS = everyWord((w) => w.sockets), CATALYSTS = everyWord((w) => w.catalyst);
+
+function parseSection(section: string[], item: ParsedItem, labels: GameWords): void {
   if (section.length === 0) return;
 
   for (const line of section) {
     if(item.gem){
-      const level=/^(?:Level|Niveau|Nivel)\s*:\s*(\d+)/.exec(line);
+      const level=firstMatch(LEVELS,line);
       if(level) { item.gem.level=Number(level[1]); if(/\(augmented\)/.test(line))item.gem.augmentedLevel=true; }
-      const support=/^(?:Sockets|Engarces|Ch[âa]sses)\s*:\s*((?:G\s*)+)$/.exec(line);
-      if(support) item.gem.supportSockets=(support[1].match(/G/g)??[]).length;
+      const support=firstMatch(SOCKETS,line)?.[1];
+      if(support && /^(?:G\s*)+$/.test(support)) item.gem.supportSockets=(support.match(/G/g)??[]).length;
     }
     const itemLevel = labels.itemLevel.exec(line);
     if (itemLevel) item.itemLevel = Number(itemLevel[1]);
     // "Requires: Level 61, 42 Dex" (French: "Nécessite : Niveau 61"), or a "Requirements:"
     // section with a "Level: 61" line.
-    const required =
-      /^(?:Requires|Requirements|Requiere|N[ée]cessite|Requiert|Pr[ée]requis)\s*:?\s*(?:Level|Niveau|Nivel)\s*:?\s*(\d+)/i.exec(line) ??
-      (/^(?:Requirements|Pr[ée]requis|N[ée]cessite)/i.test(section[0]) ? /^(?:Level|Niveau|Nivel)\s*:\s*(\d+)/i.exec(line) : null);
+    const required = firstMatch(REQUIRES, line) ?? (REQUIREMENTS.some((re) => re.test(section[0])) ? firstMatch(LEVELS, line) : null);
     if (required) item.requiredLevel = Number(required[1]);
-    const stack = /^(?:Stack Size|Taille de la pile|Taille de pile|Taille de l['’]ensemble|Tamaño de la pila)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
+    const stack = firstMatch(STACKS, line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
-    const catalyst = /^(?:Quality|Qualit[ée]|Calidad)\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);
+    const catalyst = firstMatch(CATALYSTS, line);
     if (catalyst) { item.qualityType = catalyst[1]; item.quality = Number(catalyst[2]); }
-    const sockets = /^(?:Sockets|Engarces|Ch[âa]sses)\s*:\s*(.*?)\s*$/.exec(line);
+    const sockets = firstMatch(SOCKETS, line);
     if (sockets && /^(?:S\s*)*$/.test(sockets[1])) item.augmentSockets = (sockets[1].match(/S/g) ?? []).length;
-    if (line === labels.corrupted) item.corrupted = true;
+    if (labels.corrupted.includes(line)) item.corrupted = true;
     if (line === labels.sanctified) item.sanctified = true;
     if (line === labels.mirrored) item.mirrored = true;
     if (line === labels.unidentified || line.startsWith(`${labels.unidentified} (`)) {
       item.unidentified = true;
-      const tier = /\((?:Tier|Palier|Rang|Grado) ?:? ?(\d+)\)$/.exec(line);
+      const tier = labels.unidentifiedTier.exec(line);
       if (tier) item.unidentifiedTier = Number(tier[1]);
     }
   }
 
-  const headerOf = (l: string) => (item.language !== "en" ? localizedModHeader(l) : MOD_HEADER.exec(l));
+  const headerOf = (l: string) => (labels.header ? localizedModHeader(l, labels.header) : MOD_HEADER.exec(l));
   // Lines under a modifier header belong to that modifier: only the ones before it are read here.
   const firstHeader = section.findIndex((l) => headerOf(l));
-  const loose = (firstHeader < 0 ? section : section.slice(0, firstHeader)).filter((l) => /^Allocates .+/.test(l));
+  const loose = (firstHeader < 0 ? section : section.slice(0, firstHeader)).filter((l) => l.startsWith(labels.allocatesGlued ? labels.allocates : `${labels.allocates} `));
   const anointed = loose.filter((l) => l.endsWith(" (enchant)"));
   item.enchants.push(...anointed.map((l) => stripSuffix(l, " (enchant)")));
   const allocations = loose.filter((l) => !anointed.includes(l));
@@ -313,7 +297,7 @@ function parseAdvancedMods(section: string[], item: ParsedItem, headerOf: (l: st
         qualifier: qualifier || undefined,
         name: name || undefined,
         tier: tier ? Number(tier) : undefined,
-        tags: tags ? tags.split(", ") : [],
+        tags: tags ? tags.split(/, ?/) : [],
         lines: [],
       };
       item.mods.push(mod);
@@ -342,15 +326,14 @@ export interface AffixSlots {
   suffixes: { used: number; max: number };
 }
 
+const DESECRATED_LINES = everyWord((w) => w.desecratedLine), HIDDEN_LINES = everyWord((w) => w.hidden), PREFIX_LINES = everyWord((w) => w.prefixLine);
 /** True for a Desecrated modifier, revealed or not. */
-export const isDesecrated = (mod: ParsedMod) =>
-  !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => /Unrevealed|Desecrated|Profan|non révél|sin revelar/i.test(l));
+export const isDesecrated = (mod: ParsedMod) => !!mod.qualifier?.includes("Desecrated") || mod.lines.some((l) => !!firstMatch(DESECRATED_LINES, l));
 /** True for a Desecrated modifier the Well of Souls hasn't revealed yet. */
-export const isUnrevealed = (mod: ParsedMod) =>
-  isDesecrated(mod) && mod.lines.some((l) => /Unrevealed|non révél|sin revelar|^Desecrated (?:Prefix|Suffix)$/i.test(l));
+export const isUnrevealed = (mod: ParsedMod) => isDesecrated(mod) && mod.lines.some((l) => !!firstMatch(HIDDEN_LINES, l));
 /** The side of a hidden modifier; its text says it when the copy doesn't. */
 export const hiddenSide = (mod: ParsedMod): "prefix" | "suffix" =>
-  mod.kind === "prefix" || mod.kind === "suffix" ? mod.kind : mod.lines.some((l) => /pr[ée]fixe?|prefijo/i.test(l)) ? "prefix" : "suffix";
+  mod.kind === "prefix" || mod.kind === "suffix" ? mod.kind : mod.lines.some((l) => !!firstMatch(PREFIX_LINES, l)) ? "prefix" : "suffix";
 export const isFractured = (mod: ParsedMod) => !!mod.qualifier?.includes("Fractured");
 
 /**
@@ -361,31 +344,23 @@ export function canBeRare(item: ParsedItem): boolean {
   return !/\b(Flasks?|Charms?|Tablets?|Relics?)$/.test(item.itemClass);
 }
 
-/** "+1 Prefix Modifier allowed", "-1 Suffix Modifier allowed", in the game's three languages. */
-const LIMIT_LINES = [
-  /^([+-]?\d+)(?:\([^)]*\))? (prefix|suffix) modifiers? allowed\b/i,
-  /^([+-]?\d+)(?:\([^)]*\))? modificateurs? (préfixe|suffixe) autorisés?(?![\p{L}])/iu,
-  /^([+-]?\d+)(?:\([^)]*\))? modificador(?:es)? de (prefijo|sufijo) permitidos?(?![\p{L}])/iu,
-];
+/** "+1 Prefix Modifier allowed", "-1 Suffix Modifier allowed", in the game's languages. */
+const LIMIT_LINES = everyWord((w) => w.limit);
 /** How many more (or fewer) modifiers of a side these lines allow. */
 function limitChange(lines: string[], side: "prefix" | "suffix"): number {
   let n = 0;
   for (const line of lines)
     for (const re of LIMIT_LINES) {
       const m = re.exec(line);
-      if (m && /^pr/i.test(m[2]) === (side === "prefix")) n += Number(m[1]);
+      if (m && isPrefixWord(m.groups?.side ?? m[2]!) === (side === "prefix")) n += Number(m.groups?.n ?? m[1]);
     }
   return n;
 }
-/** Astrid's Creativity, in the trade site's own texts; a rune a simulated step socketed starts with its target ("All Equipment: "). */
-const CRAFTED_LINES = [
-  /^(?:All Equipment: )?Can have (\d+)(?:\([^)]*\))? additional Crafted Modifiers?$/i,
-  /^Peut avoir (\d+)(?:\([^)]*\))? Modificateurs? d['’]artisanat supplémentaires?$/i,
-  /^Puede tener (\d+)(?:\([^)]*\))? modificador(?:es)? de fabricación adicional(?:es)?$/i,
-];
+/** Astrid's Creativity, in the trade site's own texts. */
+const CRAFTED_LINES = everyWord((w) => w.crafted);
 /** Crafted modifiers the item can have: one (GGG, 0.5.0), and what its own lines add. */
 export const craftedLimit = (item: ParsedItem) =>
-  [...item.mods.flatMap((m) => m.lines), ...item.runes, ...item.enchants].reduce((n, line) => n + Number(CRAFTED_LINES.map((re) => re.exec(line)?.[1]).find(Boolean) ?? 0), 1);
+  [...item.mods.flatMap((m) => m.lines), ...item.runes, ...item.enchants].reduce((n, line) => n + Number(firstMatch(CRAFTED_LINES, line)?.[1] ?? 0), 1);
 export const craftedCount = (item: ParsedItem) => item.mods.filter((m) => m.qualifier?.includes("Crafted")).length;
 
 /** A modifier that changes how many prefixes or suffixes the item can have. */

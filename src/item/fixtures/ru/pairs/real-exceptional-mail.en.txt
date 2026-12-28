@@ -1,0 +1,12 @@
+Item Class: Body Armours
+Rarity: Normal
+Exceptional Golden Mail
+--------
+Armour: 261
+Evasion Rating: 237
+--------
+Requires: Level 62, 54 (unmet) Str, 54 (unmet) Dex
+--------
+Sockets: S S S 
+--------
+Item Level: 80

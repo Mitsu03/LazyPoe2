@@ -7,6 +7,10 @@
   :root { font-family: var(--font); font-size: 15px; line-height: 1.35; color: var(--text); background-color: var(--lead-solid); font-variant-numeric: lining-nums tabular-nums; }
   /* These windows are see-through around their panel. */
   :root:is(.overlay, .labels, .note) { background-color: transparent; }
+  /* Korean breaks between words, not inside them, unless a word is wider than its place. */
+  /* Chinese in its traditional forms: Malgun Gothic has some of these characters, in the Korean ones. */
+  :root:lang(zh-Hant) { --han: "Microsoft JhengHei UI", "Microsoft JhengHei"; line-break: strict; }
+  :root:lang(ko) { word-break: keep-all; overflow-wrap: break-word; }
   body { margin: 0; }
   .window, .panel { --u: 1em; }
 
@@ -34,12 +38,12 @@
   }
   button:hover:not(:disabled) { background: var(--btn-hover); }
   button:disabled { color: var(--muted); background: var(--btn-off); cursor: default; }
-  button:is(.on, .active), button:is(.on, .active):hover:not(:disabled) { background: var(--sel); color: var(--sel-ink); font-weight: 700; }
+  button:is(.on, .active), button:is(.on, .active):hover:not(:disabled) { background: var(--sel-pane); color: var(--sel-ink); font-weight: 700; }
   button:is(.primary, .apply, .refresh, .accent) { background: linear-gradient(var(--main1), var(--main2)); color: var(--main-ink); font-weight: 700; }
   button:is(.primary, .apply, .refresh, .accent):hover:not(:disabled) { background: var(--main1); }
   button:is(.primary, .apply, .refresh, .accent):disabled { background: var(--btn-off); color: var(--muted); }
   button:is(.danger, .armed, .stop) { background: var(--bad-pane); color: var(--bad-text); box-shadow: inset 0 0 0 1px var(--bad-line); }
-  button:is(.danger, .armed, .stop):hover:not(:disabled) { background: color-mix(in srgb, var(--bad-pane), #fff 14%); }
+  button:is(.danger, .armed, .stop):hover:not(:disabled) { background: linear-gradient(rgb(255 255 255 / 14%), rgb(255 255 255 / 14%)), var(--bad-pane); }
   button:is(.danger, .armed, .stop):disabled { background: var(--btn-off); color: var(--muted); box-shadow: none; }
   button:is(.link, .link:hover:not(:disabled)) { background: none; padding: 0; color: var(--link); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 2px; border-radius: 3px; }
   button.link:hover { color: var(--text); }
@@ -57,7 +61,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 3l3.5 4 3.5-4' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 0.55em center; background-size: 0.62em;
   }
-  option, optgroup { background: var(--field); color: var(--text); }
+  option, optgroup { background: var(--field-solid); color: var(--text); }
   :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
   :is(input, select, textarea):disabled { color: var(--muted); border-color: var(--line); cursor: default; }
   input[type="number"] { appearance: textfield; }
@@ -98,8 +102,8 @@
   [data-role="prefix"] { --role: var(--prefix); --lit: var(--prefix-lit); --role-text: var(--prefix-text); }
   [data-role="suffix"] { --role: var(--suffix); --lit: var(--suffix-lit); --role-text: var(--suffix-text); }
   /* The label above the panes of one kind, a tab on them. */
-  .tab-label { width: fit-content; margin: 0; padding: 0.08em 0.9em 0.14em; border-radius: 9px 9px 3px 3px; background: color-mix(in srgb, var(--role) var(--glass), transparent); color: var(--role-text); font-size: calc(var(--u) * 0.9); font-weight: 800; }
-  .glass-row { background: color-mix(in srgb, var(--role) var(--glass), transparent); border-radius: 5px; }
+  .tab-label { width: fit-content; margin: 0; padding: 0.08em 0.9em 0.14em; border-radius: 9px 9px 3px 3px; background: var(--role); color: var(--role-text); font-size: calc(var(--u) * 0.9); font-weight: 800; }
+  .glass-row { background: var(--role); border-radius: 5px; }
   .glass-row.lit { background: var(--lit); box-shadow: inset 0 0 0 1.5px var(--sel); }
 
   /* Tiers: a round boss, heavier for the best. The number is always written. */
@@ -117,16 +121,26 @@
   .badge { display: inline-block; padding: 0 0.45em; border-radius: 0.4em; background: var(--warn); color: #1c1503; font-size: calc(var(--u) * 0.82); font-weight: 700; line-height: 1.5; white-space: nowrap; vertical-align: middle; }
   kbd { font: 600 0.88em var(--font); white-space: nowrap; color: var(--text); background: var(--field); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 0.4em; padding: 0 0.45em; }
 
-  /* The header of a window: its art, and a dark side for the name. The item's colour (--head-tint,
+  /* The header of a window: its art, and a dark side for the name. The item's colour (--tint-r, -g, -b:
      Options > Item check) takes that dark side's place, darkened so white stays readable on it. */
   .item-head, .titlebar {
-    --head: color-mix(in srgb, var(--head-tint, var(--head-solid)) 42%, var(--head-solid));
+    --head: rgb(
+      calc(0.42 * var(--tint-r, var(--head-r)) + 0.58 * var(--head-r))
+      calc(0.42 * var(--tint-g, var(--head-g)) + 0.58 * var(--head-g))
+      calc(0.42 * var(--tint-b, var(--head-b)) + 0.58 * var(--head-b)) / var(--head-glass, var(--glass)));
+    background: linear-gradient(90deg, var(--head) 0 45%, transparent 85%), var(--head-art) var(--head-art-place) / var(--head-art-size) no-repeat, var(--head);
+  }
+
+  /* See-through: its art fades with its colour, as one picture under the name. */
+  :root:not([data-theme="slate"]) .panel.see-through .item-head { --head-glass: 1; background: none; }
+  :root:not([data-theme="slate"]) .panel.see-through .item-head::before {
+    content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--glass);
     background: linear-gradient(90deg, var(--head) 0 45%, transparent 85%), var(--head-art) var(--head-art-place) / var(--head-art-size) no-repeat, var(--head);
   }
 
   /* A window over the window: What's new, a crash, a note. */
   .backdrop { position: fixed; inset: 0; z-index: 890; display: flex; align-items: center; justify-content: center; background: var(--shade); }
-  .dialog { box-sizing: border-box; width: min(38em, calc(100vw - 2em)); max-height: calc(100vh - 3em); overflow: auto; background: var(--page); border: 6px solid var(--lead-solid); outline: 1px solid var(--edge); border-radius: 16px; padding: 1em 1.3em; }
+  .dialog { box-sizing: border-box; width: min(38em, calc(100vw - 2em)); max-height: calc(100vh - 3em); overflow: auto; background: var(--page-solid); border: 6px solid var(--lead-solid); outline: 1px solid var(--edge); border-radius: 16px; padding: 1em 1.3em; }
 
   /* A question before something is lost. */
   .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em; margin: 0.3em 0; padding: 0.4em 0.8em; border-radius: 9px; background: var(--bad-pane); color: var(--bad-text); overflow-wrap: anywhere; }

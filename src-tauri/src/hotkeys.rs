@@ -21,7 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::{debug, overlay};
-use crate::settings::{self, Binding};
+use crate::settings::{self, Binding, Settings};
 use crate::win::{is_game_focused, is_key_down};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,6 +42,8 @@ pub enum Action {
     TradeSite,
     /// Chat command /hideout (opt-in: see chat_command.rs).
     Hideout,
+    /// A chat command of the user's own, by its number: its text is read when it is sent.
+    OwnCommand(u32),
     /// Reads the modifiers on screen (OCR); sends nothing to the game.
     ScreenRead,
     /// Mod check that opens the comparison with the user's saved gear.
@@ -71,8 +73,14 @@ fn to_shortcut(binding: &Binding) -> Option<Shortcut> {
 
 /// Bindings that should be active right now, with their action.
 fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
-    let current = settings::current(app);
-    let in_game = is_game_focused() || overlay::is_focused(app);
+    let game = is_game_focused();
+    let in_game = game || overlay::is_focused(app);
+    bindings_for(settings::current(app), game, in_game, in_game && overlay::is_visible(app))
+}
+
+/// The bindings active with the game in front (`game`), or the overlay too (`in_game`). The first one
+/// of a key wins: LazyPoe2's own shortcuts, then the user's chat commands in their order.
+fn bindings_for(current: Settings, game: bool, in_game: bool, overlay_shown: bool) -> Vec<(Binding, Action)> {
     let mut active = Vec::new();
     // The main keys, then the alternate ones: both do the same.
     for shortcuts in [current.shortcuts, current.alt_shortcuts] {
@@ -89,10 +97,10 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
             }
         }
         // Chat commands: only when turned on, and only to the game itself (the chat is there).
-        if current.chat_commands && is_game_focused() {
+        if current.chat_commands && game {
             active.push((shortcuts.hideout, Action::Hideout));
         }
-        if in_game && overlay::is_visible(app) {
+        if overlay_shown {
             active.push((shortcuts.close_overlay, Action::CloseOverlay));
         }
         // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
@@ -102,7 +110,18 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
             active.push((shortcuts.show_window, Action::ShowWindow));
         }
     }
-    active.retain(|(binding, _)| binding.is_set());
+    if game {
+        for command in current.custom_commands {
+            if command.enabled && crate::chat_command::checked(&command.text).is_some() {
+                active.push((command.key, Action::OwnCommand(command.id)));
+                active.push((command.alt_key, Action::OwnCommand(command.id)));
+            }
+        }
+    }
+    active.retain(|(binding, action)| {
+        let chat = matches!(action, Action::Hideout | Action::OwnCommand(_));
+        binding.is_set() && !(chat && crate::chat_command::presses_itself(binding))
+    });
     active
 }
 
@@ -121,6 +140,21 @@ pub fn run_action(app: &AppHandle, action: Action) {
             std::thread::spawn(|| {
                 if let Err(e) = crate::chat_command::send("/hideout") {
                     debug::line(format!("[chat] /hideout failed: {e}"));
+                }
+            });
+        }
+        Action::OwnCommand(id) => {
+            // Its number only, here and in what follows: the text can hold a player's name.
+            debug::line(format!("[chat] own command #{id} pressed"));
+            let app = app.clone();
+            std::thread::spawn(move || {
+                let current = settings::current(&app);
+                let Some(text) = crate::chat_command::own(&current.custom_commands, id) else {
+                    debug::line(format!("[chat] own command #{id}: deleted, turned off or can't be sent, nothing sent"));
+                    return;
+                };
+                if let Err(e) = crate::chat_command::send(text) {
+                    debug::line(format!("[chat] own command #{id} failed: {e}"));
                 }
             });
         }
@@ -314,6 +348,7 @@ fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
         Action::ShowWindow => "a mouse button, always",
         Action::CloseOverlay => "the overlay is shown and the game is in front",
         Action::Hideout => "chat commands are turned on and the game is in front",
+        Action::OwnCommand(_) => "a chat command of the user's own is turned on and the game is in front",
         _ if overlay::is_focused(app) => "the overlay is in front",
         _ => "the game is in front",
     }
@@ -650,6 +685,69 @@ mod registration_tests {
 
 fn matches_modifiers(binding: &Binding, ctrl: bool, alt: bool, shift: bool) -> bool {
     binding.has("Ctrl") == ctrl && binding.has("Alt") == alt && binding.has("Shift") == shift
+}
+
+#[cfg(test)]
+mod own_command_tests {
+    use super::*;
+    use crate::settings::ChatCommand;
+
+    fn key(code: &str, vk: u32) -> Binding {
+        Binding { code: code.into(), vk, modifiers: Vec::new(), label: code.into() }
+    }
+    fn command(id: u32, text: &str, key: Binding, alt_key: Binding) -> ChatCommand {
+        ChatCommand { id, text: text.into(), enabled: true, key, alt_key }
+    }
+    /// The commands' bindings, the game in front.
+    fn own(custom_commands: Vec<ChatCommand>) -> Vec<(String, u32)> {
+        let all = bindings_for(Settings { custom_commands, ..Default::default() }, true, true, false);
+        all.into_iter().filter_map(|(b, a)| if let Action::OwnCommand(id) = a { Some((b.code, id)) } else { None }).collect()
+    }
+
+    #[test]
+    fn main_alternate_mouse_and_layout_keys_all_act() {
+        // The ! of an AZERTY keyboard goes through the keyboard hook, a button through the mouse one.
+        let list = vec![command(1, "/kills", key("F7", 0x76), key("MouseBack", 5)), command(2, "thanks", key("Oem8", 0xDF), Binding::none())];
+        assert_eq!(own(list), [("F7".to_string(), 1), ("MouseBack".to_string(), 1), ("Oem8".to_string(), 2)]);
+        assert!(to_shortcut(&key("F7", 0x76)).is_some() && to_shortcut(&key("Oem8", 0xDF)).is_none());
+    }
+
+    #[test]
+    fn off_incomplete_or_refused_commands_leave_their_key_to_the_game() {
+        let mut off = command(1, "/kills", key("F7", 0x76), Binding::none());
+        off.enabled = false;
+        let list = vec![off, command(2, "/ kills", key("F8", 0x77), Binding::none()), command(3, "/a\n/b", key("F9", 0x78), Binding::none()),
+            command(4, "", key("F10", 0x79), Binding::none()), command(5, "/exit", Binding::none(), Binding::none()), command(6, "/exit", key("Enter", 0x0D), Binding::none())];
+        assert!(own(list).is_empty());
+    }
+
+    #[test]
+    fn only_with_the_game_itself_in_front() {
+        let settings = Settings { custom_commands: vec![command(1, "/kills", key("F7", 0x76), Binding::none())], ..Default::default() };
+        for (game, in_game) in [(false, false), (false, true)] {
+            assert!(bindings_for(settings.clone(), game, in_game, in_game).iter().all(|(_, a)| !matches!(a, Action::OwnCommand(_))));
+        }
+    }
+
+    /// One key, one action: LazyPoe2's own shortcut, else the first command.
+    #[test]
+    fn a_key_used_twice_does_one_thing() {
+        let f5 = || key("F5", 0x74);
+        let custom_commands = vec![command(1, "/kills", f5(), key("F7", 0x76)), command(2, "/exit", key("F7", 0x76), Binding::none())];
+        let first = |settings: Settings, code: &str| bindings_for(settings, true, true, false).into_iter().find(|(b, _)| b.code == code).map(|(_, a)| a);
+        let on = Settings { chat_commands: true, custom_commands, ..Default::default() };
+        assert_eq!(first(on.clone(), "F5"), Some(Action::Hideout));
+        assert_eq!(first(on.clone(), "F7"), Some(Action::OwnCommand(1)));
+        assert_eq!(first(Settings { chat_commands: false, ..on }, "F5"), Some(Action::OwnCommand(1)));
+    }
+
+    #[test]
+    fn a_held_key_sends_once() {
+        let slot = AtomicBool::new(false);
+        let matched = own(vec![command(1, "/kills", key("Oem8", 0xDF), Binding::none())]).len() == 1;
+        let presses = (0..50).filter(|_| arm_press(&slot, matched)).count();
+        assert_eq!(presses, 1);
+    }
 }
 
 #[cfg(test)]

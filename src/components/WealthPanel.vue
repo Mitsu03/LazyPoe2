@@ -5,7 +5,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { loadLeagues, prices, refreshPrices } from "../prices";
-import { gameName, language, t } from "../i18n";
+import UnreadGameNote from "./UnreadGameNote.vue";
+import { gameName, language, short, t } from "../i18n";
 import { shownColor, type Settings } from "../settings";
 import { DISCORD_URL } from "../links";
 import icons from "../wealth/icons.json";
@@ -293,6 +294,7 @@ const defaultColor = computed(() => shownColor("priceBars", props.settings?.text
       <span v-if="played" role="status" :class="played.failed ? 'error' : 'received'">{{ t(played.text) }}</span>
       <span v-else class="dim">{{ t("Step 1 is only for the rate per hour.") }}<template v-if="canSend && !pinned">{{ " " + t("Pin this window to keep it in view.") }}</template></span>
     </div>
+    <UnreadGameNote class="dim" />
     <p v-if="!tabs.length && !damaged" class="dim">{{ t("Name your Currency tab once. Then open it in the game and click Refresh.") }}</p>
     <p v-else-if="!last && !damaged" class="dim">{{ t("Open the tab in the game, then click Refresh.") }}</p>
 
@@ -304,6 +306,10 @@ const defaultColor = computed(() => shownColor("priceBars", props.settings?.text
     </div>
     <p v-if="error" role="alert" class="error note-bad">{{ t(error) }}</p>
 
+    <!-- Until a real capture of the 1.0.1 tab at 1080 has been compared, by eye, with what the reader says. -->
+    <aside v-if="view.size?.height === 1080" class="note-warn testing">
+      <p>{{ t("Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.") }}</p>
+    </aside>
     <aside v-if="view.size && isNewSize(view.size)" class="note-warn testing">
       <p>{{ t(`Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.`, { size: `${view.size.width} × ${view.size.height}` }) }}</p>
       <p>{{ t(`Is a count wrong? Report it on Discord with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.`) }}</p>
@@ -325,7 +331,7 @@ const defaultColor = computed(() => shownColor("priceBars", props.settings?.text
           </g>
           <g :style="{ color: view.color ?? 'var(--price-bars)' }">
             <polyline :points="chart.line" class="line" />
-            <circle v-for="d in chart.dots" :key="d.id" :cx="d.x" :cy="d.y" :r="chart.dots.length > 60 ? 2 : 3.5"><title>{{ when(d.at) }} · {{ num(d.value) }} div</title></circle>
+            <circle v-for="d in chart.dots" :key="d.id" :cx="d.x" :cy="d.y" :r="chart.dots.length > 60 ? 2 : 3.5"><title>{{ when(d.at) }} · {{ num(d.value) }} {{ short("div") }}</title></circle>
           </g>
           <text v-for="d in chart.dates" :key="d.x" class="date" :x="d.x" :y="HEIGHT - 12" :text-anchor="d.anchor">{{ d.text }}</text>
         </svg>
@@ -335,7 +341,7 @@ const defaultColor = computed(() => shownColor("priceBars", props.settings?.text
     <template v-if="last">
       <details v-for="tab in read" :key="tab.id">
         <summary>
-          {{ tabName(tab.id) }} · {{ when(last.readings[tab.id]!.at) }}<template v-if="totalOf(last, tab.id).divine !== null"> · {{ num(totalOf(last, tab.id).divine!) }} div</template>
+          {{ tabName(tab.id) }} · {{ when(last.readings[tab.id]!.at) }}<template v-if="totalOf(last, tab.id).divine !== null"> · {{ num(totalOf(last, tab.id).divine!) }} {{ short("div") }}</template>
         </summary>
         <div class="scroll">
           <table>
@@ -433,5 +439,5 @@ td:first-child { border-radius: 5px 0 0 5px; }
 td img { margin-right: 0.5em; }
 tr.unknown td { color: var(--muted); font-weight: 400; }
 footer { display: flex; flex-wrap: wrap; gap: 0.4em; margin-top: 1em; }
-@media (max-width: 480px) { .sort, td { padding: 0.3em 0.3em; } th, td { font-size: 0.93em; } }
+@media (max-width: 580px) { .sort, td { padding: 0.3em 0.3em; } th, td { font-size: 0.93em; } }
 </style>

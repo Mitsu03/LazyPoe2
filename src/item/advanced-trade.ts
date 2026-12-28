@@ -7,9 +7,10 @@ import tradeData from "../data/trade-data.json";
 import type { ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
 import {
-  DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows, tradeUrl,
+  DEFAULT_TRADE_OPTIONS, presetPicks, startOptions, tradeQuery, tradeRows, tradeUrl,
   type Picks, type TradeOptions, type TradeRows,
 } from "./trade";
+import { adjustable, wholeValue, type Adjustable } from "./value-slider";
 import { exchangeSearchUrl, payingWith } from "./market";
 import { CDN } from "./currency";
 
@@ -87,7 +88,8 @@ export interface AdvancedSearch {
   /** Sections switched off: kept, not applied. */
   off: string[];
   stats: StatGroup[];
-  sort: { key: string; dir: "asc" | "desc" };
+  /** `listed`: a modifier chosen by clicking its line on a listing, sorted by even without a filter on it. */
+  sort: { key: string; dir: "asc" | "desc"; listed?: true };
 }
 
 /** The kinds of stat groups, with what each asks. Weighted ones: refused by the site without a login. */
@@ -193,8 +195,7 @@ export function searchFromQuery(source: object): AdvancedSearch {
       ...range(g.value ?? {}),
       ...(g.disabled ? { disabled: true } : {}),
       rows: g.filters.map((f: any): StatRow => ({
-        // The price check asks a stat with choices ("Allocates …") as id and option; the site's own list, as "id|option".
-        id: f.value?.option !== undefined ? `${f.id}|${f.value.option}` : f.id,
+        id: f.id,
         ...range(f.value ?? {}),
         ...(f.value?.weight !== undefined ? { weight: f.value.weight } : {}),
         ...(f.disabled ? { disabled: true } : {}),
@@ -233,14 +234,23 @@ export const SORTS: { key: string; name: string }[] = [
   { key: "map_tier", name: say("Waystone Tier") },
 ];
 
-/** The orders for this search: the fixed ones, then its own modifiers and weighted sums. */
+/** The orders for this search: the fixed ones, then its own modifiers and weighted sums, and the
+ *  modifier of a listing clicked to sort by it (the site sorts by any modifier, checked 27 December 2026). */
 export function sortChoices(search: AdvancedSearch): { key: string; name: string; stat?: string; group?: number }[] {
   const stats = new Set(search.stats.filter((g) => !g.disabled && g.type !== "not").flatMap((g) => g.rows.filter((r) => !r.disabled).map((r) => r.id)));
+  const listed = search.sort.listed && /^stat\./.test(search.sort.key) ? search.sort.key.slice(5) : undefined;
+  if (listed) stats.add(listed);
   return [
     ...SORTS,
     ...[...stats].map((id) => ({ key: `stat.${id}`, name: say("Modifier: {stat}"), stat: statText(id) })),
     ...search.stats.flatMap((g, i) => (isWeighted(g.type) && !g.disabled ? [{ key: `statgroup.${i}`, name: say("Weighted sum of group {n}"), group: i + 1 }] : [])),
   ];
+}
+/** Sorts by `key` (null: by price), as a click on a listing's line asks; `listed` when no filter of the search names it. */
+export function sortByListing(search: AdvancedSearch, sort: { key: string; dir: "asc" | "desc" } | null) {
+  if (!sort) return void (search.sort = { key: "price", dir: "asc" });
+  const own = sortChoices({ ...search, sort: { key: "price", dir: "asc" } }).some((c) => c.key === sort.key);
+  search.sort = { ...sort, ...(own ? {} : { listed: true }) };
 }
 /** After an edit: an order that named a removed row goes back to the price. */
 export function checkSort(search: AdvancedSearch) {
@@ -255,7 +265,9 @@ export interface StatChoice {
   /** The site's group ("Explicit", "Pseudo"…). */
   group: string;
 }
-const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean);
+/** In small letters, "ё" as "е": players write either. */
+const fold = (text: string) => text.toLowerCase().replace(/ё/g, "е");
+const words = (text: string) => fold(text).split(/\s+/).filter(Boolean);
 const hasAll = (text: string, wanted: string[]) => wanted.every((w) => text.includes(w));
 
 /** Every stat of the site, in its order of groups. */
@@ -265,8 +277,20 @@ export const STATS: readonly StatChoice[] = TRADE_DATA.statGroups.flatMap((g, i)
 const STAT_TEXT = new Map<string, string>();
 const STAT_GROUP = new Map(TRADE_DATA.statGroups.map((g) => [g.id, g.label]));
 for (const s of STATS) if (!STAT_TEXT.has(s.id)) STAT_TEXT.set(s.id, s.text);
-/** Prepared once: thousands of texts, searched on each key typed. */
-const STAT_SEARCH = STATS.map((s) => s.text.toLowerCase());
+/** How the site's texts and names read in the interface language: both are searched, English and shown. */
+export interface Shown {
+  language: string;
+  text: (english: string) => string;
+}
+/** Prepared once for each language: thousands of texts, searched on each key typed. */
+const prepared = new Map<string, string[]>();
+function searched(list: string, english: readonly { search: string; parts: string[] }[], shown?: Shown): string[] {
+  const key = `${list} ${shown?.language ?? "en"}`;
+  let texts = prepared.get(key);
+  if (!texts) prepared.set(key, (texts = english.map((e) => (shown ? `${e.search} ${fold(e.parts.map(shown.text).join(" "))}` : e.search))));
+  return texts;
+}
+const STAT_SEARCH = STATS.map((s) => ({ search: s.text.toLowerCase(), parts: [s.text] }));
 
 export function statText(id: string): string {
   return STAT_TEXT.get(id) ?? id;
@@ -274,13 +298,15 @@ export function statText(id: string): string {
 export const statGroupName = (id: string) => STAT_GROUP.get(id.slice(0, id.indexOf("."))) ?? "";
 
 /** The stats whose text has every word typed ("fire res"); a number typed counts as the "#" of the text. */
-export function findStats(text: string, group = "", limit = 40): { found: StatChoice[]; total: number } {
+export function findStats(text: string, group = "", limit = 40, shown?: Shown): { found: StatChoice[]; total: number } {
   const wanted = words(text.replace(/[+-]?\d+(?:[.,]\d+)?/g, "#"));
   if (!wanted.length && !group) return { found: [], total: 0 };
   const start = wanted.join(" ");
-  const found = STATS.filter((s, i) => (!group || s.group === group) && hasAll(STAT_SEARCH[i]!, wanted));
+  const texts = searched("stats", STAT_SEARCH, shown);
+  const found = STATS.filter((s, i) => (!group || s.group === group) && hasAll(texts[i]!, wanted));
   // What starts as typed first, then the shortest texts: the plain stat before its variants.
-  const rank = (s: StatChoice) => (s.text.toLowerCase().replace(/^[+#% ]+/, "").startsWith(start) ? 0 : 1000) + s.text.length;
+  const begins = (text: string) => fold(text).replace(/^[+#% ]+/, "").startsWith(start);
+  const rank = (s: StatChoice) => (begins(s.text) || (shown && begins(shown.text(s.text))) ? 0 : 1000) + s.text.length;
   found.sort((a, b) => rank(a) - rank(b));
   return { found: found.slice(0, limit), total: found.length };
 }
@@ -292,14 +318,15 @@ export interface NameChoice {
   /** The site's list it is in ("Armour"…). */
   group: string;
 }
-const NAMES: readonly (NameChoice & { search: string })[] = TRADE_DATA.items.flatMap((g) =>
-  g.entries.map(([type, name = "", disc = ""]) => ({ type, name, disc, group: g.label, search: `${name} ${type} ${disc}`.toLowerCase() })),
+const NAMES: readonly (NameChoice & { search: string; parts: string[] })[] = TRADE_DATA.items.flatMap((g) =>
+  g.entries.map(([type, name = "", disc = ""]) => ({ type, name, disc, group: g.label, search: `${name} ${type} ${disc}`.toLowerCase(), parts: [name, type] })),
 );
 /** Item names of the site (bases, uniques, gems…) having every word typed; the shortest first. */
-export function findNames(text: string, limit = 30): { found: NameChoice[]; total: number } {
+export function findNames(text: string, limit = 30, shown?: Shown): { found: NameChoice[]; total: number } {
   const wanted = words(text);
   if (!wanted.length) return { found: [], total: 0 };
-  const found = NAMES.filter((n) => hasAll(n.search, wanted));
+  const texts = searched("names", NAMES, shown);
+  const found = NAMES.filter((_, i) => hasAll(texts[i]!, wanted));
   const rank = (n: (typeof NAMES)[number]) => (n.search.trim().startsWith(wanted.join(" ")) ? 0 : 1000) + n.search.length;
   return { found: [...found].sort((a, b) => rank(a) - rank(b)).slice(0, limit), total: found.length };
 }
@@ -320,6 +347,9 @@ export interface ActiveFilter {
   /** Site texts, for t(). */
   label: string;
   value: string;
+  /** The whole modifier of the site the label comes from; the item names the value is made of. */
+  stat?: string;
+  names?: string[];
   /** Kept but not applied (its section, group or row is switched off). */
   off?: boolean;
   clear: (search: AdvancedSearch) => void;
@@ -331,7 +361,7 @@ const rangeText = (v: { min?: number; max?: number }) =>
 export function activeFilters(search: AdvancedSearch): ActiveFilter[] {
   const out: ActiveFilter[] = [];
   if (search.term.trim()) out.push({ key: "term", label: say("Text"), value: search.term.trim(), clear: (s) => { s.term = ""; } });
-  if (search.name || search.type) out.push({ key: "name", label: say("Item"), value: [search.name, search.type, search.disc && `(${search.disc})`].filter(Boolean).join(" "), clear: (s) => { s.name = s.type = s.disc = ""; } });
+  if (search.name || search.type) out.push({ key: "name", label: say("Item"), value: [search.name, search.type, search.disc && `(${search.disc})`].filter(Boolean).join(" "), names: [search.name, search.type, search.disc && `(${search.disc})`].filter(Boolean), clear: (s) => { s.name = s.type = s.disc = ""; } });
   for (const section of SECTIONS)
     for (const f of section.filters) {
       const v = search.filters[section.id]?.[f.id];
@@ -345,7 +375,7 @@ export function activeFilters(search: AdvancedSearch): ActiveFilter[] {
   search.stats.forEach((g, gi) => g.rows.forEach((r, ri) => {
     if (r.disabled) return;
     out.push({
-      key: `stat.${gi}.${ri}`, label: statText(r.id).split("\n")[0]!, value: isWeighted(g.type) ? `× ${r.weight ?? 1}` : rangeText(r), off: g.disabled,
+      key: `stat.${gi}.${ri}`, label: statText(r.id).split("\n")[0]!, stat: statText(r.id), value: isWeighted(g.type) ? `× ${r.weight ?? 1}` : rangeText(r), off: g.disabled,
       clear: (s) => { s.stats[gi]!.rows = s.stats[gi]!.rows.filter((_, i) => i !== ri); checkSort(s); },
     });
   }));
@@ -356,7 +386,10 @@ export function activeFilters(search: AdvancedSearch): ActiveFilter[] {
 
 /** The item's own values, shown beside the filters they belong to: "section.filter" → value. */
 export type ItemHints = Record<string, number>;
+/** What the item's values can be adjusted over: "section.filter" or a stat → its sliders. */
+export type ItemSliders = Record<string, Adjustable[]>;
 export interface ItemStart {
+  sliders: ItemSliders;
   search: AdvancedSearch;
   hints: ItemHints;
 }
@@ -365,28 +398,36 @@ export interface ItemStart {
 export function startFromPriceCheck(item: ParsedItem, found: TradeRows, picks: Picks, query: object): ItemStart {
   const search = searchFromQuery(query);
   const hints: ItemHints = {};
+  const sliders: ItemSliders = {};
+  const slide = (key: string, a: Adjustable | undefined) => { if (a) (sliders[key] ??= []).push(a); };
   const first = search.stats[0]!;
   for (const r of found.rows) {
+    // The item's quality, with its other plain values below.
+    if (r.target.kind === "type") continue;
+    for (const key of r.target.kind === "equipment" ? [`equipment_filters.${r.target.id}`] : [r.target.id, ...(r.target.alts ?? [])]) slide(key, adjustable(r));
     if (r.target.kind === "equipment") hints[`equipment_filters.${r.target.id}`] = r.value;
     else if (!picks[r.key]?.checked && !item.gem) {
-      first.rows.push({ id: r.target.id, disabled: true, ...(r.target.id.includes("|") ? {} : range(picks[r.key] ?? {})) });
+      first.rows.push({ id: r.target.id, disabled: true, ...range(picks[r.key] ?? {}) });
     }
   }
-  const hint = (key: string, value: number | undefined) => { if (value !== undefined && Number.isFinite(value)) hints[key] = value; };
+  const hint = (key: string, value: number | undefined) => {
+    if (value === undefined || !Number.isFinite(value)) return;
+    hints[key] = value;
+    slide(key, wholeValue(value));
+  };
   hint("type_filters.ilvl", item.itemLevel);
   hint("type_filters.quality", item.quality);
   hint("req_filters.lvl", item.requiredLevel);
   hint("misc_filters.gem_level", item.gem?.level);
   hint("misc_filters.gem_sockets", item.gem?.supportSockets);
   hint("misc_filters.stack_size", item.stackSize);
-  if (item.unidentified) setFilter(search, "misc_filters", "identified", { option: "false" });
-  return { search, hints };
+  hint("misc_filters.unidentified_tier", item.unidentifiedTier);
+  return { search, hints, sliders };
 }
 
 /** The search the price check opens with, for an item just copied. */
 export function startFromItem(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): ItemStart {
-  const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
-  opts.rarity ??= startRarity(item, opts.rarityFilter);
+  const opts = startOptions(item, options);
   const found = tradeRows(item, data);
   const picks = presetPicks(found, "similar", opts);
   return startFromPriceCheck(item, found, picks, tradeQuery(found, picks, opts, item));

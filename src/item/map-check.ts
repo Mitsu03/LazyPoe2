@@ -3,6 +3,7 @@
 
 import type { MapCheck, MapProfile } from "../settings";
 import { statKey } from "./french";
+import { bareLine } from "./game-words";
 import type { ModKind, ParsedItem } from "./parser";
 
 /** Brick: can't run the map with this build. Danger: runnable, but careful. Wanted: worth it. */
@@ -17,7 +18,7 @@ export interface MapLine {
   mark?: Mark;
 }
 
-/** Waystones and tablets (English item class, French ones resolved). */
+/** Waystones and tablets (English item class, the other languages' resolved). */
 export function isMapItem(item: ParsedItem): boolean {
   return /^(?:Waystones?|Tablets?)$/i.test(item.itemClass);
 }
@@ -35,22 +36,21 @@ export function markOf(profile: MapProfile, key: string): Mark | undefined {
 }
 
 /** Every modifier line of the item, with its mark (implicits included, as they change the map too). */
-export function mapLines(item: ParsedItem, profile: MapProfile, toEnglish: Record<string, string> = {}): MapLine[] {
+export function mapLines(item: ParsedItem, profile: MapProfile, toEnglish: Record<string, string> | ((line: string) => string | undefined) = {}): MapLine[] {
+  const englishKey = (line: string) => (typeof toEnglish === "function" ? toEnglish(line) : toEnglish[statKey(line)]) ?? statKey(line);
   const out: MapLine[] = [];
   for (const mod of item.mods) {
     for (const text of mod.lines) {
       // A reminder line in brackets ("(Evasive monsters…)"), if the game adds one: not a modifier.
-      if (/^\(.*[a-z]{3}.*\)$/i.test(text.trim()) && !/^\(?[+-]?\d/.test(text.trim())) continue;
+      if (/^\(.*\p{L}{3}.*\)$/iu.test(text.trim()) && !/^\(?[+-]?\d/.test(text.trim())) continue;
       // Added by the game: "(implicit)"…, and " — Unscalable Value" on fixed values (Temporal Chains…).
-      const bare = text
-        .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
-        .replace(/ \((?:implicit|enchant|desecrated|fractured|rune)\)$/, "");
-      const key = toEnglish[statKey(bare)] ?? statKey(bare);
+      const bare = bareLine(text);
+      const key = englishKey(bare);
       out.push({ text: bare, key, kind: mod.kind, mark: markOf(profile, key) });
     }
   }
   for (const text of item.enchants) {
-    const key = toEnglish[statKey(text)] ?? statKey(text);
+    const key = englishKey(text);
     out.push({ text, key, kind: "other", mark: markOf(profile, key) });
   }
   return out;

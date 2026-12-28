@@ -9,16 +9,24 @@ import { readable } from "../readable-color";
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
-import { isOwnAccount, toListing, type Listing } from "../item/trade-listing";
+import { answeredAt, isOwnAccount, toListing, type Listing, type SearchAnswer } from "../item/trade-listing";
+import LoginNote from "./LoginNote.vue";
+import SearchAge from "./SearchAge.vue";
+import TradeError from "./TradeError.vue";
 import TradeListings from "./TradeListings.vue";
+import ListingSortNote from "./ListingSortNote.vue";
+import { nextSort, recentAnswers, withSort, type ListingSort } from "../item/listing-sort";
+import ValueSlider from "./ValueSlider.vue";
+import { adjustable } from "../item/value-slider";
 import { gradeColourOf, itemGrades, itemVerdict, type ItemRules } from "../item/item-rules";
+import { basesTooltip } from "../item/bases-tooltip";
 import { tiersTooltip } from "../item/tiers-tooltip";
 import { currentModTiers } from "../item/possible-mods";
-import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../mod-data";
-import { t } from "../i18n";
+import { t, tradeTexts } from "../i18n";
 import { LEAGUE_UNKNOWN } from "../league";
 import type { ParsedItem } from "../item/parser";
 import {
@@ -28,6 +36,8 @@ import {
   presetPicks,
   SALE_TYPES,
   UNKNOWN_BASE,
+  NO_UNIDENTIFIED,
+  unidentifiedNotes,
   tradeQuery,
   tradeRows,
   tradeUrl,
@@ -36,12 +46,15 @@ import {
   type RowGroup,
   type TradeOptions,
   type TradeRow,
+  startItemLevel,
   startRarity,
+  startSameBase,
   startStates,
   type ItemStates,
   type SearchRarity,
 } from "../item/trade";
-import { startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
+import { possibleUniques, UNIQUES_READ_ON, type PossibleUnique } from "../item/possible-uniques";
+import { activeFilters, searchFromQuery, startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
 import { debugLog } from "../debug";
 import { currencyName, errorText } from "../item/listing";
 
@@ -66,7 +79,8 @@ const emit = defineEmits<{ back: [];
 
 // This item's own gear score and verdict, and its colours for the title bar or border, as in the
 // item view.
-const ownScore = computed(() => (props.ownLevels && props.gradeRules ? itemVerdict(props.item, modData, props.gradeRules, props.ownLevels) : undefined));
+// Hidden modifiers have none.
+const ownScore = computed(() => (!props.item.unidentified && props.ownLevels && props.gradeRules ? itemVerdict(props.item, modData, props.gradeRules, props.ownLevels) : undefined));
 const ownGrade = computed(() => (props.gradeRules ? gradeColourOf(itemGrades(props.item, modData, props.gradeRules)) : undefined));
 watch(
   () => ({ grade: ownGrade.value, score: ownScore.value?.verdict?.color }),
@@ -77,15 +91,28 @@ onUnmounted(() => emit("frame", null));
 
 const opts = computed<TradeOptions>(() => ({ ...DEFAULT_TRADE_OPTIONS, ...props.options }));
 const found = computed(() => tradeRows(props.item, modData));
-const sameBase = ref(opts.value.sameBase);
+/** On the item's name, as in the item view: the bases of the same kind, by level. */
+const baseTooltip = computed(() => basesTooltip(props.item, modData));
+const sameBase = ref(startSameBase(props.item, opts.value.sameBase));
 /** Only items needing at most this item's character level (levelling gear). */
 const maxRequiredLevel = ref(false);
-const useItemLevel = ref(false);
+/** Ticked at first for a base still to be crafted: its item level decides the modifiers it can get. */
+const levelTicked = () => startItemLevel(props.item, opts.value.startTicks) !== undefined;
+const useItemLevel = ref(levelTicked());
 const itemLevelInput = ref(String(props.item.itemLevel ?? ""));
 const minimumItemLevel = computed(() => {
   const n = Number(itemLevelInput.value);
   return useItemLevel.value && Number.isInteger(n) && n >= 1 && n <= 100 ? n : undefined;
 });
+/** Unidentified items: the lowest tier searched, the item's own at first; offered, never ticked by itself. */
+const useTier = ref(false);
+const tierInput = ref(String(props.item.unidentifiedTier ?? ""));
+const minimumTier = computed(() => {
+  const n = Number(tierInput.value);
+  return useTier.value && Number.isInteger(n) && n >= 1 ? n : undefined;
+});
+/** Whether the search asks for the item's own base (its kind of item otherwise). */
+const baseSearched = computed(() => found.value.resolved && (sameBase.value || found.value.unique || !found.value.category));
 /** The level searched: the item's at first, changed by the user. */
 const levelLimit = ref(props.item.requiredLevel ?? 1);
 function setLevelLimit(text: string) {
@@ -97,6 +124,11 @@ function setLevelLimit(text: string) {
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
 /** Corrupted, Mirrored, Sanctified, Fractured: with or without at first, changed by the user. */
 const states = ref<ItemStates>(startStates());
+/** An unidentified unique: what it can be, and the one whose identified copies are searched instead (a click only). */
+const uniques = computed(() => possibleUniques(props.item, found.value));
+const asUnique = shallowRef<PossibleUnique>();
+/** Its name in the interface language, when the data has it. */
+const uniqueName = (u: PossibleUnique) => tradeTexts()?.text(u.name) ?? u.name;
 const preset = ref<Preset>("similar");
 const picks = ref<Picks>({});
 
@@ -108,9 +140,11 @@ function apply(p: Preset) {
 watch(
   found,
   () => {
-    sameBase.value = opts.value.sameBase;
+    sameBase.value = startSameBase(props.item, opts.value.sameBase);
+    useTier.value = false;
+    tierInput.value = String(props.item.unidentifiedTier ?? "");
     maxRequiredLevel.value = false;
-    useItemLevel.value = false;
+    useItemLevel.value = levelTicked();
     itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     states.value = startStates();
@@ -138,8 +172,19 @@ const GROUPS: { id: RowGroup; title: string }[] = [
   { id: "skill", title: "Granted skills" },
   { id: "rune", title: "Runes" },
 ];
+const isQuality = (r: TradeRow) => r.target.id === "quality";
+/** Why a row is marked Exceptional, always in sight. */
+const exceptionalWhy = (r: TradeRow) =>
+  [
+    isQuality(r)
+      ? t("Above {n}%, the usual maximum for this item.", { n: r.usual! })
+      : t("This type of item usually has {n} at most.", { n: r.usual! }),
+    ...(props.item.corrupted ? [t("It may come from the corruption.")] : []),
+  ].join(" ");
 const groups = computed(() =>
-  GROUPS.map((g) => ({ ...g, rows: found.value.rows.filter((r) => r.group === g.id) })).filter((g) => g.rows.length),
+  GROUPS.map((g) => ({ ...g, rows: found.value.rows.filter((r) => r.group === g.id) }))
+    .filter((g) => g.rows.length)
+    .map((g) => (g.rows.some(isQuality) ? { ...g, title: "Quality and sockets" } : g)),
 );
 
 /** A modifier's tier; for a total, a defence or a DPS, the tiers of the modifiers in it (best first). */
@@ -165,16 +210,8 @@ function rowTitle(r: TradeRow): string {
 
 /** A total or a defence shows its value; a modifier line already has it. */
 const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total" || r.group === "socket";
-const shownValue = (r: TradeRow) => (Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
+const shownValue = (r: TradeRow) => (isQuality(r) ? `${r.value}%` : Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
 
-/** Slider bounds: the tier's roll range, or half the value up to the value. */
-function bounds(r: TradeRow): [number, number] | null {
-  // A negative roll with its range ("-13(-15--10)%"): a slider too; a "reduced" line: none.
-  if (r.flag || (r.value <= 0 && !(r.negative && r.range))) return null;
-  const min = picks.value[r.key]?.min ?? r.value;
-  if (r.range) return [Math.min(r.range[0], r.value, min), Math.max(r.range[1], r.value)];
-  return [Math.min(Math.floor(r.value / 2), min), Math.ceil(r.value)];
-}
 const step = (r: TradeRow) => (r.group === "socket" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1);
 
 function toggle(r: TradeRow) {
@@ -185,14 +222,6 @@ function toggle(r: TradeRow) {
 function setBound(r: TradeRow, bound: "min" | "max", raw: string) {
   const n = raw.trim() === "" ? undefined : Number(raw.replace(",", "."));
   picks.value[r.key] = { ...picks.value[r.key], [bound]: Number.isFinite(n) ? n : undefined, checked: true };
-}
-
-/** How far the slider's handle is, for the coloured part of its bar ("40%"). */
-function fill(r: TradeRow): string {
-  const b = bounds(r);
-  if (!b || b[1] === b[0]) return "100%";
-  const v = picks.value[r.key]?.min ?? r.value;
-  return `${Math.min(100, Math.max(0, ((v - b[0]) / (b[1] - b[0])) * 100))}%`;
 }
 
 /** Ticks or unticks every row at once, values kept. */
@@ -215,7 +244,11 @@ function toggleExclusions() {
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, states: states.value, minItemLevel: minimumItemLevel.value, minUnidentifiedTier: minimumTier.value, asUnique: asUnique.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+
+/** Nothing found: every filter the search was sent with, by the site's names. */
+const limits = computed(() => (results.value && !results.value.total ? activeFilters(searchFromQuery(JSON.parse(results.value.query))) : []));
+const local = (english: string) => tradeTexts()?.text(english) ?? english;
 
 defineExpose({ search });
 /** An item whose base and kind are unknown, or no league yet: says so, and no search is sent. */
@@ -228,18 +261,29 @@ function refused(): boolean {
 /** Opens the search on the trade site, in the browser. */
 async function search() {
   if (refused()) return;
-  const query = currentQuery();
+  // In the order of the listings shown.
+  const query = withSort(currentQuery(), listingSort.value);
   debugLog(`price check search in ${props.league}: ${JSON.stringify(query)}`);
   await openUrl(tradeUrl(query, props.league));
 }
 
-// Prices: the same search, sent from the app to the trade site, cheapest first.
-type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number };
+// Prices: the same search, sent from the app to the trade site, cheapest first, unless a line of an
+// opened listing was clicked to sort them by it (see listing-sort.ts).
+type SearchResults = { id: string; total: number; ids: string[]; fetched: number; listings: Listing[]; query: string; currency: string; exclusions:string[]; currencyHidden:number; unpriced:number; at:number; reused:boolean;
+  /** The possible unique these prices are of (undefined: the item as copied). */
+  unique?: PossibleUnique;
+  /** Their order (null: by price, cheapest first). */
+  sort: ListingSort };
 const results = ref<SearchResults | null>(null);
 const loading = ref(false);
 const priceError = ref("");
+/** The order the next search asks for: the one of the listings shown, by price for a new item. */
+const listingSort = ref<ListingSort>(null);
 /** The ticks changed since the prices were searched. */
-const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(currentQuery()) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
+const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(withSort(currentQuery(), results.value.sort)) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
+/** This item's last answers, by search and order: an order clicked again within 2 minutes sends nothing. */
+const answers = recentAnswers<SearchResults>();
+const answerKey = (query: string, exclusions: string[]) => `${props.league}\n${query}\n${exclusions.join()}`;
 
 /** The currency choices changed since then: the line under them says what to press. */
 const currencyStale = computed(() => !!results.value && (results.value.currency !== priceCurrency.value || results.value.exclusions.join() !== excludedCurrencies.value.join()));
@@ -251,7 +295,7 @@ async function fetchMore() {
   if (!next.length) return;
   loading.value = true;
   try {
-    const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next });
+    const raw = await invoke<any[]>("trade_fetch", { searchId: r.id, ids: next, instant: !!instantBuyoutFromSearch(r.query) });
     // Another item's search started meanwhile: this reply is no longer wanted.
     if (results.value !== r) return;
     r.fetched += next.length;
@@ -273,33 +317,83 @@ async function fetchMore() {
 
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
 const runSearch = latestSearch();
-async function searchPrices() {
+/** The listings shown come from a click on a line of an opened one (their first one opens). */
+const fromClick = ref(false);
+/** `fresh`: sent even if the same search was just answered (the Refresh button). */
+async function searchPrices(fresh = false, sort: ListingSort = listingSort.value, clicked = false) {
   if (refused()) return;
-  const query = currentQuery();
+  const query = withSort(currentQuery(), sort);
   const currency = priceCurrency.value;
   const exclusions=[...excludedCurrencies.value];
+  const unique = asUnique.value;
   await runSearch(
-    () => invoke<{ id: string; total: number; result: string[] }>("trade_search", { league: props.league, query }),
+    () => invoke<SearchAnswer>("trade_search", { league: props.league, query, fresh }),
     async (r) => {
-    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0 };
+    // The order asked for is the one shown only once the site answered it.
+    listingSort.value = sort;
+    fromClick.value = clicked;
+    results.value = { id: r.id, total: r.total, ids: r.result ?? [], fetched: 0, listings: [], query: JSON.stringify(query),currency,exclusions,currencyHidden:0,unpriced:0, unique, sort, ...answeredAt(r) };
     // The reactive copy, the one results.value gives back: compared below.
     const res = results.value;
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
     // Own/excluded listings may take room; reuse the existing three-batch ceiling.
     await fetchBoundedBatches(()=>results.value===res && res.listings.length<wanted && res.fetched<res.ids.length && !priceError.value,fetchMore);
-    if (results.value === res) res.listings.splice(wanted);
+    if (results.value === res) {
+      res.listings.splice(wanted);
+      if (!priceError.value) answers.put(answerKey(res.query, res.exclusions), res);
+    }
     },
     { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
   );
   nextTick(() => emit("layout"));
 }
-// Each new item: its prices searched once, right away (two requests).
+/** A line of an opened listing clicked: highest first, lowest first, then by price again. One search
+ *  at a time; an order answered in the last 2 minutes is shown again without a request. */
+function sortListings(key: string | null) {
+  if (loading.value || !results.value) return;
+  const shown = results.value;
+  const sort = key === null ? null : nextSort(shown.sort, key);
+  const kept = answers.get(answerKey(JSON.stringify(withSort(currentQuery(), sort)), excludedCurrencies.value));
+  if (kept && kept.unique === asUnique.value) {
+    priceError.value = "";
+    listingSort.value = sort;
+    fromClick.value = true;
+    results.value = kept;
+    nextTick(() => emit("layout"));
+  } else searchPrices(false, sort, true);
+}
+/** The unidentified item's own prices, kept while a possible unique's are shown: going back sends nothing. */
+let ownResults: SearchResults | null = null;
+/** The prices of one of the possible uniques, or of the item as copied again. The others' never stay under its name. */
+function showUnique(u?: PossibleUnique) {
+  if (loading.value || u === asUnique.value) return;
+  if (!asUnique.value) ownResults = results.value;
+  asUnique.value = u;
+  results.value = null;
+  priceError.value = "";
+  if (!u && ownResults) {
+    results.value = ownResults;
+    listingSort.value = ownResults.sort;
+    fromClick.value = false;
+    nextTick(() => emit("layout"));
+  } else {
+    listingSort.value = null;
+    searchPrices(false, null);
+  }
+}
+// Each new item: its prices searched once, right away (two requests; none when the same search was
+// answered less than two minutes ago, see trade_cache.rs).
 onUnmounted(() => { runSearch.invalidate(); results.value = null; });
 watch([found, () => props.league], () => {
   runSearch.invalidate();
   loading.value = false;
   results.value = null;
+  asUnique.value = undefined;
+  ownResults = null;
+  // A new item: by price again, and nothing of the last one's answers reused.
+  listingSort.value = null;
+  answers.clear();
   searchPrices();
 }, { immediate: true });
 
@@ -308,9 +402,29 @@ watch([found, () => props.league], () => {
 <template>
   <section class="trade">
     <header class="head item-head">
-      <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
+      <h2 :class="{ hint: baseTooltip }" :title="baseTooltip || undefined">{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
+    <div v-if="item.unidentified" class="pane hidden-mods">
+      <b>{{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</b>
+      <template v-if="!asUnique"><p v-for="note in unidentifiedNotes(item, baseSearched)" :key="note">{{ t(note) }}</p></template>
+    </div>
+    <section v-if="uniques.length" class="pane uniques">
+      <h3>{{ t("Uniques it can be") }} ({{ uniques.length }})</h3>
+      <p>{{ t("The uniques the trade site lists on this base ({date}). LazyPoe2 can't tell which one it is, nor how likely each one is, and the list may be incomplete.", { date: UNIQUES_READ_ON }) }}</p>
+      <ul>
+        <li v-for="u in uniques" :key="u.name + u.disc" :class="{ shown: u === asUnique }">
+          <span class="unique-name">{{ uniqueName(u) }}<small v-if="u.disc" :title="t('An old version, marked legacy by the trade site')"> ({{ t("legacy") }})</small></span>
+          <button type="button" class="small" :class="{ active: u === asUnique }" :aria-pressed="u === asUnique" :disabled="loading" :title="t('Searches the trade site for identified copies of {name}. It counts towards the site\'s limit.', { name: uniqueName(u) })" @click="showUnique(u)">
+            {{ u === asUnique ? t("Shown") : t("Price") }}
+          </button>
+        </li>
+      </ul>
+      <div v-if="asUnique" class="as-unique">
+        <p>{{ t("Prices of identified copies of {name}: your item may be another unique.", { name: uniqueName(asUnique) }) }}</p>
+        <button type="button" class="small" :disabled="loading" @click="showUnique()">{{ t("Back to the unidentified item") }}</button>
+      </div>
+    </section>
     <p v-if="ownScore" class="pane own-score" :style="{ color: readable(ownScore.verdict?.color ?? 'var(--muted)') }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
     </p>
@@ -325,7 +439,8 @@ watch([found, () => props.league], () => {
       <span>{{ t("Every filter of the trade site, from this search.") }}</span>
     </p>
     </div>
-    <div class="pane presets">
+    <!-- Nothing to tick from hidden modifiers. -->
+    <div v-if="!item.unidentified" class="pane presets">
       <button :class="{ active: preset === 'similar' }" :title="t('The good tiers, values a bit lowered (Options → Price check)')" @click="apply('similar')">
         {{ t("Similar") }}
       </button>
@@ -337,15 +452,16 @@ watch([found, () => props.league], () => {
     <div class="pane filters">
     <label v-if="!found.unique && found.category && found.resolved" class="check base">
       <input v-model="sameBase" type="checkbox" />
-      {{ t("Only {base}", { base: found.base }) }}
+      {{ t("Only {base}", { base: item.baseLabel ?? found.base }) }}
     </label>
-    <label v-if="!found.unique" class="check base" :title="t('Only items of this rarity, as on the trade site')">
+    <label v-if="(!found.unique || item.unidentified) && !asUnique" class="check base" :title="t('Only items of this rarity, as on the trade site')">
       {{ t("Rarity") }}
       <select v-model="rarity" class="rarity">
         <option value="any">{{ t("Any rarity (no filter)") }}</option>
         <option value="normal">{{ t("Normal") }}</option>
         <option value="magic">{{ t("Magic") }}</option>
         <option value="rare">{{ t("Rare") }}</option>
+        <option v-if="item.unidentified && found.unique" value="unique">{{ t("Unique") }}</option>
       </select>
     </label>
     <div class="states" role="group" :aria-label="t('State of the items searched')" :title="t('The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.')">
@@ -363,7 +479,12 @@ watch([found, () => props.league], () => {
       {{ t("Item level minimum") }}
       <input v-model="itemLevelInput" class="level" type="number" min="1" max="100" step="1" :aria-label="t('Item level minimum')" @click.stop />
     </label>
-    <p v-if="!item.gem && preset === 'base'" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
+    <label v-if="item.unidentifiedTier && !asUnique" class="check base" :title="t('Unidentified items show a tier: only those of this tier or higher.')">
+      <input v-model="useTier" type="checkbox" />
+      {{ t("Unidentified tier minimum") }}
+      <input v-model="tierInput" class="level" type="number" min="1" step="1" :aria-label="t('Unidentified tier minimum')" @click.stop />
+    </label>
+    <p v-if="!item.gem && preset === 'base' && !useItemLevel" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
     <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
     <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
@@ -401,6 +522,7 @@ watch([found, () => props.league], () => {
               class="note q20"
               :title="t('Searched at 20% quality, as the trade site counts it. The item has less quality: {now} now.', { now: Math.round((r.now ?? 0) * 10) / 10 })"
             >{{ t("at 20% quality") }}</span>
+            <span v-if="r.usual !== undefined" class="note exceptional">{{ t("exceptional") }}</span>
             <span v-if="r.note === 'Q20' && r.now !== undefined" class="now">{{ t("now {value}", { value: Math.round(r.now * 10) / 10 }) }}</span>
           </span>
           <span v-for="tier in tiersOf(r)" :key="tier" class="tier" :class="tierClass(tier)">T{{ tier }}</span>
@@ -426,17 +548,13 @@ watch([found, () => props.league], () => {
             />
           </template>
         </label>
-        <input
-          v-if="picks[r.key]?.checked && bounds(r)"
-          class="slider"
-          type="range"
-          :min="bounds(r)![0]"
-          :max="bounds(r)![1]"
-          :step="step(r)"
-          :value="picks[r.key]?.min"
-          :style="{ '--fill': fill(r) }"
-          @input="setBound(r, 'min', ($event.target as HTMLInputElement).value)"
+        <ValueSlider
+          v-if="picks[r.key]?.checked && adjustable(r)"
+          :of="adjustable(r)!"
+          :min="picks[r.key]?.min"
+          @change="(min) => setBound(r, 'min', String(min))"
         />
+        <p v-if="r.usual !== undefined" class="counted">{{ exceptionalWhy(r) }}</p>
         <p v-if="r.target.id === 'total_augment_sockets'" class="counted">{{ t("Includes sockets with Socket-Bound Augments") }}</p>
         <p v-if="r.partOf?.length && !picks[r.key]?.checked" class="counted">{{ countedIn(r) }}</p>
       </div>
@@ -468,7 +586,7 @@ watch([found, () => props.league], () => {
       </div>
     </section>
     <footer class="actions">
-      <button class="primary" :disabled="loading" @click="searchPrices">
+      <button class="primary" :disabled="loading" @click="searchPrices()">
         {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
       </button>
       <button :title="t('Search on the trade site (opens your browser)')" @click="search">{{ t("Trade site") }} <AppIcon name="external-link" /></button>
@@ -476,24 +594,42 @@ watch([found, () => props.league], () => {
     </footer>
 
     <section v-if="results || priceError" class="prices">
-      <p v-if="priceError" class="error note-bad">{{ priceError }}</p>
+      <LoginNote />
+      <TradeError v-if="priceError" :key="priceError" :error="priceError" />
       <template v-if="results">
+        <p v-if="results.unique" class="prices-of">{{ t("{name}, identified copies", { name: uniqueName(results.unique) }) }}</p>
+        <p v-else-if="uniques.length" class="prices-of">{{ t("Unidentified items of this base") }}</p>
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
           <span v-if="results.unpriced"> · {{ t("{n} fetched listings had no usable price and were omitted.", { n: results.unpriced }) }}</span>
           <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
+        <p v-if="item.unidentified && !results.total" class="none-listed">{{ results.unique ? t("No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.") : t(NO_UNIDENTIFIED) }}</p>
+        <div v-if="limits.length" class="none-listed limits">
+          <p v-if="!item.unidentified">{{ t("No listing passes all of these filters together. Untick or lower one above, then press Search prices.") }}</p>
+          <ul>
+            <li v-for="a in limits" :key="a.key">{{ a.stat ? local(a.stat).split("\n")[0] : t(a.label) }} <b v-if="a.value">{{ a.names ? a.names.map(local).join(" ") : t(a.value) }}</b></li>
+          </ul>
+        </div>
+        <SearchAge :at="results.at" :reused="results.reused" :busy="loading" :stale="stale" @refresh="searchPrices(true)" />
+        <ListingSortNote v-if="results.sort" :sort="results.sort" :busy="loading" @price="sortListings(null)" />
         <TradeListings
           v-if="results.listings.length"
+          :key="results.query"
+          :open-first="fromClick"
           :listings="results.listings"
           :league="league"
           :query="currentQuery"
           :rules="rules"
           :item-class="item.itemClass"
+          :item="item"
           :score-levels="scoreLevels"
+          :sort="results.sort"
+          :busy="loading"
           @layout="emit('layout')"
           @error="(text) => (priceError = text)"
+          @sort="sortListings"
         />
       </template>
     </section>
@@ -504,9 +640,26 @@ watch([found, () => props.league], () => {
 .trade { display: flex; flex-direction: column; gap: 0.25em; }
 .item-head { margin: 0; }
 h2 { font-size: calc(var(--u) * 1.3); line-height: 1.12; }
+h2.hint { width: fit-content; cursor: help; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
 p { margin: 0; }
 .meta { margin-top: 0.15em; font-size: calc(var(--u) * 0.87); line-height: 1.2; }
 .own-score { padding-block: 0.2em; }
+.hidden-mods { padding: 0.35em 0.75em; color: var(--text2); font-size: calc(var(--u) * 0.9); line-height: 1.25; }
+.hidden-mods b { color: var(--warn); }
+.uniques { color: var(--text2); font-size: calc(var(--u) * 0.9); line-height: 1.25; }
+.uniques h3 { margin: 0; color: var(--text); font-size: inherit; }
+.uniques ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: 0.2em 0.9em; max-height: 16em; margin: 0.35em 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.uniques li { display: flex; align-items: center; gap: 0.5em; min-width: 0; }
+.unique-name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.uniques li.shown .unique-name { font-weight: 700; }
+.uniques button { flex: none; }
+.as-unique { display: flex; align-items: center; gap: 0.6em; margin-top: 0.4em; }
+.as-unique p { flex: 1; min-width: 0; color: var(--warn); }
+.prices .prices-of { padding: 0.15em 0.9em 0; color: var(--text); font-weight: 700; }
+.prices .none-listed { padding: 0 0.9em; color: var(--warn); }
+.limits ul { display: flex; flex-wrap: wrap; gap: 0.2em 0.9em; margin: 0.25em 0 0; padding: 0; list-style: none; color: var(--text2); font-size: calc(var(--u) * 0.9); line-height: 1.25; }
+.limits li { min-width: 0; overflow-wrap: anywhere; }
+.limits b { color: var(--text); }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25em; }
 .craft-row { padding: 0.35em 0.45em; color: var(--text2); font-size: calc(var(--u) * 0.84); line-height: 1.2; }
 .craft-row > span { display: block; padding: 0.25em 0.35em 0; }
@@ -528,15 +681,15 @@ p { margin: 0; }
 .row.on .text { color: var(--current-mods-lit); font-weight: 600; }
 .text strong { color: var(--text); }
 /* Already counted in a total: hatched, and said under it. */
-.row.covered { background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--lead-solid) 36%, transparent) 8px 10px), color-mix(in srgb, var(--role) var(--glass), transparent); }
+.row.covered { background: repeating-linear-gradient(135deg, transparent 0 8px, var(--stripe) 8px 10px), var(--role); }
 .note { margin-left: 0.3em; }
 .note.q20 { padding: 0.05em 0.45em; border-radius: 0.4em; background: var(--field); color: var(--accent); font-size: calc(var(--u) * 0.82); cursor: help; white-space: nowrap; }
+.note.exceptional { padding: 0.05em 0.45em; border-radius: 0.4em; background: var(--field); color: var(--accent); font-size: calc(var(--u) * 0.82); font-weight: 700; white-space: nowrap; }
 .now { margin-left: 0.3em; font-size: calc(var(--u) * 0.84); white-space: nowrap; }
 .row .tier { height: 1.85em; min-width: 1.85em; }
 .row .tier.t1 { height: 1.55em; min-width: 1.55em; }
 .tier + .tier { margin-left: -0.15em; }
 .min { flex: none; width: 4em; padding: 0.08em 0.4em; text-align: right; }
-.slider { --bar: var(--price-bars); display: block; width: calc(100% - 1.75em); height: calc(var(--u) * 0.85); margin: 0 0 0.1em 1.75em; }
 .counted { margin: -0.1em 0 0.1em 1.95em; font-size: calc(var(--u) * 0.82); line-height: 1.15; color: var(--text2); }
 .payment { padding: 0.4em 0.75em; }
 .payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.6em; }
@@ -549,5 +702,6 @@ p { margin: 0; }
 .actions .primary { flex: 1; font-size: calc(var(--u) * 1.03); padding-block: 0.4em; }
 .prices { display: flex; flex-direction: column; gap: 0.2em; }
 .prices .total { padding: 0.15em 0.9em 0; font-weight: 700; }
+.prices .search-age { padding: 0 0.9em; }
 .prices .stale { color: var(--warn); }
 </style>

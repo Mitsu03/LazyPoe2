@@ -21,6 +21,8 @@ export async function loadSpanish(data) {
   for (const st of stats.flatMap(x => x.stats ?? [x])) {
     if (!st.ref) continue;
     const en = statKey(st.ref);
+    // "#(Ancestral Bond-Zealot's Oath)": every keystone as one stat, none of them by its name.
+    if (/^#\([a-z][^)]*-[^)]*\)$/.test(en)) continue;
     for (const m of st.matchers ?? []) {
       if (!m.string) continue;
       const opposite = en.replace(/\bincreased\b/, 'reduced').replace(/\bmore\b/, 'less');

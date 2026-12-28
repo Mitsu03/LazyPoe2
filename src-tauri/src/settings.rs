@@ -54,6 +54,27 @@ impl Binding {
     }
 }
 
+/// A chat command of the user's own (Options → Chat commands). A list, not fields of `Shortcuts`:
+/// whatever goes through the shortcuts must go through it too.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ChatCommand {
+    /// Tells the commands apart whatever their order; never two the same (`number_commands`).
+    pub id: u32,
+    /// As typed by the user, checked each time it is sent (chat_command.rs). Can hold a player's
+    /// name: never in the log nor the diagnostics.
+    pub text: String,
+    pub enabled: bool,
+    pub key: Binding,
+    pub alt_key: Binding,
+}
+
+impl Default for ChatCommand {
+    fn default() -> Self {
+        Self { id: 0, text: String::new(), enabled: false, key: Binding::none(), alt_key: Binding::none() }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Shortcuts {
@@ -572,13 +593,14 @@ pub struct TradeSettings {
     pub start_ticks: String,
     /// The user's account ("Name#1234"): their own listings are left out of the prices.
     pub account: String,
-    /// The rarity searched at first: "none" (every rarity but unique) or "item" (the item's own).
+    /// The rarity searched at first: "normal-magic" (the item's own when it is Normal or Magic, else every
+    /// rarity but unique), "none" (every rarity but unique) or "item" (the item's own, Rare included).
     pub rarity_filter: String,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "none".into() }
+        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "normal-magic".into() }
     }
 }
 
@@ -594,6 +616,9 @@ pub struct Settings {
     /// Amethyst was the default until 0.3.38: moved to Stained glass once, after which a choice of it stays.
     #[serde(default)]
     pub glass_migrated: bool,
+    /// "none" was the default rarity filter until 0.3.46: moved to "normal-magic" once, after which a choice of it stays.
+    #[serde(default)]
+    pub rarity_migrated: bool,
     /// User text, stored locally without interpretation. Never included in diagnostics.
     pub notepad: Vec<String>,
     pub note_details: Vec<crate::note_overlay::NoteDetails>,
@@ -603,7 +628,7 @@ pub struct Settings {
     pub alt_shortcuts: Shortcuts,
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
-    /// Interface language: "auto" (Windows language, English or French), "en", "fr" or "es".
+    /// Interface language: "auto" (Windows language, English or French), "en", "fr", "es", "ru", "ko" or "zh-Hant".
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
@@ -635,6 +660,8 @@ pub struct Settings {
     /// Wealth's "Send /played" button: a chat command too, with its own switch, so that neither
     /// turns the other on.
     pub played_command: bool,
+    /// The user's own chat commands, each with its keys and its switch. None by default.
+    pub custom_commands: Vec<ChatCommand>,
     /// Order of the option sections (ids), as the user arranged them; missing ones go last.
     pub options_order: Vec<String>,
     /// Option sections the user collapsed.
@@ -655,6 +682,9 @@ pub struct Settings {
     /// Travel to a seller's hideout (trade_session.rs): the version of its warning the user accepted,
     /// 0 = off. Only `travel_turn_on` and `travel_turn_off` change it: not a window's save, nor a backup.
     pub travel_accepted: u32,
+    /// The trade-site login was saved on its own, for the searches, travel turned on or not: the version of
+    /// what is said before saving it, 0 = never. Changed by trade_session.rs only, as the one above.
+    pub trade_login: u32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -669,6 +699,7 @@ impl Default for Settings {
             theme: "glass".into(),
             theme_migrated: true,
             glass_migrated: true,
+            rarity_migrated: true,
             notepad: Vec::new(),
             note_details: Vec::new(),
             shortcuts: Shortcuts::default(),
@@ -692,6 +723,7 @@ impl Default for Settings {
             my_gear: Default::default(),
             chat_commands: false,
             played_command: false,
+            custom_commands: Vec::new(),
             options_order: Vec::new(),
             options_collapsed: Vec::new(),
             options_hidden: Vec::new(),
@@ -701,6 +733,7 @@ impl Default for Settings {
             supporter: None,
             last_seen_version: String::new(),
             travel_accepted: 0,
+            trade_login: 0,
         }
     }
 }
@@ -771,6 +804,11 @@ fn apply_changes(settings: &mut Settings, changes: serde_json::Value) -> Result<
     }
     // Only turned on through its warning.
     next.travel_accepted = settings.travel_accepted;
+    next.trade_login = settings.trade_login;
+    if next.custom_commands.len() > settings.custom_commands.len().max(crate::chat_command::MAX_COMMANDS) {
+        return Err("too many chat commands".into());
+    }
+    next.number_commands();
     *settings = next;
     Ok(())
 }
@@ -810,9 +848,21 @@ impl Settings {
         migrate_shortcuts(&mut self.shortcuts, &mut self.alt_shortcuts, layout_char)
     }
 
+    /// Gives another number to a chat command that has the number of one before it (a file changed by
+    /// hand): a key press must never send another command than its own.
+    pub fn number_commands(&mut self) {
+        let mut seen = std::collections::HashSet::new();
+        for command in &mut self.custom_commands {
+            if !seen.insert(command.id) {
+                command.id = (1..=u32::MAX).find(|id| !seen.contains(id)).unwrap_or_default();
+                seen.insert(command.id);
+            }
+        }
+    }
+
     /// True when something changed. Minimal can only be a choice: it stays. So do the user's colours.
     fn migrate_theme(&mut self) -> bool {
-        let known = matches!(self.theme.as_str(), "glass" | "amethyst" | "minimal");
+        let known = matches!(self.theme.as_str(), "glass" | "slate" | "amethyst" | "minimal");
         let before = (self.theme.clone(), self.theme_migrated, self.glass_migrated);
         if !self.theme_migrated || !known || (!self.glass_migrated && self.theme == "amethyst") {
             self.theme = "glass".into();
@@ -820,6 +870,18 @@ impl Settings {
         self.theme_migrated = true;
         self.glass_migrated = true;
         before != (self.theme.clone(), true, true)
+    }
+
+    /// True when something changed. Also run on imported settings.
+    pub fn migrate_rarity(&mut self) -> bool {
+        if self.rarity_migrated {
+            return false;
+        }
+        if self.trade.rarity_filter == "none" {
+            self.trade.rarity_filter = TradeSettings::default().rarity_filter;
+        }
+        self.rarity_migrated = true;
+        true
     }
 }
 
@@ -850,8 +912,10 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
                 let keys_changed = settings.migrate_keys();
+                let rarity_changed = settings.migrate_rarity();
+                settings.number_commands();
                 // Read correctly: used even if the converted copy can't be written (done again at the next start).
-                if (theme_changed || keys_changed) && let Err(e) = write_settings(path, &settings) {
+                if (theme_changed || keys_changed || rarity_changed) && let Err(e) = write_settings(path, &settings) {
                     log::line(format!("Settings: converted settings not saved yet ({e})."));
                 }
                 return Ok(settings);
@@ -1030,6 +1094,40 @@ mod tests {
         assert!(!Settings::default().played_command);
     }
 
+    /// A file from before the user's own commands: none, and the other commands as they were.
+    #[test]
+    fn own_commands_start_empty_and_survive_a_restart() {
+        let path = std::env::temp_dir().join(format!("lazypoe2-commands-{}.json", std::process::id()));
+        fs::write(&path, r#"{"chatCommands":true,"playedCommand":true,"language":"fr","shortcuts":{"hideout":{"code":"F6","vk":117,"modifiers":[],"label":"F6"}}}"#).unwrap();
+        let mut s = read_settings(&path).unwrap();
+        assert!(s.custom_commands.is_empty() && Settings::default().custom_commands.is_empty());
+        assert_eq!((s.chat_commands, s.played_command, s.language.as_str(), s.shortcuts.hideout.code.as_str()), (true, true, "fr", "F6"));
+        apply_changes(&mut s, serde_json::json!({"customCommands": [
+            {"id": 1, "text": "/kills", "enabled": true, "key": {"code": "F7", "vk": 118, "modifiers": [], "label": "F7"}},
+            // Incomplete: loads, off and without a key.
+            {"id": 2},
+        ]})).unwrap();
+        write_settings(&path, &s).unwrap();
+        let read = read_settings(&path).unwrap().custom_commands;
+        assert_eq!(read, s.custom_commands);
+        assert_eq!((read[0].text.as_str(), read[0].enabled, read[0].key.code.as_str(), read[0].alt_key.is_set()), ("/kills", true, "F7", false));
+        assert_eq!(read[1], ChatCommand { id: 2, ..Default::default() });
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn own_commands_are_limited_and_never_share_a_number() {
+        let list = |n: usize| serde_json::json!({ "customCommands": vec![serde_json::json!({ "id": 1, "text": "/kills" }); n] });
+        let mut s = Settings::default();
+        apply_changes(&mut s, list(crate::chat_command::MAX_COMMANDS)).unwrap();
+        let mut ids: Vec<u32> = s.custom_commands.iter().map(|c| c.id).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), crate::chat_command::MAX_COMMANDS);
+        assert!(apply_changes(&mut s, list(crate::chat_command::MAX_COMMANDS + 1)).is_err());
+        assert_eq!(s.custom_commands.len(), crate::chat_command::MAX_COMMANDS);
+    }
+
     #[test]
     fn relics_left_out_once() {
         let fresh = ItemCheck::default();
@@ -1186,11 +1284,12 @@ mod update_tests {
     #[test]
     fn a_window_cannot_turn_travel_on_by_saving_settings() {
         let mut settings = Settings::default();
-        apply_changes(&mut settings, serde_json::json!({ "travelAccepted": 1, "language": "fr" })).unwrap();
-        assert_eq!((settings.travel_accepted, settings.language.as_str()), (0, "fr"));
+        apply_changes(&mut settings, serde_json::json!({ "travelAccepted": 1, "tradeLogin": 1, "language": "fr" })).unwrap();
+        assert_eq!((settings.travel_accepted, settings.trade_login, settings.language.as_str()), (0, 0, "fr"));
         settings.travel_accepted = 1;
+        settings.trade_login = 1;
         apply_changes(&mut settings, serde_json::json!({ "language": "es" })).unwrap();
-        assert_eq!(settings.travel_accepted, 1);
+        assert_eq!((settings.travel_accepted, settings.trade_login), (1, 1));
     }
 
     #[test]
@@ -1254,6 +1353,37 @@ mod update_tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
+    #[test]
+    fn the_rarity_filter_moves_once_from_its_former_default() {
+        let dir = folder("rarity");
+        let path = dir.join("settings.json");
+        let after = |old: &str| {
+            fs::write(&path, old).unwrap();
+            let filter = read_settings(&path).unwrap().trade.rarity_filter;
+            assert!(fs::read_to_string(&path).unwrap().contains("\"rarityMigrated\": true"), "{old}");
+            filter
+        };
+        fs::create_dir_all(&dir).unwrap();
+        // The former default, or settings from before it: the new one. "item" could only be a choice.
+        for (old, expected) in [
+            (r#"{"trade":{"rarityFilter":"none","listings":20}}"#, "normal-magic"),
+            (r#"{"trade":{"listings":20}}"#, "normal-magic"),
+            (r#"{"trade":{"rarityFilter":"item","listings":20}}"#, "item"),
+        ] {
+            assert_eq!(after(old), expected, "{old}");
+            assert_eq!(read_settings(&path).unwrap().trade.listings, 20);
+        }
+        // "none" chosen since, as Options saves it: it stays at every start.
+        let state = SettingsState::default();
+        state.update(|| read_settings(&path).unwrap(), |s| apply_changes(s, json!({"trade": {"rarityFilter": "none"}})), |s| write_settings(&path, s), |_| {}).unwrap();
+        for _ in 0..2 {
+            assert_eq!(read_settings(&path).unwrap().trade.rarity_filter, "none");
+        }
+        assert_eq!(Settings::default().trade.rarity_filter, "normal-magic");
+        assert!(!Settings::default().migrate_rarity());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
     /// The hooks read the settings at each key: never while waiting for the disk or the windows.
     #[test]
     fn settings_can_be_read_while_they_are_saved() {
@@ -1297,6 +1427,10 @@ mod theme_tests {
             saved.migrate_theme();
             assert_eq!(saved.theme, "minimal");
             assert_eq!(saved.notepad, vec!["Keep"]);
+            // The sober theme: kept like any other choice.
+            saved.theme = "slate".into();
+            assert!(!saved.migrate_theme());
+            assert_eq!(saved.theme, "slate");
             saved.theme = "invalid".into();
             saved.migrate_theme();
             assert_eq!(saved.theme, "glass");

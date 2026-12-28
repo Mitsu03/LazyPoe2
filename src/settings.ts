@@ -1,5 +1,7 @@
 // User settings, stored by the Rust backend (settings.rs) in the app config folder.
 
+import type { LanguageSetting } from "./i18n";
+import type { Theme } from "./theme";
 import { invoke } from "@tauri-apps/api/core";
 import { LIT_PANE, readable } from "./readable-color";
 import type { CurrencyId } from "./item/currency";
@@ -16,6 +18,15 @@ export interface Binding {
   vk: number;
   modifiers: Modifier[];
   label: string;
+}
+
+/** A chat command of the user's own (Options → Chat commands): `text` is checked again when it is sent. */
+export interface ChatCommand {
+  id: number;
+  text: string;
+  enabled: boolean;
+  key: Binding;
+  altKey: Binding;
 }
 
 export type Modifier = "Ctrl" | "Alt" | "Shift";
@@ -101,10 +112,12 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
-  theme: "glass" | "amethyst" | "minimal";
+  theme: Theme;
   themeMigrated: boolean;
   /** The former default look was moved to Stained Glass, once (settings.rs). */
   glassMigrated: boolean;
+  /** The former default rarity filter ("none") was moved to "normal-magic", once (settings.rs). */
+  rarityMigrated: boolean;
   notepad: string[];
   noteDetails: import("./note-details").NoteDetails[];
   shortcuts: {
@@ -159,7 +172,7 @@ export interface Settings {
     strikeRemoved: boolean;
   };
   /** Interface language. */
-  language: "auto" | "en" | "fr" | "es";
+  language: LanguageSetting;
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
@@ -213,11 +226,15 @@ export interface Settings {
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
   /** Travel to a seller's hideout: the version of its warning accepted, 0 = off. Changed by travel_turn_on and travel_turn_off only. */
   travelAccepted: number;
+  /** The trade-site login saved for the searches, travel on or off. Changed by travel_sign_in, travel_sign_out and travel_turn_off only. */
+  tradeLogin: number;
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Chat commands (F5 = /hideout): one press sends one command, once. Off until the user turns them on. */
   chatCommands: boolean;
   /** Wealth's "Send /played" button: a chat command too, with its own switch. */
   playedCommand: boolean;
+  /** The user's own chat commands; none by default. */
+  customCommands: ChatCommand[];
   /** Order of the option sections (ids); missing ones go last. */
   optionsOrder: string[];
   /** Option sections the user collapsed. */

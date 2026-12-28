@@ -20,7 +20,7 @@ describe("the item's sockets in the price check", () => {
     for (const r of sockets) expect(site).toContain(`"${r.target.id}"`);
     expect(tradeRows({ ...boots, augmentSockets: undefined }, data).rows.some((r) => r.group === "socket")).toBe(false);
   });
-  it("are never ticked at first, whatever the preset and the options", () => {
+  it("are never ticked at first on a rare item, one more than usual included, whatever the preset and the options", () => {
     for (const preset of ["similar", "exact", "base"] as Preset[])
       for (const startTicks of ["settings", "all", "none"] as TradeOptions["startTicks"][]) {
         const picks = presetPicks(found, preset, { ...DEFAULT_TRADE_OPTIONS, startTicks });

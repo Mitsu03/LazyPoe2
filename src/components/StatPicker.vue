@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Finds a modifier among every stat of the trade site, and adds it to a group of the search.
 import { computed, nextTick, ref, watch } from "vue";
-import { t } from "../i18n";
+import { t, tradeTexts } from "../i18n";
 import { findStats, TRADE_DATA } from "../item/advanced-trade";
 
 const PAGE = 20;
@@ -9,7 +9,8 @@ const emit = defineEmits<{ add: [id: string]; layout: [] }>();
 const text = ref("");
 const group = ref("");
 const limit = ref(PAGE);
-const results = computed(() => findStats(text.value, group.value, limit.value));
+const shown = computed(tradeTexts);
+const results = computed(() => findStats(text.value, group.value, limit.value, shown.value));
 watch([text, group], () => (limit.value = PAGE));
 watch(() => results.value.found.length, () => nextTick(() => emit("layout")));
 function add(id: string) {
@@ -32,7 +33,7 @@ function add(id: string) {
     </div>
     <ul v-if="results.total" class="found">
       <li v-for="s in results.found" :key="s.id + s.text">
-        <button type="button" class="stat" @click="add(s.id)"><span class="kind">{{ t(s.group) }}</span><span class="stat-text">{{ s.text }}</span></button>
+        <button type="button" class="stat" @click="add(s.id)"><span class="kind">{{ t(s.group) }}</span><span class="stat-text">{{ shown?.text(s.text) ?? s.text }}</span></button>
       </li>
       <li v-if="results.total > results.found.length">
         <button type="button" class="more" @click="limit += PAGE * 3">{{ t("Show more ({shown} of {total})", { shown: results.found.length, total: results.total }) }}</button>

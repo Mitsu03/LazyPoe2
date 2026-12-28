@@ -186,7 +186,7 @@ pub fn read_note(app: AppHandle, window: WebviewWindow) -> Result<serde_json::Va
             let _ = ShowWindow(HWND(h.0), SW_SHOWNOACTIVATE);
         }
     }
-    Ok(serde_json::json!({"text":text,"details":d,"unlocked":unlocked(&app)}))
+    Ok(serde_json::json!({"text":text,"details":d,"unlocked":unlocked(&app),"language":s.language}))
 }
 #[tauri::command]
 /// Moves a note window while it is dragged (`done` false: the window only, nothing saved), then

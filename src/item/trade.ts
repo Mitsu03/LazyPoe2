@@ -2,15 +2,19 @@
 // its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
 // Here only the search is built: TradePanel.vue sends it (trade_search), or opens it in the browser.
 
+import skillsEs from "../data/granted-skills-es.json";
 import skillsFr from "../data/granted-skills-fr.json";
 import tradeData from "../data/trade-data.json";
-import { classLabel, statKey } from "./french";
+import { classLabel, englishOrder, knownStat, otherStats, statKey } from "./french";
+import { bareLine, everyWord } from "./game-words";
 import { readInstilled } from "./instilling";
 import { grantedSkill, type Defences, type ParsedItem } from "./parser";
 import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possible-mods";
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
 import { gemQuery } from "./gem-trade";
+import type { PossibleUnique } from "./possible-uniques";
+import { isCraftingBase, normalQuality, normalSockets } from "./exceptional";
 
 export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 
@@ -22,12 +26,16 @@ export interface TradeOptions {
   rarity?: SearchRarity;
   /** Corrupted, Mirrored…: with, without, or either; set in the panel (all "any" at first). */
   states?: ItemStates;
-  /** The rarity searched at first: none (every rarity but unique) or the item's own. */
+  /** The rarity searched at first: see RarityFilter. */
   rarityFilter: RarityFilter;
   /** Only items needing at most this character level (levelling gear); set in the panel. */
   maxRequiredLevel?: number;
   /** Optional minimum item level, independent of equip requirements. */
   minItemLevel?: number;
+  /** Unidentified items only: the lowest tier shown on them; set in the panel. */
+  minUnidentifiedTier?: number;
+  /** An unidentified unique: identified copies of this unique instead; chosen in the panel. */
+  asUnique?: PossibleUnique;
   /** Each value is searched from this share of the item's, in percent: 100 = the exact value. */
   minPercent: number;
   /** Which listings (the trade site's "status"); Instant Buyout by default. */
@@ -52,13 +60,55 @@ export interface TradeOptions {
 }
 
 export type TotalsMode = "total" | "mods" | "both";
-export type SearchRarity = "any" | "normal" | "magic" | "rare";
-export type RarityFilter = "none" | "item";
+/** "unique": only for an unidentified unique, whose name isn't known; the others are always searched as one. */
+export type SearchRarity = "any" | "normal" | "magic" | "rare" | "unique";
+/** "normal-magic": the item's own when it is Normal or Magic, else no filter. "none": every rarity but
+ *  unique. "item": the item's own, Rare included. */
+export type RarityFilter = "normal-magic" | "none" | "item";
 /** The rarity searched at first, as the options say. */
-export const startRarity = (item: ParsedItem, filter: RarityFilter | undefined): SearchRarity => (filter === "item" ? itemRarity(item) : "any");
-/** The rarity searched at first: the item's own. */
+export function startRarity(item: ParsedItem, filter: RarityFilter | undefined): SearchRarity {
+  // Its modifiers are hidden: the rarity is, with the base, all that is known of it.
+  if (item.unidentified) return item.rarity === "Unique" ? "unique" : itemRarity(item);
+  if (filter === "item") return itemRarity(item);
+  // Only for the kinds of items that come in several rarities: a key or a coin is searched as before.
+  if (filter === "none" || !COPIED_CATEGORIES.has(item.itemClass)) return "any";
+  return item.rarity === "Normal" || item.rarity === "Magic" ? itemRarity(item) : "any";
+}
+/** The item's own rarity. */
 export const itemRarity = (item: ParsedItem): SearchRarity =>
   item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
+
+/** Only the item's base at first: as the options say, and always for an unidentified item, known by nothing else. */
+export const startSameBase = (item: ParsedItem, sameBase: boolean) => sameBase || item.unidentified;
+/** The options a search starts with, for an item just copied. */
+export function startOptions(item: ParsedItem, options: Partial<TradeOptions> = {}): TradeOptions {
+  const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
+  return {
+    ...opts,
+    rarity: opts.rarity ?? startRarity(item, opts.rarityFilter),
+    sameBase: startSameBase(item, opts.sameBase),
+    minItemLevel: opts.minItemLevel ?? startItemLevel(item, opts.startTicks),
+  };
+}
+/** The kinds whose modifiers depend on the item level. Not jewels, waystones nor tablets: all of theirs are
+ *  open from item level 1 (mod data, December 2026). */
+const LEVELLED = /^(?:weapon|armour|accessory|flask)\.|^sanctum\.relic$/;
+/** The lowest item level searched at first: the item's own, for a base still to be crafted. Undefined: not asked. */
+export function startItemLevel(item: ParsedItem, startTicks?: StartTicks): number | undefined {
+  if (startTicks === "none" || !isCraftingBase(item) || !LEVELLED.test(COPIED_CATEGORIES.get(item.itemClass) ?? "")) return undefined;
+  return item.itemLevel;
+}
+
+/** Said with the prices of an unidentified item (texts for t()). `sameBase`: only its base is searched. */
+export function unidentifiedNotes(item: ParsedItem, sameBase: boolean): string[] {
+  return [
+    sameBase
+      ? "This item's modifiers are hidden: these are the prices of unidentified items of the same base."
+      : "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.",
+    ...(item.rarity === "Unique" ? ["Several uniques can share this base: the one you get may be worth much more, or much less."] : []),
+  ];
+}
+export const NO_UNIDENTIFIED = "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.";
 
 /** What was done to an item for good, each a filter of the trade site ("misc_filters"). */
 export type ItemState = "corrupted" | "mirrored" | "sanctified" | "fractured_item";
@@ -106,7 +156,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   startTicks: "settings",
   account: "",
   bestTiers: 2,
-  rarityFilter: "none",
+  rarityFilter: "normal-magic",
 };
 
 /** The listing types, in the trade site's order, with its names. */
@@ -176,9 +226,9 @@ export interface TradeRow {
   group: RowGroup;
   /** What is shown: the modifier line as copied, or a total ("Evasion Rating", "total maximum Life"). */
   label: string;
-  /** Trade filter: a stat id ("explicit.stat_…", "pseudo.…") or an equipment filter ("ev", "pdps"…). */
+  /** Trade filter: a stat id ("explicit.stat_…", "pseudo.…"), an equipment filter ("ev", "pdps"…) or a type one ("quality"). */
   /** alts: the same text's other stat ids, searched with id as one ("at least one of them"). */
-  target: { kind: "stat"; id: string; alts?: string[] } | { kind: "equipment"; id: string };
+  target: { kind: "stat"; id: string; alts?: string[] } | { kind: "equipment"; id: string } | { kind: "type"; id: string };
   /** The item's value (negative for a "reduced" line searched as "increased"). */
   value: number;
   /** Negative as written on the item ("-13% to Cold Resistance"): searched as a minimum. */
@@ -193,6 +243,8 @@ export interface TradeRow {
   note?: string;
   /** With "Q20": the value on the item as it is now (less quality). */
   now?: number;
+  /** Exceptional: what this kind of item normally stops at, the value being higher. */
+  usual?: number;
   /** No value to compare ("You are Immune to Bleeding"): searched as present or not. */
   flag?: boolean;
 }
@@ -217,6 +269,10 @@ export interface TradeRows {
   /** Trade category of the base, when known (searching "any item of its kind"). */
   category?: string;
   unique: boolean;
+  /** Its modifiers are hidden: nothing ticked by itself, and no total or DPS, which they would change. */
+  unidentified: boolean;
+  /** Normal or Magic and still to be crafted: what is Exceptional on it is ticked. */
+  craftable: boolean;
 }
 
 // --- Values ------------------------------------------------------------------------------------
@@ -229,8 +285,9 @@ const num = (s: string) => Number(s.replace(",", "."));
  * The value the trade site compares (the average for "Adds X to Y") and the tier's roll range.
  * A minus sign counts ("-13% to Cold Resistance"), but not the dash of "1-3" after a digit.
  */
-function lineValue(line: string): { value?: number; range?: [number, number] } {
-  const found = [...line.matchAll(VALUE)].map((m) => {
+const ADDS = everyWord((w) => w.adds);
+function lineValue(line: string, data: ModData, english?: string): { value?: number; range?: [number, number] } {
+  const found = englishOrder(line, [...line.matchAll(VALUE)], data, english).map((m) => {
     const afterDigit = /\d/.test(line[(m.index ?? 0) - 1] ?? "");
     return {
       v: afterDigit ? Math.abs(num(m[1])) : num(m[1]),
@@ -239,7 +296,7 @@ function lineValue(line: string): { value?: number; range?: [number, number] } {
     };
   });
   if (!found.length) return {};
-  const pick = found.length >= 2 && /\badds\b|ajoute|^Agrega de /i.test(line) ? found.slice(0, 2) : found.slice(0, 1);
+  const pick = found.length >= 2 && ADDS.some((re) => re.test(line)) ? found.slice(0, 2) : found.slice(0, 1);
   const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const value = avg(pick.map((f) => f.v));
   const ranged = pick.every((f) => f.lo !== undefined && f.hi !== undefined);
@@ -277,9 +334,16 @@ interface StatLine {
   reduced?: boolean;
 }
 
+/** A stat with a choice: the site has one entry for each, "<stat>|<option>" ("Grants Lesser Molten Affinity"). */
+const isChoice = (id: string | undefined) => !!id?.includes("|");
+/** Whether a line has a value to compare. The number of a jewel that conquers its passives is a seed: neither
+ *  more nor less is better. */
+const hasValue = (value: number | undefined, id: string | undefined, english: string) => value !== undefined && !(isChoice(id) && /\bconquered by\b/.test(english));
+/** A tablet's "10 uses remaining": the trade site lists the singular text only. */
+const oneUse = (key: string) => key.replace(/# uses remaining$/, "# use remaining");
 function statId(english: string, kind: "explicit" | "implicit" | "rune", local: boolean, data: ModData): { id?: string; sign: number; alts?: string[] } {
   const trade = data.trade ?? {};
-  let ids: TradeStatIds | undefined = trade[english];
+  let ids: TradeStatIds | undefined = trade[english] ?? trade[oneUse(english)];
   let sign = 1;
   if (!ids) {
     // The trade site lists "#% increased X" only: a "reduced" line is a negative "increased".
@@ -397,10 +461,8 @@ export type Resistance = (typeof RESISTANCES)[number];
 
 /** A line's stat in English, without its numbers nor what the game adds after it ("(rune)"…). */
 function englishStat(line: string, data: ModData): string {
-  const bare = line
-    .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
-    .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-  return data.es?.toEnglish[statKey(bare)] ?? data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
+  const bare = bareLine(line);
+  return knownStat(bare, data) ?? statKey(bare);
 }
 
 /** The elemental hits an item's lines add ("Adds 9 to 15 Fire Damage"), summed by element. */
@@ -418,8 +480,21 @@ export function addedElemental(item: ParsedItem, data: ModData): Partial<Record<
 /** The resistances a line gives ("all Elemental Resistances": the three elements), none for any other line. */
 export function lineResistances(line: string, data: ModData): { resistance: Resistance; value: number }[] {
   const ids = pseudoTargets(englishStat(line, data), false).map((p) => p.id);
-  const value = lineValue(line).value ?? 0;
+  const value = lineValue(line, data).value ?? 0;
   return RESISTANCES.filter((r) => ids.includes(`pseudo.pseudo_total_${r}_resistance`)).map((resistance) => ({ resistance, value }));
+}
+
+/** Local name of a granted skill, in small letters, to its English one: from the official site's lists. */
+const SKILL_NAMES: Partial<Record<string, Record<string, string>>> = { fr: skillsFr.skills, es: skillsEs.skills };
+/** The English stat key of a granted skill's line, for the languages with a list of names; undefined for an unknown name. */
+function skillStat(line: string, item: ParsedItem, data: ModData): string | undefined {
+  const skill = grantedSkill(line);
+  const name = skill?.name.toLowerCase().replace(/’/g, "'").replace(/ \((?:augmented|augmenté|aumentado)\)$/, "");
+  const english = name && SKILL_NAMES[item.language ?? "en"]?.[name]?.toLowerCase();
+  if (!english) return undefined;
+  // A few skills have a stat without a level too.
+  const bare = `grants skill: ${english}`;
+  return item.language === "es" && skill!.level === undefined && data.trade?.[bare] ? bare : `grants skill: level # ${english}`;
 }
 
 /** The item as rows to tick, nothing ticked yet (see `preTick`). */
@@ -427,7 +502,8 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // A magic item's name line wraps its base ("Swift Urn Relic of Saturating"): never searched as a
   // base. On the others, that line is the base itself, even one the data doesn't know yet.
   const known = findBaseName(item, data) ?? tradeBaseName(item.baseType, data);
-  const plain = item.rarity !== "Magic" && item.language === "en" ? item.baseType.replace(/^Superior /, "") : "";
+  // An unidentified one has no affix name yet: its line is the base alone.
+  const plain = (item.rarity !== "Magic" || item.unidentified) && (item.language === "en" || item.baseLabel) ? item.baseType.replace(item.rarity === "Normal" ? /^(?:Superior|Exceptional) / : /^Superior /, "") : "";
   const base = known ?? (plain || item.baseType);
   const resolved = !!(known || plain);
   const relic = isRelic(item, data);
@@ -452,15 +528,18 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       mod.kind === "implicit" ? "implicit" : mod.kind === "prefix" || mod.kind === "suffix" || mod.kind === "unique" ? mod.kind : undefined;
     if (!group) return;
     const joined = mod.lines.join(" ");
-    const modLines = data.es?.toEnglish[statKey(joined)] || data.fr?.toEnglish[statKey(joined)] ? [joined] : mod.lines;
+    const whole = bareLine(joined);
+    const modLines = knownStat(whole, data) || data.trade?.[oneUse(statKey(whole))] ? [joined] : mod.lines;
     modLines.forEach((line, l) => {
       // "(implicit)", "(rune)"…, and " — Unscalable Value" (a unique's fixed line): added by the game.
-      const bare = line
-        .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
-        .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-      const english = data.es?.toEnglish[statKey(bare)] ?? data.fr?.toEnglish[statKey(bare)] ?? statKey(bare).replace(/\u2019/g, "'");
-      const { id, sign, alts } = relic ? relicStatId(english, data) : statId(english, /^allocates /.test(english) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(english), data);
-      const { value, range } = lineValue(line);
+      const bare = bareLine(line);
+      const english = knownStat(bare, data, item) ?? statKey(bare).replace(/\u2019/g, "'");
+      const idOf = (key: string) => (relic ? relicStatId(key, data) : statId(key, /^allocates /.test(key) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(key), data));
+      const { id, sign, alts: own } = idOf(english);
+      // The same text for several stats, and nothing on the item to tell them apart: any of them.
+      const others = relic ? [] : otherStats(bare, data, item).map(idOf).filter((x) => x.id && x.id !== id && x.sign === sign).map((x) => x.id!);
+      const alts = others.length ? [...new Set([...(own ?? []), ...others])] : own;
+      const { value, range } = lineValue(line, data, english);
       if (!id) unknown.push(line);
       const same = id ? lines.find((x) => x.id === id && x.group === group) : undefined;
       if (same && value !== undefined) {
@@ -471,7 +550,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
         same.tier = Math.min(same.tier ?? 99, mod.tier ?? 99);
         return;
       }
-      lines.push({ key: `m${m}l${l}`, line, english, group, id, alts, value: (value ?? 0) * sign, flag: value === undefined, range, tier: mod.tier, reduced: sign < 0 });
+      lines.push({ key: `m${m}l${l}`, line, english, group, id, alts, value: (value ?? 0) * sign, flag: !hasValue(value, id, english), range, tier: mod.tier, reduced: sign < 0 });
     });
   });
 
@@ -479,13 +558,13 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Keys: the line's place in its own list (compare-effects.ts finds the lines again with them).
   const extra = (prefix: string, group: "skill" | "rune" | "enchant", list: string[] | undefined, kind: "explicit" | "rune" | "enchant") =>
     (list ?? []).forEach((line, l) => {
-      const skill = group === "skill" && item.language === "fr" ? skillsFr.skills[grantedSkill(line)?.name.toLowerCase().replace(/’/g, "'") as keyof typeof skillsFr.skills] : undefined;
-      const english = skill ? `grants skill: level # ${skill.toLowerCase()}` : data.es?.toEnglish[statKey(line)] ?? data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
+      const allocated = prefix === "alloc" ? readInstilled(line)?.passives : undefined;
+      const english = (allocated?.length === 1 && statKey(`Allocates ${allocated[0]!.name}`)) || (group === "skill" && skillStat(line, item, data)) || (knownStat(bareLine(line), data, item) ?? statKey(bareLine(line)).replace(/’/g, "'"));
       const { id, sign, alts } = kind === "enchant" ? enchantId(line, english, localStat(english)) : relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
-      const { value, range } = lineValue(line);
+      const { value, range } = lineValue(line, data, english);
       if (!id) return unknown.push(line);
       const more = kind === "enchant" ? { range, alts, reduced: sign < 0 } : {};
-      lines.push({ key: `${prefix}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: value === undefined, ...more });
+      lines.push({ key: `${prefix}${l}`, line, english, group, id, value: (value ?? 0) * sign, flag: !hasValue(value, id, english), ...more });
     });
   // Allocations use the official explicit stat with a discrete option, never an invented ID.
   extra("alloc", "skill", item.allocations, "explicit");
@@ -517,7 +596,8 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   };
 
   // Weapon: DPS (physical at 20% quality), from the damage and attack speed modifiers.
-  const dps = isWeapon ? weaponDps(item) : undefined;
+  // Not for an unidentified item: its hidden modifiers count in them, so the values shown aren't its own.
+  const dps = isWeapon && !item.unidentified ? weaponDps(item) : undefined;
   if (dps) {
     const dmg = (re: RegExp) => lines.filter((x) => x.group !== "implicit" && x.id && re.test(x.english));
     const speed = dmg(/^#% increased attack speed$/);
@@ -538,7 +618,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
 
   // Armour pieces: the defence values (at 20% quality, as the trade site counts them), from the
   // item's local defence modifiers.
-  if (isArmour && item.defences) {
+  if (isArmour && item.defences && !item.unidentified) {
     const quality = item.quality ?? 0;
     const canQuality = quality < 20 && !item.corrupted && !item.mirrored && !item.sanctified;
     for (const d of DEFENCES) {
@@ -564,7 +644,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Totals the trade site adds up (life, resistances, attributes…), implicits included.
   const totals = new Map<string, { label: string; parts: StatLine[]; value: number; direct?: boolean }>();
   for (const x of lines) {
-    if (!x.id || relic) continue;
+    if (!x.id || relic || item.unidentified) continue;
     const isLocalDefence = isArmour && DEFENCES.some((d) => d.word.test(x.english)) && !/^#% to/.test(x.english);
     for (const p of pseudoTargets(x.english, isLocalDefence)) {
       const t = totals.get(p.id) ?? { label: p.label, parts: [], value: 0 };
@@ -590,15 +670,24 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     rows.push(row);
   }
 
+  // Quality and sockets, with what is Exceptional on them. A finished item's ordinary quality has no row:
+  // its defences and DPS are already searched at 20%.
+  const cap = /^(?:weapon|armour)\.(?!quiver)/.test(category ?? "") && item.quality && !item.qualityType ? normalQuality(item, base) : undefined;
+  const craftable = isCraftingBase(item);
+  if (cap !== undefined && (craftable || item.quality! > cap))
+    rows.push({ key: "s-quality", group: "socket", label: "Item Quality", target: { kind: "type", id: "quality" }, value: item.quality!, ...(item.quality! > cap ? { usual: cap } : {}) });
   // The copy counts the sockets without saying which hold a Socket-Bound augment: only the site's
-  // total counts those, so both filters are offered with the same number.
+  // total counts those, so both filters are offered with the same number. The sockets still open to any
+  // augment are what a base is bought for: they are the ones marked, and ticked on a base.
   if (item.augmentSockets) {
+    const usual = normalSockets(item, base, data);
     for (const [id, label] of [["total_augment_sockets", "Total Augment Sockets"], ["rune_sockets", "Augmentable Sockets"]] as const)
-      rows.push({ key: `s-${id}`, group: "socket", label, target: { kind: "equipment", id }, value: item.augmentSockets });
+      rows.push({ key: `s-${id}`, group: "socket", label, target: { kind: "equipment", id }, value: item.augmentSockets,
+        ...(id === "rune_sockets" && usual !== undefined && item.augmentSockets > usual ? { usual } : {}) });
   }
 
   rows.push(...modRows);
-  return { rows, unknown, base, resolved, searchable: resolved || !!category || !!item.gem, category, unique };
+  return { rows, unknown, base, resolved, searchable: resolved || !!category || !!item.gem, category, unique, unidentified: item.unidentified, craftable };
 }
 
 // --- Picks ------------------------------------------------------------------------------------
@@ -633,14 +722,18 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
     });
   for (const r of found.rows) {
     let checked = false;
-    if (preset !== "base" && found.unique) {
+    if (found.unidentified) {
+      // Its base says what is visible on it (its implicits): up to the user.
+      checked = false;
+    } else if (preset !== "base" && found.unique) {
       // A unique: its name fixes the item, so the lines whose value was rolled are what tell copies apart.
       // Granted skills and runes stay unticked (runes can be swapped).
       const ticks = preset === "exact" ? "all" : (options.uniqueTicks ?? "rolled");
+      // Drawn from a list ("Grants Lesser Molten Affinity"): rolled too, though it has no range.
       // Its implicits too: a unique's implicit can be rolled ("Has 1(1-2) Charm Slot").
       const line = (x: TradeRow) =>
         (x.group === "unique" || x.group === "implicit" || (x.group === "enchant" && preset === "exact")) &&
-        (ticks === "all" || (ticks === "rolled" && !!x.range && x.range[0] !== x.range[1]));
+        (ticks === "all" || (ticks === "rolled" && (isChoice(x.target.id) || (!!x.range && x.range[0] !== x.range[1]))));
       // Totals, defences and DPS follow the same option as on other items.
       checked = r.parts ? totalTicked(r, line) : line(r) && ownRow(r);
     } else if (preset !== "base") {
@@ -648,7 +741,7 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
         checked = totalTicked(r, (part) => isMod(part) && wanted(part));
       } else if (isMod(r)) {
         checked = ownRow(r) && wanted(r);
-      } else if (r.group === "skill" && r.target.id.includes("|")) {
+      } else if (r.group === "skill" && isChoice(r.target.id)) {
         checked = true;
       } else if (r.group === "enchant") {
         // Added to the item after it dropped, and few share it: up to the user, unless everything is asked.
@@ -664,13 +757,14 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
       if (options.startTicks === "all") checked = true;
       if (options.startTicks === "none") checked = false;
     }
-    // Sockets: always up to the user, whatever the preset and the options tick.
-    if (r.group === "socket") checked = false;
+    // Quality and sockets: up to the user, but for what is Exceptional on a base still to be crafted.
+    if (r.group === "socket") checked = found.craftable && r.usual !== undefined && preset !== "base" && options.startTicks !== "none";
     if (r.flag) {
       picks[r.key] = { checked };
       continue;
     }
-    const min = minimum(r.value, percent, r.negative);
+    // An Exceptional value lowered by a share would be an ordinary one.
+    const min = r.group === "socket" ? r.value : minimum(r.value, percent, r.negative);
     picks[r.key] = min < 0 && !r.negative ? { checked, max: min } : { checked, min };
   }
   return picks;
@@ -682,13 +776,12 @@ export function presetPicks(found: TradeRows, preset: Preset, options: TradeOpti
 export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
   if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType,options.states?.corrupted);
   const filters: object[] = [];
-  /** A stat with a choice ("Allocates …") is asked by its option, not by a value. */
-  const statFilter = (target: string, value: object) => {
-    const [id, option] = target.split("|");
-    return { id, value: option === undefined ? value : { option: Number(option) }, disabled: false };
-  };
+  /** A stat with a choice ("Allocates …") is asked by the site's whole id, "<stat>|<option>". With the option as
+   *  the value, the site finds nothing (28 December 2026: 0 listings, against 990 for Lesser Molten Affinity). */
+  const statFilter = (id: string, value: object) => ({ id, value, disabled: false });
   const either: object[] = [];
   const equipment: Record<string, { min?: number; max?: number }> = {};
+  const byType: typeof equipment = {};
   for (const r of found.rows) {
     const p = picks[r.key];
     if (!p?.checked) continue;
@@ -696,36 +789,47 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     if (p.min !== undefined && Number.isFinite(p.min)) value.min = p.min;
     if (p.max !== undefined && Number.isFinite(p.max)) value.max = p.max;
     if (r.target.kind === "equipment") equipment[r.target.id] = value;
+    else if (r.target.kind === "type") byType[r.target.id] = value;
     else if (r.target.alts)
       either.push({ type: "count", value: { min: 1 }, filters: [r.target.id, ...r.target.alts].map((id) => statFilter(id, value)) });
     else filters.push(statFilter(r.target.id, value));
   }
+  const asUnique = item.unidentified && found.unique && found.resolved ? options.asUnique : undefined;
   const byCategory = !!found.category && (!found.resolved || (!found.unique && !options.sameBase));
-  const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
-  const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
+  // An unidentified item: its own rarity unless another is asked for, uniques included.
+  const wanted = options.rarity ?? (item.unidentified ? startRarity(item, options.rarityFilter) : "any");
+  const rarity = asUnique || (found.unique && !item.unidentified) ? "unique" : wanted !== "any" ? wanted : found.unique ? undefined : "nonunique";
+  const typeFilters: Record<string, unknown> = rarity ? { rarity: { option: rarity } } : {};
   if (byCategory) typeFilters.category = { option: found.category };
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
   const states = { ...startStates(), ...options.states };
-  const asked = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
+  const asked: [string, object][] = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
+  // Said in the search too, so that every price shown is really of an identified copy.
+  if (asUnique) asked.push(["identified", { option: "true" }]);
+  else if (item.unidentified) {
+    asked.push(["identified", { option: "false" }]);
+    if (options.minUnidentifiedTier) asked.push(["unidentified_tier", { min: options.minUnidentifiedTier }]);
+  }
   const query: Record<string, unknown> = {
     status: { option: status },
     stats: [{ type: "and", filters }, ...either],
     filters: {
-      type_filters: { filters: { ...typeFilters, ...(Number.isInteger(options.minItemLevel) && options.minItemLevel! >= 1 && options.minItemLevel! <= 100 ? { ilvl: { min: options.minItemLevel } } : {}) } },
+      type_filters: { filters: { ...typeFilters, ...(Number.isInteger(options.minItemLevel) && options.minItemLevel! >= 1 && options.minItemLevel! <= 100 ? { ilvl: { min: options.minItemLevel } } : {}), ...byType } },
       ...(asked.length ? { misc_filters: { filters: Object.fromEntries(asked) } } : {}),
       ...(options.maxRequiredLevel ? { req_filters: { filters: { lvl: { max: options.maxRequiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },
   };
   if (!byCategory && found.resolved) query.type = found.base;
-  if (found.unique && item.name) query.name = item.name;
+  if (asUnique) query.name = asUnique.disc ? { option: asUnique.name, discriminator: asUnique.disc } : asUnique.name;
+  // An unidentified unique's name isn't known: whatever the copy has there is never sent as one.
+  if (found.unique && item.name && !item.unidentified) query.name = item.englishName ?? item.name;
   return { query, sort: { price: "asc" } };
 }
 
 /** The search with the "similar" preset (Alt + F before the panel, tests). */
 export function tradeSearch(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): { query: object; found: TradeRows } {
-  const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
-  opts.rarity ??= startRarity(item, opts.rarityFilter);
+  const opts = startOptions(item, options);
   const found = tradeRows(item, data);
   return { query: tradeQuery(found, presetPicks(found, "similar", opts), opts, item), found };
 }

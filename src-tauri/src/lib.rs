@@ -19,6 +19,7 @@ mod saved;
 mod settings;
 mod supporter;
 mod trade;
+mod trade_cache;
 mod trade_session;
 mod tray;
 mod win;
@@ -204,6 +205,15 @@ struct ScreenReadEvent {
     auto: bool,
 }
 
+/// The image of a screen read, before its text: the stash part of it waits in `screen_read_stash`,
+/// for the Currency tab (it has counts and pictures, no name to read).
+#[derive(Clone, serde::Serialize)]
+struct ScreenStashEvent {
+    session: u64,
+    window: String,
+    stash: wealth::Stash,
+}
+
 /// The list under the price labels changed (a new stash page; Options → Experimental, "read
 /// again"): only that part of the screen read again, without the key. Only while the game is in
 /// front; nothing is sent to the game. The labels sit right of it, so they aren't read.
@@ -255,7 +265,14 @@ fn screen_read(app: &AppHandle) {
         overlay::show_after_capture(&app, &hidden);
         // Small game text reads better enlarged: twice up to 1600 px high.
         let scale = if game.height <= 1600 { 2 } else { 1 };
-        let read = image.and_then(|image| ocr::read_both(&image, "en", scale, (game.left, game.top)));
+        let read = image.and_then(|image| {
+            if labels::session_current(session)
+                && let Some(stash) = wealth::keep_stash(session, &image, (game.left, game.top))
+            {
+                let _ = app.emit("screen-stash", ScreenStashEvent { session, window: overlay::current_label(&app), stash });
+            }
+            ocr::read_both(&image, "en", scale, (game.left, game.top))
+        });
         drop(busy);
         let window = overlay::current_label(&app);
         let event = match read {
@@ -306,6 +323,7 @@ pub fn run() {
             note_overlay::hide_note,
             note_overlay::edit_note,
             wealth::wealth_capture,
+            wealth::screen_read_stash,
             played::played_answers,
             played::send_played,
             overlay::show_overlay,
@@ -330,6 +348,7 @@ pub fn run() {
             trade_session::travel_sign_out,
             prices::price_leagues,
             prices::price_overview,
+            prices::price_details,
             tray::open_options,
             tray::open_help,
             tray::back_to_overlay,

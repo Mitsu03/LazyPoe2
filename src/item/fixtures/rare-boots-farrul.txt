@@ -1,0 +1,30 @@
+Item Class: Boots
+Rarity: Rare
+Woe Pace
+Apostle Leggings
+--------
+Quality: +20% (augmented)
+Armour: 220 (augmented)
+Energy Shield: 61 (augmented)
+--------
+Requires: Level 70, 47 (augmented) Str, 47 (augmented) Int
+--------
+Sockets: S 
+--------
+Item Level: 82
+--------
+5% increased Movement Speed (rune)
+--------
+{ Prefix Modifier "Athlete's" (Tier: 1) — Life }
++154(140-159) to maximum Life
+{ Prefix Modifier "Hellion's" (Tier: 1) — Speed }
+35% increased Movement Speed
+{ Prefix Modifier "Warden's" (Tier: 2) }
+37(33-38)% increased Armour and Energy Shield
++68(64-94) to Stun Threshold
+{ Suffix Modifier "of Expulsion" (Tier: 3) — Chaos, Resistance }
++19(16-19)% to Chaos Resistance
+{ Suffix Modifier "of the Ice" (Tier: 2) — Elemental, Cold, Resistance }
++36(36-40)% to Cold Resistance
+{ Suffix Modifier "of Ephij" (Tier: 1) — Elemental, Lightning, Resistance }
++41(41-45)% to Lightning Resistance

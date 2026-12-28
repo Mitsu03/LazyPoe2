@@ -10,9 +10,25 @@ export const GAME_TERMS: Record<string, string> = {
   "Dégâts de feu": "Fire is an elemental damage type.",
   "Dégâts de froid": "Cold is an elemental damage type.",
   "Dégâts de foudre": "Lightning is an elemental damage type.",
+  // From a Russian one, in the cases its modifiers use.
+  ...Object.fromEntries(["урон", "урона", "урону", "уроном"].flatMap((word) => [
+    [`${word} от огня`, "Fire is an elemental damage type."],
+    [`${word} от холода`, "Cold is an elemental damage type."],
+    [`${word} от молнии`, "Lightning is an elemental damage type."],
+  ])),
+  // From a Korean one.
+  "화염 피해": "Fire is an elemental damage type.",
+  "냉기 피해": "Cold is an elemental damage type.",
+  "번개 피해": "Lightning is an elemental damage type.",
+  // From a Traditional Chinese one.
+  "火焰傷害": "Fire is an elemental damage type.",
+  "冰冷傷害": "Cold is an elemental damage type.",
+  "閃電傷害": "Lightning is an elemental damage type.",
 };
 const terms = Object.keys(GAME_TERMS).sort((a, b) => b.length - a.length);
-const pattern = new RegExp(`\\b(${terms.join("|")})\\b`, "gi");
+// Chinese has no space between words, nor before a number.
+const [chinese, spaced] = [true, false].map((han) => terms.filter((term) => /\p{Script=Han}/u.test(term) === han).join("|"));
+const pattern = new RegExp(`((?<![\\p{L}\\d_])(?:${spaced})(?![\\p{L}\\d_])|${chinese})`, "giu");
 export function gameTermParts(text: string): { text: string; definition?: string }[] {
   return text.split(pattern).filter(Boolean).map(text => ({ text, definition: GAME_TERMS[terms.find(term => term.toLowerCase() === text.toLowerCase()) ?? ""] }));
 }

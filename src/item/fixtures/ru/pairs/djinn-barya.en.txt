@@ -1,0 +1,9 @@
+Item Class: Trial Coins
+Rarity: Currency
+Djinn Barya
+--------
+Number of Trials: 80
+--------
+Item Level: 82
+--------
+--------

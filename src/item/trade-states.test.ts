@@ -73,7 +73,7 @@ describe("the state of the item searched", () => {
 describe("enchantments in the price check", () => {
   it("an instilled passive is a row with the site's own choice, in the three languages", () => {
     const p = INSTIL_PASSIVES.find((x) => x.name === "Succour")!;
-    for (const line of [`Allocates ${p.name}`, `Attribue ${p.fr}`, `Asigna ${p.es}`]) {
+    for (const line of [`Allocates ${p.name}`, `Attribue ${p.names.fr}`, `Asigna ${p.names.es}`]) {
       expect(rowsOf(enchanted([line]))).toMatchObject([{ key: "ench0", label: line, flag: true, target: { kind: "stat", id: `enchant.stat_2954116742|${p.skill}` } }]);
     }
     const amulet = parseItem(distorted)!;
@@ -89,7 +89,7 @@ describe("enchantments in the price check", () => {
     const { query } = tradeQuery(found, { ench0: { checked: true } }, DEFAULT_TRADE_OPTIONS, item) as any;
     const either = query.stats[1];
     expect(either).toMatchObject({ type: "count", value: { min: 1 } });
-    expect(either.filters.map((f: any) => [f.id, typeof f.value.option])).toEqual(Array(2).fill(["enchant.stat_2954116742", "number"]));
+    expect(either.filters.map((f: any) => [f.id, f.value])).toEqual(["1155", "48006"].map((option) => [`enchant.stat_2954116742|${option}`, {}]));
     // And back in Advanced Trading, as rows it knows.
     for (const r of searchFromQuery({ query }).stats[1]!.rows) expect(statText(r.id)).toBe("Allocates Devastation");
   });

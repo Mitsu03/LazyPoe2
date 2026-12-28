@@ -145,7 +145,7 @@ onUnmounted(() => unlisten?.());
     <p class="name next">{{ t("A unique's lines ticked at first") }}</p>
     <label class="check">
       <input type="radio" name="trade-unique" :checked="(trade().uniqueTicks ?? 'rolled') === 'rolled'" @change="update({ uniqueTicks: 'rolled' })" />
-      {{ t("Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)") }}
+      {{ t("Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)") }}
     </label>
     <label class="check">
       <input type="radio" name="trade-unique" :checked="trade().uniqueTicks === 'all'" @change="update({ uniqueTicks: 'all' })" />
@@ -158,7 +158,11 @@ onUnmounted(() => unlisten?.());
 
     <p class="name next">{{ t("Rarity searched at first (it can be changed in the price check)") }}</p>
     <label class="check">
-      <input type="radio" name="trade-rarity" :checked="(trade().rarityFilter ?? 'none') === 'none'" @change="update({ rarityFilter: 'none' })" />
+      <input type="radio" name="trade-rarity" :checked="trade().rarityFilter === 'normal-magic'" @change="update({ rarityFilter: 'normal-magic' })" />
+      {{ t("Normal items as Normal, magic items as Magic; rare items: no rarity filter") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-rarity" :checked="trade().rarityFilter === 'none'" @change="update({ rarityFilter: 'none' })" />
       {{ t("No rarity filter: magic and rare items alike") }}
     </label>
     <label class="check">

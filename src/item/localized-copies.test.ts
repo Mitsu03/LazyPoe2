@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import skillsEs from "../data/granted-skills-es.json";
 import modData from "../data/mod-data.json";
 import { craftContext, craftMethods, methodStatus } from "./craft-catalogue";
 import { newSession, startCraft } from "./craft-simulation";
@@ -31,6 +32,21 @@ describe("Spanish and French copies", () => {
     for (const item of [es("Otorga la habilidad: Pacto abisal de nivel 17"), fr("Octroie l’Aptitude : Niveau 17 Drain de mana")]) {
       expect(row(item)).toMatchObject({ value: 17, target: { kind: "stat", id: expect.stringMatching(/^skill\./) } });
     }
+  });
+  it("search every granted skill of the official Spanish list like its English line", () => {
+    const row = (item: ParsedItem) => tradeRows(item, data).rows.find((r) => r.group === "skill");
+    const en = (line: string) => parseItem(["Item Class: Wands\nRarity: Rare\nX\nY", line, "Item Level: 80"].join("\n--------\n"))!;
+    expect(Object.keys(skillsEs.skills)).toHaveLength(217);
+    for (const [name, english] of Object.entries(skillsEs.skills)) {
+      const mine = row(es(`Otorga la habilidad: ${name} de nivel 17`));
+      expect(mine?.target, name).toEqual(row(en(`Grants Skill: Level 17 ${english}`))!.target);
+      expect(mine!.value).toBe(17);
+    }
+    // Without a level: the skill's own stat when it has one.
+    expect(row(es("Otorga la habilidad: Pureza de fuego"))!.target).toEqual(row(en("Grants Skill: Purity of Fire"))!.target);
+    expect(row(es("Otorga la habilidad: Parada"))).toMatchObject({ target: { id: "skill.parry" }, flag: true });
+    expect(row(es("Otorga la habilidad: Pacto abisal de nivel 17 (aumentado)"))).toMatchObject({ value: 17 });
+    expect(row(es("Otorga la habilidad: Nombre inventado de nivel 17"))).toBeUndefined();
   });
   it("Perfect Flux keeps the line in the item's language, and refuses an augmented level", () => {
     const item = es("Otorga la habilidad: Pacto abisal de nivel 17");

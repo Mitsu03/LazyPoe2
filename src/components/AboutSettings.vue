@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { diagnosticInfo } from "../diagnostic";
 import { onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
@@ -37,7 +38,7 @@ async function toggleDailyCheck() {
 
 async function copyDiagnostic() {
   try {
-    const text = await invoke<string>("diagnostic_info");
+    const text = await diagnosticInfo();
     await navigator.clipboard.writeText(text);
     message.value = t(
       "Diagnostic info copied. Paste it (Ctrl + V) in your bug report on GitHub. It has your settings and the end of the log, nothing personal: read it before posting.",

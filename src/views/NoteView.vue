@@ -6,12 +6,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { noteRefresh } from "../note-refresh";
 import { dragStep, type NoteDrag } from "../note-drag";
 import { NOTE_EDGES, resizeStep, type NoteEdge, type NoteResize } from "../note-resize";
-import { t } from "../i18n";
+import { applyLanguage, t, type LanguageSetting } from "../i18n";
 import type { NoteDetails } from "../note-details";
 import { priorityIcons, screenTitle } from "../note-details";
-const note = ref<{text:string;details:NoteDetails;unlocked:boolean}>();
+const note = ref<{text:string;details:NoteDetails;unlocked:boolean;language?:LanguageSetting}>();
 let stop:(()=>void)|undefined;
-onMounted(()=>{document.documentElement.style.background='transparent';stop=noteRefresh(()=>invoke<typeof note.value>("read_note"),value=>{note.value=value;});});
+onMounted(()=>{document.documentElement.style.background='transparent';stop=noteRefresh(()=>invoke<typeof note.value>("read_note"),value=>{note.value=value;if(value)applyLanguage(value.language);});});
 onUnmounted(()=>stop?.());
 // The window follows the pointer while dragging (one native move per frame, nothing saved), then
 // the dropped place is saved once. The window is never rebuilt for a move, and a click without

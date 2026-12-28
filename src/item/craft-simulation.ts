@@ -6,9 +6,10 @@ import type { CraftDraft } from "./saved-work";
 import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } from "./craft-catalogue";
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, isRolled, omenIdle, type CurrencyOutcome } from "./currency";
+import { englishLine } from "./french";
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
 import { craftedCount, craftedLimit, grantedSkill, hiddenSide, isDesecrated, isFractured, isUnrevealed, maxAffixes, withSkillLevel, type ParsedItem } from "./parser";
-import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
+import { currentModTiers, currentRanges, type AffixKind, type ModFamily, type ModTier } from "./possible-mods";
 import { atQuality, sameLines, withoutValues } from "./quality";
 import { RESISTANCE_FLUXES } from "./specialised-crafting";
 import { maximumQuality, socketedEffects, takesSockets, utilityData, type UtilityAssumptions } from "./utility-crafting";
@@ -85,6 +86,7 @@ const room = (item: ParsedItem, kind: AffixKind) => maxAffixes(item, kind) - ite
 export const unrolled = (line: string) => line.replace(/-?\d+(?:\.\d+)?\((-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?)\)/g, "($1)");
 
 const TO_REMOVE = say("To be removed");
+const PATCHED_RANGE = say("A patch changed the range of a modifier since this item was copied: the new range is shown.");
 /** Said before and after: a deduction, not a rule read somewhere. */
 export const INSTIL_REPLACES = say("Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. LazyPoe2 found no official text stating it.");
 const UNKNOWN_RESULT = say("LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.");
@@ -251,12 +253,14 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const locked = (m: SimulatedMod) => !blessed && !sanctified && isFractured(m);
       const rollable = start.mods.filter((m) => m.lines.some(isRolled));
       const kept: CraftLog[] = rollable.some(locked) ? [{ text: say("Fractured modifiers keep their values.") }] : [];
-      const mods = start.mods.map((m) => {
+      const current = currentRanges(start, ctx.data);
+      const mods = start.mods.map((m, index) => {
         if (locked(m)) return m;
-        const lines = m.lines.map(unrolled);
+        const lines = current[index]!.map(unrolled);
         // A modifier without a range keeps its value: nothing changed.
         return (blessed && m.kind !== "implicit") || lines.every((line, i) => line === m.lines[i]) ? m : changed(m, say("Rerolled"), { lines });
       });
+      const patched = start.mods.some((m, i) => !locked(m) && (!blessed || m.kind === "implicit") && m.lines.some((line, n) => line !== current[i]![n]));
       const note = say("Rerolled values are shown as their range: the new values can't be known.");
       const more = sanctified ? say("Values after Sanctification aren't modelled: they may not follow the ranges shown.") : undefined;
       // Every value it could change is Fractured: the orb is used, as on an item of fixed values, and nothing changes.
@@ -264,7 +268,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       return {
         type: "confirm",
         next: () => done({ ...start, mods, sanctified: sanctified || start.sanctified }, [{ text: sanctified ? say("Values rerolled, item Sanctified.") : blessed ? say("Implicit values rerolled.") : say("Values rerolled.") }, ...kept], {
-          notes: [...new Set([...state.notes, note, ...(more ? [more] : [])])],
+          notes: [...new Set([...state.notes, note, ...(patched ? [PATCHED_RANGE] : []), ...(more ? [more] : [])])],
         }),
       };
     }
@@ -274,7 +278,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const { emptySockets } = state.assumptions;
       const results: { text: string; mod?: boolean; then: () => CraftStage }[] = [];
       // Some Soul Cores say so on the item itself.
-      if (!start.runes.some((line) => /Corrupting will always result in change/i.test(line)))
+      if (!start.runes.some((line) => /Corrupting will always result in change/i.test(englishLine(line, ctx.data))))
         results.push({ text: say("Corrupted, with no other change"), then: () => done(corrupted, [{ text: say("Corrupted, with no other change") }]) });
       for (const text of (outcome.enchants ?? []).flatMap((f) => f.tiers.map((t) => t.text)))
         results.push({ text, mod: true, then: () => done({ ...corrupted, enchants: [...start.enchants, text] }, [{ text: say("Corrupted, enchantment added: {mod}"), mod: text.split("\n").join(" / ") }]) });
@@ -471,7 +475,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
 
   /** The user says which socketed augment goes: the copy shows effects, not the augments behind them. */
   function replaceAugment(fresh: string[]): CraftStage {
-    const socketed = socketedEffects(start, ctx.itemClass);
+    const socketed = socketedEffects(start, ctx.itemClass, ctx.data);
     const shown = (lines: number[]) => lines.map((i) => start.runes[i]!).join("\n");
     const FIXED = say("Its own text says it can't be replaced.");
     const swap = (gone: number[], kept?: boolean): CraftStage => {

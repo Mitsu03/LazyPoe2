@@ -5,10 +5,9 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { changesBetween, getSettings, saveSettings, type MapCheck, type Settings } from "../settings";
 import { modData } from "../mod-data";
-import { frenchModText } from "../item/french";
 import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../item/map-check";
 import { remembered } from "../options-place";
-import { language, t } from "../i18n";
+import { modText, t } from "../i18n";
 
 const settings = ref<Settings | null>(null);
 const search = remembered("maps.search", "");
@@ -30,7 +29,7 @@ function confirmed(action: "clear"): boolean {
 const check = computed(() => settings.value!.mapCheck);
 const profile = computed(() => activeProfile(check.value));
 const all = computed(() => mapModTexts(modData));
-const shown = (text: string) => (language.value === "fr" ? frenchModText(text, modData.fr) : text);
+const shown = (text: string) => modText(text);
 
 /** The list, filtered: the search in any word, or only the marked ones. */
 const rows = computed(() => {

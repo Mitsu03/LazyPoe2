@@ -40,7 +40,7 @@ const cost=computed(()=>{
     <summary>{{ t("Quality, sockets and augments — simulated effects and limits") }}</summary>
     <p>{{ t("Definitions include legacy items; availability depends on your league. A missing price does not establish removal.") }}</p>
     <select v-model="chosen" :aria-label="t('Crafting material')">
-      <optgroup :label="t('Item skill levels and bases')"><option value="Perfect Flux">{{ gameName("Perfect Flux") }}</option><option value="Verisium Runeforging">{{ gameName("Verisium Runeforging") }}</option></optgroup>
+      <optgroup :label="t('Item skill levels and bases')"><option value="Perfect Flux">{{ gameName("Perfect Flux") }}</option><option value="Verisium Runeforging">{{ t(gameName("Verisium Runeforging")) }}</option></optgroup>
       <optgroup :label="t('Kalguuran gem levels')"><option v-for="name in thaumaturgicFluxes" :key="name" :value="name">{{ gameName(name) }}</option></optgroup>
       <optgroup :label="t('Specialised and destructive previews')"><option v-for="name in SPECIALISED_CURRENCIES" :key="name" :value="name">{{ gameName(name) }}</option></optgroup>
       <optgroup :label="t('Gem sockets and quality')"><option value="Lesser Jeweller's Orb">{{ gameName("Lesser Jeweller's Orb") }}</option><option value="Greater Jeweller's Orb">{{ gameName("Greater Jeweller's Orb") }}</option><option value="Perfect Jeweller's Orb">{{ gameName("Perfect Jeweller's Orb") }}</option><option value="Gemcutter's Prism">{{ gameName("Gemcutter's Prism") }}</option></optgroup>

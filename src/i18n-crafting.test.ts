@@ -9,7 +9,7 @@ import { utilityData } from "./item/utility-crafting";
 
 afterEach(() => { language.value = "en"; });
 
-it.each(["fr", "es"] as const)("translates every fixed utility/specialised result in %s", chosen => {
+it.each(["fr", "es", "ru", "ko", "zh-Hant"] as const)("translates every fixed utility/specialised result in %s", chosen => {
   language.value = chosen;
   const messages: string[] = [];
   for (const source of [utility, specialised]) {

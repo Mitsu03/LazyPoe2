@@ -11,15 +11,15 @@ it("preserves unheaded allocations before advanced modifiers", () => {
   expect(item.mods[0].lines).toEqual(["-1 Suffix Modifier allowed"]);
   expect(parseItem(fixture.replace("--------\n{ Implicit", "{ Implicit"))!.allocations).toHaveLength(2);
 });
-it("serializes catalogue allocation options separately from stat IDs", () => {
+it("asks for an allocation by the trade site's whole id, option included", () => {
   const item = parseItem(fixture)!;
   const found = tradeRows(item, data as unknown as ModData);
   const picks = presetPicks(found, "exact", DEFAULT_TRADE_OPTIONS);
   const result = tradeQuery(found, picks, DEFAULT_TRADE_OPTIONS, item) as any;
   const filters = result.query.stats.flatMap((s: any) => s.filters);
-  expect(filters).toContainEqual({ id: "explicit.stat_2954116742", value: { option: 19249 }, disabled: false });
-  expect(filters).toContainEqual({ id: "explicit.stat_2954116742", value: { option: 30392 }, disabled: false });
-  expect(JSON.stringify(result)).not.toContain("|");
+  expect(filters).toContainEqual({ id: "explicit.stat_2954116742|19249", value: {}, disabled: false });
+  expect(filters).toContainEqual({ id: "explicit.stat_2954116742|30392", value: {}, disabled: false });
+  expect(JSON.stringify(result)).not.toContain("option\":19249");
 });
 it("reports allocations missing from the catalogue without fabricating a filter", () => {
   const item = parseItem(fixture.replace("Succour", "Unknown notable"))!;

@@ -68,6 +68,8 @@ export const CRAFT_FAMILIES = [
   { id: "corruption", name: "Corruption" },
   { id: "gems", name: "Gems" },
   { id: "special", name: "Copy, preview and extraction" },
+  /** Named by the exchange only, until the data says what they do: often empty. */
+  { id: "new", name: "New: no rules known yet" },
   { id: "other", name: "Not used on an item: access, progress and encounters" },
   { id: "removed", name: "Removed from the game" },
 ] as const;
@@ -157,13 +159,20 @@ function knownEngines(data: ModData): Map<string, [CraftFamilyId, CraftEngine]> 
 }
 
 const CATALOGUE_AUGMENTS: Partial<Record<string, CraftFamilyId>> = { Runes: "runes", SoulCores: "soulcores", Idols: "idols" };
+/** Essences and augment Idols by their names ("Idol of Estazunti" is a map fragment): a patch can add
+ *  them to the exchange before the game data says what they do. */
+const NEW_CRAFTS: [RegExp, CraftFamilyId][] = [[/^Essence of | Essence$/, "essences"], [/ Idol$/, "idols"]];
 /** Family of a name no crafting rule knows. */
 function unknownMethod({ name, category }: CatalogueEntry): [CraftFamilyId, CraftEngine] {
+  const recent = NEW_CRAFTS.find(([named]) => named.test(name));
+  if (recent) return [recent[1], { by: "none", why: NO_RULES }];
   if (/ Shard$/.test(name) && category !== "LineageSupportGems") return ["orbs", { by: "none", why: say("A shard isn't used on an item: a full stack turns into its orb.") }];
   if (category === "UncutGems") return ["gems", { by: "none", why: say("Used on its own to create or level a gem in the game: it doesn't change the item shown here.") }];
   if (category === "LineageSupportGems") return ["gems", { by: "none", why: say("A support gem, socketed into a skill gem in the game: it doesn't change the item shown here.") }];
   if (name === "Starlit Ore") return ["runeforging", { by: "none", why: NO_RULES }];
   if (name === "Bloodstone of Sevira") return ["reforging", { by: "none", why: NO_RULES }];
+  // Only the exchange names it: nothing says yet whether it is used on an item.
+  if (!CATALOGUE.entries.some((e) => e.name === name)) return ["new", { by: "none", why: NO_RULES }];
   return ["other", { by: "none", why: NOT_ITEM }];
 }
 
@@ -175,7 +184,7 @@ export function craftMethods(data: ModData): CraftMethod[] {
   const entries = new Map(CATALOGUE.entries.map((e) => [e.name, e]));
   // Newer mod data (downloaded) or the exchange may name items this version's catalogue doesn't.
   for (const name of [...known.keys(), ...Object.keys(data.exchange ?? {})])
-    if (!entries.has(name) && !/^Waystone \(Tier \d+\)$/.test(name) && (known.has(name) || /^Omen of /.test(name))) entries.set(name, { name });
+    if (!entries.has(name) && !/^Waystone \(Tier \d+\)$/.test(name)) entries.set(name, { name });
   // Bones that don't exist (a Gnawed Cranium): only the ones the game data names.
   for (const [name, [family]] of known) if (family === "desecration" && !CATALOGUE.entries.some((e) => e.name === name) && !data.exchange?.[name]) entries.delete(name);
   const effects = new Map<string, string>([...utilityData.catalysts.map((c) => [c.name, c.effect] as const)]);
@@ -415,14 +424,24 @@ export function methodTargets(method: CraftMethod): { classes: string[]; bases?:
 /** Verified Anvil recipes: all of them, or the ones using a material. */
 export const anvilRecipes = (material?: string) => runeforging.recipes.filter((r) => !material || r.materials.some((m) => m.name === material));
 
+/** What a method is found by, apart from its translated name: the same for every search. */
+const searchTexts = new WeakMap<CraftMethod, string>();
+function searchText(m: CraftMethod): string {
+  let text = searchTexts.get(m);
+  if (text === undefined) {
+    const family = CRAFT_FAMILIES.find((f) => f.id === m.family)!.name;
+    const passives = m.engine.by === "instilling" ? INSTIL_PASSIVES.flatMap((p) => Object.values(p.names)) : [];
+    text = [m.name, family, m.effect, ...methodTargets(m).map((t) => t.text), ...passives].join("\n").toLowerCase();
+    searchTexts.set(m, text);
+  }
+  return text;
+}
 /** Every word matched, in the name, family, effect and guaranteed modifiers. */
 export function searchMethods(methods: CraftMethod[], query: string, translate: (name: string) => string = (n) => n): CraftMethod[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return methods;
   return methods.filter((m) => {
-    const family = CRAFT_FAMILIES.find((f) => f.id === m.family)!.name;
-    const passives = m.engine.by === "instilling" ? INSTIL_PASSIVES.flatMap((p) => [p.name, p.fr, p.es]) : [];
-    const text = [m.name, translate(m.name), family, m.effect, ...methodTargets(m).map((t) => t.text), ...passives].join("\n").toLowerCase();
+    const text = `${searchText(m)}\n${translate(m.name).toLowerCase()}`;
     return words.every((w) => text.includes(w));
   });
 }

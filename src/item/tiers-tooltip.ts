@@ -12,7 +12,7 @@ export function tiersTooltip(item: ParsedItem, tiers: ModTier[] | undefined, cur
       tier.tier === currentTier ? t("◀ this item") : "",
       tier.level > itemLevel ? t("(needs item level {level})", { level: tier.level }) : "",
     ].filter(Boolean);
-    const name = item.language === "fr" ? "" : `  ${tier.name}`;
+    const name = item.language === "fr" || item.language === "ru" || item.language === "ko" || item.language === "zh-Hant" ? "" : `  ${tier.name}`;
     const text = itemModText(tier.text, item.language).replace(/\n/g, " / ");
     const line = `T${tier.tier}${name}  (ilvl ${tier.level}):  ${text}  ${marks.join(" ")}`.trimEnd();
     return tier.tier === currentTier ? TOOLTIP_HIGHLIGHT + line : tier.level > itemLevel ? TOOLTIP_DIM + line : line;

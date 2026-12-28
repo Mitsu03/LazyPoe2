@@ -16,7 +16,7 @@ const notes = ref<ReleaseNotes[]>([]);
 const unseen = ref<Set<string>>(new Set());
 let version = "";
 
-const say = (text: Text) => (language.value === "fr" ? text.fr : language.value === "es" ? (text.es ?? text.en) : text.en);
+const say = (text: Text) => text[language.value] ?? text.en;
 
 /** Remembers this version as seen. */
 async function markSeen() {

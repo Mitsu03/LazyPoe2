@@ -23,6 +23,11 @@ export interface Listing {
   item?: ListingItem;
 }
 
+/** What trade_search answers; `age` (seconds): the answer to the same search, reused. */
+export interface SearchAnswer { id: string; total: number; result: string[]; age?: number }
+/** When the trade site answered this search, and whether it was reused. */
+export const answeredAt = (r: SearchAnswer) => ({ at: Date.now() - (r.age ?? 0) * 1000, reused: r.age !== undefined });
+
 /** One entry of a fetch answer. `instant`: the search it comes from only had Instant Buyout listings. */
 export function toListing(x: any, instant?: boolean): Listing {
   const priced = hasListingPrice(x);
@@ -41,6 +46,9 @@ export function toListing(x: any, instant?: boolean): Listing {
     item: listingItem(x.item),
   };
 }
+
+/** A price as shown: "1/3 divine" is 0.333, not 0.3333333333. Sorting and filters keep the exact amount. */
+export const shownAmount = (amount: number) => Number(amount.toFixed(amount < 1 ? 3 : 2)) || amount;
 
 /** Whether a listing is the user's own: `own` is "Name#1234" or "Name", from the options. */
 export function isOwnAccount(account: string, own: string | undefined): boolean {

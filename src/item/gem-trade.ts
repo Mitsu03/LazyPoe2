@@ -10,6 +10,7 @@ export function gemQuery(item:ParsedItem,status:string="securable",corrupted:"an
   type_filters:{filters:{category:{option:"gem"},quality:{min:item.quality??0}}},misc_filters:{filters:misc},
  }},sort:{price:"asc"}};
 }
+/** An unidentified item too: searched by its base and rarity, among unidentified ones (see tradeQuery). */
 export function canPriceCheck(item:ParsedItem):boolean{
- return !item.unidentified && (!!item.gem || ["Normal","Magic","Rare","Unique"].includes(item.rarity));
+ return (!!item.gem || ["Normal","Magic","Rare","Unique"].includes(item.rarity));
 }

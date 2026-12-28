@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rust from "../src-tauri/src/settings.rs?raw";
-import shortcutSettings from "./components/ShortcutSettings.vue?raw";
+import shortcutRows from "./shortcuts.ts?raw";
 import { DEFAULT_SHORTCUTS, applyChanges, bindingFromKey, bindingFromMouse, changesBetween } from "./settings";
 
 describe("settings changes", () => {
@@ -29,7 +29,7 @@ it("resets and lists every shortcut the app has", () => {
   const ids = [...fields.matchAll(/pub (\w+): Binding/g)].map((m) => m[1]!.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())).sort();
   expect(ids).toContain("notepad");
   expect(Object.keys(DEFAULT_SHORTCUTS).sort()).toEqual(ids);
-  const rows = shortcutSettings.slice(shortcutSettings.indexOf("const ROWS"), shortcutSettings.indexOf("const settings ="));
+  const rows = shortcutRows.slice(shortcutRows.indexOf("const ROWS"), shortcutRows.indexOf("export type Slot"));
   expect([...rows.matchAll(/\bid: "(\w+)"/g)].map((m) => m[1]).sort()).toEqual(ids);
 });
 
@@ -48,6 +48,8 @@ describe("recorded shortcuts", () => {
     ["AZERTY !", press("Slash", 0xdf, "!"), "Oem8", "Alt + !"],
     ["QWERTZ Z", press("KeyY", 0x5a, "z"), "KeyZ", "Alt + Z"],
     ["QWERTZ ß", press("Minus", 0xdb, "ß"), "BracketLeft", "Alt + ß"],
+    ["Russian М", press("KeyV", 0x56, "м"), "KeyV", "Alt + V"],
+    ["Russian Х", press("BracketLeft", 0xdb, "х"), "BracketLeft", "Alt + Х"],
     ["numpad", press("Numpad1", 0x61, "1"), "Numpad1", "Alt + Num 1"],
     ["function key", press("F5", 0x74, "F5", {}), "F5", "F5"],
     ["input method", press("KeyA", 229, "Process"), "KeyA", "Alt + A"],

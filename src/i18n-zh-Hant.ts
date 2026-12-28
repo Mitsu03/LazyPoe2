@@ -1,0 +1,2650 @@
+// Traditional Chinese texts of the interface: the same English keys as the French dictionary of i18n.ts.
+// Not proofread by a native speaker yet: offered in the options, never picked by "auto" (see applyLanguage).
+//
+// Traditional characters and the words used in Taiwan, polite 您 for sentences, short nouns for labels, full-width
+// punctuation, a space between a Latin word or a number and a Chinese one. Chinese has no plural.
+// Game terms follow the game's Traditional Chinese client: pathofexile.tw (trade2 data) and the game files (RePoE).
+//
+// Glossary
+//   modifier, prefix, suffix      詞綴, 前綴, 後綴
+//   affix tier                    階層 ("T1" stays T1)
+//   base                          基底
+//   rarity                        普通, 魔法, 稀有, 傳奇
+//   implicit, enchantment         固定詞綴, 附魔
+//   corrupted, mirrored           已汙染, 已複製
+//   fractured, sanctified         破裂, 聖化
+//   desecrated, unrevealed        褻瀆, 未揭露
+//   crafted (modifier)            工藝詞綴
+//   currency                      通貨
+//   omen, essence, rune           預兆, 精髓, 符文
+//   augment, socket, soul core    增幅, 插槽, 靈魂核心
+//   flask, charm                  藥劑, 護符
+//   jewel, gem                    珠寶, 寶石
+//   waystone, tablet              換界石, 碑牌
+//   quality, item level           品質, 物品等級
+//   instil, passive skill         滴注, 天賦
+//   hideout                       藏身處 (the /hideout command is kept)
+//   Forgemark, Bloodmark          熔爐標記, 鮮血標記
+//   trade site                    交易網站
+//
+// Translated here without an official text found: "Well of Souls" (靈魂之井), "Runeshape" (符文塑形), "Reforging
+// Bench" (重鑄台), "Bloodforged" (血鍛), "Liquid Emotion" (液態情緒), "otherworldly modifiers" (異界詞綴).
+// Left in English: the labels of the crafting chart (BIG MOD, NICE MODS, FINAL MOD).
+export const ZH_HANT: Record<string, string> = {
+  "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through.":
+    "儲存前請選擇標題、格式與畫面樣式。新筆記預設為透明背景。可將純文字、項目清單或待辦事項儲存在本機，每則都有標題；刪除筆記前會先確認。可釘選套用樣式的畫面筆記，標題可顯示或隱藏；主選單在前景時可拖曳或調整大小，其他時候則會鎖定並讓點擊穿透。",
+  "Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.":
+    "在「新增文字」中選擇標題、格式與畫面樣式，再按「儲存文字」。背景不透明度隨時可調；新筆記從 0 開始（背景透明，文字可見）。「取消」會捨棄未儲存的變更。「編輯文字」可更新內容；「刪除」會先確認再移除。已儲存的內容會保留在這台裝置上。",
+  "Delete this note?": "要刪除這則筆記嗎？",
+  "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click.":
+    "「傳送 /played」會帶著結果回到「財富」，遊戲仍保持在前景。「重新整理」需另外點擊。",
+  "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.":
+    "「傳送 /played」只會送出一次該指令，並等待 Client.txt 最多 5 秒。「財富」會顯示成功或錯誤，遊戲仍保持在前景；「重新整理」需另外點擊。",
+  "Closing, minimizing or leaving Wealth cancels the automatic return. Switching to another application prevents focus being taken: reopen Wealth manually to see the result. A late answer never reopens it or sends another command.":
+    "關閉、最小化或離開「財富」會取消自動返回。切換到其他應用程式時不會搶走焦點：請手動重新開啟「財富」查看結果。較晚收到的回應不會重新開啟視窗，也不會再送出指令。",
+  "Theme": "主題",
+  "Original": "原始",
+  "Obsidian and gold": "黑曜石與金",
+  "Changes all windows immediately. Screen note styles and item colors stay yours.":
+    "立即變更所有視窗。畫面筆記的樣式與物品顏色維持您的設定。",
+  "Choose Original or Obsidian and gold in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.":
+    "在「選項 > 語言與視窗」中選擇「原始」或「黑曜石與金」。主題會套用並儲存到所有視窗；畫面筆記的樣式與物品顏色會保留。",
+  "Quit LazyPoe2 when Path of Exile 2 closes": "Path of Exile 2 關閉時結束 LazyPoe2",
+  "After the game has run, LazyPoe2 quits once it stays closed for 10 seconds, so a restart doesn't count.":
+    "遊戲執行過後，若關閉持續 10 秒，LazyPoe2 就會結束，因此重新啟動遊戲不算在內。",
+  "To have LazyPoe2 quit with the game, tick Quit LazyPoe2 when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).":
+    "若要讓 LazyPoe2 隨遊戲結束，請在「選項」中勾選「Path of Exile 2 關閉時結束 LazyPoe2」（預設關閉；遊戲關閉後會等待 10 秒）。",
+  "Hide from screen (stays in Notepad)": "從畫面隱藏（仍保留在記事本）",
+  "Title": "標題",
+  "Note {n}": "筆記 {n}",
+  "Show title on screen note": "在畫面筆記上顯示標題",
+  "Note format": "筆記格式",
+  "Plain text": "純文字",
+  "Bullet list": "項目清單",
+  "Task list": "待辦事項",
+  "Completed": "已完成",
+  "List item": "清單項目",
+  "Priority": "優先順序",
+  "Low": "低",
+  "High": "高",
+  "Add item": "新增項目",
+  "Hide screen note": "隱藏畫面筆記",
+  "Show screen note": "顯示畫面筆記",
+  "Screen note style": "畫面筆記樣式",
+  "Font": "字型",
+  "Font size": "字型大小",
+  "Width": "寬度",
+  "Height": "高度",
+  "Text color": "文字顏色",
+  "Sans serif": "無襯線",
+  "Serif": "襯線",
+  "Monospace": "等寬",
+  "Drag to move · Edit in Notepad": "拖曳移動 · 在記事本中編輯",
+  "Drag the edges or this corner to resize": "拖曳邊緣或此角落來調整大小",
+  "Screen notes stay visible. Drag with the main menu focused; otherwise locked and clicks pass through. Edit tasks here.":
+    "畫面筆記會持續顯示。主選單在前景時可拖曳；其他時候會鎖定並讓點擊穿透。請在這裡編輯待辦事項。",
+  "Save plain text, bullets or tasks locally, each with a title. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through.":
+    "可將純文字、項目清單或待辦事項儲存在本機，每則都有標題。可釘選套用樣式的畫面筆記，標題可顯示或隱藏；主選單在前景時可拖曳或調整大小，其他時候則會鎖定並讓點擊穿透。",
+  "Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete, once confirmed, erases it from Notepad.":
+    "為每則筆記加上標題，方便在記事本中辨認（沒有標題的筆記會顯示為「筆記 1」、「筆記 2」…）；勾選「在畫面筆記上顯示標題」可將標題加在畫面筆記上方。可選擇純文字、項目清單，或每行都有優先順序的待辦事項。「顯示畫面筆記」會讓筆記持續顯示；主選單在前景時，拖曳筆記可移動，拖曳邊緣或右下角可調整大小（每則筆記各自保留大小）。其他時候整則筆記會鎖定，點擊會穿透。請在記事本中編輯待辦事項與樣式，或雙擊未鎖定的畫面筆記在記事本中開啟；「隱藏畫面筆記」、未鎖定筆記上的 × 或「刪除」都會將它從畫面移除；只有確認過的「刪除」才會將它從記事本中清除。",
+  "Minimal": "極簡",
+  "Amethyst and gold": "紫水晶與金",
+  "Stained glass": "彩繪玻璃",
+  "Slate and gold": "石板與金",
+  "Choose Stained glass (default), Slate and gold (sober: dark stone, thin gold lines), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved.":
+    "在「選項 > 語言與視窗」中選擇「彩繪玻璃」（預設）、「石板與金」（沉穩：深色石材與細金線）、「紫水晶與金」或「極簡」。主題會套用並儲存到所有視窗；畫面筆記的樣式與您選擇的顏色會保留。",
+  "Choose English, French, Spanish, Russian, Korean or Traditional Chinese in Options > Language and window. An item copied from a game in one of these languages is read whatever the interface language. Spanish, Russian, Korean and Traditional Chinese are in beta: translated by AI, in languages the developer doesn't speak. Mistakes are likely and some names can stay in English: please report them on GitHub or Discord, with the buttons under the language.":
+    "在「選項 > 語言與視窗」中選擇英文、法文、西班牙文、俄文、韓文或繁體中文。從這些語言的遊戲中複製的物品，無論介面語言為何都能讀取。西班牙文、俄文、韓文與繁體中文為測試版：由 AI 翻譯，開發者不會說這些語言。很可能有錯誤，部分名稱也可能仍為英文：請使用語言下方的按鈕，在 GitHub 或 Discord 回報。",
+  "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device.":
+    "原封不動地儲存、編輯、刪除與複製文字或正規表示式規則。僅儲存在這台裝置上。",
+  "Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.":
+    "從主視窗開啟記事本，或在「選項 → 快捷鍵」中設定它的快捷鍵；預設沒有指定按鍵。",
+  "Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.":
+    "輸入文字後按「儲存文字」。「編輯文字」可更新內容；「刪除」會移除它。已儲存的內容會保留在這台裝置上。",
+  "Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game.":
+    "「複製」會將儲存的文字原封不動放到剪貼簿。您可以用 poe.re 製作正規表示式規則；記事本不會自動執行正規表示式，也不會將文字送到遊戲。",
+  "Notepad": "記事本",
+  "Open saved texts and regex rules. Not set by default.": "開啟已儲存的文字與正規表示式規則。預設未設定。",
+  "Save and copy your regex rules from sites like": "儲存並複製您的正規表示式規則，來源網站例如",
+  "Any text is welcome. Stored only on this device.": "任何文字都可以。僅儲存在這台裝置上。",
+  "New text": "新增文字",
+  "Edit text": "編輯文字",
+  "Save text": "儲存文字",
+  "No saved texts yet.": "尚無已儲存的文字。",
+  "Copied to clipboard.": "已複製到剪貼簿。",
+  "Could not copy. Try again.": "無法複製，請再試一次。",
+  "Could not open the browser.": "無法開啟瀏覽器。",
+  "Could not save the text. Your changes are still here.": "無法儲存文字。您的變更仍保留在這裡。",
+  "Open this item on poe.ninja": "在 poe.ninja 開啟這件物品",
+  "Gear score": "裝備評分",
+  "This item": "這件物品",
+  "Gear score of this listing, by your item check points": "此刊登物品的裝備評分，依您的物品檢查分數計算",
+  "Off": "關閉",
+  "Rarity": "稀有度",
+  "Any rarity (no filter)": "任何稀有度（不篩選）",
+  "Only items of this rarity, as on the trade site": "僅限此稀有度的物品，與交易網站相同",
+  "no price": "無價格",
+  "Show the price of ticked currencies (poe.ninja)": "顯示已勾選通貨的價格（poe.ninja）",
+  "Current league (softcore)": "目前聯盟（軟核）",
+  "Current league: {league}": "目前聯盟：{league}",
+  "Current league not known yet: waiting for poe.ninja. You can also choose a league in Options.":
+    "尚不知道目前的聯盟：正在等待 poe.ninja。您也可以在「選項」中選擇聯盟。",
+  "Refresh prices now": "立即更新價格",
+  "Refreshing…": "更新中…",
+  "Follows the new league by itself when it starts.": "新聯盟開始時會自動切換。",
+  "Shown in": "顯示單位",
+  "Couldn't get the prices:": "無法取得價格：",
+  "Prices of {league}, updated at {time}. Refreshed every hour.":
+    "{league} 的價格，更新時間 {time}。每小時更新一次。",
+  "Price on poe.ninja ({league})": "poe.ninja 上的價格（{league}）",
+  "DPS": "每秒傷害",
+  "Elemental": "元素",
+  "Weapon DPS": "武器每秒傷害",
+  "Corrupted": "已汙染",
+  "Normal": "普通",
+  "Prefixes": "前綴",
+  "Suffixes": "後綴",
+  "Hide currencies": "隱藏通貨",
+  "Search on the trade site (opens your browser)": "在交易網站上搜尋（會開啟瀏覽器）",
+  "Search on the trade site": "在交易網站上搜尋",
+  "Best": "最佳",
+  "Worst": "最差",
+  "Sell or buy with which currency?": "用哪種通貨買賣？",
+  "Price of one": "單個價格",
+  "Exact rate": "精確匯率",
+  "Rounded": "取整",
+  "{n}× for 1 {unit}": "{n} 個換 1 {unit}",
+  "Same price": "價格相同",
+  "Only whole currency can be traded: best and worst go by the rounded prices. To sell, best pays you the most; to buy, best costs you the least.": "通貨只能以整數交易：最佳和最差以取整後的價格為準。賣出時，最佳的讓你得到最多；買入時，最佳的花費最少。",
+  "The exact rates are almost the same: the difference comes mostly from rounding.": "精確匯率幾乎相同：差距主要來自取整。",
+  "To sell": "賣出",
+  "To buy": "買入",
+  "Too few trades": "交易太少",
+  "Too few trades to say which currency is best.": "交易太少，無法判斷哪種通貨最好。",
+  "Rates from poe.ninja. The game's exchange can differ.": "匯率來自 poe.ninja，可能與遊戲內的交易所不同。",
+  "Which currency to sell or buy it with: the real rates of poe.ninja in Divine, Exalted and Chaos Orbs, and next to each the nearest whole number, since only whole currency can be traded (\"11× for 1 c\": 11 of the item for one Chaos Orb). Green and red go by the rounded prices, for one and for the stack you copied. To sell, green pays you the most and red the least; to buy, green costs you the least. No colour when the rounded prices are the same or when too little is traded. A price that rounding changes by more than 5% is shown but not compared (one Orb of Alchemy at 1.5 ex, rounded to 2): look at the stack, or copy a larger one.": "用哪種通貨賣出或買入：poe.ninja 以神聖石、崇高石和混沌石計的實際匯率，旁邊是最接近的整數，因為通貨只能以整數交易（「11 個換 1 c」：11 個此物品換一顆混沌石）。綠色和紅色以取整後的價格為準，分別計算單個和你複製的整疊。賣出時，綠色得到最多，紅色最少；買入時，綠色花費最少。取整後價格相同或交易太少時不上色。因取整而變動超過 5% 的價格會顯示，但不比較（一顆點金石為 1.5 ex，取整為 2）：請看整疊的價格，或複製較大的一疊。",
+  "Last 7 days": "最近 7 天",
+  "Volume an hour": "每小時成交量",
+  "{n} sellers on the exchange": "交易所上有 {n} 位賣家",
+  "{pay} {currency} for {get}": "以 {pay} {currency} 換 {get}",
+  "In stock": "庫存",
+  "Search again": "重新搜尋",
+  "A unique's lines ticked at first": "傳奇物品預先勾選的詞綴",
+  "Granted skills": "賦予的技能",
+  "Stack of {n}": "一疊 {n} 個",
+  "The stack ({n})": "整疊（{n}）",
+  "No poe.ninja price for this item yet.": "這件物品在 poe.ninja 上尚無價格。",
+  "Exchange on the trade site": "在交易網站上兌換",
+  "at 20% quality": "以 20% 品質計算",
+  "Show the item": "顯示物品",
+  "Item check": "物品檢查",
+  "Hide the item": "隱藏物品",
+  "ilvl {n}": "物等 {n}",
+  "now {value}": "目前 {value}",
+  "Searched at 20% quality, as the trade site counts it. The item has less quality: {now} now.":
+    "以 20% 品質搜尋，與交易網站的計算方式相同。物品目前的品質較低：現在為 {now}。",
+  "Rows ticked at first": "預先勾選的項目",
+  "Tick all": "全部勾選",
+  "Untick all": "全部取消",
+  "New": "新",
+  "Prices shown in the overlay": "疊加視窗中顯示的價格",
+  "The trade site limits searches: try again in {secs} s.": "交易網站限制搜尋次數：請在 {secs} 秒後再試。",
+  "Prices unavailable: {error}": "無法取得價格：{error}",
+  "Searching…": "搜尋中…",
+  "Search prices": "搜尋價格",
+  "Trade site": "交易網站",
+  "{n} results": "{n} 筆結果",
+  "ticks changed: search again": "勾選已變更：請重新搜尋",
+  "Open on the trade site, to see the item or travel to the seller's hideout":
+    "在交易網站上開啟，以查看物品或前往賣家的藏身處",
+  "More": "更多",
+  "Back to the mods": "返回詞綴",
+  "Similar": "相似",
+  "Exact": "完全相同",
+  "Base only": "僅基底",
+  "The good tiers, values a bit lowered (Options → Price check)": "好的階層，數值略微降低（選項 → 查價）",
+  "Every modifier, at its exact value": "所有詞綴，使用實際數值",
+  "Nothing ticked: the base alone": "不勾選任何項目：僅搜尋基底",
+  "Requires level": "需求等級",
+  "or less": "或以下",
+  "Only items your character can use at the same level: for levelling gear.":
+    "只顯示您的角色在相同等級就能使用的物品：適合練等裝備。",
+  "Only {base}": "僅限 {base}",
+  "Defences": "防禦",
+  "Totals": "總計",
+  "Implicit": "固定",
+  "Modifiers": "詞綴",
+  "Counted in {totals}": "已計入 {totals}",
+  "Highest value searched": "搜尋的最高數值",
+  "Lowest value searched": "搜尋的最低數值",
+  "Not on the trade site:": "交易網站上沒有：",
+  "Physical DPS": "物理每秒傷害",
+  "Elemental DPS": "元素每秒傷害",
+  "Total DPS": "總每秒傷害",
+  "Evasion Rating": "閃避值",
+  "Energy Shield": "能量護盾",
+  "total maximum Life": "總最大生命",
+  "total maximum Mana": "總最大魔力",
+  "total maximum Energy Shield": "總最大能量護盾",
+  "total Elemental Resistance": "總元素抗性",
+  "Cold Resistance": "冰冷抗性",
+  "Chaos Resistance": "混沌抗性",
+  "total to Chaos Resistance": "總混沌抗性",
+  "Used by every check: the currency prices and the price check.": "用於每次檢查：通貨價格與查價。",
+  "Instant Buyout and In Person": "即刻購買以及面對面交易",
+  "Instant Buyout": "即刻購買",
+  "In Person (Online in League)": "面對面交易（聯盟在線）",
+  "In Person (Online)": "面對面交易（在線）",
+  "Any": "任何",
+  "Greater": "高階",
+  "Perfect": "完美",
+  "Options": "選項",
+  "Back": "返回",
+  "Screen read": "畫面讀取",
+  "Experimental OCR: a line may be missed or misread": "實驗性文字辨識（OCR）：可能漏讀或誤讀某些行",
+  "Help": "說明",
+  "The overlay": "疊加視窗",
+  "Copied": "已複製",
+  "{n} pts": "{n} 分",
+  "per tier": "依階層",
+  "Points of each tier, typed by hand": "手動輸入每個階層的分數",
+  "Good gear": "好裝備",
+  "Compare with my gear": "與我的裝備比較",
+  "Compare this item with the one you saved as yours.": "將這件物品與您儲存為自己裝備的那件比較。",
+  "Save this item as the one you wear in this slot, to compare others with it.":
+    "將這件物品儲存為您在此欄位穿戴的裝備，以便與其他物品比較。",
+  "Mine: {name}": "我的：{name}",
+  "Gains": "提升",
+  "Losses": "損失",
+  "Changes": "變更",
+  "(was {value})": "（原為 {value}）",
+  "Changes show This item − Mine, not whether an effect is better. No character DPS or recovery is inferred.":
+    "變更顯示「這件物品 − 我的」，不代表效果較好或較差。不會推算角色的每秒傷害或恢復。",
+  "Fire is an elemental damage type.": "火焰是一種元素傷害類型。",
+  "Cold is an elemental damage type.": "冰冷是一種元素傷害類型。",
+  "Lightning is an elemental damage type.": "閃電是一種元素傷害類型。",
+  "Nothing to compare on these two items.": "這兩件物品沒有可以比較的內容。",
+  "Gear score points of this tier": "此階層的裝備評分分數",
+  "Ring 1": "戒指 1",
+  "Ring 2": "戒指 2",
+  "Ring 3": "戒指 3",
+  "Open a listing's item with the eye, then “Compare with my item”: what you gain, lose or change by taking it instead of the item you copied. Nothing more is sent to the trade site.": "用眼睛按鈕開啟販售物品，再按「與我的物品比較」：選擇它而非你複製的物品時，會得到、失去或改變什麼。不會再向交易網站送出任何內容。",
+  "Compare with my item": "與我的物品比較",
+  "Compare this listing with the item you copied: what you gain and lose by taking it.": "將此販售物品與你複製的物品比較：選擇它會得到與失去什麼。",
+  "This listing": "此販售物品",
+  "Your item: {name}": "你的物品：{name}",
+  "No difference between these two items.": "這兩件物品沒有差異。",
+  "Not compared: lines of your item LazyPoe2 doesn't recognise. A gain above can be one of them.": "未比較：LazyPoe2 無法辨識你物品上的這些詞綴。上方的提升可能就是其中之一。",
+  "The difference is this listing − your item. Defences and DPS are those at 20% quality while the item can still be improved. Nothing here says which one is better for your character.": "差異為此販售物品 − 你的物品。只要物品仍可改良，防禦與 DPS 皆以 20% 品質計算。此處不會說明哪一件更適合你的角色。",
+  "Critical Hit Chance": "暴擊率",
+  "Block Chance": "格擋率",
+  "Compare with my gear ({slot})": "與我的裝備比較（{slot}）",
+  "Replace my gear ({slot})": "取代我的裝備（{slot}）",
+  "This is my gear ({slot})": "這是我的裝備（{slot}）",
+  "Your gear is saved by hand: copy your own item in game, then click \"This is my gear\". LazyPoe2 never reads what your character wears: doing it automatically would break GGG's rules.":
+    "您的裝備需手動儲存：在遊戲中複製自己的物品，再按「這是我的裝備」。LazyPoe2 絕不會讀取您角色的穿戴：自動讀取會違反 GGG 的規則。",
+  "No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".":
+    "此欄位尚未儲存裝備：請在遊戲中複製自己的物品，再按「這是我的裝備」。",
+  "Unique modifiers": "傳奇詞綴",
+  "Gear score verdict": "裝備評分結果",
+  "Gear score: points of the best tier (T1), 100 when empty. Each lower tier gets 10% of them less.":
+    "裝備評分：最佳階層（T1）的分數，留空為 100。每低一個階層少 10%。",
+  "Saved as my gear ({slot})": "已儲存為我的裝備（{slot}）",
+  "Item types left out": "排除的物品類型",
+  "Set {n} · main hand": "套組 {n} · 主手",
+  "Set {n} · off hand": "套組 {n} · 副手",
+  "This is my gear…": "這是我的裝備…",
+  "Where do you wear it?": "您穿戴在哪個欄位？",
+  "replaces {name}": "取代 {name}",
+  "Save this item as the one you wear in a slot, to compare others with it.":
+    "將這件物品儲存為您在某個欄位穿戴的裝備，以便與其他物品比較。",
+  "Weapon sets:": "武器套組：",
+  "Open the setting": "開啟設定",
+  "Coins (Prospero's Coin)": "硬幣（普洛斯彼羅之幣）",
+  "Total: {price}": "合計：{price}",
+  "This text is not a Path of Exile 2 item.": "這段文字不是 Path of Exile 2 的物品。",
+  "Parse": "解析",
+  "Support LazyPoe2": "支持 LazyPoe2",
+  "Close": "關閉",
+  "Cancel": "取消",
+  "Change": "變更",
+  "After": "之後",
+  "Language": "語言",
+  "Overlay": "疊加視窗",
+  "Possible mods (Can roll…)": "可能的詞綴（可骰出…）",
+  "Vaal Orb enchantments": "瓦爾寶珠附魔",
+  "The possible mods are hidden in the overlay (⚙ Options → Overlay).":
+    "疊加視窗中已隱藏可能的詞綴（⚙ 選項 → 疊加視窗）。",
+  "Experimental": "實驗性",
+  "Chance when one modifier is added (experimental, from poe2db's weights).":
+    "新增一個詞綴時的機率（實驗性，依據 poe2db 的權重）。",
+  "Unidentified": "未鑑定",
+  "Unidentified (Tier {tier})": "未鑑定（階級 {tier}）",
+  "Unidentified: its modifiers stay hidden until you identify it, so the free slots below aren't real.":
+    "未鑑定：鑑定之前詞綴會保持隱藏，因此下方的空位並非實際情況。",
+  "Side with room: chance with an Exalted Orb. Full side: chance with a Chaos Orb (it removes a mod first).":
+    "有空位的一側：使用崇高石的機率。已滿的一側：使用混沌石的機率（會先移除一個詞綴）。",
+  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.":
+    "LazyPoe2 是免費的。如果對您有幫助，任何金額的小額贊助都能讓它持續下去。",
+  "Ticked currencies:": "已勾選的通貨：",
+  "Prices": "價格",
+  "League": "聯盟",
+  "None of your ticked currencies can be used on this item.": "您勾選的通貨都無法用於這件物品。",
+  "Chance to be fractured: {chance}": "成為破裂詞綴的機率：{chance}",
+  "Chance when each picked currency adds one modifier (experimental, from poe2db's weights).":
+    "每個所選通貨新增一個詞綴時的機率（實驗性，依據 poe2db 的權重）。",
+  "Approximate: some of these weights are from before the last game patch. Where GGG's notes give the change, it is applied.":
+    "近似值：部分權重來自上次遊戲更新之前。若 GGG 的公告有說明變更，則已套用。",
+  "Some modifiers have no known weight (?): the other chances are a little too high.":
+    "部分詞綴的權重不明（?）：其他機率會略微偏高。",
+  "Tier odds within this mod:": "此詞綴內各階層的機率：",
+  "Physical": "物理",
+  "Chaos": "混沌",
+  "Physical at 20% quality: {dps}": "品質 20% 時的物理：{dps}",
+  "Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included).":
+    "僅武器本身的每秒傷害，依遊戲中顯示的傷害與攻擊速度計算（包含品質與武器自身的詞綴）。",
+  "poe2db has no weights for this item class: estimated from the same mods on other items.":
+    "poe2db 沒有此物品類別的權重：依其他物品上的相同詞綴估算。",
+  "Recording a problem": "記錄問題",
+  "Base: {base} · ": "基底：{base} · ",
+  "Magic": "魔法",
+  "Rare": "稀有",
+  "Unique": "傳奇",
+  "Simple copy: affix types and tiers are missing.": "簡易複製：缺少詞綴類型與階層。",
+  "Unknown base type: possible mods unavailable.": "不明的基底類型：無法顯示可能的詞綴。",
+  "Omens:": "預兆：",
+  "Use: {bone}": "使用：{bone}",
+  "{n} free": "{n} 個空位",
+  "full": "已滿",
+  "Picked currencies can add": "所選通貨可新增",
+  "Can roll": "可骰出",
+  "Can roll after an upgrade (Transmutation or Alchemy Orb)": "升級後可骰出（蛻變石或點金石）",
+  "Can roll after removing a mod (Orb of Annulment)": "移除一個詞綴後可骰出（無效石）",
+  "Can roll after an upgrade (Regal Orb)": "升級後可骰出（富豪石）",
+  "Can roll by replacing a mod (Chaos Orb)": "取代一個詞綴時可骰出（混沌石）",
+  "Vaal Orb: corruption enchantments": "瓦爾寶珠：汙染附魔",
+  "One of these can be added ({n}):": "可新增其中一項（{n}）：",
+  "Essences: guaranteed modifier ({n})": "精髓：保證詞綴（{n}）",
+  "special": "特殊",
+  "prefix": "前綴",
+  "suffix": "後綴",
+  "Values shown: best tier this item level ({level}) can roll. Hover a line to see every tier.":
+    "顯示的數值：此物品等級（{level}）能骰出的最佳階層。將游標移到某行上可查看所有階層。",
+  "Data: {source} {version}.": "資料：{source} {version}。",
+  "◀ this item": "◀ 這件物品",
+  "(needs item level {level})": "（需要物品等級 {level}）",
+  "All tiers (this item: level {level})": "所有階層（這件物品：等級 {level}）",
+  "{n} bases of this type (base values, before quality and mods)": "此類型共有 {n} 個基底（基礎數值，未計品質與詞綴）",
+  "Abyssal modifier ({lord}): only from desecration": "深淵詞綴（{lord}）：僅能透過褻瀆取得",
+  "Abyssal modifier: only from desecration": "深淵詞綴：僅能透過褻瀆取得",
+  "Can be added by:": "可由以下方式新增：",
+  "can't add (no tier of level {level}+)": "無法新增（沒有等級 {level}+ 的階層）",
+  "can't add (not in its pool)": "無法新增（不在其詞綴池中）",
+  "Currencies: see what each one can add": "通貨：查看每種通貨能新增什麼",
+  "Price check": "查價",
+  "Runes": "符文",
+  "Price": "價格",
+  "the item's": "物品的",
+  "from": "從",
+  "to": "到",
+  "Pin": "釘選",
+  "None": "無",
+  "Remove": "移除",
+  "Save": "儲存",
+  "Read on screen": "在畫面上讀取",
+  "1 good modifier": "1 個好詞綴",
+  "{n} good modifiers": "{n} 個好詞綴",
+  "1 fair": "1 個尚可",
+  "{n} fair": "{n} 個尚可",
+  "1 low tier": "1 個低階層",
+  "{n} low tiers": "{n} 個低階層",
+  "Every item": "所有物品",
+  "Your rule: {rule}. Click to change it.": "您的規則：{rule}。點擊以變更。",
+  "Click to mark which tiers of this modifier are wanted, fair or too low for your build.":
+    "點擊以標記此詞綴的哪些階層對您的流派是想要的、尚可的或過低的。",
+  "Red: tiers too low for this build": "紅色：對此流派過低的階層",
+  "Orange: fair tiers": "橙色：尚可的階層",
+  "Green: the tiers you want": "綠色：您想要的階層",
+  "From tier": "從階層",
+  "This isn't a LazyPoe2 settings file.": "這不是 LazyPoe2 的設定檔。",
+  "This file can't be read.": "無法讀取此檔案。",
+  "This file's settings can't be read.": "無法讀取此檔案的設定。",
+  "This file holds no settings.": "此檔案不包含任何設定。",
+  "Setting a mark here switches the item check to \"Global, with exceptions by item type\" (Options → Item check).":
+    "在這裡設定標記會將物品檢查切換為「全域，並依物品類型設定例外」（選項 → 物品檢查）。",
+  "Where this rule applies: every item, or only this item type.": "此規則套用的範圍：所有物品，或僅此物品類型。",
+  "all": "全部",
+  "all tiers": "所有階層",
+  "To tier": "到階層",
+  "Only {type}": "僅限 {type}",
+  "Global": "全域",
+  "Global, with exceptions by item type": "全域，並依物品類型設定例外",
+  "Map check": "地圖檢查",
+  "Crafting": "製作",
+  "Profile": "設定組",
+  "Copy": "複製",
+  "Dangerous": "危險",
+  "Wanted": "想要",
+  "Tablets": "碑牌",
+  "1 dangerous modifier": "1 個危險詞綴",
+  "{n} dangerous modifiers": "{n} 個危險詞綴",
+  "No dangerous modifier": "沒有危險詞綴",
+  "1 wanted modifier": "1 個想要的詞綴",
+  "{n} wanted modifiers": "{n} 個想要的詞綴",
+  "Dangerous for this profile. Click: brick.": "對此設定組危險。點擊：無法進行。",
+  "Brick for this profile: can't run it. Click: wanted.": "對此設定組無法進行。點擊：想要。",
+  "Don't run this map": "不要進行這張地圖",
+  "1 brick modifier": "1 個無法進行的詞綴",
+  "{n} brick modifiers": "{n} 個無法進行的詞綴",
+  "Wanted for this profile. Click: no mark.": "此設定組想要的。點擊：無標記。",
+  "Click: dangerous.": "點擊：危險。",
+  "No modifier: copy it with the mod check shortcut (advanced copy) to see them.":
+    "沒有詞綴：請用詞綴檢查快捷鍵複製（進階複製）以顯示。",
+  "Click a modifier to mark it dangerous for your build, again for brick (can't run it), again for wanted, again to clear it. Your marks are kept for every waystone.":
+    "點擊詞綴可將它標記為對您的流派危險，再點一次為無法進行，再點一次為想要，再點一次則清除。您的標記會套用到所有換界石。",
+  "One profile per build: what's dangerous for one character may be fine for another. The overlay uses the one picked here, and can switch.":
+    "每個流派一個設定組：對某個角色危險的，對另一個可能沒問題。疊加視窗使用這裡選擇的設定組，也可以在其中切換。",
+  "Prices (poe.ninja)": "價格（poe.ninja）",
+  "Turn prices on in Options → Prices to see what the items on screen are worth.":
+    "在「選項 → 價格」中開啟價格，即可查看畫面上物品的價值。",
+  "Tiers for: {item}": "階層對象：{item}",
+  "Item not recognised. Hover it and press {check}, then press {read} again.":
+    "無法辨識物品。請將游標移到物品上並按 {check}，再按一次 {read}。",
+  "Item not recognised. Set a Mod check key in Options → Shortcuts, then use it on the item.":
+    "無法辨識物品。請在「選項 → 快捷鍵」中設定詞綴檢查按鍵，再對物品使用。",
+  "The tier depends on the item.": "階層取決於物品。",
+  "roll {pct}": "骰值 {pct}",
+  "The value read fits no tier: it may be misread.": "讀到的數值不符合任何階層：可能是誤讀。",
+  "needs item level {n}": "需要物品等級 {n}",
+  "No modifier of this item recognised on screen ({n} lines read).": "畫面上沒有辨識到這件物品的詞綴（讀取了 {n} 行）。",
+  "Back to the item": "返回物品",
+  "Show the text read": "顯示讀取的文字",
+  "Hide the text read": "隱藏讀取的文字",
+  "Fractured: no currency can remove or change this modifier.": "破裂：沒有任何通貨能移除或變更此詞綴。",
+  "Fractured": "破裂",
+  "max": "最大",
+  "Tier": "階層",
+  "the item's best tier": "物品的最佳階層",
+  "the item's {n} best tiers": "物品的 {n} 個最佳階層",
+  "Price check: tick what to search on the trade site": "查價：勾選要在交易網站上搜尋的內容",
+  "Weapon": "武器",
+  "Fire DPS": "火焰每秒傷害",
+  "Cold DPS": "冰冷每秒傷害",
+  "Lightning DPS": "閃電每秒傷害",
+  "Armour": "護甲值",
+  "Fire Resistance": "火焰抗性",
+  "Lightning Resistance": "閃電抗性",
+  "total to Fire Resistance": "總火焰抗性",
+  "total to Cold Resistance": "總冰冷抗性",
+  "total to Lightning Resistance": "總閃電抗性",
+  "total to Strength": "總力量",
+  "total to Dexterity": "總敏捷",
+  "total to Intelligence": "總智慧",
+  "copy": "複製",
+  "cut": "剪下",
+  "From": "從",
+  "Unpin (close automatically again)": "取消釘選（恢復自動關閉）",
+  "Pin: keep this window open": "釘選：保持此視窗開啟",
+  "Only modifiers of level {level} or more": "僅等級 {level} 或以上的詞綴",
+  "Only on items of level {level} or less": "僅等級 {level} 或以下的物品",
+  "Total unavailable: one or more prices are missing.": "無法計算合計：缺少一個或多個價格。",
+  "Guaranteed modifiers ({n})": "保證詞綴（{n}）",
+  "The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.":
+    "這件物品已有一個工藝詞綴。物品一次只能有一個，因此遊戲會拒絕。",
+  "The item already has as many Crafted modifiers as it can have, even with the additional one its rune allows.":
+    "即使加上符文允許的額外詞綴，這件物品的工藝詞綴也已達上限。",
+  "The rune that allowed one more Crafted modifier is gone. What the game does with the extra modifier isn't established: it is kept here.":
+    "允許多一個工藝詞綴的符文已不在。遊戲如何處理多出的詞綴尚未確認：這裡予以保留。",
+  "Improves the quality of a martial weapon": "提升武術武器的品質",
+  "Improves the quality of an armour": "提升護甲的品質",
+  "Improves the quality of a wand, staff or sceptre": "提升法杖、長杖或權杖的品質",
+  "Improves the quality of a flask": "提升藥劑的品質",
+  "Quality currency cannot raise this item above 20% quality.": "品質通貨無法將這件物品提升至 20% 以上的品質。",
+  "Improves quality up to 20%.": "最多提升品質至 20%。",
+  "The amount per use depends on the item level; it does not add or remove affixes.":
+    "每次使用的提升量取決於物品等級；不會新增或移除詞綴。",
+  "Replaces a random modifier on a Rare item with a guaranteed modifier": "以一個保證詞綴取代稀有物品上的一個隨機詞綴",
+  "Replaces a random modifier on a Rare basic jewel with a guaranteed Crafted modifier":
+    "以一個保證的工藝詞綴取代稀有基礎珠寶上的一個隨機詞綴",
+  "This currency can't be used on this item.": "此通貨無法用於這件物品。",
+  "Your Unrevealed Desecrated prefix becomes one of these at the Well of Souls: you pick one of the options offered.":
+    "您未揭露的褻瀆前綴會在靈魂之井變成其中之一：您可從提供的選項中選擇一個。",
+  "Your Unrevealed Desecrated suffix becomes one of these at the Well of Souls: you pick one of the options offered.":
+    "您未揭露的褻瀆後綴會在靈魂之井變成其中之一：您可從提供的選項中選擇一個。",
+  "Gnawed": "破碎的",
+  "Preserved": "保存良好的",
+  "Ancient": "古老的",
+  "Essences": "精髓",
+  "Abyssal bones (Desecration)": "深淵遺骸（褻瀆）",
+  "Upgrades a Normal item to a Magic item with 1 modifier": "將一件普通物品升級為帶有 1 個詞綴的魔法物品",
+  "Augments a Magic item with a new random modifier": "為一件魔法物品新增一個隨機詞綴",
+  "Upgrades a Magic item to a Rare item, adding 1 modifier": "將一件魔法物品升級為稀有物品，並新增 1 個詞綴",
+  "Upgrades a Normal item to a Rare item with 4 modifiers": "將一件普通物品升級為帶有 4 個詞綴的稀有物品",
+  "Augments a Rare item with a new random modifier": "為一件稀有物品新增一個隨機詞綴",
+  "Removes a random modifier and augments a Rare item with a new random modifier":
+    "移除稀有物品的一個隨機詞綴，並新增一個隨機詞綴",
+  "Randomises the numeric values of modifiers on an item": "隨機改變一件物品上詞綴的數值",
+  "Removes a random modifier from an item": "移除一件物品的一個隨機詞綴",
+  "Fractures a random modifier on a Rare item with at least 4 modifiers, locking it in place":
+    "將至少有 4 個詞綴的稀有物品的一個隨機詞綴破裂，使其鎖定",
+  "Modifies an item unpredictably and Corrupts it": "以不可預期的方式改變一件物品並使其汙染",
+  "Unpredictably either upgrades a Normal item to Unique rarity or destroys it":
+    "不可預期地將一件普通物品升級為傳奇，或將其摧毀",
+  "Magic to Rare with a guaranteed modifier, or Perfect/Corrupted: replace a modifier on a Rare":
+    "魔法升級為稀有並附帶一個保證詞綴；或完美／汙染精髓：取代稀有物品的一個詞綴",
+  "Adds an Unrevealed Desecrated modifier to a Rare item, revealed at the Well of Souls":
+    "為一件稀有物品新增一個未揭露的褻瀆詞綴，可在靈魂之井揭露",
+  "Corrupted items can't be modified.": "已汙染的物品無法再修改。",
+  "Sanctified items can't be modified.": "聖化的物品無法再修改。",
+  "Mirrored items can't be modified.": "已複製的物品無法再修改。",
+  "Unknown base type.": "不明的基底類型。",
+  "No modifier to reroll.": "沒有可重骰的詞綴。",
+  "Rerolls only the values of the implicit modifiers.": "僅重骰固定詞綴的數值。",
+  "Sanctifies the item: its modifier values are rerolled and then can't be changed again.":
+    "將物品聖化：重骰其詞綴數值，之後無法再變更。",
+  "Rerolls the value of every modifier within its tier range (the range in brackets), except Fractured ones: their values don't change. Tiers don't change.":
+    "在階層範圍內（括號中的範圍）重骰每個詞綴的數值，但破裂詞綴除外：其數值不變。階層不變。",
+  "Rerolls the value of every modifier within its tier range (the range in brackets). Tiers don't change.":
+    "在階層範圍內（括號中的範圍）重骰每個詞綴的數值。階層不變。",
+  "Needs a Magic or Rare item.": "需要魔法或稀有物品。",
+  "Needs a Magic item.": "需要魔法物品。",
+  "Needs a Rare item.": "需要稀有物品。",
+  "Needs a Normal item.": "需要普通物品。",
+  "Needs a Normal or Magic item.": "需要普通或魔法物品。",
+  "Can be removed by: {currencies}": "可由以下通貨移除：{currencies}",
+  "Removes a random eligible non-Fractured modifier.": "隨機移除一個符合條件的非破裂詞綴。",
+  "Exact outcome probabilities are not available.": "沒有確切的結果機率。",
+  "No Desecrated {side} to remove.": "沒有可移除的褻瀆{side}。",
+  "Every {side} is Fractured: none can be removed.": "每個{side}都已破裂：無法移除任何一個。",
+  "Every modifier is Fractured: none can be removed.": "每個詞綴都已破裂：無法移除任何一個。",
+  "No implicit modifier with a value to reroll.": "沒有帶數值可重骰的固定詞綴。",
+  "This omen acts when a bone is used: it does nothing for a modifier that is only left to reveal.":
+    "此預兆在使用骸骨時生效：對僅待揭露的詞綴沒有作用。",
+  "This item has no catalyst quality to consume.": "這件物品沒有可消耗的催化劑品質。",
+  "This omen only takes effect on a Rare item.": "此預兆僅對稀有物品生效。",
+  "This omen only acts on a Perfect or Corrupted Essence, or an Alloy.": "此預兆僅對完美精髓、汙染精髓或合金生效。",
+  "Removes a modifier. Removing some of them may leave no room for the guaranteed one: the chances in this case aren't established, so none is shown.":
+    "移除一個詞綴。移除其中某些可能會沒有空位容納保證詞綴：這種情況的機率尚未確認，因此不顯示。",
+  "The prefixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.":
+    "前綴已滿：新詞綴會取代其中一個。遊戲如何選擇尚未確認，因此不顯示機率。",
+  "The suffixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.":
+    "後綴已滿：新詞綴會取代其中一個。遊戲如何選擇尚未確認，因此不顯示機率。",
+  "The item is full: removes a modifier first. Removing some of them leaves no room for the new one: the chances in this case aren't established, so none is shown.":
+    "物品已滿：會先移除一個詞綴。移除其中某些會沒有空位容納新詞綴：這種情況的機率尚未確認，因此不顯示。",
+  "Your {n} Unrevealed modifiers are revealed one by one at the Well of Souls: for each, you pick one of the options offered on its side.":
+    "您的 {n} 個未揭露詞綴會在靈魂之井逐一揭露：每一個都可從該側提供的選項中選擇一個。",
+  "Click the hidden modifier to reveal": "點擊要揭露的隱藏詞綴",
+  "To be revealed": "待揭露",
+  "The item now has more prefixes or suffixes than it can hold. What the game does then isn't known: the chain stops here.":
+    "物品現在的前綴或後綴超過可容納的數量。遊戲接下來如何處理尚不清楚：流程到此為止。",
+  "Enchantments": "附魔",
+  "State of the items searched": "搜尋物品的狀態",
+  "With or without": "不限",
+  "The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.":
+    "搜尋一開始包含所有物品，不論狀態。已汙染、已複製、聖化與破裂的物品售價可能不同：選擇「是」或「否」來篩選。",
+  "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.":
+    "已汙染、已複製、聖化、破裂：無論您的物品狀態如何，搜尋一開始都不排除任何物品。若只要這些物品或要排除它們，請在清單中選擇「是」或「否」。",
+  "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.":
+    "附魔與滴注的天賦有各自的項目，一開始未勾選：勾選即可搜尋。",
+  "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.":
+    "兩個相反的預兆無法同時啟用：保留最後點擊的那個。對物品沒有作用的預兆會變灰、說明原因，且不計入費用。",
+  "No Desecrated modifier to remove.": "沒有可移除的褻瀆詞綴。",
+  "Desecrated modifiers": "褻瀆詞綴",
+  "Then adds the guaranteed modifier.": "接著新增保證詞綴。",
+  "Removes all your modifiers: the item gets 4 new random ones.": "移除您的所有詞綴：物品會獲得 4 個新的隨機詞綴。",
+  "Removes your lowest level modifier (level {n}, Omen of Whittling).": "移除您等級最低的詞綴（等級 {n}，削切之兆）。",
+  "Removes your lowest level modifier (Omen of Whittling): one of these {n} at random ({chance} each).":
+    "移除您等級最低的詞綴（削切之兆）：從這 {n} 個中隨機一個（各 {chance}）。",
+  "Removes the lowest level modifier (Omen of Whittling): levels unknown here.":
+    "移除等級最低的詞綴（削切之兆）：此處等級不明。",
+  "The removed modifier's family can come back too.": "被移除詞綴的同類詞綴也可能再次出現。",
+  "Removes only a Desecrated modifier.": "僅移除一個褻瀆詞綴。",
+  "No {side} modifier to remove.": "沒有可移除的{side}詞綴。",
+  "No modifier to remove.": "沒有可移除的詞綴。",
+  "Removes two of your {n} {what} at random.": "從您的 {n} 個{what}中隨機移除兩個。",
+  "The item is full: removes one of your {n} modifiers at random first ({chance} each).":
+    "物品已滿：會先從您的 {n} 個詞綴中隨機移除一個（各 {chance}）。",
+  "Removes one of your {n} {what} at random ({chance} each).":
+    "從您的 {n} 個{what}中隨機移除一個（各 {chance}）。",
+  "modifiers": "詞綴",
+  "prefix modifiers": "前綴詞綴",
+  "suffix modifiers": "後綴詞綴",
+  "Already fractured.": "已經破裂。",
+  "Needs at least 4 modifiers that can be fractured (this item has {n}; Desecrated ones don't count).":
+    "需要至少 4 個可破裂的詞綴（這件物品有 {n} 個；褻瀆詞綴不計）。",
+  "Fractures one of your {n} modifiers at random ({chance} each).":
+    "從您的 {n} 個詞綴中隨機破裂一個（各 {chance}）。",
+  "Corrupts the item and always changes it (Omen of Corruption), then it can't be modified again.":
+    "使物品汙染並必定改變它（腐化之兆），之後無法再修改。",
+  "Corrupts the item: unpredictable, it may change it for better or worse, then it can't be modified again.":
+    "使物品汙染：結果不可預期，可能變好或變差，之後無法再修改。",
+  "Turns the item into a random Unique of the same item class.": "將物品變成相同物品類別的隨機傳奇。",
+  "Turns the item into a Unique of this base; the item is not destroyed.": "將物品變成此基底的傳奇；物品不會被摧毀。",
+  "Turns the item into a Unique of this base, or destroys it.": "將物品變成此基底的傳奇，或將其摧毀。",
+  "Flasks, charms and tablets can't be made Rare.": "藥劑、護符與碑牌無法變成稀有。",
+  "No essence applies to this item.": "沒有精髓適用於這件物品。",
+  "No Perfect or Corrupted essence applies to this item.": "沒有完美精髓或汙染精髓適用於這件物品。",
+  "Turns the item Rare and adds the guaranteed modifier.": "將物品變為稀有並新增保證詞綴。",
+  "Removes {side} at random, then adds the guaranteed modifier.": "隨機移除{side}，接著新增保證詞綴。",
+  "a prefix": "一個前綴",
+  "a suffix": "一個後綴",
+  "a modifier": "一個詞綴",
+  "Items with a Desecrated modifier can't be desecrated again.": "帶有褻瀆詞綴的物品無法再次褻瀆。",
+  "This item can't be desecrated.": "這件物品無法褻瀆。",
+  "Only the Preserved {bone} exists for this item.": "這件物品只有保存良好的{bone}可用。",
+  "Reforging (Forgemarks, Bloodvials)": "重鑄（熔爐標記、血瓶）",
+  "Marks modifiers of your choice: the Reforging Bench turns the marks into new Fractured modifiers":
+    "標記您選擇的詞綴：重鑄台會將標記轉變為新的破裂詞綴",
+  "Forgemark": "熔爐標記",
+  "Upgrading": "升級",
+  "Bloodmark": "鮮血標記",
+  "Upgrades the marked modifier by one tier instead of replacing it": "將標記的詞綴提升一個階層，而不是取代它",
+  "Replaces a suffix with an exclusive Bloodforged modifier (one per item)":
+    "以一個獨有的血鍛詞綴取代一個後綴（每件物品一個）",
+  "Reforging materials can't be used on this item.": "重鑄材料無法用於這件物品。",
+  "No such material for this item.": "這件物品沒有這種材料。",
+  "Items with a Fractured modifier can't be marked.": "帶有破裂詞綴的物品無法標記。",
+  "Reforge the item at the Reforging Bench to reveal the marks.": "在重鑄台重鑄物品以揭露標記。",
+  "No modifier to mark.": "沒有可標記的詞綴。",
+  "Mark a modifier of your choice: reforging upgrades it by one tier instead of replacing it.":
+    "標記您選擇的一個詞綴：重鑄會將它提升一個階層，而不是取代它。",
+  "No suffix to mark.": "沒有可標記的後綴。",
+  "Bloodforged modifiers need an item of level 65 or more.": "血鍛詞綴需要等級 65 或以上的物品。",
+  "No Bloodforged modifier can roll on this item.": "這件物品無法骰出任何血鍛詞綴。",
+  "Only one Bloodmark per item.": "每件物品只能有一個鮮血標記。",
+  "Reforging turns it into one of these Bloodforged modifiers, Fractured.": "重鑄會將它變成以下其中一個破裂的血鍛詞綴。",
+  "Both Bloodvials work on amulets: whether each has its own list isn't confirmed, so this is every Bloodforged modifier for amulets.":
+    "兩種血瓶都可用於項鍊：它們是否各有清單尚未確認，因此這裡列出項鍊的所有血鍛詞綴。",
+  "Replaces a suffix of your choice with a Bloodmark.": "以鮮血標記取代您選擇的一個後綴。",
+  "Replaces the modifiers you choose with Forgemarks: as many as you like.": "以熔爐標記取代您選擇的詞綴：數量不限。",
+  "Reforging turns each Forgemark into a random Fractured modifier of the same kind (a prefix stays a prefix), from these.":
+    "重鑄會將每個熔爐標記變成同類型的隨機破裂詞綴（前綴仍為前綴），來自以下清單。",
+  "The marked modifier's family can come back too.": "被標記詞綴的同類詞綴也可能再次出現。",
+  "Only on items of level {level} or less.": "僅適用於等級 {level} 或以下的物品。",
+  "The {lord} omen only works on weapons and jewellery.": "{lord}預兆僅適用於武器與飾品。",
+  "No desecrated modifier fits these options.": "沒有符合這些選項的褻瀆詞綴。",
+  "Revealed at the Well of Souls: you pick one of the options offered (regular or Abyssal modifiers, marked ◆).":
+    "在靈魂之井揭露：您可從提供的選項中選擇一個（一般或深淵詞綴，以 ◆ 標示）。",
+  "The item is full: a random modifier is removed first.": "物品已滿：會先移除一個隨機詞綴。",
+  "Omen of Abyssal Echoes: you can reroll the options once.": "深淵迴響之兆：您可以重骰選項一次。",
+  "Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item.":
+    "腐敗之兆：以最多 6 個未揭露詞綴取代所有詞綴，並使物品汙染。",
+  "Guaranteed {lord} modifier (weapons and jewellery).": "保證為{lord}詞綴（武器與飾品）。",
+  "The current modifiers are replaced: the item gets 4 new random ones.":
+    "目前的詞綴會被取代：物品獲得 4 個新的隨機詞綴。",
+  "Omen: the item gets the maximum number of prefixes.": "預兆：物品獲得最多數量的前綴。",
+  "Omen: the item gets the maximum number of suffixes.": "預兆：物品獲得最多數量的後綴。",
+  "No free affix: a Magic item has 1 prefix and 1 suffix at most.": "沒有空位：魔法物品最多 1 個前綴與 1 個後綴。",
+  "Omen: adds a modifier of the same type as an existing one.": "預兆：新增一個與現有詞綴同類型的詞綴。",
+  "No free affix on the side the omens allow.": "預兆允許的一側沒有空位。",
+  "No free affix: {n} prefixes and {n2} suffixes at most.": "沒有空位：最多 {n} 個前綴與 {n2} 個後綴。",
+  "Omen: adds two modifiers, but only one affix is free here: the second one may not fit.":
+    "預兆：新增兩個詞綴，但這裡只有一個空位：第二個可能放不下。",
+  "Omen: adds two modifiers.": "預兆：新增兩個詞綴。",
+  "Omen: catalyst quality is consumed to favour its modifier type.": "預兆：消耗催化劑品質以提高其詞綴類型的機率。",
+  "No {side} to remove.": "沒有可移除的{side}。",
+  "Removes the lowest level modifier first: its family can come back too.":
+    "會先移除等級最低的詞綴：其同類詞綴也可能再次出現。",
+  "Removes a random {side} first: the removed one's family can come back too.":
+    "會先隨機移除一個{side}：被移除者的同類詞綴也可能再次出現。",
+  "modifier": "詞綴",
+  "No modifier of level {level}+ can roll on this item.": "沒有等級 {level}+ 的詞綴能在這件物品上骰出。",
+  "Downloading… {percent}%": "下載中… {percent}%",
+  "Go to hideout": "前往藏身處",
+  "Development build: set it in the installed LazyPoe2, or this build would start with Windows.":
+    "開發版本：請在已安裝的 LazyPoe2 中設定，否則會是這個版本隨 Windows 啟動。",
+  "Search the options…": "搜尋選項…",
+  "Search the options": "搜尋選項",
+  "Nothing found": "找不到任何項目",
+  "Currency bar": "通貨列",
+  "One currency at a time: clicking one unticks the other": "一次一種通貨：點擊一種會取消另一種",
+  "Several at once: their lists are combined": "同時多種：合併它們的清單",
+  "Ticked in the overlay's currency bar when an item is shown, if it can be used on it: one at most, as the bar takes one at a time.":
+    "顯示物品時，若可用於該物品，便會在疊加視窗的通貨列中勾選：最多一種，因為通貨列一次只接受一種。",
+  "None by default": "預設無",
+  "Strike through the modifiers a currency would remove": "劃掉通貨會移除的詞綴",
+  "seconds": "秒",
+  "Previous result (Shift + Enter)": "上一個結果（Shift + Enter）",
+  "Next result (Enter)": "下一個結果（Enter）",
+  "The author in game:": "作者的遊戲角色：",
+  "Bad gear": "差的裝備",
+  "Awesome gear": "極佳裝備",
+  "Buttons on equipment: \"This is my gear\" saves the item shown as the one you wear (one per slot, three rings for the Ritualist), \"Compare\" puts it side by side with the item shown. Saving is done by hand only: reading what your character wears from the game would break GGG's rules. A shortcut can open the comparison (Options → Shortcuts, not set by default).":
+    "裝備上的按鈕：「這是我的裝備」會將顯示的物品儲存為您穿戴的裝備（每個欄位一件，祭儀師有三枚戒指），「比較」會將它與顯示的物品並排。儲存僅限手動：從遊戲讀取您角色的穿戴會違反 GGG 的規則。可用快捷鍵開啟比較（選項 → 快捷鍵，預設未設定）。",
+  "Copies the hovered item and compares it with the one you saved as yours (\"This is my gear\" on an item). Not set by default: the Compare button on the item does the same.":
+    "複製游標所指的物品，並與您儲存為自己裝備的那件比較（物品上的「這是我的裝備」）。預設未設定：物品上的「比較」按鈕效果相同。",
+  "Choose which sections appear in Options.": "選擇「選項」中要顯示的區段。",
+  "Customize sections": "自訂區段",
+  "Show all sections": "顯示所有區段",
+  "Check a section to show it; uncheck it to hide it. Hidden sections keep their settings, features and shortcuts active.":
+    "勾選區段以顯示，取消勾選以隱藏。隱藏的區段其設定、功能與快捷鍵仍然有效。",
+  "Use Show all sections to make every section visible again.": "使用「顯示所有區段」可讓所有區段再次顯示。",
+  "Unknown item": "不明物品",
+  "My saved gear:": "我儲存的裝備：",
+  "None yet: copy your own item in game, then click \"This is my gear\" on it.":
+    "尚無：請在遊戲中複製自己的物品，再對它按「這是我的裝備」。",
+  "Forget this item (save another one from the overlay)": "忘記這件物品（可從疊加視窗儲存另一件）",
+  "Remove all": "全部移除",
+  "Verdicts (score from … to …; an empty box has no limit):": "評價（分數從 … 到 …；空白欄位表示無限制）：",
+  "no min": "無最小值",
+  "no max": "無最大值",
+  "Colour of this verdict": "此評價的顏色",
+  "Overlay colours:": "疊加視窗顏色：",
+  "Most frequent tier mark (★ ⚠ ⛔)": "最常見的階層標記（★ ⚠ ⛔）",
+  "Title bar": "標題列",
+  "Border": "邊框",
+  "Already used by the other colour": "已被另一個顏色使用",
+  "Every modifier's tiers are worth points: 100 for T1, 90 for T2, 80 for T3… The item's score is the sum of its modifiers' points, shown at the top of the item with a verdict, and on the price check's listings. Change a modifier's points in its \"pts\" box (the best tier's points, each lower tier 10% less; \"per tier\" to type them one by one, 0 to ignore it).":
+    "每個詞綴的階層都有分數：T1 為 100，T2 為 90，T3 為 80…物品的分數是所有詞綴分數的總和，會連同評價顯示在物品頂端，以及查價的刊登清單上。在詞綴的「分」欄位中可變更分數（最佳階層的分數，每低一個階層少 10%；「依階層」可逐一輸入，0 表示忽略）。",
+  "Bad up to 300, Good from 300 to 420, Awesome from 420": "300 以下為差，300 到 420 為好，420 起為極佳",
+  "Default values": "預設值",
+  "Clear all": "全部清除",
+  "This removes every rule of the profile \"{name}\": all the tier marks (★ ⚠ ⛔) and the points you typed, on every item type. It can't be undone.":
+    "這會移除設定組「{name}」的所有規則：所有物品類型的全部階層標記（★ ⚠ ⛔）與您輸入的分數。無法復原。",
+  "Yes, remove everything": "是，全部移除",
+  "Colour the price check's listings by these verdicts (each verdict's listings highlighted, normal or dimmed, as chosen above)":
+    "依這些評價為查價清單上色（每種評價的刊登依上方選擇顯示為醒目、一般或變暗）",
+  "How the price check shows listings with this verdict": "查價如何顯示此評價的刊登",
+  "Listings highlighted": "醒目顯示",
+  "Listings normal": "一般顯示",
+  "Listings dimmed": "變暗顯示",
+  "Points back to 100 for T1, 90 for T2… and verdicts back to 300 / 420. Tier marks (★ ⚠ ⛔) are kept.":
+    "分數恢復為 T1 100、T2 90…評價恢復為 300 / 420。階層標記（★ ⚠ ⛔）會保留。",
+  "Default points": "預設分數",
+  "This removes the points you typed on every modifier of the profile \"{name}\" (back to 100 for T1, 90 for T2…) and sets the verdicts back to 300 / 420. Your tier marks (★ ⚠ ⛔) are kept. It can't be undone.":
+    "這會移除您在設定組「{name}」中為所有詞綴輸入的分數（恢復為 T1 100、T2 90…），並將評價恢復為 300 / 420。您的階層標記（★ ⚠ ⛔）會保留。無法復原。",
+  "Yes, back to the default points": "是，恢復預設分數",
+  "Total gear score: {n}": "裝備總評分：{n}",
+  "{n} items, average {avg}": "{n} 件物品，平均 {avg}",
+  "1 item": "1 件物品",
+  "{a} from the gear score, {b} from the price check": "裝備評分 {a} 個，查價 {b} 個",
+  "Uniques (every type)": "傳奇（所有類型）",
+  "Counted in the gear score": "計入裝備評分",
+  "Scored and coloured in the price check": "在查價中評分並上色",
+  "{n} not scored (types left out)": "{n} 件未評分（排除的類型）",
+  "A type left out of the gear score gets no score or verdict (flasks and charms would always look bad, for example); left out of the price check, its listings are neither scored nor coloured. Left out of both by default: uniques (hard to scale), charms, flasks, coins, tablets and relics.":
+    "排除在裝備評分之外的類型沒有分數或評價（例如藥劑與護符總會看起來很差）；排除在查價之外的類型，其刊登不會評分也不會上色。預設兩者皆排除：傳奇（難以衡量）、護符、藥劑、硬幣、碑牌與聖物。",
+  "⚠ An endgame feature: the scores are made for high-level items. While levelling, almost everything you find will show as \"Bad gear\", which doesn't mean it is: a low-level item has low tiers by nature and can be the best you can get. Turn the gear score off while levelling if it gets in your way.":
+    "⚠ 終局功能：分數是為高等級物品設計的。練等時，您找到的幾乎所有物品都會顯示為「差的裝備」，但這不代表真的差：低等級物品本來階層就低，可能已是您能取得的最好裝備。若覺得干擾，練等時請關閉裝備評分。",
+  "Weapon set not in use: left out of the total": "未使用的武器套組：不計入總分",
+  "Only the set in use counts": "僅計算使用中的套組",
+  "Swap weapon sets, as in game: the other set counts in the total and is compared with":
+    "切換武器套組，與遊戲中相同：另一套會計入總分並用於比較",
+  "Set {n} in use: swap": "正在使用套組 {n}：切換",
+  "Both sets count": "兩套都計入",
+  "Highlight the most expensive line": "醒目顯示最貴的一行",
+  "Colour of the highlight": "醒目顯示的顏色",
+  "Its price label is drawn in this colour, so the best reward of a list (tome, stash tab…) shows at a glance.":
+    "它的價格標籤會以此顏色繪製，讓清單（典籍、倉庫頁…）中最好的獎勵一目了然。",
+  "Rarity searched at first (it can be changed in the price check)": "一開始搜尋的稀有度（可在查價中變更）",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "普通物品搜尋普通，魔法物品搜尋魔法；稀有物品：不篩選稀有度",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "普通（白色）與魔法（藍色）物品會在相同稀有度的物品中搜尋；稀有物品則不限稀有度。可在「稀有度」清單或「選項 → 查價」中變更。",
+  "No rarity filter: magic and rare items alike": "不篩選稀有度：魔法與稀有物品皆可",
+  "The item's own rarity (a magic item: magic items only)": "物品本身的稀有度（魔法物品：僅限魔法物品）",
+  "no key": "無按鍵",
+  "Donate": "贊助",
+  "I have a code": "我有代碼",
+  "Shortcuts": "快捷鍵",
+  "Mod check": "詞綴檢查",
+  "Copies the hovered item and shows the overlay.": "複製游標所指的物品並顯示疊加視窗。",
+  "Keep overlay open (hold)": "保持疊加視窗開啟（按住）",
+  "Hold it while moving the mouse away.": "移開滑鼠時請按住。",
+  "Close overlay": "關閉疊加視窗",
+  "Only active while the overlay is shown.": "僅在顯示疊加視窗時有效。",
+  "Open the LazyPoe2 window": "開啟 LazyPoe2 視窗",
+  "Works anywhere, even outside the game, and the key keeps working in other apps and in the game. Not set by default.":
+    "在任何地方都有效，遊戲外也可以，且該按鍵在其他應用程式與遊戲中仍可使用。預設未設定。",
+  "Not set": "未設定",
+  "Press a key…": "請按下按鍵…",
+  "Clear": "清除",
+  "Reset shortcuts": "重設快捷鍵",
+  "Reset overlay size and position": "重設疊加視窗大小與位置",
+  "\"{key}\" is already used by \"{name}\".": "「{key}」已被「{name}」使用。",
+  "Saved: {name} = {key}": "已儲存：{name} = {key}",
+  "{name}: no shortcut.": "{name}：無快捷鍵。",
+  "Press a key or mouse button… (click the key again to cancel)": "請按下按鍵或滑鼠按鈕…（再次點擊該按鍵可取消）",
+  "Plain left/right clicks need a modifier (Ctrl, Alt or Shift).":
+    "單純的左／右鍵點擊需要搭配輔助鍵（Ctrl、Alt 或 Shift）。",
+  "Overlay size and position reset.": "已重設疊加視窗的大小與位置。",
+  "Shortcuts reset to defaults.": "快捷鍵已重設為預設值。",
+  "Startup and window": "啟動與視窗",
+  "Start with Windows": "隨 Windows 啟動",
+  "LazyPoe2 waits in the tray, ready when you start the game.": "LazyPoe2 會在系統匣中等待，遊戲啟動時即可使用。",
+  "Hot corner": "觸發角落",
+  "Keep the mouse in a corner of any screen to open LazyPoe2.": "將滑鼠停留在任一螢幕的角落即可開啟 LazyPoe2。",
+  "↖ Top left": "↖ 左上",
+  "Top right ↗": "右上 ↗",
+  "Also while the game is in front": "遊戲在前景時也適用",
+  "You can also set a shortcut to open the window, under Shortcuts, or click the tray icon.":
+    "您也可以在「快捷鍵」中設定開啟視窗的快捷鍵，或點擊系統匣圖示。",
+  "Automatic (Windows language)": "自動（Windows 語言）",
+  "Items copied from a French game client are read too, whatever this setting.":
+    "無論此設定為何，從法文遊戲用戶端複製的物品也能讀取。",
+  "Text size": "文字大小",
+  "Background opacity": "背景不透明度",
+  "You can also resize a pinned overlay with the mouse: the text size follows.":
+    "您也可以用滑鼠調整已釘選疊加視窗的大小：文字大小會隨之調整。",
+  "Shown in the overlay": "在疊加視窗中顯示",
+  "Text colours": "文字顏色",
+  "Item's modifiers": "物品的詞綴",
+  "Possible modifiers": "可能的詞綴",
+  "\"Can roll\" titles": "「可骰出」標題",
+  "Titles when a mod is lost": "失去詞綴時的標題",
+  "Default colours": "預設顏色",
+  "In the overlay and the main window.": "用於疊加視窗與主視窗。",
+  "The main window always shows everything.": "主視窗一律顯示所有內容。",
+  "beta": "測試版",
+  "Show the chance of each possible mod": "顯示每個可能詞綴的機率",
+  "From the spawn weights published by poe2db. The chance is for one modifier added by each picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.":
+    "依據 poe2db 公布的出現權重。機率是指每個所選通貨新增一個詞綴時（未選擇時則為任何通貨）。近似值：部分詞綴的權重不明，且遊戲可能已有變更。",
+  "When the overlay is too tall for the game window": "當疊加視窗高度超過遊戲視窗時",
+  "Two columns: prefixes and suffixes side by side, to see everything": "雙欄：前綴與後綴並排，可看到全部內容",
+  "One column: keep the width and scroll": "單欄：保持寬度並捲動",
+  "Mod check (stays open)": "詞綴檢查（保持開啟）",
+  "Same, but the overlay stays open when the mouse moves away: no key to hold.":
+    "功能相同，但移開滑鼠時疊加視窗會保持開啟：不需按住按鍵。",
+  "Hold it, or the mod check key, while moving the mouse away.": "移開滑鼠時請按住此鍵或詞綴檢查按鍵。",
+  "Default currencies": "預設通貨",
+  "Ticked in the overlay's currency bar when an item is shown, if they can be used on it.":
+    "顯示物品時，若可用於該物品，便會在疊加視窗的通貨列中勾選。",
+  "Reset to basic currencies": "重設為基本通貨",
+  "About": "關於",
+  "What's new": "新內容",
+  " · free and open source (GPL-3.0) · it reads the clipboard, Client.txt, the screen when you ask for it, and the data of the trade site and poe.ninja":
+    " · 免費且開放原始碼（GPL-3.0）· 會讀取剪貼簿、Client.txt、您要求時的畫面，以及交易網站與 poe.ninja 的資料",
+  "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.":
+    "本產品與 Grinding Gear Games 沒有任何關聯，亦未獲其認可。",
+  "Checking…": "檢查中…",
+  "Check for updates": "檢查更新",
+  "Check once a day": "每天檢查一次",
+  "Install {version} and restart": "安裝 {version} 並重新啟動",
+  "GitHub page": "GitHub 頁面",
+  "Discord server": "Discord 伺服器",
+  "While the game is in front, {key} is kept for this shortcut: the game and other tools (Exiled Exchange…) no longer receive it. GGG's rules allow one action in the game per key press, and this one already copies the item. Add Ctrl, Alt or Shift to avoid that.{known}":
+    "遊戲在前景時，{key} 會保留給此快捷鍵：遊戲與其他工具（Exiled Exchange…）將不再收到它。GGG 的規則允許每次按鍵在遊戲中執行一個動作，而此快捷鍵已用於複製物品。加上 Ctrl、Alt 或 Shift 即可避免。{known}",
+  " Exiled Exchange uses F5 to go to your hideout.": " Exiled Exchange 使用 F5 前往您的藏身處。",
+  "Record a problem": "記錄問題",
+  " · something goes wrong? Start a recording, do it again, stop, and send the report. It notes what LazyPoe2 does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.":
+    " · 出了問題？開始記錄，重做一次，停止，然後傳送報告。它會記錄 LazyPoe2 的動作（快捷鍵、遊戲視窗、您檢查的物品、疊加視窗顯示的內容），絕不記錄您輸入的內容。",
+  "Start recording": "開始記錄",
+  "Stop the recording": "停止記錄",
+  "Copy the report": "複製報告",
+  "Open the report": "開啟報告",
+  "Stops by itself in {minutes} min.": "{minutes} 分鐘後自動停止。",
+  "Recording. Now do what causes the problem, then come back here and click Stop.":
+    "記錄中。現在請重現問題，再回到這裡按「停止」。",
+  "Recording stopped. Click \"Copy the report\" and paste it (Ctrl + V) on Discord or GitHub.":
+    "已停止記錄。按「複製報告」並貼到（Ctrl + V）Discord 或 GitHub。",
+  "Report copied. Paste it (Ctrl + V) on Discord or GitHub. It holds what LazyPoe2 did and the items you checked, nothing else: read it before posting.":
+    "已複製報告。請貼到（Ctrl + V）Discord 或 GitHub。其中僅包含 LazyPoe2 的動作與您檢查的物品，沒有其他內容：發布前請先閱讀。",
+  "Send feedback": "傳送意見回饋",
+  "Copy diagnostic info": "複製診斷資訊",
+  "Open the log": "開啟記錄檔",
+  "LazyPoe2 is free. If it saves you time, a small donation of any amount helps keep it going, and gets you a code that removes this button.":
+    "LazyPoe2 是免費的。如果為您節省了時間，任何金額的小額贊助都有助於它持續下去，並會提供您移除此按鈕的代碼。",
+  "Donate with PayPal": "用 PayPal 贊助",
+  "I donated: remove the button": "我已贊助：移除此按鈕",
+  "Name or e-mail used for the donation": "贊助時使用的名稱或電子郵件",
+  "Remove the button": "移除此按鈕",
+  "Diagnostic info copied. Paste it (Ctrl + V) in your bug report on GitHub. It has your settings and the end of the log, nothing personal: read it before posting.":
+    "已複製診斷資訊。請貼到（Ctrl + V）您在 GitHub 的問題回報中。其中包含您的設定與記錄檔的結尾，沒有個人資料：發布前請先閱讀。",
+  "Donate button removed. Thanks a lot for supporting LazyPoe2!": "已移除贊助按鈕。非常感謝您支持 LazyPoe2！",
+  "This code doesn't match this name or e-mail. Check both, as written in the e-mail you received.":
+    "此代碼與名稱或電子郵件不符。請依照您收到的郵件內容核對兩者。",
+  "Version {version} is available.": "版本 {version} 已可使用。",
+  "Chat commands": "聊天指令",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "隨機決定的詞綴：數值，例如 增加295(200-300)%護甲值，或選項，例如 賦予低階熔火親和（其他詞綴在每件上都相同）",
+  "All of them": "全部",
+  "None: searched by its name only": "無：僅以名稱搜尋",
+  "best tiers (0: none)": "個最佳階層（0：無）",
+  "Open pathofexile.com": "開啟 pathofexile.com",
+  "Main": "主要",
+  "Alternate": "替代",
+  "Click to cancel": "點擊以取消",
+  "Click, then press the new key or mouse button": "點擊後按下新的按鍵或滑鼠按鈕",
+  "Your account": "您的帳號",
+  "Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.":
+    "您的 Path of Exile 帳號名稱，包含 # 與 4 位數字：登入後 pathofexile.com 會在左上方顯示（“Logged in as Name#1234”）。僅在這台電腦上使用，用來將您自己刊登的物品排除在價格之外：不會傳送到任何地方，也沒有人會看到。",
+  "Totals, defences and DPS are searched": "搜尋總計、防禦與每秒傷害",
+  "Totals always ticked, whatever the tiers of their modifiers": "無論詞綴階層為何，一律勾選總計",
+  "The item's defences (Armour, Evasion, Energy Shield)": "物品的防禦（護甲、閃避、能量護盾）",
+  "Resistance totals": "抗性總計",
+  "Backup": "備份",
+  "Save your settings to a file, to bring them to another computer or after a reinstall, or share your build profiles (map marks and item rules) with a friend.":
+    "將設定儲存為檔案，以便移到另一台電腦或重新安裝後使用，或與朋友分享您的流派設定組（地圖標記與物品規則）。",
+  "Only the build profiles": "僅流派設定組",
+  "Map marks and item rules, nothing else: imported, they are added next to the profiles already there.":
+    "僅包含地圖標記與物品規則：匯入時會新增到現有設定組旁。",
+  "Leave out personal data": "排除個人資料",
+  "Your account name and supporter code stay out of the file.": "您的帳號名稱與支持者代碼不會寫入檔案。",
+  "Export…": "匯出…",
+  "Import…": "匯入…",
+  "Build profiles exported.": "已匯出流派設定組。",
+  "Settings exported.": "已匯出設定。",
+  "Build profiles added.": "已新增流派設定組。",
+  "Settings imported.": "已匯入設定。",
+  "Build profiles from LazyPoe2 {version}: {names}. They will be added next to yours.":
+    "來自 LazyPoe2 {version} 的流派設定組：{names}。它們會新增到您的設定組旁。",
+  "Settings from LazyPoe2 {version}, with the profiles {names}.":
+    "來自 LazyPoe2 {version} 的設定，包含設定組 {names}。",
+  "They replace all your current settings (shortcuts, overlay, profiles…).":
+    "它們會取代您目前的所有設定（快捷鍵、疊加視窗、設定組…）。",
+  "Travel to the seller's hideout (with your trade-site login, at your own risk)":
+    "前往賣家的藏身處（使用您的交易網站登入，風險自負）",
+  "Travel to the seller's hideout: needs your pathofexile.com login (Options → Price check)":
+    "前往賣家的藏身處：需要您的 pathofexile.com 登入（選項 → 查價）",
+  "To travel to hideouts from here, add your pathofexile.com login in Options → Price check.":
+    "若要從這裡前往藏身處，請在「選項 → 查價」中加入您的 pathofexile.com 登入。",
+  "Travelling…": "前往中…",
+  "The house button travels to the seller's hideout: at your own risk.": "房屋按鈕會前往賣家的藏身處：風險自負。",
+  "The trade site asks to wait: nothing more is sent for {secs} s.": "交易網站要求等待：{secs} 秒內不會再傳送任何內容。",
+  "A travel is already waiting for its answer: this click sent nothing.":
+    "已有一次前往正在等待回應：這次點擊沒有傳送任何內容。",
+  "Travel to hideout is off, or no login is saved: see Options → Price check.":
+    "「前往藏身處」已關閉，或未儲存登入：請見「選項 → 查價」。",
+  "This offer has no travel ticket: open it on the trade site.": "此刊登沒有前往憑證：請在交易網站上開啟。",
+  "No answer from the trade site. The travel may still have started: look at the game before you click again.":
+    "交易網站沒有回應。前往可能仍已開始：再次點擊前請先查看遊戲。",
+  "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
+    "交易網站未接受這次前往：物品可能已售出。沒有再次傳送。",
+  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
+    "交易網站拒絕了您的登入，因此 LazyPoe2 不會再傳送它。若已過期，請在「選項 → 查價」中儲存新的登入。",
+  "Travel to a seller's hideout": "前往賣家的藏身處",
+  "Turned on": "已開啟",
+  "Turned off": "已關閉",
+  "Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.":
+    "在刊登旁加上房屋按鈕：點擊一次即可讓您的角色前往賣家的藏身處。除非您開啟，否則為關閉。",
+  "Turn on": "開啟",
+  "Sign out": "登出",
+  "Trade-site login": "交易網站登入",
+  "With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).": "儲存登入後，您的查價與搜尋會以您的帳號傳送到 www.pathofexile.com。網站因此允許更多次搜尋，但不會更快：5 分鐘內最多 60 次，而非 30 次，每分鐘仍為 15 次（2026 年 12 月 27 日測得；GGG 可能會更改）。",
+  "At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.": "風險自負：GGG 未向其他應用程式公開說明這些搜尋，也未說明這樣使用您的登入，且網站可以將它們與您的帳號連結。若要不使用帳號搜尋，請登出。",
+  "Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.": "您的登入就是 Path of Exile 網站的 POESESSID。它可以存取您的帳號：任何取得它的人都能以您的身分登入。絕不要分享或公開。",
+  "It also needs your trade-site login, above.": "它還需要上方的交易網站登入。",
+  "It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account.": "它只會透過 HTTPS 傳送到 www.pathofexile.com：隨您的每次查價與搜尋及其刊登一起傳送，若您開啟了前往功能，也會在前往時傳送。網站只向已登入的帳號提供前往憑證。",
+  "“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches.": "「登出」會將它從這台電腦刪除並關閉前往功能。「關閉」只會停止前往：登入會保留，供您搜尋使用。",
+  "Turn off": "關閉",
+  "Travel to hideout is off. A saved login stays, for your searches.": "「前往藏身處」已關閉。已儲存的登入會保留，供您搜尋使用。",
+  "Travel to hideout is on.": "「前往藏身處」已開啟。",
+  "Paste it here and click Save. Your next search goes with your account.": "貼到這裡並點擊「儲存」。您的下一次搜尋會使用您的帳號。",
+  "Login deleted from this PC. Travel to hideout is off.": "登入已從這台電腦刪除。「前往藏身處」已關閉。",
+  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.": "預設關閉，風險自負：請閱讀「選項 → 查價」中的警告與「關於此事的更多資訊」。在該處儲存您的交易網站登入，然後勾選方塊並開啟前往功能。",
+  "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.": "在同一處的「關閉」會移除按鈕，並保留您的登入供搜尋使用。「登出」會刪除登入並關閉前往功能。",
+  "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.": "選用：在「選項 → 查價」儲存您的交易網站登入，您的查價與搜尋就會使用您的帳號。前往賣家的藏身處是另一個選項，預設關閉。",
+  "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.": "網站識別帳號時，會允許更多次搜尋，但不會更快：5 分鐘內最多 60 次，而非 30 次，但每分鐘仍為 15 次（2026 年 12 月 27 日測得）。這並非保證：GGG 可能會更改這些限制，您仍可能需要等待。",
+  "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.": "風險自負：GGG 未向其他應用程式公開說明這樣使用登入。它可以存取您的帳號：絕不要分享。「登出」會將它從這台電腦刪除，之後的搜尋不使用帳號。",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "選用功能，預設關閉，風險自負：刊登旁的房屋按鈕。這需要您儲存在「選項 → 查價」的交易網站登入；關閉前往功能後，該登入會保留供您搜尋使用。GGG 未向其他應用程式公開說明此功能，您的帳號可能受到處分。開啟前請先閱讀「選項 → 查價」。",
+  "Where do I find it?": "在哪裡可以找到？",
+  "In your browser, open pathofexile.com and log in.": "在您的瀏覽器中開啟 pathofexile.com 並登入。",
+  "Press F12 to open the developer tools.": "按 F12 開啟開發人員工具。",
+  "Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.":
+    "Chrome、Edge、Opera、Brave：Application 分頁 → Cookies → https://www.pathofexile.com。Firefox：Storage 分頁 → Cookies → https://www.pathofexile.com。",
+  "Find the line named POESESSID and copy its value (32 letters and digits).":
+    "找到名為 POESESSID 的一行並複製其值（32 個字母與數字）。",
+  "Logging out of the website makes this login stop working.": "登出網站會使此登入失效。",
+  "Travel to hideout is on. It also needs your login, above.": "「前往藏身處」已開啟。它還需要上方的登入。",
+  "Login saved on this PC.": "登入已儲存在這台電腦上。",
+  "Tick the box first.": "請先勾選方塊。",
+  "This doesn't look like a POESESSID (32 letters and digits).": "這看起來不像 POESESSID（32 個字母與數字）。",
+  "Windows could not encrypt it.": "Windows 無法將它加密。",
+  "⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.":
+    "⚠ 風險自負。此按鈕使用了 Path of Exile 網站中 GGG 未向其他應用程式公開說明的部分。GGG 的規則禁止對這些部分進行逆向工程，並表示違反規則可能導致開發者與使用者的帳號遭到關閉。LazyPoe2 無法保護您免於此風險，也無法承擔責任。",
+  "I understand that my account could be sanctioned or banned, and I turn this on at my own risk.":
+    "我了解我的帳號可能受到處分或封鎖，並自行承擔風險開啟此功能。",
+  "More information about this": "關於此事的更多資訊",
+  "Does GGG name this button?": "GGG 有提到這個按鈕嗎？",
+  "No. We found no official text that names or bans a “Travel to Hideout” button in an overlay. We found none that allows it either.":
+    "沒有。我們找不到任何提及或禁止疊加視窗中「前往藏身處」按鈕的官方文字，也找不到任何允許它的官方文字。",
+  "What GGG's rules say (exact quotes)": "GGG 的規則怎麼說（原文引用）",
+  "Our translation:": "我們的翻譯：",
+  "Developer docs": "開發者文件",
+  "Requests for access to any other internal website APIs or in-game resources will be denied. It is against our Terms of Use (section 7i) to reverse-engineer endpoints outside of this documentation.":
+    "要求存取任何其他內部網站 API 或遊戲內資源的請求將被拒絕。對本文件以外的端點進行逆向工程違反我們的使用條款（第 7i 條）。",
+  "Introducing features against these guidelines or our Terms of Use can result in account termination for you as well as your users.":
+    "加入違反這些準則或我們使用條款的功能，可能導致您以及您的使用者的帳號遭到終止。",
+  "The resulting function may only perform one action that interacts with the game":
+    "最終的功能只能執行一個與遊戲互動的動作",
+  "Terms of Use (clause 7: what is forbidden without GGG's written approval; clause 17: closing an account)":
+    "使用條款（第 7 條：未經 GGG 書面許可而禁止的事項；第 17 條：關閉帳號）",
+  "Utilise any automated software or 'bots' in relation to your access or use of the Website, Materials or Services.":
+    "在存取或使用網站、素材或服務時，使用任何自動化軟體或「機器人」。",
+  "Knowingly perform any actions that may cause the computers used to support the Website, Materials and Services (the \"Servers\") to become overloaded or crash.":
+    "故意進行任何可能導致支援網站、素材與服務的電腦（「伺服器」）過載或當機的行為。",
+  "Grinding Gear Games will not be required to provide you with prior notice or explanation":
+    "Grinding Gear Games 無須事先通知您或向您說明",
+  "GGG's announcement about POESESSID, 14 December 2022": "GGG 關於 POESESSID 的公告，2022 年 12 月 14 日",
+  "The secure way of granting tools access to your data is via OAuth.": "讓工具存取您資料的安全方式是透過 OAuth。",
+  "sharing any login information with other people is specifically against Path of Exile's terms of use":
+    "與他人分享任何登入資訊明確違反 Path of Exile 的使用條款",
+  "GGG staff on the forum, 16 February 2024": "GGG 員工於論壇，2024 年 2 月 16 日",
+  "Unfortunately, we cannot comment on the legality of third-party tools": "很遺憾，我們無法就第三方工具的合法性發表意見",
+  "How the button works": "按鈕如何運作",
+  "One click sends one request to the official trade site with your own login, as the site's own button does. No travel is asked for without your click, and nothing is sent again by itself.":
+    "點擊一次會以您自己的登入向官方交易網站傳送一次請求，與網站本身的按鈕相同。沒有您的點擊就不會要求前往，也不會自行重新傳送。",
+  "The address it uses isn't in GGG's list of documented APIs.": "它使用的位址不在 GGG 已公開說明的 API 清單中。",
+  "It uses your login to the site (POESESSID), not OAuth.": "它使用您的網站登入（POESESSID），而不是 OAuth。",
+  "GGG's list of documented APIs": "GGG 已公開說明的 API 清單",
+  "What this means (our reading, not GGG's words)": "這代表什麼（我們的解讀，並非 GGG 的原話）",
+  "The most likely problem is the undocumented address, whatever the number of clicks. One click for one travel avoids automation; it does not make the address allowed.":
+    "最可能的問題是未公開說明的位址，與點擊次數無關。一次點擊對應一次前往可避免自動化，但不會使該位址獲得允許。",
+  "We don't know of a ban given for this. That proves nothing: there may have been some.":
+    "我們不知道有人因此被封鎖。這不能證明什麼：可能曾經發生過。",
+  "The safest choice": "最安全的選擇",
+  "Leave it off, and use the button on the official trade site.": "保持關閉，並使用官方交易網站上的按鈕。",
+  "What LazyPoe2 does with your login": "LazyPoe2 如何處理您的登入",
+  "It is encrypted on this PC: only your Windows account can read it.":
+    "它在這台電腦上加密：只有您的 Windows 帳戶能讀取。",
+  "The trade site limits searches: try again in {min} min {secs} s.":
+    "交易網站限制搜尋次數：請在 {min} 分 {secs} 秒後再試。",
+  "The wait asked by the trade site is over: you can search again.":
+    "交易網站要求的等待已結束：您可以再次搜尋。",
+  "Same search as {age} ago: result reused, nothing sent.":
+    "與 {age}前的搜尋相同：沿用原結果，未傳送任何內容。",
+  "Searched {age} ago.":
+    "{age}前搜尋。",
+  "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
+    "將此搜尋再次傳送到交易網站，以取得目前的刊登。這會計入網站的次數限制。",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "登入未被識別或已過期：搜尋不會使用您的帳號。請在「選項 → 查價」中儲存新的登入。",
+  "Searches: with your account.":
+    "搜尋：使用您的帳號。",
+  "Searches: with your account, recognised by the trade site.":
+    "搜尋：使用您的帳號，交易網站已識別。",
+  "Searches: without an account.":
+    "搜尋：不使用帳號。",
+  "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
+    "短時間內再次進行相同的搜尋，會顯示相同的結果及其經過時間，且不會傳送任何內容：「重新整理」會再次詢問交易網站。網站要求等待時，會顯示剩餘秒數。",
+  "It is never written in the logs, the exported files or the diagnostic info.":
+    "它絕不會寫入記錄檔、匯出的檔案或診斷資訊。",
+  "Official pages read on 23 December 2026: they may have changed since.":
+    "官方頁面閱讀於 2026 年 12 月 23 日：之後可能已有變更。",
+  "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.":
+    "接著，房屋按鈕會顯示在立即購買的刊登與交易所的賣家旁。點擊一次傳送一次前往請求；沒有您的點擊就不會傳送。",
+  "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.":
+    "當交易網站拒絕或要求等待時，LazyPoe2 會告知，且不會自行重試。",
+  "The file also holds an account name.": "檔案中也包含一個帳號名稱。",
+  "Your account name and supporter code stay as they are.": "您的帳號名稱與支持者代碼會保持不變。",
+  "Add them": "新增它們",
+  "Replace my settings": "取代我的設定",
+  "global: {rule}": "全域：{rule}",
+  "The global rule applies here, until you set one for this item type.": "此處套用全域規則，直到您為此物品類型設定規則。",
+  "Mark the tiers of a modifier ★ green (wanted), ⚠ orange (fair) or ⛔ red (too low): the overlay colours them, with a summary at the top of the item. Each mark has a tier range (\"from\" and \"to\"; one box for one tier, none for every tier), and any can stay off. Click a modifier in the overlay, or set it here.":
+    "為詞綴的階層標記 ★ 綠色（想要）、⚠ 橘色（尚可）或 ⛔ 紅色（太低）：疊加視窗會為其上色，並在物品頂端顯示摘要。每個標記都有階層範圍（「從」與「到」；只填一格代表一個階層，皆不填代表所有階層），且任一標記都可保持關閉。點擊疊加視窗中的詞綴，或在這裡設定。",
+  "Build profiles": "流派設定組",
+  "One profile per build: what's dangerous or good for one character may not be for another. Each profile has its own map marks and item rules; the map check and the item check use the active one.":
+    "每個流派一個設定組：對某個角色危險或有利的詞綴，對另一個角色可能不然。每個設定組都有自己的地圖標記與物品規則；地圖檢查與物品檢查使用啟用中的那一個。",
+  "Active profile": "啟用中的設定組",
+  "A new profile with the same marks and rules": "具有相同標記與規則的新設定組",
+  "{marks} map marks · {rules} item rules": "{marks} 個地圖標記 · {rules} 條物品規則",
+  "Create, copy or rename profiles in Build profiles.": "在「流派設定組」中建立、複製或重新命名設定組。",
+  "Colour each modifier by its tier": "依階層為每個詞綴上色",
+  "One rule per modifier, for every item.": "每個詞綴一條規則，適用於所有物品。",
+  "One rule per modifier, and other tiers for some item types (life on helmets…).":
+    "每個詞綴一條規則，部分物品類型使用其他階層（頭盔上的生命…）。",
+  "By item type": "依物品類型",
+  "Separate rules for each item type: helmets, gloves, bows…": "每種物品類型各有規則：頭盔、手套、弓…",
+  "Rules for": "規則適用於",
+  "Every item (global rules)": "所有物品（全域規則）",
+  "Only with a rule": "僅有規則的",
+  "{n} rules": "{n} 條規則",
+  "Rules for {type} replace the global ones on that item type. Without one, the global rule applies (shown greyed).":
+    "{type}的規則會在該物品類型上取代全域規則。若沒有，則套用全域規則（以灰色顯示）。",
+  "{n} tiers at most": "最多 {n} 個階層",
+  "Profile {n}": "設定組 {n}",
+  "Delete": "刪除",
+  "Waystones": "換界石",
+  "Search a modifier…": "搜尋詞綴…",
+  "Only marked": "僅已標記",
+  "Clear marks": "清除標記",
+  "Click again to delete": "再次點擊以刪除",
+  "Click again to clear": "再次點擊以清除",
+  "No modifier matches.": "沒有符合的詞綴。",
+  "Name of this profile": "此設定組的名稱",
+  "Brick: can't run it with this build": "無法進行：此流派無法通過",
+  "Show the map check for waystones and tablets": "對換界石與碑牌顯示地圖檢查",
+  "With the mod check shortcut, a waystone or tablet opens on its map check: bricks (can't run it) in red, dangerous modifiers in orange, wanted ones in green. Tabs switch to crafting or price. Click a modifier in the overlay, or here, to mark it.":
+    "使用詞綴檢查快捷鍵時，換界石或碑牌會開啟地圖檢查：無法進行的為紅色、危險的詞綴為橘色、想要的為綠色。分頁可切換到製作或價格。點擊疊加視窗中或這裡的詞綴即可標記。",
+  "Read the screen ({key})": "讀取畫面（{key}）",
+  "For what can't be copied. On the Well of Souls: the tier of each option, for the item shown on screen. On the Runeshape tome: the price of each rune beside its line, until you press a key, click or scroll (10 seconds at most). LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.":
+    "用於無法複製的內容。在靈魂之井：顯示畫面上物品每個選項的階層。在符文塑形典籍：在每行旁顯示每個符文的價格，直到您按下按鍵、點擊或捲動（最多 10 秒）。LazyPoe2 僅在您按下按鍵時以 Windows 的文字辨識讀取畫面，不會向遊戲傳送任何內容。關閉後，該按鍵會還給遊戲。",
+  "Read the screen (experimental)": "讀取畫面（實驗性）",
+  "For what can't be copied: the tiers of the Well of Souls' options, the prices of the Runeshape tome's runes. Nothing is sent to the game. Turn it on or off in Options → Experimental.":
+    "用於無法複製的內容：靈魂之井選項的階層、符文塑形典籍的符文價格。不會向遊戲傳送任何內容。可在「選項 → 實驗性」中開啟或關閉。",
+  "Price check bars": "查價列",
+  "As the settings below say (tiers, totals, uniques)": "依照下方的設定（階層、總計、傳奇）",
+  "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.":
+    "「全部」或「無」會覆蓋下方所有查價設定：階層、總計、一律勾選的總計與傳奇都會被忽略。「僅基底」仍只搜尋基底。",
+  "None of them": "全部不勾選",
+  "Total maximum Life": "最大生命總計",
+  "Attribute totals (Strength, Dexterity, Intelligence)": "能力值總計（力量、敏捷、智慧）",
+  "Only these total rows, never the modifiers themselves. Unticked: a total is ticked when one of its modifiers is.":
+    "僅這些總計列，絕不包含詞綴本身。未勾選時：當總計中的某個詞綴被勾選，該總計也會被勾選。",
+  "By total: life, resistances, Evasion, DPS… as the trade site adds them up (any item with as much, however it gets it)":
+    "依總計：生命、抗性、閃避、每秒傷害…與交易網站的加總方式相同（任何達到相同數值的物品，不論來源）",
+  "By modifier: the same modifiers as the item": "依詞綴：與物品相同的詞綴",
+  "Both: the total and the modifiers (fewest results)": "兩者：總計與詞綴（結果最少）",
+  "The 10 cheapest (recommended)": "最便宜的 10 件（建議）",
+  "The 20 cheapest": "最便宜的 20 件",
+  "Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.":
+    "每次查價是在交易網站上的一次搜尋，加上每 10 個價格一次請求。網站會限制接受的次數：LazyPoe2 會遵守其限制，並在需要等待時告知。若要查看更多，請在交易網站開啟搜尋。",
+  "A new check while an overlay is pinned": "已釘選疊加視窗時的新檢查",
+  "Opens another overlay: the pinned one stays, to compare items (pin the new one too to keep both)":
+    "開啟另一個疊加視窗：已釘選的會保留，以便比較物品（將新的也釘選即可同時保留兩者）",
+  "Shows the new item in the pinned overlay": "在已釘選的疊加視窗中顯示新物品",
+  "Modifiers ticked at first (price check, Alt + F)": "一開始勾選的詞綴（查價，Alt + F）",
+  "Otherwise": "否則",
+  "When the item has no modifier of these tiers. For example with 2 best tiers, an item with T4, T3 and T9 modifiers gets its T3 and T4 ones ticked.":
+    "當物品沒有這些階層的詞綴時。例如設為 2 個最佳階層時，具有 T4、T3 與 T9 詞綴的物品會勾選 T3 與 T4。",
+  "Go to hideout (/hideout)": "前往藏身處（/hideout）",
+  "Types /hideout in the game's chat and sends it. If Exiled Exchange also sends /hideout with this key, keep only one of them.":
+    "在遊戲聊天中輸入 /hideout 並傳送。如果 Exiled Exchange 也用此按鍵傳送 /hideout，請只保留其中一個。",
+  "One key press or one click sends one command or one message, once: LazyPoe2 opens the game's chat, pastes the text and sends it.": "按一次鍵或點擊一次只傳送一個指令或一則訊息，且只傳送一次：LazyPoe2 會開啟遊戲聊天、貼上文字並傳送。",
+  "Nothing is on by default, and each one has its own switch.": "預設全部關閉，且各有自己的開關。",
+  "Turn on the /hideout shortcut": "開啟 /hideout 快捷鍵",
+  "{key} is Windows' own \"{action}\" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.":
+    "{key} 是 Windows 本身的「{action}」快捷鍵：遊戲在前景時，LazyPoe2 會從遊戲聊天與其他工具奪走它（Exiled Exchange 使用 Ctrl + V 貼上 /hideout 等聊天指令）。請選擇其他按鍵。",
+  "paste": "貼上",
+  "select all": "全選",
+  "undo": "復原",
+  "redo": "重做",
+  "{key} is the game's own item copy, which LazyPoe2 sends itself. Pick another key.":
+    "{key} 是遊戲本身的物品複製鍵，由 LazyPoe2 自行傳送。請選擇其他按鍵。",
+  "Tip: use keys that no other overlay or tool already uses (Exiled Exchange, Path of Building…). Two programs listening to the same key can get in each other's way.":
+    "提示：請使用沒有其他疊加視窗或工具使用的按鍵（Exiled Exchange、Path of Building…）。兩個程式監聽同一按鍵可能互相干擾。",
+  "Language and window": "語言與視窗",
+  "Price check: press Alt + F on an item in game (or click the magnifier at the top of the overlay) and tick, in the overlay, what to search; then open it on the trade site. Alt + T opens the search straight in your browser. Both search in the league chosen at the top of the options.":
+    "查價：在遊戲中對物品按 Alt + F（或點擊疊加視窗頂端的放大鏡），在疊加視窗中勾選要搜尋的內容，然後在交易網站開啟。Alt + T 會直接在瀏覽器中開啟搜尋。兩者都在選項頂端選擇的聯盟中搜尋。",
+  "Items searched": "搜尋的物品",
+  "Any item of the same kind (any body armour, any ring…): more results, a better idea of the price":
+    "任何同類物品（任何胸甲、任何戒指…）：結果更多，更能掌握價格",
+  "Only the same base (Adorned Coat…)": "僅相同基底（飾裝大衣…）",
+  "Modifier values searched": "搜尋的詞綴數值",
+  "At least the item's exact value": "至少為物品的確切數值",
+  "Close to it: from a share of the item's value": "接近該數值：從物品數值的某個比例起",
+  "{percent}% of it": "其 {percent}%",
+  "For example, +100 to maximum Life is searched from {value}. Small values (under 10) are always searched as they are.":
+    "例如，+100 最大生命會從 {value} 開始搜尋。小數值（低於 10）一律依原值搜尋。",
+  "Listings": "刊登",
+  "As on the trade site. Instant Buyout: items you can buy right away, without whispering the seller.":
+    "與交易網站相同。立即購買：可直接購買的物品，不需密語賣家。",
+  "Click a title to collapse it; drag it, use its arrows or right-click it to move it.":
+    "點擊標題可收合；拖曳、使用箭頭或按右鍵可移動。",
+  "Expand": "擴展",
+  "Collapse": "收合",
+  "Move up": "上移",
+  "Move down": "下移",
+  "Move to the top": "移到最上方",
+  "Move to the bottom": "移到最下方",
+  "Collapse all the others": "收合其他所有區段",
+  "Expand all": "全部展開",
+  "Copies the hovered item and shows the price check in the overlay: tick what to search, then open it on the trade site.":
+    "複製游標所指的物品，並在疊加視窗中顯示查價：勾選要搜尋的內容，然後在交易網站開啟。",
+  "Copies the hovered item and opens its search straight on the official trade site, in your browser, with the price check's usual ticks.":
+    "複製游標所指的物品，並在您的瀏覽器中直接於官方交易網站開啟其搜尋，使用查價平常的勾選項目。",
+  "Minimize": "最小化",
+  "Maximize": "最大化",
+  "Close to the tray": "關閉至系統匣",
+  "LazyPoe2 {version} is available.": "LazyPoe2 {version} 已可使用。",
+  "Install and restart": "安裝並重新啟動",
+  "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
+    "在遊戲中將游標移到物品上並按下：顯示其詞綴的階層、每種通貨還能新增什麼（點擊通貨列中的一種），以及以顏色表示的階層規則。",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "物品在交易網站上的價格，搜尋條件可在疊加視窗中編輯。普通或魔法物品會預先勾選物品等級，以及使基底成為卓越的條件：品質高於 20% 或多出一個插槽。未鑑定的傳奇物品也會列出可能的傳奇物品，每件都有查詢價格的按鈕。點擊以眼睛按鈕開啟的刊登中的一行，即可依該數值由高到低或由低到高排序。",
+  "Opens the item's search on the trade site, in your browser.": "在您的瀏覽器中於交易網站開啟該物品的搜尋。",
+  "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
+    "以詞綴檢查複製的換界石或碑牌：將其詞綴標記為對您的流派無法進行、危險或想要。",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
+    "在符文塑形典籍，顯示每個符文的價格。在通貨倉庫頁，顯示每疊的價值。在靈魂之井，顯示每個選項的階層。實驗性：它會讀取畫面（Windows OCR），可能遺漏或誤讀某一行。",
+  "Types /hideout in the game chat.": "在遊戲聊天中輸入 /hideout。",
+  "Set a key in the Options": "在選項中設定按鍵",
+  "(no key set)": "（未設定按鍵）",
+  "Detailed help: how to use each feature": "詳細說明：如何使用各項功能",
+  "Open the options": "開啟選項",
+  "Build profiles and backup": "流派設定組與備份",
+  "Screen read (experimental)": "讀取畫面（實驗性）",
+  "In game, hover an item and press {key}: the overlay shows its prefixes and suffixes with their tiers, its implicits, enchantments, runes and granted skills, and every modifier that can still roll.":
+    "在遊戲中將游標移到物品上並按 {key}：疊加視窗會顯示其前綴與後綴及階層、固定詞綴、附魔、符文與賦予的技能，以及仍可骰出的所有詞綴。",
+  "Click a currency in the bar on the right (Exalted, Chaos, essences, Abyssal bones…) to see what it can add or remove. Some have versions (Greater, Perfect) and omens.":
+    "點擊右側列中的通貨（崇高石、混沌石、精髓、深淵遺骸…）以查看它能新增或移除什麼。部分通貨有不同版本（高階、完美）與預兆。",
+  "Your tier rules colour the modifiers: click a modifier to mark its tiers ★ good, ⚠ fair or ⛔ low, for every item or only this item type.":
+    "您的階層規則會為詞綴上色：點擊詞綴可將其階層標記為 ★ 好、⚠ 尚可或 ⛔ 低，適用於所有物品或僅此物品類型。",
+  "In the mod check, click the Reforging icon in the currency bar: only the materials your item can use show.":
+    "在詞綴檢查中，點擊通貨列中的「重鑄」圖示：只會顯示您的物品可用的材料。",
+  "Pick Forgemark, Greater, Perfect, Upgrading or Bloodmark: the modifiers you can mark are struck through, and the lists show what reforging can turn them into.":
+    "選擇熔爐標記、高階、完美、升級或鮮血標記：可標記的詞綴會被劃掉，清單會顯示重鑄可將它們變成什麼。",
+  "Hover an item and press {key}: its modifiers show as rows, the best ones already ticked.":
+    "將游標移到物品上並按 {key}：其詞綴會以列顯示，最好的已勾選。",
+  "Untick a row, move a slider or type a value, then search: the cheapest offers show in the overlay.":
+    "取消勾選某列、移動滑桿或輸入數值，然後搜尋：最便宜的刊登會顯示在疊加視窗中。",
+  "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.":
+    "通貨、符文、精髓、碎片…：顯示 poe.ninja 價格與最近 7 天的走勢，以及交易所的賣家。",
+  "Hover an item and press {key}: the same search opens on the official trade site, in your browser.":
+    "將游標移到物品上並按 {key}：相同的搜尋會在您的瀏覽器中於官方交易網站開啟。",
+  "Hover a waystone or a tablet and press {key}: it opens on its map check.":
+    "將游標移到換界石或碑牌上並按 {key}：會開啟其地圖檢查。",
+  "Click a modifier to mark it ⛔ brick (your build can't run it), ⚠ dangerous or ★ wanted: the banner then tells you at a glance if the map is safe.":
+    "點擊詞綴可標記為 ⛔ 無法進行（您的流派無法通過）、⚠ 危險或 ★ 想要：橫幅會讓您一眼看出地圖是否安全。",
+  "Options → Build profiles: one profile per character, each with its own map marks and tier rules.":
+    "選項 → 流派設定組：每個角色一個設定組，各有自己的地圖標記與階層規則。",
+  "Options → Backup: export your settings, or only your profiles to share them with a friend. Your account name and supporter code are left out unless you choose otherwise.":
+    "選項 → 備份：匯出您的設定，或僅匯出設定組與朋友分享。除非您另行選擇，否則不包含您的帳號名稱與支持者代碼。",
+  "Runeshape tome: open it and press {key}: each reward's price shows beside its line. The prices go as soon as you press a key, click or scroll, and after 10 seconds at most. Press {key} again to read the page again.":
+    "符文塑形典籍：開啟它並按 {key}：每個獎勵的價格會顯示在該行旁。您按下按鍵、點擊或捲動時價格就會消失，最多顯示 10 秒。再次按 {key} 可重新讀取頁面。",
+  "Currency tab: open it and press {key}: the price of each stack shows in its cell, the tab's total above, for the tab's own slots (not the free ones at the bottom). “?” is an amount that can't be read for certain, “–” a currency without a price: neither is in the total.":
+    "通貨倉庫頁：開啟它並按 {key}：每疊的價格會顯示在其格子中，倉庫頁的總計顯示在上方，僅計算該頁的專屬欄位（不含底部的自由欄位）。「?」是無法確定讀取的數量，「–」是沒有價格的通貨：兩者都不計入總計。",
+  "Well of Souls: hover the item so that its name shows, then press {key}: each option's tier shows. If the item isn't recognised, hover it and press {mod}, then press {key} again.":
+    "靈魂之井：將游標移到物品上使其名稱顯示，然後按 {key}：每個選項的階層會顯示。若無法辨識物品，請將游標移到它上面並按 {mod}，然後再次按 {key}。",
+  "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.":
+    "它僅在您按下按鍵時以 Windows OCR 讀取畫面：偶爾可能遺漏或誤讀某一行。",
+  "The game can be in English, French or Spanish. A line that could be two modifiers, or a name that isn't certain, gets no tier or price.":
+    "遊戲可以是英文、法文或西班牙文。可能對應兩個詞綴的一行，或不確定的名稱，都不會顯示階層或價格。",
+  "Press {key}: /hideout is typed in the game chat.": "按 {key}：會在遊戲聊天中輸入 /hideout。",
+  "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.":
+    "當您點擊它旁邊、移開滑鼠（按住 {keep} 可保持開啟）、按 {close} 或離開遊戲時，它會關閉。",
+  "The pin keeps it open: then move it and resize it from its edges.": "圖釘可保持它開啟：之後可移動它，並從邊緣調整大小。",
+  "The × at the top right closes it, pinned or not. Other pinned overlays stay open.":
+    "右上角的 × 會關閉它，無論是否釘選。其他已釘選的疊加視窗會保持開啟。",
+  "Every shortcut can be changed in Options → Shortcuts, with a key or a mouse button.":
+    "所有快捷鍵都可在「選項 → 快捷鍵」中變更為按鍵或滑鼠按鈕。",
+  "1 section": "1 個區段",
+  "{n} sections": "{n} 個區段",
+  "Read again when the page changes": "頁面變更時重新讀取",
+  "While price labels are shown, the list (stash tab, tome…) is read again by itself, without pressing the key: at once when its page changes, and every few seconds anyway. Only the list's part of the screen: about a quarter of a second of one processor core each read. Nothing runs once the labels are gone (list closed, or nothing priced left).":
+    "顯示價格標籤期間，清單（倉庫頁、典籍…）會自動重新讀取，不需按鍵：頁面變更時立即讀取，此外每隔幾秒讀取一次。僅讀取畫面中清單的部分：每次約耗用一個處理器核心四分之一秒。標籤消失後（清單已關閉，或沒有可定價的項目）就不再執行。",
+  "Read every": "讀取間隔",
+  "Shorter: prices follow sooner, more processor use (2 s: about an eighth of one core while the labels are shown).":
+    "較短：價格更快跟上，但處理器用量較高（2 秒：顯示標籤期間約占一個核心的八分之一）。",
+  "Shortcuts, build profiles, item and map rules, prices, backup of your settings.":
+    "快捷鍵、流派設定組、物品與地圖規則、價格、設定備份。",
+  "How the overlay closes": "疊加視窗如何關閉",
+  "What LazyPoe2 does": "LazyPoe2 的功能",
+  "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), click its ×, use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.":
+    "在 Path of Exile 2 中將游標移到物品上並按詞綴檢查快捷鍵。當您點擊疊加視窗旁邊、移開滑鼠（按住保持開啟鍵或快捷鍵可避免）、點擊其 ×、使用關閉快捷鍵或離開遊戲時，它會關閉。使用「保持開啟」的詞綴檢查時，移開滑鼠不會關閉。釘選它可保持開啟、移動並調整大小。",
+  "Mod data: RePoE PoE2 {version} ({date})": "詞綴資料：RePoE PoE2 {version}（{date}）",
+  "Test without the game: paste item text": "不用遊戲即可測試：貼上物品文字",
+  "Paste the text copied with Ctrl+C": "貼上以 Ctrl+C 複製的文字",
+  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going, and removes this bar for good:":
+    "LazyPoe2 是免費的。如果對您有幫助，任何金額的小額贊助都能讓它持續下去，並永久移除此列：",
+  "Donate with PayPal (any amount).": "用 PayPal 贊助（任何金額）。",
+  "You'll receive a personal code by e-mail, at the address of your PayPal account.":
+    "您會在 PayPal 帳號的電子郵件地址收到一組個人代碼。",
+  "Click \"I have a code\" and enter that e-mail and the code.": "點擊「我有代碼」，並輸入該電子郵件與代碼。",
+  "Thank you!": "謝謝您！",
+  "Note on the values shown": "關於所示數值的說明",
+  "Something went wrong": "發生錯誤",
+  "LazyPoe2 hit an unexpected error. The details were saved in the log. Reporting it helps fix it for everyone.":
+    "LazyPoe2 發生未預期的錯誤。詳細資訊已儲存在記錄檔中。回報它有助於為所有人修正問題。",
+  "Report the bug": "回報錯誤",
+  "The diagnostic info is copied: paste it (Ctrl + V) in the report.": "已複製診斷資訊：請貼到（Ctrl + V）回報中。",
+  "Couldn't copy the diagnostic info.": "無法複製診斷資訊。",
+  "LazyPoe2 is up to date.": "LazyPoe2 已是最新版本。",
+  "Couldn't check for updates.": "無法檢查更新。",
+  "The update failed. Download it from the GitHub page instead.": "更新失敗。請改從 GitHub 頁面下載。",
+  "Unpin (other windows can cover it again)": "取消釘選（其他視窗可再次蓋住它）",
+  "Pin: keep this window above the game": "釘選：讓此視窗保持在遊戲上方",
+  "New features": "新功能",
+  "Bug fixes": "錯誤修正",
+  "Got it": "知道了",
+  "Every update on GitHub": "GitHub 上的所有更新",
+  "Wealth": "財富",
+  "Chosen in Options": "在選項中選擇",
+  "Divine Orbs": "神聖石",
+  "in Divine Orbs": "以神聖石計",
+  "no divine rate": "沒有神聖石匯率",
+  "per hour": "每小時",
+  "{n} unreadable": "{n} 個無法讀取",
+  "{n} without a price": "{n} 個沒有價格",
+  "not counted: {list}": "未計入：{list}",
+  "{gain} divine, {n} counters compared": "{gain} 神聖石，已比較 {n} 個計數",
+  "over {time} played": "遊玩 {time} 期間",
+  "Currency tab": "通貨倉庫頁",
+  "Currency tab open in the game": "遊戲中已開啟的通貨倉庫頁",
+  "Remove {name}": "移除 {name}",
+  "Tab name": "倉庫頁名稱",
+  "Add tab": "新增倉庫頁",
+  "Sending…": "傳送中…",
+  "Send /played": "傳送 /played",
+  "Type /played in the game": "在遊戲中輸入 /played",
+  "(or": "（或在",
+  "turn on a button": "開啟按鈕",
+  "in Options, Chat commands)": "，位於「選項」的「聊天指令」）",
+  "Reading…": "讀取中…",
+  "Refresh": "重新整理",
+  "Played time received. Now Refresh.": "已收到遊玩時間。現在請按「重新整理」。",
+  "Step 1 is only for the rate per hour.": "步驟 1 僅用於計算每小時收益。",
+  "Pin this window to keep it in view.": "釘選此視窗以保持可見。",
+  "Name your Currency tab once. Then open it in the game and click Refresh.":
+    "先為您的通貨倉庫頁命名一次。然後在遊戲中開啟它，並點擊「重新整理」。",
+  "Open the tab in the game, then click Refresh.": "在遊戲中開啟該倉庫頁，然後點擊「重新整理」。",
+  "Confirm": "確認",
+  "Delete all Wealth data, in every league?": "刪除所有聯盟的全部財富資料？",
+  "Remove “{name}” and its history?": "移除「{name}」及其歷史記錄？",
+  "History": "歷史記錄",
+  "Line": "線條",
+  "Default color": "預設顏色",
+  "Wealth in divines over time": "以神聖石計的財富變化",
+  "Currency": "通貨",
+  "Quantity": "數量",
+  "Each (ex)": "單價（崇高）",
+  "Total (div)": "總計（神聖）",
+  "Unknown": "不明",
+  "No price": "沒有價格",
+  "Prices: poe.ninja, {time}": "價格：poe.ninja，{time}",
+  "Export": "匯出",
+  "Delete all…": "全部刪除…",
+  "Send /played, then Refresh.": "傳送 /played，然後「重新整理」。",
+  "Type /played in the game just before Refresh.": "在「重新整理」之前，於遊戲中輸入 /played。",
+  "Refresh twice to measure it.": "重新整理兩次即可測量。",
+  "First reading of this tab.": "此倉庫頁的首次讀取。",
+  "No /played at the previous reading. It will show at the next one.": "上次讀取時沒有 /played。下次會顯示。",
+  "No new /played since the previous reading.": "自上次讀取後沒有新的 /played。",
+  "/played is from another character.": "/played 來自另一個角色。",
+  "No time played since the previous reading.": "自上次讀取後沒有遊玩時間。",
+  "Too little time played to measure.": "遊玩時間太短，無法測量。",
+  "No counter was readable in both readings.": "沒有任何計數在兩次讀取中都能辨識。",
+  "The history keeps the last 200 readings of each league, on this PC only. Past that, the oldest reading of that league is removed; other leagues keep theirs.":
+    "歷史記錄僅在這台電腦上保留每個聯盟最近 200 次讀取。超過後會移除該聯盟最舊的讀取；其他聯盟保留各自的記錄。",
+  "Choose the tab open in the game.": "請選擇遊戲中已開啟的倉庫頁。",
+  "No prices for {league} yet. Nothing was saved.": "尚無 {league} 的價格。未儲存任何內容。",
+  "Give the tab a name.": "請為倉庫頁命名。",
+  "A tab already has this name.": "已有同名的倉庫頁。",
+  "These prices are for another league.": "這些價格屬於另一個聯盟。",
+  "The saved Wealth data is damaged. Export it, then delete it to start again.":
+    "已儲存的財富資料已損毀。請先匯出，再刪除以重新開始。",
+  "Unsupported game dimensions: the window must be 1080 to 2880 px high and wide enough (16:9, 16:10 or ultrawide), at the default UI scale.":
+    "不支援的遊戲尺寸：視窗高度須為 1080 到 2880 像素且寬度足夠（16:9、16:10 或超寬），並使用預設介面縮放。",
+  "Currency tab layout not found. Open the tab in the game, with nothing over it.":
+    "找不到通貨倉庫頁的版面。請在遊戲中開啟該頁，且上方不要有任何遮擋。",
+  "Windows can't leave LazyPoe2 out of the screen read (Windows 10 2004 or later needed).":
+    "Windows 無法將 LazyPoe2 排除在畫面讀取之外（需要 Windows 10 2004 或更新版本）。",
+  "A Refresh is already running.": "已有一次重新整理正在進行。",
+  "Path of Exile 2 isn't running.": "Path of Exile 2 未執行。",
+  "The game is minimized. Show it with the Currency tab open.": "遊戲已最小化。請顯示遊戲並開啟通貨倉庫頁。",
+  "The game is {height} px high: only heights from 1080 to 2880 are supported.":
+    "遊戲高度為 {height} 像素：僅支援 1080 到 2880 的高度。",
+  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.":
+    "遊戲視窗高度可為 1080 到 2880 像素，包含 4K 與超寬螢幕。無法確定讀取的數量（常見於明亮的物品圖示上）會顯示為無法讀取，且不計入總計。除了 1080 與 1440 之外，空欄位也會顯示為無法讀取。",
+  "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.":
+    "此尺寸（{size}）的讀取是新功能，仍在測試中：請與遊戲核對數量。無法讀取的計數不計入總計，因此總計可能偏低。「無法讀取」（清單中的「不明」）並不是錯誤的數量。",
+  "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.":
+    "更新檔 1.0.1 變更了遊戲通貨倉庫頁的外觀。LazyPoe2 的讀取已在 1440 像素高的視窗中驗證，尚未在 1080 驗證：請與遊戲核對數量。部分空欄位會顯示為無法讀取。",
+  "Is a count wrong? Report it on Discord with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.":
+    "數量有誤嗎？請在 Discord 上附兩張螢幕截圖回報：開啟通貨倉庫頁的完整遊戲畫面（PNG，不縮放也不裁切），以及顯示錯誤的 LazyPoe2 結果。也請提供您的螢幕解析度以及是否開啟 HDR。請遮住名稱，不要遮住數字。",
+  "You take the screenshots: LazyPoe2 sends and saves none.": "螢幕截圖由您自行拍攝：LazyPoe2 不會傳送也不會儲存任何截圖。",
+  "Nothing to capture.": "沒有可擷取的內容。",
+  "Screen capture failed.": "螢幕擷取失敗。",
+  "Screen capture failed: {error}": "螢幕擷取失敗：{error}",
+  "Turn on the /played button in Options, Chat commands.": "請在「選項」的「聊天指令」中開啟 /played 按鈕。",
+  "/played is already being sent.": "/played 正在傳送中。",
+  "Nothing was sent.": "未傳送任何內容。",
+  "The game is minimized.": "遊戲已最小化。",
+  "The game's log wasn't found.": "找不到遊戲的記錄檔。",
+  "The game didn't come to the front.": "遊戲沒有切換到前景。",
+  "/played was sent, but the game's log shows no answer.": "已傳送 /played，但遊戲記錄檔中沒有回應。",
+  "/played wasn't sent: {sent} of {n} key events sent.": "未傳送 /played：{n} 個按鍵事件中僅傳送 {sent} 個。",
+  "/played wasn't sent: {reason}.": "未傳送 /played：{reason}。",
+  "the game isn't in front, nothing was typed": "遊戲不在前景，未輸入任何內容",
+  "Clipboard is busy": "剪貼簿忙碌中",
+  "Could not write the chat command to the clipboard": "無法將聊天指令寫入剪貼簿",
+  "Turn on the Send /played button in Wealth": "請在「財富」中開啟「傳送 /played」按鈕",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same base.": "此物品的詞綴已隱藏：這些是相同基底未鑑定物品的價格。",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.": "此物品的詞綴已隱藏：這些是同類型未鑑定物品的價格，不限基底。",
+  "Several uniques can share this base: the one you get may be worth much more, or much less.": "多個傳奇物品可能共用此基底：您得到的那個可能貴得多，也可能便宜得多。",
+  "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "以這些篩選條件，沒有類似的未鑑定物品在售。請移除一個篩選條件，或在 「選項 → 查價」 選擇其他刊登類型。",
+  "Unidentified tier minimum": "未鑑定階級下限",
+  "Unidentified items show a tier: only those of this tier or higher.": "未鑑定物品會顯示階級：只搜尋此階級或更高的物品。",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. A magic one is also searched from its item level. For the others you can tick it, and the tier when one shows.": "未鑑定物品以已知資訊搜尋：基底、稀有度，以及「已鑑定：否」。其詞綴仍然隱藏，因此顯示的是其他未鑑定物品的價格。魔法物品還會以其物品等級為下限搜尋。其他物品可自行勾選物品等級，若有顯示階級也可勾選。",
+  "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "從物品開始搜尋時，已勾選的詞綴會有與查價相同的滑桿，可在該階級的範圍內設定最低數值。左側的篩選條件請先點擊名稱旁的物品數值。移動滑桿不會進行搜尋；最小與最大欄位仍可輸入任何數值。",
+  "Item level minimum": "物品等級下限",
+  "For crafting bases, enable Item level minimum to exclude lower-level items.":
+    "對於製作用基底，啟用「物品等級下限」可排除較低等級的物品。",
+  "Enter a whole item level from 1 to 100; no item level filter is applied.":
+    "請輸入 1 到 100 的整數物品等級；目前未套用物品等級篩選。",
+  "Payment currency": "付款通貨",
+  "Any currency": "任何通貨",
+  "Exalted or Divine": "崇高石或神聖石",
+  "Show only listings sold for the currency you choose. Press Search prices to apply a change.":
+    "僅顯示以您選擇的通貨出售的刊登。按「搜尋價格」以套用變更。",
+  "Tick the currencies to hide from the prices shown here:": "勾選要從此處顯示的價格中隱藏的通貨：",
+  "Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.":
+    "隱藏的通貨最多從前 30 筆刊登中排除，因此顯示的價格可能較少。「交易網站」按鈕僅套用付款通貨。",
+  "Small counter templates require a 1080p image.": "小型計數範本需要 1080p 圖片。",
+  "Sort by this column": "依此欄排序",
+  "Copies the hovered item and opens every filter of the trade site, filled from it; with no item under the cursor, an empty search. Nothing is searched until you press Search. Not set by default: the button in the price check does the same.":
+    "複製游標所指的物品，並開啟交易網站的所有篩選，依物品填入；若游標下沒有物品，則為空白搜尋。在您按下「搜尋」之前不會搜尋。預設未設定：查價中的按鈕效果相同。",
+  "Beta: translated by AI. The developer doesn't speak this language, so mistakes are likely. Please report them!":
+    "測試版：由 AI 翻譯。開發者不會說這種語言，因此很可能有錯誤。發現錯誤請回報！",
+  "Report on GitHub": "在 GitHub 回報",
+  "Report on Discord": "在 Discord 回報",
+  "With the game in Russian, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.":
+    "遊戲為俄文時，LazyPoe2 尚無法讀取畫面上的文字（靈魂之井、符文塑形典籍），也無法讀取 /played 提供的時間。通貨倉庫頁的計數不受語言影響。",
+  "With the game in Korean, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.":
+    "遊戲為韓文時，LazyPoe2 尚無法讀取畫面上的文字（靈魂之井、符文塑形典籍），也無法讀取 /played 提供的時間。通貨倉庫頁的計數不受語言影響。",
+  "With the game in Traditional Chinese, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.":
+    "遊戲為繁體中文時，LazyPoe2 尚無法讀取畫面上的文字（靈魂之井、符文塑形典籍），也無法讀取 /played 提供的時間。通貨倉庫頁的計數不受語言影響。",
+  "Named Skill/Support rewards may have no poe.ninja economy quote. Their level, quality and sockets affect trade prices. Copy the obtained gem and use Price check for a matching trade search; no trade searches are sent automatically for OCR reward rows.":
+    "具名的技能／輔助獎勵可能沒有 poe.ninja 經濟報價。其等級、品質與插槽會影響交易價格。請複製取得的寶石並使用查價進行對應的交易搜尋；不會為 OCR 獎勵列自動傳送交易搜尋。",
+  "On the game's Currency tab: the price of each stack in its cell, and the total.":
+    "在遊戲的通貨倉庫頁：每疊的價格顯示在其格子中，並顯示總計。",
+  "Each screen read needs its own key press. The labels hide as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Press the shortcut again to read the page again.":
+    "每次讀取畫面都需要按一次鍵。當您按下按鍵、點擊或捲動、離開遊戲時，標籤會立即隱藏，最多顯示 10 秒。再次按下快捷鍵可重新讀取頁面。",
+  "{n} fetched listings had no usable price and were omitted.": "{n} 筆取得的刊登沒有可用的價格，已略過。",
+  "{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.":
+    "顯示 {shown} · 因通貨排除 {hidden} · 已取得 {fetched} 個 ID。無法取得篩選後的市場總數；受限的結果可能不完整。",
+  "Quality, sockets and augments — simulated effects and limits": "品質、插槽與增幅 — 模擬效果與限制",
+  "Definitions include legacy items; availability depends on your league. A missing price does not establish removal.":
+    "定義包含舊版物品；是否可取得取決於您的聯盟。缺少價格並不代表已被移除。",
+  "Crafting material": "製作材料",
+  "Item skill levels and bases": "物品技能等級與基底",
+  "Kalguuran gem levels": "卡爾葛寶石等級",
+  "Specialised and destructive previews": "特殊與破壞性預覽",
+  "Gem sockets and quality": "寶石插槽與品質",
+  "Vaal quality infusers": "瓦爾品質灌注器",
+  "Sockets and tablets": "插槽與碑牌",
+  "Catalysts": "催化劑",
+  "Augments": "增幅",
+  "Simulation assumptions — never read from the game": "模擬假設 — 絕不從遊戲讀取",
+  "Socket limit": "插槽上限",
+  "Empty sockets": "空插槽",
+  "Assume item restrictions and character-wide augment limits allow this insertion":
+    "假設物品限制與角色整體的增幅上限允許此次鑲嵌",
+  "Assume the required Anvil recipe is unlocked": "假設已解鎖所需的鐵砧配方",
+  "These inputs only change the preview. They do not change your item or send an action to the game.":
+    "這些輸入僅改變預覽。它們不會變更您的物品，也不會向遊戲傳送任何動作。",
+  "Eligible": "符合條件",
+  "Not eligible": "不符合條件",
+  "Conditional: required state is not in this copy": "有條件：此複製內容中沒有所需的狀態",
+  "Recipe: {list}": "配方：{list}",
+  "Total per use: {cost}": "每次使用總計：{cost}",
+  "unavailable — price missing": "無法計算 — 缺少價格",
+  "The previous catalyst quality type is replaced; it is not stacked.": "先前的催化劑品質類型會被取代，不會疊加。",
+  "LazyPoe2 doesn't know this item's base type, so no search was sent.":
+    "LazyPoe2 不認識此物品的基底類型，因此未傳送搜尋。",
+  "Crafting isn't shown for relics.": "聖物不顯示製作。",
+  "Mirrored or Sanctified items cannot be modified.": "已複製或聖化的物品無法修改。",
+  "Requires an uncorrupted identified Kalguuran Skill Gem.": "需要未汙染且已鑑定的卡爾葛技能寶石。",
+  "Upgrades a Kalguuran Skill Gem to Level {level}.": "將一枚卡爾葛技能寶石升級至等級 {level}。",
+  "An unaugmented current gem level is not established. One selected Flux per use; no numeric skill effects are inferred.":
+    "無法確定未經增幅的目前寶石等級。每次使用消耗一個所選熔劑；不推斷任何技能數值效果。",
+  "The gem is already at or above the Flux target level.": "此寶石已達到或超過熔劑的目標等級。",
+  "Kalguuran gem level: {from} → {to}.": "卡爾葛寶石等級：{from} → {to}。",
+  "One selected Flux. Support sockets and quality are preserved; skill-specific stat changes are not recalculated.":
+    "一個所選熔劑。輔助插槽與品質會保留；技能專屬的數值變化不會重新計算。",
+  "Requires modifiable equipment with granted skills, not a loose gem.": "需要可修改且附帶技能的裝備，而非單獨的寶石。",
+  "Upgrades the skills granted by an item to Level 20.": "將物品附帶的技能升級至等級 20。",
+  "Granted skill identities and levels were not recognised in this copy. One Perfect Flux per use.":
+    "此複製內容中無法辨識附帶技能的名稱與等級。每次使用消耗一個完美熔劑。",
+  "No recognised granted skill is below Level 20.": "沒有可辨識的附帶技能低於等級 20。",
+  "Upgrades inherent skills to Level 20.": "將固有技能升級至等級 20。",
+  "The copied levels include an augmented/above-20 value; base and added skill levels cannot be separated safely.":
+    "複製的等級包含經增幅／高於 20 的數值；無法安全地區分基礎等級與額外技能等級。",
+  "{skill}: Level {level} → 20": "{skill}：等級 {level} → 20",
+  "One Perfect Flux. Skill-specific numeric effects are not recalculated.":
+    "一個完美熔劑。技能專屬的數值效果不會重新計算。",
+  "Corrupted items cannot be Runeforged.": "已汙染的物品無法符鍛。",
+  "Transforms the equipment base at the Verisium Anvil.": "在維里西姆鐵砧轉化裝備基底。",
+  "No single verified recipe matches this base. Unique upgrades, special materials and bench state are not inferred.":
+    "沒有任何已驗證的配方與此基底相符。不推斷傳奇升級、特殊材料與工作台狀態。",
+  "Copied item class does not match this base transformation.": "複製的物品類別與此基底轉化不符。",
+  "Verified transformation: {from} → {to}.": "已驗證的轉化：{from} → {to}。",
+  "The listed materials are the verified recipe cost. Bench unlock is only an entered assumption. Final values with local modifiers/quality and random unique variants are not recalculated or asserted.":
+    "列出的材料即為已驗證的配方費用。工作台解鎖僅為輸入的假設。帶有局部詞綴／品質的最終數值與隨機的傳奇變體不會重新計算，也不作保證。",
+  "Requires a copied Skill Gem, not a support, uncut gem or granted skill.":
+    "需要複製的技能寶石，而非輔助寶石、未切割的寶石或附帶技能。",
+  "Corrupted gems cannot use this currency.": "已汙染的寶石無法使用此通貨。",
+  "Gem quality is already at or above 20%.": "寶石品質已達到或超過 20%。",
+  "Gem quality: {from}% → {to}%.": "寶石品質：{from}% → {to}%。",
+  "One Gemcutter's Prism. This does not recalculate the skill-specific quality bonus.":
+    "一個寶石匠的稜鏡。不會重新計算技能專屬的品質加成。",
+  "Sets the Skill Gem to {count} Support Gem Sockets.": "將技能寶石設定為 {count} 個輔助寶石插槽。",
+  "Current support socket count is not present in this copy. One orb per use.":
+    "此複製內容中沒有目前的輔助插槽數量。每次使用消耗一顆。",
+  "This gem already has at least the target number of support sockets.": "此寶石已至少有目標數量的輔助插槽。",
+  "Support Gem Sockets: {from} → {to}.": "輔助寶石插槽：{from} → {to}。",
+  "One selected Jeweller's Orb; support sockets are distinct from equipment Augment Sockets.":
+    "一顆所選的工匠石；輔助插槽與裝備的增幅插槽不同。",
+  "This item is already Corrupted.": "此物品已經汙染。",
+  "This Infuser targets a different item class.": "此灌注器適用於不同的物品類別。",
+  "Raises quality beyond maximum, with a chance of Corrupting the item.": "使品質超過最大值，但有機率汙染該物品。",
+  "Copied quality and maximum quality must be established; one Infuser per use.":
+    "必須先確定複製的品質與最大品質；每次使用消耗一個灌注器。",
+  "Infusers require quality at or above maximum quality.": "灌注器需要品質達到或超過最大品質。",
+  "The additional 10% quality ceiling is reached.": "已達到額外 10% 品質的上限。",
+  "Quality improves above {from}%, up to {to}%; the item may become Corrupted.":
+    "品質從 {from}% 往上提升，最高至 {to}%；物品可能會汙染。",
+  "One Infuser. This is a conservative possible range, not a per-use roll table. Quality increment and corruption probabilities are not asserted.":
+    "一個灌注器。這是保守的可能範圍，而非每次使用的骰值表。不保證品質增量與汙染機率。",
+  "Corrupted items cannot receive catalyst quality.": "已汙染的物品無法獲得催化劑品質。",
+  "Item class is unknown.": "物品類別不明。",
+  "This catalyst targets a different item class.": "此催化劑適用於不同的物品類別。",
+  "This quality type is already at its maximum.": "此品質類型已達最大值。",
+  "One catalyst per use.": "每次使用消耗一個催化劑。",
+  "Other quality types are replaced, not added together.": "其他品質類型會被取代，不會相加。",
+  "Maximum quality is not established for this copy.": "無法確定此複製內容的最大品質。",
+  "LazyPoe2 doesn't recognise the copied item's quality type in this language, so it can't tell whether this catalyst adds to it or replaces it: enter the quality you see in the game after it.":
+    "LazyPoe2 無法在此語言中辨識複製物品的品質類型，因此無法判斷此催化劑是增加還是取代它：請輸入使用後您在遊戲中看到的品質。",
+  "Maximum quality: {quality}%.": "最大品質：{quality}%。",
+  "Exact per-use increase and numerical modifier recalculation are not modelled.":
+    "未模擬每次使用的確切增量與詞綴數值的重新計算。",
+  "This tablet is already Corrupted.": "此碑牌已經汙染。",
+  "Ancient Infuser targets a Tablet, not equipment sockets.": "遠古灌注器適用於碑牌，而非裝備插槽。",
+  "Modifies the Tablet unpredictably and Corrupts it.": "不可預測地改造碑牌並使其汙染。",
+  "One Ancient Infuser. Exact random outcome and weights are unavailable; this operation is only a preview.":
+    "一個遠古灌注器。無法得知確切的隨機結果與權重；此操作僅為預覽。",
+  "Corrupted items cannot receive an Artificer's Orb.": "已汙染的物品無法使用巧匠石。",
+  "This item class cannot receive this socket currency.": "此物品類別無法使用這種插槽通貨。",
+  "This item cannot gain Augment Sockets.": "此物品無法獲得增幅插槽。",
+  "The assumed socket limit is already reached.": "已達到假設的插槽上限。",
+  "Under the usual limit for this type of item: {from} → {to} Augment Sockets.":
+    "依此類物品的一般上限：{from} → {to} 個增幅插槽。",
+  "Consumes one Artificer's Orb in the simulation. The limit comes from player guides, not from the game: an Exceptional item may have one more.":
+    "在模擬中消耗一顆巧匠石。此上限來自玩家指南，而非遊戲：卓越物品可能多一個。",
+  "It already has the usual number of Augment Sockets for this type of item, from player guides. An Exceptional item may have one more: change the limit if yours can.":
+    "它已具有此類物品一般的增幅插槽數量（依玩家指南）。卓越物品可能多一個：若您的物品可以，請變更上限。",
+  "Filled in with the usual limit for this type of item, from player guides. An Exceptional item may have one more: change it if yours does.":
+    "已填入此類物品的一般上限（依玩家指南）。卓越物品可能多一個：若您的物品如此，請變更。",
+  "No limit is established for this item, so nothing is filled in: enter it if you know it.":
+    "此物品沒有已確認的上限，因此未填入任何內容：若您知道請輸入。",
+  "Under the entered socket-limit assumption: {from} → {to} Augment Sockets.":
+    "依輸入的插槽上限假設：{from} → {to} 個增幅插槽。",
+  "Consumes one Artificer's Orb in the simulation. The base/unique limit is a user-entered assumption, not a value read from the game.":
+    "在模擬中消耗一顆巧匠石。基底／傳奇的上限是使用者輸入的假設，而非從遊戲讀取的數值。",
+  "Adds one Augment Socket if the item's socket limit allows it.": "若物品的插槽上限允許，則增加一個增幅插槽。",
+  "unknown": "不明",
+  "The current base/unique socket limit is not established; no guaranteed new socket count is asserted.":
+    "目前基底／傳奇的插槽上限尚未確定；不保證新的插槽數量。",
+  "One Artificer's Orb per use.": "每次使用消耗一顆巧匠石。",
+  "No verified crafting definition is available.": "沒有已驗證的製作定義。",
+  "Augment insertion requires a known equipment class.": "鑲嵌增幅需要已知的裝備類別。",
+  "No target-specific effect has been verified for this item class.": "尚未驗證此物品類別的專屬效果。",
+  "This item has no Augment Socket.": "此物品沒有增幅插槽。",
+  "The assumed empty-socket count is inconsistent with the copied socket count.":
+    "假設的空插槽數量與複製的插槽數量不一致。",
+  "Under the entered assumptions: consumes one empty socket and one augment. Existing augment effects are preserved. Socket-Bound/character limits were supplied as checked assumptions; Bonded effects and numeric recomputation are not automatically applied.":
+    "依輸入的假設：消耗一個空插槽與一個增幅。現有增幅的效果會保留。插槽綁定／角色上限以您勾選的假設提供；羈絆效果與數值重新計算不會自動套用。",
+  "One augment per insertion. Copied S markers do not establish empty slots, installed identities, Socket-Bound state or character-wide limits. Insertion/replacement eligibility and removal of old effects remain conditional. Bonded effects are not included automatically.":
+    "每次鑲嵌消耗一個增幅。複製的 S 標記無法確定空插槽、已鑲嵌的增幅、插槽綁定狀態或角色整體的上限。鑲嵌／替換的資格與舊效果的移除仍為有條件。羈絆效果不會自動包含。",
+  "One selected currency per use. Random result, tier changes and weights are not predicted. Preview only; the copied item is not changed.":
+    "每次使用消耗一個所選通貨。不預測隨機結果、階層變化與權重。僅供預覽；複製的物品不會變更。",
+  "This preview does not permit modifying a Mirrored or Sanctified item.": "此預覽不允許修改已複製或聖化的物品。",
+  "Resistance Flux requires an uncorrupted Magic or Rare item.": "抗性熔劑需要未汙染的魔法或稀有物品。",
+  "Modifier {index}: {from} Resistance → equivalent {to} Resistance":
+    "詞綴 {index}：{from}抗性 → 同等的{to}抗性",
+  "Transforms an eligible resistance modifier to {type} Resistance.": "將符合條件的抗性詞綴轉為{type}抗性。",
+  "One Flux per use. One eligible modifier is selected randomly. Exact equivalence, duplicate-group eligibility, output range and weights remain unestablished; numeric rolls are not copied blindly (Chaos can have different ranges).":
+    "每次使用消耗一個熔劑。會隨機選擇一個符合條件的詞綴。確切的對應關係、重複群組的資格、輸出範圍與權重仍未確定；不會盲目複製骰出的數值（混沌可能有不同的範圍）。",
+  "Requires a Corrupted target.": "需要已汙染的目標。",
+  "Wrong target: corrupted Skill Gem versus corrupted equipment/jewel.":
+    "目標錯誤：已汙染的技能寶石與已汙染的裝備／珠寶不同。",
+  "Possible branches: the target is modified unpredictably, or it is destroyed.":
+    "可能的結果：目標被不可預測地改造，或被摧毀。",
+  "Requires a Unique equipment item or jewel.": "需要傳奇裝備或珠寶。",
+  "A Corrupted Vaal Unique can replace up to two modifiers; other Uniques become a Corrupted Unique of the same item class.":
+    "已汙染的瓦爾傳奇可取代最多兩個詞綴；其他傳奇會變成相同物品類別的已汙染傳奇。",
+  "Vaal-Unique culture identity is not present in the clipboard model; the applicable branch cannot be established.":
+    "剪貼簿模型中沒有瓦爾傳奇的文化身分；無法確定適用的結果。",
+  "Requires Corrupted Rare Jewellery.": "需要已汙染的稀有飾品。",
+  "Adds a kill-threshold stage. On completion a random modifier is downgraded and other numeric modifier values improve.":
+    "新增一個擊殺門檻階段。完成時會隨機降級一個詞綴，並提升其他詞綴的數值。",
+  "Existing Siphoner/kill progress is not established; no immediate removal or numeric upgrade is asserted.":
+    "無法確定現有的虹吸／擊殺進度；不保證立即移除或數值提升。",
+  "Requires a Corrupted Rare item of this sacrifice currency's target class.":
+    "需要此獻祭通貨目標類別的已汙染稀有物品。",
+  "Upgrades an eligible Corruption Enchantment and removes one random modifier.":
+    "升級一個符合條件的汙染附魔，並移除一個隨機詞綴。",
+  "Enchantment identity, upgrade ceiling and removable-mod eligibility are not established; this is not an assertion that the copied item can use it.":
+    "無法確定附魔的身分、升級上限與可移除詞綴的資格；這並不保證複製的物品可使用它。",
+  "Requires non-Unique, uncorrupted equipment.": "需要非傳奇且未汙染的裝備。",
+  "Creates a separate Mirrored copy; the original stays unchanged. The copy cannot use ordinary modification currencies.":
+    "建立一個獨立的複製品；原物品保持不變。複製品無法使用一般的修改通貨。",
+  "One Mirror. Installed non-Socket-Bound augments are not copied. Copied socket markers do not establish retained Socket-Bound identities; a complete output item is not fabricated.":
+    "一面魔鏡。已鑲嵌的非插槽綁定增幅不會被複製。複製的插槽標記無法確定保留的插槽綁定身分；不會虛構完整的產出物品。",
+  "An unmodifiable Corrupted item is not a supported Lock target.": "無法修改的已汙染物品不是髮絲支援的目標。",
+  "Enables an in-game preview of the next currency result; any modification removes that ability.":
+    "可在遊戲中預覽下一次使用通貨的結果；任何修改都會移除此能力。",
+  "One Lock. The game-only future random result and existing Lock state are unavailable from this copy, so this app cannot reveal or calculate that result.":
+    "一縷髮絲。此複製內容中沒有僅存在於遊戲的未來隨機結果與現有髮絲狀態，因此此應用程式無法揭示或計算該結果。",
+  "Requires equipment containing augments.": "需要含有增幅的裝備。",
+  "No Augment Socket on this item.": "此物品上沒有增幅插槽。",
+  "Destroys the equipment and returns only non-Socket-Bound installed augments.":
+    "摧毀裝備，僅返還已鑲嵌的非插槽綁定增幅。",
+  "One Extraction Orb. Installed identities/Socket-Bound state are not in the copied S markers, so no recoverable list or value is guessed.":
+    "一顆萃取石。複製的 S 標記中沒有已鑲嵌增幅的身分／插槽綁定狀態，因此不會猜測可回收的清單或價值。",
+  "Requires an identified Soul Core; other Augment types are not inferred to be Soul Cores.":
+    "需要已鑑定的靈魂核心；其他增幅類型不會被推斷為靈魂核心。",
+  "Possible branches: the Soul Core changes unpredictably, or is destroyed.":
+    "可能的結果：靈魂核心發生不可預測的變化，或被摧毀。",
+  "Fire": "火焰",
+  "Cold": "冰冷",
+  "Lightning": "閃電",
+  "Adds quality that enhances Life modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的生命詞綴，並取代其他品質類型",
+  "Adds quality that enhances Mana modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的魔力詞綴，並取代其他品質類型",
+  "Adds quality that enhances Armour, Evasion and Energy Shield modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的護甲、閃避與能量護盾詞綴，並取代其他品質類型",
+  "Adds quality that enhances Physical modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的物理詞綴，並取代其他品質類型",
+  "Adds quality that enhances Fire modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的火焰詞綴，並取代其他品質類型",
+  "Adds quality that enhances Cold modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的冰冷詞綴，並取代其他品質類型",
+  "Adds quality that enhances Lightning modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的閃電詞綴，並取代其他品質類型",
+  "Adds quality that enhances Chaos modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的混沌詞綴，並取代其他品質類型",
+  "Adds quality that enhances Attack modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的攻擊詞綴，並取代其他品質類型",
+  "Adds quality that enhances Caster modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的法術詞綴，並取代其他品質類型",
+  "Adds quality that enhances Speed modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的速度詞綴，並取代其他品質類型",
+  "Adds quality that enhances Attribute modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的能力值詞綴，並取代其他品質類型",
+  "Adds quality that enhances Minion modifiers on a ring or amulet Replaces other quality types":
+    "附加品質以增強戒指或項鍊上的召喚物詞綴，並取代其他品質類型",
+  "Adds quality that enhances Life modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的生命詞綴，並取代其他品質類型",
+  "Adds quality that enhances Mana modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的魔力詞綴，並取代其他品質類型",
+  "Adds quality that enhances Armour, Evasion and Energy Shield modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的護甲、閃避與能量護盾詞綴，並取代其他品質類型",
+  "Adds quality that enhances Physical modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的物理詞綴，並取代其他品質類型",
+  "Adds quality that enhances Fire modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的火焰詞綴，並取代其他品質類型",
+  "Adds quality that enhances Cold modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的冰冷詞綴，並取代其他品質類型",
+  "Adds quality that enhances Lightning modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的閃電詞綴，並取代其他品質類型",
+  "Adds quality that enhances Chaos modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的混沌詞綴，並取代其他品質類型",
+  "Adds quality that enhances Attack modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的攻擊詞綴，並取代其他品質類型",
+  "Adds quality that enhances Caster modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的法術詞綴，並取代其他品質類型",
+  "Adds quality that enhances Speed modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的速度詞綴，並取代其他品質類型",
+  "Adds quality that enhances Attribute modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的能力值詞綴，並取代其他品質類型",
+  "Adds quality that enhances Minion modifiers on a jewel Replaces other quality types":
+    "附加品質以增強珠寶上的召喚物詞綴，並取代其他品質類型",
+  "Copied sockets: {count}. The current base/unique socket limit is not established; no guaranteed new socket count is asserted. One Artificer's Orb per use.":
+    "複製的插槽：{count}。目前基底／傳奇的插槽上限尚未確定；不保證新的插槽數量。每次使用消耗一顆巧匠石。",
+  "Martial Weapon": "軍用武器",
+  "Caster Weapon": "施法武器",
+  "Wand or Staff": "法杖或長杖",
+  "Helmets": "頭盔",
+  "Body Armours": "胸甲",
+  "Gloves": "手套",
+  "Boots": "長靴",
+  "Shields": "盾牌",
+  "Sceptres": "權杖",
+  "Wands": "法杖",
+  "Staves": "長杖",
+  "Quarterstaves": "細杖",
+  "Bows": "弓",
+  "Crossbows": "十字弓",
+  "Spears": "長矛",
+  "Talismans": "魔符",
+  "Daggers": "匕首",
+  "Bucklers": "輕盾",
+  "A Desecrated modifier can't be fractured.": "褻瀆詞綴無法破裂。",
+  "A gem has no prefixes or suffixes: only the gem methods apply.": "寶石沒有前綴或後綴：僅適用寶石的製作方法。",
+  "A shard isn't used on an item: a full stack turns into its orb.": "碎片不能用在物品上：集滿一疊會變成對應的通貨。",
+  "A simulation on a copy of the item: nothing is done in the game. You choose the result of each step.":
+    "在物品副本上的模擬：不會在遊戲中執行任何動作。每個步驟的結果由您選擇。",
+  "A support gem, socketed into a skill gem in the game: it doesn't change the item shown here.":
+    "輔助寶石，在遊戲中鑲嵌於技能寶石：它不會改變這裡顯示的物品。",
+  "A Vaal Orb can corrupt a gem too, but its results on gems aren't in LazyPoe2's data: it can't be simulated.":
+    "瓦爾寶珠也能汙染寶石，但它對寶石的結果不在 LazyPoe2 的資料中：無法模擬。",
+  "Instilling": "滴注",
+  "Three Liquid Emotions, placed in order, instil an amulet with a passive skill.":
+    "依序放置三個液態情緒，可為項鍊滴注一個天賦。",
+  "Done at the Withered Willow in the game. A passive skill you have already allocated yourself doesn't count a second time.":
+    "在遊戲中的凋萎敗柳進行。您自己已配置的天賦不會重複計算第二次。",
+  "A Corrupted amulet can't be instilled, according to three player guides. LazyPoe2 found no official text stating it.":
+    "依據三份玩家指南，已汙染的項鍊無法滴注。LazyPoe2 找不到說明此事的官方文字。",
+  "A Mirrored or Sanctified amulet can't be instilled, according to a recent player guide. LazyPoe2 found no official text stating it.":
+    "依據一份近期的玩家指南，已複製或聖化的項鍊無法滴注。LazyPoe2 找不到說明此事的官方文字。",
+  "Only amulets can be instilled, and Raven-Touched items: this copy doesn't say it is one.":
+    "只有項鍊與渡鴉所觸的物品可以滴注：此複製內容並未表明它是其中之一。",
+  "Not established: LazyPoe2 found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.":
+    "尚未確定：LazyPoe2 找不到官方文字說明已汙染、已複製、聖化或未鑑定的物品是否仍可滴注。模擬讓您可以嘗試：花費任何東西之前請先在遊戲中確認。",
+  "Alone, it only changes jewels. On this item, three emotions instil a passive skill: see Instilling.":
+    "單獨使用時，它只會改變珠寶。在此物品上，三個情緒可滴注一個天賦：請見「滴注」。",
+  "Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. LazyPoe2 found no official text stating it.":
+    "推論所得，尚未確認：除非物品註明可擁有更多，否則一件物品只有一個滴注的天賦，因此這裡新的會取代舊的。LazyPoe2 找不到說明此事的官方文字。",
+  "Emotions, in order: {first}, {second}, {third}": "情緒，依序為：{first}、{second}、{third}",
+  "This passive skill is already instilled on the item.": "此天賦已滴注在物品上。",
+  "Which instilled passive skill does it replace?": "它取代哪個已滴注的天賦？",
+  "Instilling (amulets)": "滴注（項鍊）",
+  "Instilled now": "目前已滴注",
+  "Not in LazyPoe2's data: its effect and its emotions aren't known.": "不在 LazyPoe2 的資料中：其效果與情緒不明。",
+  "Several passive skills have this name: the item doesn't say which one it has.":
+    "有數個天賦同名：物品未說明是哪一個。",
+  "Which passive skill is instilled?": "滴注的是哪個天賦？",
+  "Search a passive skill, by name or effect…": "依名稱或效果搜尋天賦…",
+  "Or place the emotions, in order, to see what they give: the order matters.":
+    "或依序放置情緒，查看會得到什麼：順序很重要。",
+  "Click to take it out": "點擊以取出",
+  "empty": "空",
+  "No passive skill takes these three emotions in this order. In another order, they give:":
+    "沒有天賦以此順序使用這三個情緒。以其他順序可得到：",
+  "No passive skill takes these three emotions, in any order.": "沒有天賦使用這三個情緒，無論順序為何。",
+  "{n} passive skills of {total}": "{total} 個天賦中的 {n} 個",
+  "Not on the passive tree": "不在天賦樹上",
+  "Already on the item": "已在物品上",
+  "Other order": "其他順序",
+  "Show {n} more": "再顯示 {n} 個",
+  "Recipes: GGG's own passive tree data {version}, of {date}. The game's text sets no condition on the amulet's rarity.":
+    "配方：GGG 自己的天賦樹資料 {version}，日期 {date}。遊戲文字未對項鍊的稀有度設定條件。",
+  "Not established for this item": "此物品尚未確定",
+  "An amulet: open Instilling, search a passive skill by name or effect, or place three Liquid Emotions in order to see what they give. Its emotions and their total price are shown, then Add this step puts it on the simulated amulet, in the place of the one already there.":
+    "項鍊：開啟「滴注」，依名稱或效果搜尋天賦，或依序放置三個液態情緒以查看會得到什麼。會顯示其情緒與總價，接著「新增此步驟」會將它放到模擬的項鍊上，取代原有的天賦。",
+  "Add this step": "新增此步驟",
+  "Added": "已新增",
+  "Added: {mod}": "已新增：{mod}",
+  "Advanced Crafting": "進階製作",
+  "Advanced Crafting: every crafting method, simulated on this item": "進階製作：所有製作方法，在此物品上模擬",
+  "All methods": "所有方法",
+  "Alloys": "合金",
+  "Already at its best tier.": "已是最佳階層。",
+  "Amulets": "項鍊",
+  "Another modifier of the same family as the result would stay on the item.": "物品上仍會有另一個與結果同類的詞綴。",
+  "Armour pieces": "護甲部位",
+  "Augment Sockets: {n}": "增幅插槽：{n}",
+  "Basic orbs": "基本通貨",
+  "Belts": "腰帶",
+  "Click each modifier to remove: one material for each": "點擊每個要移除的詞綴：每個消耗一份材料",
+  "Click the modifier that gets fractured": "點擊被破裂的詞綴",
+  "Click the modifier to remove": "點擊要移除的詞綴",
+  "Click the modifier to upgrade by one tier": "點擊要提升一個階層的詞綴",
+  "Click the suffix to remove: the Bloodmark takes its place": "點擊要移除的後綴：鮮血標記會取代它",
+  "Click the tier obtained. T1 is the best.": "點擊取得的階層。T1 最好。",
+  "Method 1 needs a Normal, Magic or Rare item that can become Rare, on a base LazyPoe2 knows.":
+    "方法 1 需要可成為稀有的普通、魔法或稀有物品，且基底為 LazyPoe2 所認識。",
+  "Choose BIG MOD 1 and BIG MOD 2: the others are optional.": "選擇 BIG MOD 1 與 BIG MOD 2：其他為選填。",
+  "{slot}: this modifier can't be on this base.": "{slot}：此詞綴無法出現在此基底上。",
+  "{slot}: a Desecrated-only modifier can only be FINAL MOD.": "{slot}：僅限褻瀆的詞綴只能作為 FINAL MOD。",
+  "{slot}: the tiers accepted need an item of level {need} or more, this one is level {level}.":
+    "{slot}：接受的階層需要等級 {need} 或以上的物品，這件為等級 {level}。",
+  "{slot} and {other} can't be on the same item: their modifiers exclude each other.":
+    "{slot}與{other}無法同時出現在同一件物品上：它們的詞綴互斥。",
+  "{n} prefixes wanted: this item holds {max} at most.": "想要 {n} 個前綴：此物品最多容納 {max} 個。",
+  "{n} suffixes wanted: this item holds {max} at most.": "想要 {n} 個後綴：此物品最多容納 {max} 個。",
+  "{slot}: a Perfect Orb of Augmentation only gives level {min} or more, so never {tiers}.":
+    "{slot}：完美增幅石只會給予等級 {min} 或以上的詞綴，因此絕不會是 {tiers}。",
+  "{slot}: a Perfect Orb of Augmentation only gives level {min} or more, so none of the tiers accepted. The plan uses a lower orb.":
+    "{slot}：完美增幅石只會給予等級 {min} 或以上的詞綴，因此不會是任何接受的階層。計畫改用較低階的通貨。",
+  "{slot}: Perfect Regal, Exalted and Chaos Orbs only give level {min} or more, so never {tiers}.":
+    "{slot}：完美富豪石、崇高石與混沌石只會給予等級 {min} 或以上的詞綴，因此絕不會是 {tiers}。",
+  "{slot}: Perfect Regal, Exalted and Chaos Orbs only give level {min} or more, so none of the tiers accepted. The plan uses lower orbs.":
+    "{slot}：完美富豪石、崇高石與混沌石只會給予等級 {min} 或以上的詞綴，因此不會是任何接受的階層。計畫改用較低階的通貨。",
+  "Which modifier goes when several share the lowest level isn't confirmed: LazyPoe2 counts it as random.":
+    "當數個詞綴同為最低等級時，會移除哪一個尚未確認：LazyPoe2 視為隨機。",
+  "Not confirmed: that Omen of Whittling and an Erasure omen work together. LazyPoe2 combines both texts: the lowest level modifier of that side.":
+    "尚未確認：削切之兆與抺除之兆能否同時生效。LazyPoe2 合併兩者的文字：該側等級最低的詞綴。",
+  "The chart hides a Desecrated modifier to fracture at 1 in 3. Since patch 1.0 it doesn't count any more, so this plan adds three fillers, skips step 4 and fractures at 1 in 4.":
+    "圖表以 1/3 的機率破裂時會藏起一個褻瀆詞綴。自更新檔 1.0 起它不再計入，因此此計畫會新增三個填充詞綴、跳過步驟 4，並以 1/4 的機率破裂。",
+  "BIG MOD 1, at a tier you accept.": "BIG MOD 1，且為您接受的階層。",
+  "Nothing to redo: any modifier will do as a filler.": "不需重做：任何詞綴都可作為填充。",
+  "Cheaper, and enough for a filler.": "較便宜，作為填充已足夠。",
+  "One of these, at a tier you accept: {slots}.": "以下其中之一，且為您接受的階層：{slots}。",
+  "An Orb of Annulment is left. It picks at random among what it can remove: this is where luck decides.":
+    "剩下無效石。它會從可移除的詞綴中隨機選擇：這一步要看運氣。",
+  "It can't remove another modifier. Check first that the omen is active in the game.":
+    "它無法移除其他詞綴。請先在遊戲中確認預兆已啟用。",
+  "If a wanted modifier goes, the plan looks for it again. If it is BIG MOD 2, the craft goes back to step 7.":
+    "若想要的詞綴被移除，計畫會重新尋找它。若是 BIG MOD 2，製作會回到步驟 7。",
+  "A free slot for FINAL MOD, and every other modifier untouched.": "為 FINAL MOD 留出空位，且其他詞綴都不受影響。",
+  "FINAL MOD if it is offered. Otherwise the highest level T1 modifier you don't want: it is the lock.":
+    "若有提供則選 FINAL MOD。否則選擇您不想要的、等級最高的 T1 詞綴：它就是鎖定詞綴。",
+  "BIG MOD 1 comes first: it is the one to fracture.": "BIG MOD 1 優先：它是要破裂的那一個。",
+  "Method 1 has no safe advice for the item as it is now. Go on by hand below: the plan follows as soon as the item changes.":
+    "方法 1 對目前的物品沒有安全的建議。請在下方手動繼續：物品一有變化，計畫就會跟上。",
+  "Every modifier you wanted is on the item. Method 1 stops here.": "您想要的所有詞綴都已在物品上。方法 1 到此結束。",
+  "Other modifiers are left on the item. They aren't part of your goal, and removing one at random could cost a wanted one.":
+    "物品上還留有其他詞綴。它們不屬於您的目標，隨機移除可能會失去想要的詞綴。",
+  "Optional: removes the Desecrated modifier left, and nothing else.": "選填：移除留下的褻瀆詞綴，不影響其他詞綴。",
+  "The value of BIG MOD 1 isn't known here. If it isn't the highest in the game, reroll it before the fracture: a Divine Orb no longer changes it afterwards.":
+    "此處不知道 BIG MOD 1 的數值。若不是遊戲中的最高值，請在破裂前重骰：之後神聖石就無法再改變它。",
+  "BIG MOD 1 isn't at its highest value. If you want better, reroll it before the fracture: a Divine Orb no longer changes it afterwards.":
+    "BIG MOD 1 未達最高值。若想要更好，請在破裂前重骰：之後神聖石就無法再改變它。",
+  "The item has to be Magic first. This orb adds one modifier, which can already be BIG MOD 1.":
+    "物品必須先是魔法。這顆通貨會新增一個詞綴，可能就是 BIG MOD 1。",
+  "Any other result is fine: the next step deals with it.": "其他任何結果都可以：下一步會處理。",
+  "Only a Rare item can be fractured. The chart doesn't show it: a Regal Orb makes the item Rare and adds a first filler.":
+    "只有稀有物品可以破裂。圖表沒有顯示：富豪石會使物品變為稀有，並新增第一個填充詞綴。",
+  "A Rare item with BIG MOD 1 and a filler.": "具有 BIG MOD 1 與一個填充詞綴的稀有物品。",
+  "On a Magic item, Augmentation then Annulment is a cheaper way to look for a modifier than Perfect Chaos or Exalted Orbs. It stops working once the item is Rare.":
+    "在魔法物品上，先用增幅石再用無效石，是比完美混沌石或崇高石更便宜的找詞綴方式。物品變成稀有後就不再適用。",
+  "Remove the result with an Orb of Annulment and try again.": "用無效石移除結果，然後重試。",
+  "Surer: only the side BIG MOD 1 needs.": "更穩妥：僅限 BIG MOD 1 需要的那一側。",
+  "Another modifier takes the place of BIG MOD 1: it has to go before you try again.":
+    "另一個詞綴占用了 BIG MOD 1 的位置：必須先移除它才能重試。",
+  "The slot of BIG MOD 1 is free.": "BIG MOD 1 的位置已空出。",
+  "If the other modifier goes instead, use another Orb of Annulment.": "若被移除的是另一個詞綴，請再用一顆無效石。",
+  "Only adds on the side that is missing something.": "只在缺少詞綴的那一側新增。",
+  "There is a free slot: an Exalted Orb adds a modifier and removes nothing. Omen of Whittling comes later, it only acts on Chaos Orbs.":
+    "有空位：崇高石會新增一個詞綴且不移除任何詞綴。削切之兆稍後才用，它僅對混沌石生效。",
+  "The plan fills the free slots first, then replaces what you don't want.": "計畫會先填滿空位，再取代您不想要的詞綴。",
+  "No slot is free for what is missing. With Omen of Whittling, a Chaos Orb removes the lowest level modifier (its level, not its tier), then adds another.":
+    "沒有空位容納缺少的詞綴。使用削切之兆時，混沌石會移除等級最低的詞綴（指其等級，而非階層），再新增另一個。",
+  "What would go now is a modifier you don't want.": "現在會被移除的是您不想要的詞綴。",
+  "Alone, Omen of Whittling could remove {slots}: the Erasure omen keeps it to the other side.":
+    "單獨使用時，削切之兆可能移除{slots}：抺除之兆會將它限制在另一側。",
+  "Alone, Omen of Whittling would act where nothing is missing: the Erasure omen points it to the right side.":
+    "單獨使用時，削切之兆會作用於不缺詞綴的一側：抺除之兆會將它導向正確的一側。",
+  "Read the plan again before each Chaos Orb: the lowest level modifier may be another one.":
+    "每次使用混沌石前請重新閱讀計畫：等級最低的詞綴可能已不同。",
+  "Don't use Omen of Whittling now: it could remove {slots}, which has the lowest level or shares it.":
+    "現在不要使用削切之兆：它可能移除{slots}，其等級最低或與最低者相同。",
+  "Omen of Whittling wouldn't remove a modifier that is in the way now.": "削切之兆現在不會移除礙事的詞綴。",
+  "The level of one modifier isn't known: it may be the lowest too.": "其中一個詞綴的等級不明：它也可能是最低的。",
+  "A modifier you don't want goes, and an Exalted Orb can fill its slot.":
+    "移除一個您不想要的詞綴，崇高石便可填補其位置。",
+  "Lets you reroll the options once.": "讓您重骰選項一次。",
+  "The Desecrated modifier isn't revealed yet: reveal it at the Well of Souls. No other bone is used.":
+    "褻瀆詞綴尚未揭露：請在靈魂之井揭露它。不會再使用其他骸骨。",
+  "FINAL MOD, if it is offered.": "若有提供，則選 FINAL MOD。",
+  "Pick any option: Omen of Light with an Orb of Annulment then removes it, and nothing else.":
+    "選擇任一選項：之後光明之兆搭配無效石會移除它，不影響其他詞綴。",
+  "Cheaper, but it can offer lower level modifiers.": "較便宜，但可能提供等級較低的詞綴。",
+  "A Fractured modifier can't be removed: start again with another base.": "破裂詞綴無法移除：請換一個基底重新開始。",
+  "Only FINAL MOD is missing. Omen of Light makes sure the Orb of Annulment removes the Desecrated modifier and nothing else.":
+    "只缺 FINAL MOD。光明之兆可確保無效石移除褻瀆詞綴，不影響其他詞綴。",
+  "Only FINAL MOD is missing. A bone with a Necromancy omen adds on its side only, and you pick among the options offered.":
+    "只缺 FINAL MOD。骸骨搭配死靈術之兆只會在其對應的一側新增，您再從提供的選項中選擇。",
+  "Pick any option, remove it with Omen of Light and an Orb of Annulment, then try again.":
+    "選擇任一選項，用光明之兆與無效石移除它，然後重試。",
+  "The Fractured modifier isn't one you want, and it takes the place of one.":
+    "破裂詞綴不是您想要的，且占用了想要詞綴的位置。",
+  "Only FINAL MOD is missing, and a modifier you don't want is in its place.":
+    "只缺 FINAL MOD，而您不想要的詞綴占用了它的位置。",
+  "The Fractured modifier isn't one you want, or its tier is too low.": "破裂詞綴不是您想要的，或其階層太低。",
+  "BIG MOD 1 is Desecrated here, and a Desecrated modifier can't be fractured: it has to come from an orb.":
+    "此處的 BIG MOD 1 是褻瀆詞綴，而褻瀆詞綴無法破裂：它必須來自通貨。",
+  "Adds without removing anything, while there is a free slot.": "在有空位時新增詞綴，不移除任何詞綴。",
+  "The item is already Rare, so Augmentation no longer works on it: a Chaos Orb replaces a modifier at random.":
+    "物品已是稀有，因此增幅石不再適用：混沌石會隨機取代一個詞綴。",
+  "Try again, or start from a Magic item of the same base, as the chart does.":
+    "請重試，或像圖表一樣從相同基底的魔法物品開始。",
+  "A Fractured modifier can't be removed any more: everything else can then be changed without losing it.":
+    "破裂詞綴無法再被移除：之後可改變其他所有詞綴而不會失去它。",
+  "Also on the item: {slots}. If one of them is fractured instead, the plan goes on from it.":
+    "物品上還有：{slots}。若破裂的是其中之一，計畫會從它繼續。",
+  "BIG MOD 1 is Fractured.": "BIG MOD 1 已破裂。",
+  "If a filler is fractured, this item is lost for the plan: start again with another base.":
+    "若破裂的是填充詞綴，這件物品對此計畫就沒用了：請換一個基底重新開始。",
+  "The Fracturing Orb needs four modifiers that aren't Desecrated: add fillers until there are four, no more.":
+    "破裂石需要四個非褻瀆詞綴：新增填充詞綴直到有四個，不要更多。",
+  "One more filler.": "再一個填充詞綴。",
+  "The item is full, and its Desecrated modifier doesn't count for the Fracturing Orb: it takes the place of a filler.":
+    "物品已滿，且其褻瀆詞綴不計入破裂石的需求：它占用了一個填充詞綴的位置。",
+  "A free slot for a filler.": "留給填充詞綴的空位。",
+  "{slots} is Fractured instead of BIG MOD 1: it holds the item just as well, so the plan goes on from it.":
+    "破裂的是{slots}而非 BIG MOD 1：它同樣能支撐這件物品，因此計畫從它繼續。",
+  "Removes and adds in one go: compare the prices.": "一次完成移除與新增：請比較價格。",
+  "The fillers did their work. The Fractured modifier stays, so an Orb of Annulment only removes what you don't want.":
+    "填充詞綴已完成任務。破裂詞綴會保留，因此無效石只會移除您不想要的詞綴。",
+  "Exalted Orb then Annulment does what a Chaos Orb does, sometimes for less. Only the unwanted modifier can go.":
+    "先崇高石再無效石的效果與混沌石相同，有時更便宜。只有不想要的詞綴會被移除。",
+  "One filler less. Go on until only the Fractured modifier is left.": "少了一個填充詞綴。繼續直到只剩破裂詞綴。",
+  "Only the Fractured modifier is left.": "只剩破裂詞綴。",
+  "Nothing you want can be removed here.": "此處不會移除任何您想要的詞綴。",
+  "Already on the item: {slots}. The plan avoids emptying the item, which could remove it.":
+    "已在物品上：{slots}。計畫會避免清空物品，因為那可能會移除它。",
+  "The second BIG MOD comes before the others, while nothing else can be lost.":
+    "第二個 BIG MOD 優先於其他詞綴，趁還沒有其他東西可失去時進行。",
+  "Omen of Light makes sure the Orb of Annulment only removes the Desecrated modifier.":
+    "光明之兆可確保無效石只移除褻瀆詞綴。",
+  "The Desecrated modifier is gone, the others stay.": "褻瀆詞綴已移除，其他詞綴保留。",
+  "The lock: a bad modifier of high level keeps the slot of FINAL MOD. While it is there it can't be added again, Omen of Whittling goes for lower ones first, and Omen of Light can remove it later without touching the rest.":
+    "鎖定詞綴：一個高等級的無用詞綴會占住 FINAL MOD 的位置。只要它在，就不會再次被新增，削切之兆會先移除較低等級的詞綴，而光明之兆之後可將它移除而不影響其他詞綴。",
+  "If nothing suits, pick any option: Omen of Light with an Orb of Annulment removes it, then try again.":
+    "若沒有合適的，請選擇任一選項：光明之兆搭配無效石會移除它，然後重試。",
+  "The Desecrated modifier isn't on the side of FINAL MOD: it takes the place of another one.":
+    "褻瀆詞綴不在 FINAL MOD 的那一側：它占用了另一個詞綴的位置。",
+  "The Desecrated modifier keeps {slot} from being added by an orb: it is no good as a lock.":
+    "褻瀆詞綴使通貨無法新增{slot}：不適合作為鎖定詞綴。",
+  "LazyPoe2 can't compare the level of this Desecrated modifier with the others: Omen of Whittling could remove it.":
+    "LazyPoe2 無法將此褻瀆詞綴的等級與其他詞綴比較：削切之兆可能會移除它。",
+  "This lock is too low (level {level}): take a T1 of high level, or Omen of Whittling will remove it first.":
+    "此鎖定詞綴太低（等級 {level}）：請選擇高等級的 T1，否則削切之兆會先移除它。",
+  "Method 1": "方法 1",
+  "Choose the item you want: LazyPoe2 says what to do next, step by step.":
+    "選擇您想要的物品：LazyPoe2 會逐步告訴您接下來該做什麼。",
+  "Pick each modifier and the worst tier you accept. BIG MOD 1 is the one that will be Fractured: take the hardest to get. NICE MODS and FINAL MOD are optional.":
+    "選擇每個詞綴與您可接受的最差階層。BIG MOD 1 是將被破裂的那一個：請選最難取得的。NICE MODS 與 FINAL MOD 為選填。",
+  "Choose a modifier…": "選擇詞綴…",
+  "Worst tier accepted: {slot}": "可接受的最差階層：{slot}",
+  "T1 only (level {level})": "僅 T1（等級 {level}）",
+  "T{tier} or better (level {level})": "T{tier} 或更好（等級 {level}）",
+  "Guide me": "引導我",
+  "Keep the current goal": "保留目前目標",
+  "Goal kept from the last item of the same base and item level. The plan is read again from this copy.":
+    "已從上一件相同基底與物品等級的物品保留目標。計畫會依此複製內容重新讀取。",
+  "T1 only": "僅 T1",
+  "T{tier} or better": "T{tier} 或更好",
+  "On the item": "在物品上",
+  "Missing": "缺少",
+  "Change the goal": "變更目標",
+  "Forget it": "捨棄",
+  "Goal reached": "已達成目標",
+  "Start again with another base": "換一個基底重新開始",
+  "Step {n} of 12": "步驟 {n}，共 12 步",
+  "First, if you want: {name}": "若您想要，可先使用：{name}",
+  "Open this step": "開啟此步驟",
+  "Chance: {chance}": "機率：{chance}",
+  "Risk: it can remove {slots}, among {n} modifiers.": "風險：可能移除{slots}，共 {n} 個詞綴。",
+  "Risk: it can remove {slots}, among {n} modifiers: {chance} to lose one of them.":
+    "風險：可能移除{slots}，共 {n} 個詞綴：失去其中之一的機率為 {chance}。",
+  "Why:": "原因：",
+  "What you want:": "您想要的：",
+  "If not:": "否則：",
+  "Or:": "或：",
+  "Do the step in the game, then add the result you got below, or copy the item again: the plan follows the item. It is advice, never a promise of the result.":
+    "請在遊戲中執行此步驟，然後在下方新增您得到的結果，或重新複製物品：計畫會跟隨物品。這是建議，絕非對結果的保證。",
+  "Desecrated-only prefixes": "僅限褻瀆的前綴",
+  "Desecrated-only suffixes": "僅限褻瀆的後綴",
+  "Method 1 (experimental): choose the modifiers you want, BIG MOD 1 and 2 first, then Guide me. It reads the item as it is, says the next step of the chart, why, and what to do if it fails. Open this step prepares its currency and omens; add the result you got, or copy the item again. The goal stays while the item is open, but isn't part of a saved craft.":
+    "方法 1（實驗性）：選擇您想要的詞綴，先選 BIG MOD 1 與 2，再按「引導我」。它會讀取物品目前的狀態，告訴您圖表的下一步、原因，以及失敗時該怎麼做。「開啟此步驟」會準備好其通貨與預兆；新增您得到的結果，或重新複製物品。目標在物品開啟期間保留，但不包含在已儲存的製作中。",
+  "Close Advanced Crafting": "關閉進階製作",
+  "Copies the hovered item and opens every crafting method on it, simulated: nothing is crafted in the game. Not set by default: the hammer button on the item and the price check does the same.":
+    "複製游標所指的物品，並開啟所有製作方法的模擬：不會在遊戲中製作任何東西。預設未設定：物品與查價上的錘子按鈕效果相同。",
+  "Copy, preview and extraction": "複製、預覽與萃取",
+  "Corrupted, enchantment added: {mod}": "已汙染，新增附魔：{mod}",
+  "Corrupted, with no other change": "已汙染，沒有其他變化",
+  "Corruption": "汙染",
+  "Cost of one use: unknown, no price for {names}": "一次使用的費用：不明，{names} 沒有價格",
+  "Cost of one use: {price}": "一次使用的費用：{price}",
+  "Desecrated: {mod}": "已褻瀆：{mod}",
+  "Desecration (abyssal bones)": "褻瀆（深淵遺骸）",
+  "Doesn't work on this item": "不適用於此物品",
+  "Empty sockets now": "目前的空插槽",
+  "Every crafting method in one place, by family, with a search: what works on the item, why not, and its possible results. Chain steps on a simulated copy with their cost. Method 1, experimental, guides you towards the item you choose. Open it with the hammer on an item or in its price check, or give it a shortcut. Nothing is crafted in the game.":
+    "所有製作方法集中一處，依類別分類並可搜尋：哪些適用於物品、為何不適用，以及可能的結果。在模擬的副本上串連步驟並顯示費用。實驗性的方法 1 會引導您做出所選的物品。用物品上或查價中的錘子開啟，或為它設定快捷鍵。不會在遊戲中製作任何東西。",
+  "Every crafting method, simulated on this item.": "所有製作方法，在此物品上模擬。",
+  "Fluxes": "熔劑",
+  "Fractured in a step": "在某步驟中破裂",
+  "Fractured: it can't be changed.": "破裂：無法變更。",
+  "Fractured: {mod}": "已破裂：{mod}",
+  "from {min} to {max}": "從 {min} 到 {max}",
+  "Gem level: {n}": "寶石等級：{n}",
+  "Gems": "寶石",
+  "I have unlocked this recipe at the Anvil": "我已在鐵砧解鎖此配方",
+  "Idols": "魔偶",
+  "Implicit values rerolled.": "已重骰固定詞綴的數值。",
+  "It has no modifier for this item type.": "它沒有適用於此物品類型的詞綴。",
+  "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.":
+    "這是模擬：不會在遊戲中執行任何動作。當規則、機率或結果不明時，它會告知並停止，而不是猜測。",
+  "It works on Waystones only and isn't simulated. Players report that patch 1.0 removed it; LazyPoe2 couldn't confirm it from an official source.":
+    "僅適用於換界石，且未模擬。玩家回報更新檔 1.0 已將其移除；LazyPoe2 無法從官方來源確認。",
+  "Item copied": "已複製物品",
+  "Its \"otherworldly modifiers\" and their chances aren't in LazyPoe2's data: its result can't be simulated.":
+    "其「異界詞綴」與機率不在 LazyPoe2 的資料中：無法模擬其結果。",
+  "Its tiers aren't in LazyPoe2's data.": "其階層不在 LazyPoe2 的資料中。",
+  "Jewels": "珠寶",
+  "LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.":
+    "LazyPoe2 不知道此方法的所有可能結果，因此模擬的物品無法由此繼續。",
+  "LazyPoe2 has no verified rule for this method: only the game's own text is shown.":
+    "LazyPoe2 沒有此方法的已驗證規則：僅顯示遊戲本身的文字。",
+  "Liquid Emotions": "液態情緒",
+  "Mark it on the item itself: the result comes next.": "請在物品上直接標記：接著會顯示結果。",
+  "Mark the modifier on the item first.": "請先在物品上標記詞綴。",
+  "Mark {n}: which modifier did the Reforging Bench give?": "標記 {n}：重鑄台給了哪個詞綴？",
+  "Marked: {mod}": "已標記：{mod}",
+  "May work: depends on something the copy doesn't say": "可能適用：取決於複製內容未說明的條件",
+  "Mirrored": "已複製",
+  "Mirrored copy created: the steps continue on the copy, the original item is unchanged.":
+    "已建立複製品：後續步驟在複製品上進行，原物品保持不變。",
+  "Modifier level {level}": "詞綴等級 {level}",
+  "Modifier values aren't recalculated for the new quality.": "詞綴數值不會依新品質重新計算。",
+  "No simple eligible explicit elemental-resistance modifier was recognised. Hybrid and special modifiers are not inferred from matching words.":
+    "未辨識到符合條件的單純元素抗性外顯詞綴。不會從相似的文字推斷混合與特殊詞綴。",
+  "Physical Damage": "物理傷害",
+  "Armour, Evasion Rating, Energy Shield and physical damage are recalculated for the new quality from the rounded values copied: they can be off by one. Nothing else is recalculated.":
+    "護甲、閃避值、能量護盾與物理傷害會依新品質，從複製的四捨五入數值重新計算：可能相差一。其他數值不會重新計算。",
+  "The item already has a modifier of the resistance this Flux gives. What it does then isn't established.":
+    "物品已有此熔劑所給抗性的詞綴。此時的效果尚未確定。",
+  "No resistance modifier this Flux can transform was recognised on the item.":
+    "未在物品上辨識到此熔劑可轉化的抗性詞綴。",
+  "Click the resistance the Flux transformed": "點擊被熔劑轉化的抗性",
+  "To be transformed": "待轉化",
+  "Transformed: {mod}": "已轉化：{mod}",
+  "Which modifier is it now? The tier the game counts as equivalent isn't established: choose the one you got.":
+    "它現在是哪個詞綴？遊戲視為同等的階層尚未確定：請選擇您得到的那一個。",
+  "The result of a resistance Flux is the tier you chose: LazyPoe2 doesn't know which one the game counts as equivalent.":
+    "抗性熔劑的結果是您選擇的階層：LazyPoe2 不知道遊戲視哪一個為同等。",
+  "Modifier {n} of 4: which one was added?": "第 {n} 個詞綴，共 4 個：新增了哪一個？",
+  "Most sockets this item can have": "此物品最多可擁有的插槽",
+  "Names from the public economy lists of {date} and the game data {version}. A missing price doesn't mean a method was removed.":
+    "名稱來自 {date} 的公開經濟清單與遊戲資料 {version}。缺少價格並不代表方法已被移除。",
+  "New base: {base}": "新基底：{base}",
+  "No longer obtainable: GGG removed it. An old copy may still exist, but it isn't offered as a current method.":
+    "已無法取得：GGG 已將其移除。舊的可能仍存在，但不會列為目前的方法。",
+  "No modifier in LazyPoe2's data can be added here.": "LazyPoe2 的資料中沒有可在此新增的詞綴。",
+  "No verified recipe for this item uses this material.": "此物品沒有使用此材料的已驗證配方。",
+  "None of the methods this omen changes can be used on the item as it is now.":
+    "此預兆所改變的方法都不能用於物品目前的狀態。",
+  "None yet: pick a method, then the result you got or want.": "尚無：選擇一個方法，再選擇您得到或想要的結果。",
+  "New: no rules known yet": "新項目：尚無已知規則",
+  "Not used on an item: access, progress and encounters": "不用於物品：入場、進度與遭遇",
+  "Nothing matches this search.": "沒有符合此搜尋的項目。",
+  "Omen of Putrefaction: how many Unrevealed modifiers it leaves isn't known, so the simulated item can't continue from it.":
+    "腐敗之兆：會留下多少個未揭露詞綴尚不清楚，因此模擬的物品無法由此繼續。",
+  "Omens": "預兆",
+  "Omens that change it": "會改變它的預兆",
+  "Only a suffix can take a Bloodmark.": "只有後綴可以使用鮮血標記。",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "已隱藏：{n}。它們不適用於此物品目前的狀態，或僅供參考。取消勾選「僅顯示適用於此物品的」即可查看。",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "一開始只列出適用於物品目前狀態的方法。取消勾選「僅顯示適用於此物品的」即可查看其他方法及其原因。",
+  "Only what works on this item": "僅顯示適用於此物品的",
+  "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.":
+    "開啟一個類別或搜尋方法。✓ 適用於物品目前的狀態，? 取決於複製內容未說明的條件，✗ 不適用並說明原因。",
+  "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.":
+    "用物品上的錘子按鈕、查價中的「進階製作」按鈕，或它自己的快捷鍵開啟：在「選項 → 快捷鍵」中設定之前沒有快捷鍵。",
+  "Other augments": "其他增幅",
+  "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.":
+    "選擇一個方法、其預兆，再選結果：模擬的物品會改變，後續方法也會跟隨。旁邊有「復原上一步」、「重設為複製的物品」與總費用。",
+  "Prefix": "前綴",
+  "Prefix or suffix: not known": "前綴或後綴：不明",
+  "Prefix, full": "前綴，已滿",
+  "Prefix, {n} free": "前綴，{n} 個空位",
+  "Prefix, {n} free once Rare": "前綴，變為稀有後 {n} 個空位",
+  "price unknown": "價格不明",
+  "Quality": "品質",
+  "Quality after this use, in %": "此次使用後的品質，以 % 表示",
+  "Quality: {from}% → {to}%": "品質：{from}% → {to}%",
+  "Quality: {n}%": "品質：{n}%",
+  "Removed from the game": "已從遊戲移除",
+  "Removed: {mod}": "已移除：{mod}",
+  "Removes one of the {n} modifiers outlined on the item: removing another one leaves no valid result. The chances in this case aren't established, so none is shown.":
+    "移除物品上框起的 {n} 個詞綴之一：移除其他詞綴將沒有有效的結果。這種情況的機率尚未確定，因此不顯示。",
+  "Removes the modifier outlined on the item: removing another one leaves no valid result.":
+    "移除物品上框起的詞綴：移除其他詞綴將沒有有效的結果。",
+  "Rerolled": "已重骰",
+  "A patch changed the range of a modifier since this item was copied: the new range is shown.":
+    "自此物品複製後，更新檔變更了某個詞綴的範圍：顯示的是新範圍。",
+  "Rerolled values are shown as their range: the new values can't be known.":
+    "重骰的數值以其範圍顯示：無法得知新的數值。",
+  "Reset to the copied item": "重設為複製的物品",
+  "Revealed: {mod}": "已揭露：{mod}",
+  "Rings": "戒指",
+  "Sanctified": "聖化",
+  "Search a method, an effect or a modifier…": "搜尋方法、效果或詞綴…",
+  "Shown for information": "僅供參考",
+  "Simulated item": "模擬的物品",
+  "Socketed: {mod}": "已鑲嵌：{mod}",
+  "The empty-socket count must be zero or a whole number above it.": "空插槽數量必須為零或大於零的整數。",
+  "No empty socket, by your assumptions. To put this augment in the place of a socketed one, tick the replacement.":
+    "依您的假設沒有空插槽。若要以此增幅取代已鑲嵌的增幅，請勾選替換。",
+  "No socketed augment to replace: the item shows no augment effect, or all its sockets are said to be empty.":
+    "沒有可替換的已鑲嵌增幅：物品未顯示增幅效果，或其所有插槽都標示為空。",
+  "Takes the place of the socketed augment you choose, which is lost. The game's own text says it of most augments: they can't be retrieved, but another one can replace them. A few say they can't be replaced. The copy doesn't say which augments are socketed, nor whether one is Socket-Bound. Whether a Socket-Bound augment can be replaced isn't established.":
+    "取代您選擇的已鑲嵌增幅，該增幅會消失。遊戲本身對大多數增幅的說明如此：無法取回，但可由另一個取代。少數註明無法取代。複製內容未說明鑲嵌了哪些增幅，也未說明是否為插槽綁定。插槽綁定的增幅能否被取代尚未確定。",
+  "Its own text says it can't be replaced.": "其本身的文字說明無法取代。",
+  "Replaced: {mod}": "已替換：{mod}",
+  "A socketed effect given by several augments lost one of them: its new value isn't known, the old one is still shown.":
+    "由數個增幅提供的鑲嵌效果失去了其中一個：其新數值不明，仍顯示舊數值。",
+  "Which socketed augment goes? Its effect:": "要移除哪個已鑲嵌的增幅？其效果：",
+  "Did the same augment give another effect?": "同一個增幅是否還提供另一個效果？",
+  "No other effect": "沒有其他效果",
+  "Does another socketed augment give this effect too?": "是否有另一個已鑲嵌的增幅也提供此效果？",
+  "No: the effect goes away": "否：效果消失",
+  "Yes: part of it stays, its value isn't known": "是：保留一部分，其數值不明",
+  "Replace a socketed augment: you say which one goes": "替換已鑲嵌的增幅：由您指定移除哪一個",
+  "What did the Vaal Orb do? LazyPoe2's data only has its enchantments: the other results are yours to enter, and the list may be incomplete.":
+    "瓦爾寶珠產生了什麼結果？LazyPoe2 的資料只有其附魔：其他結果由您輸入，且清單可能不完整。",
+  "A result of the Vaal Orb was entered by you: LazyPoe2's data doesn't confirm that it exists.":
+    "瓦爾寶珠的某個結果由您輸入：LazyPoe2 的資料無法確認其存在。",
+  "Entered by you: one more Augment Socket": "由您輸入：多一個增幅插槽",
+  "Corrupted, one more Augment Socket (entered by you).": "已汙染，多一個增幅插槽（由您輸入）。",
+  "Entered by you: modifiers were replaced by others": "由您輸入：詞綴被其他詞綴取代",
+  "Click each modifier the Vaal Orb replaced": "點擊瓦爾寶珠取代的每個詞綴",
+  "Replaced": "已取代",
+  "New modifier {n} of {total}: which one is it?": "新詞綴 {n}／{total}：是哪一個？",
+  "Corrupted, modifiers replaced (entered by you).": "已汙染，詞綴被取代（由您輸入）。",
+  "Sockets": "插槽",
+  "Soul Cores": "靈魂核心",
+  "Start this step again": "重新開始此步驟",
+  "Steps": "步驟",
+  "Suffix": "後綴",
+  "Suffix, full": "後綴，已滿",
+  "Suffix, {n} free": "後綴，{n} 個空位",
+  "Suffix, {n} free once Rare": "後綴，變為稀有後 {n} 個空位",
+  "Support Gem Sockets: {n}": "輔助寶石插槽：{n}",
+  "The active omen only removes a Desecrated modifier.": "啟用的預兆只會移除褻瀆詞綴。",
+  "The active omen only removes a prefix.": "啟用的預兆只會移除前綴。",
+  "The active omen only removes a suffix.": "啟用的預兆只會移除後綴。",
+  "The active omen removes the lowest level modifier.": "啟用的預兆會移除等級最低的詞綴。",
+  "The catalyst quality is consumed.": "催化劑品質已被消耗。",
+  "The family of a guaranteed modifier isn't known: the next lists may still offer a similar one.":
+    "保證詞綴的類別不明：後續清單可能仍會提供類似的詞綴。",
+  "The final modifiers of this Unique aren't in LazyPoe2's data: the chain stops here.":
+    "此傳奇的最終詞綴不在 LazyPoe2 的資料中：步驟到此為止。",
+  "The game picks it at random: you choose which outcome to simulate, not what the game will do.":
+    "遊戲會隨機選擇：您選擇的是要模擬的結果，而非遊戲將做的事。",
+  "The guaranteed modifier would have no free slot.": "保證詞綴將沒有空位。",
+  "The item already has a modifier of the guaranteed one's family.": "物品已有與保證詞綴同類的詞綴。",
+  "The item and my character can still use this augment": "物品與我的角色仍可使用此增幅",
+  "The item became Corrupted": "物品已變為汙染",
+  "The item became Corrupted.": "物品已變為汙染。",
+  "The maximum quality isn't known for this copy.": "不知道此複製內容的最大品質。",
+  "The new base isn't in LazyPoe2's data: the chain stops here.": "新基底不在 LazyPoe2 的資料中：步驟到此為止。",
+  "The outlined modifiers can be marked. Click again to unmark.": "框起的詞綴可以標記。再次點擊以取消標記。",
+  "The result is a prefix and the prefixes are full: removing a suffix makes no room for it.":
+    "結果為前綴而前綴已滿：移除後綴無法為它騰出空位。",
+  "The result is a suffix and the suffixes are full: removing a prefix makes no room for it.":
+    "結果為後綴而後綴已滿：移除前綴無法為它騰出空位。",
+  "The verified recipe for this base doesn't use this material.": "此基底的已驗證配方不使用此材料。",
+  "This bone is for another item type.": "此骸骨適用於其他物品類型。",
+  "This copy doesn't say which modifiers are prefixes or suffixes, so their crafts can't be simulated.":
+    "此複製內容未說明哪些詞綴是前綴或後綴，因此無法模擬其製作。",
+  "This depends on something the copied item doesn't say. Fill in the assumptions under the method to simulate it.":
+    "這取決於複製的物品未說明的條件。請填寫方法下方的假設以進行模擬。",
+  "This is a material, not an item to craft. Copy a piece of gear, a jewel, a flask, a Waystone, a tablet or a skill gem.":
+    "這是材料，不是可製作的物品。請複製裝備、珠寶、藥劑、換界石、碑牌或技能寶石。",
+  "This is for equipment, not for gems.": "這適用於裝備，不適用於寶石。",
+  "This isn't used on an item: shown for completeness, with nothing to simulate.":
+    "這不用於物品：僅為完整性而顯示，沒有可模擬的內容。",
+  "This item is unidentified: identify it and copy it again to simulate its modifiers.":
+    "此物品未鑑定：請鑑定後重新複製，以模擬其詞綴。",
+  "This material is for another item type.": "此材料適用於其他物品類型。",
+  "This method can't change this modifier.": "此方法無法改變此詞綴。",
+  "This omen has no effect on this item type.": "此預兆對此物品類型沒有效果。",
+  "To be fractured": "待破裂",
+  "To be removed": "待移除",
+  "To be upgraded": "待升級",
+  "Undo last step": "復原上一步",
+  "Upgraded": "已升級",
+  "Upgraded by one tier: {mod}": "已提升一個階層：{mod}",
+  "Use it with": "搭配使用",
+  "Used on its own to create or level a gem in the game: it doesn't change the item shown here.":
+    "單獨使用，在遊戲中建立或升級寶石：它不會改變這裡顯示的物品。",
+  "Values after Sanctification aren't modelled: they may not follow the ranges shown.":
+    "聖化後的數值未經模擬：可能不符合所示範圍。",
+  "Values rerolled, item Sanctified.": "已重骰數值，物品已聖化。",
+  "Fractured modifiers keep their values.": "破裂詞綴保留其數值。",
+  "Values rerolled.": "已重骰數值。",
+  "Verified recipes": "已驗證的配方",
+  "Verisium Runeforging": "維里西姆符鍛",
+  "Weapons and quivers": "武器與箭袋",
+  "What it gives, by item type": "各物品類型所得的效果",
+  "What the steps added or changed on the simulated item is lit, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.":
+    "步驟在模擬物品上新增或改變的內容會亮起並附上標籤：已新增、已升級、已重骰…複製物品的詞綴保留原色。",
+  "Some results are yours to enter, and say so: which socketed augment is replaced, what a Vaal Orb did that LazyPoe2's data doesn't have, the tier a resistance Flux gave.":
+    "部分結果由您輸入，並會註明：替換了哪個已鑲嵌的增幅、瓦爾寶珠產生而 LazyPoe2 資料中沒有的結果、抗性熔劑給予的階層。",
+  "After a quality change, Armour, Evasion Rating, Energy Shield and physical damage are recalculated, as long as no modifier changed before it.":
+    "品質變更後，只要在此之前沒有詞綴改變，就會重新計算護甲、閃避值、能量護盾與物理傷害。",
+  "The item's sockets have their own rows too. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't. Both start unticked, except Augmentable Sockets on an exceptional base.": "物品的插槽也有自己的列。複製內容未說明是否鑲嵌插槽綁定的增幅：總數會計入它們，「可增幅插槽」則不會。兩者一開始都未勾選，但卓越基底的「可增幅插槽」除外。",
+  "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.":
+    "當 poe.ninja 的某個類別沒有回應時，其他類別仍會顯示。「選項 → 價格」會列出缺少的類別，稍後會再次請求：沒有價格的物品並不等於價值為零。",
+  "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.":
+    "當方法會移除或改變詞綴時，請在物品上點擊該詞綴以標記，再選擇取代它的結果。再次點擊可取消標記。",
+  "Whether an upgraded modifier also becomes Fractured isn't established: the next steps assume it doesn't.":
+    "升級後的詞綴是否也會變為破裂尚未確定：後續步驟假設不會。",
+  "Whether this modifier is a prefix or a suffix isn't in LazyPoe2's data, so the next steps can't be simulated.":
+    "此詞綴是前綴還是後綴不在 LazyPoe2 的資料中，因此無法模擬後續步驟。",
+  "Which Bloodforged modifier did the Reforging Bench give?": "重鑄台給了哪個血鍛詞綴？",
+  "Which guaranteed modifier was added?": "新增了哪個保證詞綴？",
+  "Which modifier did the omen add as well?": "預兆還新增了哪個詞綴？",
+  "Which modifier did you pick at the Well of Souls?": "您在靈魂之井選了哪個詞綴？",
+  "Which modifier was added?": "新增了哪個詞綴？",
+  "without {names}: no price known": "不含 {names}：沒有已知價格",
+  "Works on this item": "適用於此物品",
+  "You can still browse every method below.": "您仍可瀏覽下方的所有方法。",
+  "Your assumptions: the copied item doesn't say this": "您的假設：複製的物品未說明這些",
+  "{chance} each": "各 {chance}",
+  "{n} methods and materials. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work, i for information.":
+    "{n} 種方法與材料。✓ 適用於物品目前的狀態，? 取決於複製內容未說明的條件，✗ 不適用，i 為資訊。",
+  "{n} usable": "{n} 種可用",
+  "{skill}: Level {level}": "{skill}：等級 {level}",
+  "Abyssal Bones": "深淵遺骸",
+  "Accessories": "飾品",
+  "Active filters ({n})": "啟用中的篩選（{n}）",
+  "Add a group:": "新增群組：",
+  "Add a modifier": "新增詞綴",
+  "Add a modifier: fire resistance, empty prefix…": "新增詞綴：火焰抗性、空前綴…",
+  "Add this modifier": "新增此詞綴",
+  "Adds it to the first And group, at least 1": "將它加入第一個「與」群組，至少為 1",
+  "Advanced Trading": "進階交易",
+  "Amulet": "項鍊",
+  "And": "與",
+  "Any Accessory": "任何飾品",
+  "Any Armour": "任意護甲",
+  "Any Augment": "任何增幅",
+  "Any Caster Weapon": "任何法術武器",
+  "Any Currency": "任何通貨",
+  "Any Endgame Item": "任何終局物品",
+  "Any Flask": "任何藥劑",
+  "Any Gem": "任何寶石",
+  "Any Jewel": "任何珠寶",
+  "Any Non-Unique": "非傳奇道具",
+  "Any One-Handed Melee Weapon": "任何單手近戰武器",
+  "Any Ranged Weapon": "任何遠程武器",
+  "Any Shield": "任何盾牌",
+  "Any Time": "任何時間",
+  "Any Two-Handed Melee Weapon": "任何雙手近戰武器",
+  "Any Weapon": "任何武器",
+  "Applied": "已套用",
+  "Area Level": "區域等級",
+  "At least min (and at most max) of the modifiers ticked here.": "此處勾選的詞綴至少符合最小數量（且至多為最大數量）。",
+  "Attacks per Second": "每秒攻擊次數",
+  "Augment": "增幅",
+  "Augmentable Sockets": "可增幅插槽",
+  "Back to the price check": "返回查價",
+  "Barya": "巨靈之幣",
+  "Barya Sacred Water": "巨靈之幣神聖之水",
+  "Belt": "腰帶",
+  "Block": "格擋",
+  "Body Armour": "胸甲",
+  "Bow": "弓",
+  "Breach": "裂痕",
+  "Breachstone": "裂痕石",
+  "Buckler": "輕盾",
+  "Bulk exchange": "大量交易",
+  "Buyout or Fixed Price": "直購價或定價",
+  "Buyout Price": "直購價",
+  "Category": "類別",
+  "Chaos Orb": "混沌石",
+  "Charm": "護符",
+  "Choose at least one item under What I want.": "請在「我想要的」中至少選擇一個物品。",
+  "Claw": "爪",
+  "Click to remove this filter": "點擊以移除此篩選",
+  "Collapse Listings by Account": "透過帳號摺疊名單",
+  "Count": "計數",
+  "Cowardly": "怯懦",
+  "Crafted": "已工藝",
+  "Crest Shield": "紋章盾",
+  "Critical Chance": "暴擊機率",
+  "Crossbow": "十字弓",
+  "Cultivated Vaal Unique": "已培育的瓦爾傳奇",
+  "Dagger": "匕首",
+  "Damage": "傷害",
+  "Damage per Second": "每秒傷害",
+  "Deadly": "致命",
+  "Delirium": "譫妄",
+  "Desecrated": "褻瀆",
+  "Dexterity": "敏捷",
+  "Divination Card": "命運卡",
+  "Divine Orb": "神聖石",
+  "Each modifier's value times its weight, added up: the sum must be between min and max.":
+    "每個詞綴的數值乘以其權重後相加：總和必須介於最小與最大之間。",
+  "Enchant": "附魔",
+  "Endgame Filters": "終局篩選器",
+  "Enter account name...": "輸入帳號名稱...",
+  "Equipment Filters": "裝備篩選器",
+  "Evasion": "閃避",
+  "Every category": "所有類別",
+  "Every filter of the official trade site. Nothing is searched until you press Search; nothing is bought or sent for you.":
+    "官方交易網站的所有篩選。在您按下「搜尋」之前不會搜尋；不會代您購買或傳送任何內容。",
+  "Every filter of the trade site, from this search.": "從此搜尋開始，使用交易網站的所有篩選。",
+  "Every kind": "所有類型",
+  "Every modifier ticked here.": "此處勾選的所有詞綴。",
+  "Every option of the bulk exchange": "大量交易的所有選項",
+  "Exalted or Divine Orbs": "崇高石或神聖石",
+  "Exalted Orb": "崇高石",
+  "Exalted Orb Equivalent": "等同崇高石",
+  "Exchange options": "交易所選項",
+  "Expedition": "探險",
+  "Explicit": "隨機屬性",
+  "Fill the sections as on the trade site, or type in Find a filter or a modifier. The item's own value is beside a filter: click it to search at least that. Active filters are listed at the top: click one to remove it.":
+    "像在交易網站上一樣填寫各區段，或在「尋找篩選或詞綴」中輸入。物品本身的數值顯示在篩選旁：點擊即可搜尋至少該數值。啟用中的篩選列在頂端：點擊即可移除。",
+  "Find a filter or a modifier": "尋找篩選或詞綴",
+  "Find an item by name": "依名稱尋找物品",
+  "Fishing Rod": "釣竿",
+  "Flail": "鏈錘",
+  "Flasks": "藥劑",
+  "Focus": "法器",
+  "Foreseeing": "預見",
+  "Forgemarks & Bloodmarks": "熔爐標記 & 鮮血標記",
+  "Forget the changes and start again from the item": "捨棄變更並從物品重新開始",
+  "Fragments": "碎片",
+  "From the options": "來自選項",
+  "Gem Level": "寶石等級",
+  "Gem Sockets": "寶石插槽",
+  "Gold Fee": "金幣手續費",
+  "Helmet": "頭盔",
+  "Highest first: click for the lowest first": "由高到低：點擊改為由低到高",
+  "Identified": "已鑑定",
+  "Idol": "魔偶",
+  "If": "如果",
+  "Includes base value and local modifiers": "包含基礎值和區域詞綴",
+  "Includes base value, local modifiers, and maximum quality": "包含基礎值、區域詞綴和最大品質",
+  "Includes sockets with Socket-Bound Augments": "包含帶有插槽綁定增幅的插槽",
+  "Increased Item Rarity": "物品稀有度增加",
+  "Intelligence": "智慧",
+  "Item": "物品",
+  "Item Category": "道具分類",
+  "Item Level": "物品等級",
+  "Item Quality": "道具品質",
+  "Item Rarity": "物品稀有度",
+  "Item search": "物品搜尋",
+  "Kind of group": "群組類型",
+  "Kind of modifier": "詞綴類型",
+  "Level": "等級",
+  "Life Flask": "生命藥劑",
+  "Listed": "刊登時間",
+  "Listing date": "刊登日期",
+  "Listing type": "刊登類型",
+  "Load 10 more": "再載入 10 筆",
+  "Loading…": "載入中…",
+  "Logbook": "日誌",
+  "Lowest first: click for the highest first": "由低到高：點擊改為由高到低",
+  "Mana Flask": "魔力藥劑",
+  "Map Fragment": "地圖碎片",
+  "Maps": "地圖",
+  "Meta Gem": "主要寶石",
+  "min": "最小",
+  "Minimum stock": "最低庫存",
+  "Mirror of Kalandra": "卡蘭德魔鏡",
+  "Miscellaneous": "其它",
+  "Modifier: {stat}": "詞綴：{stat}",
+  "Modifiers go in groups: And, Not, If, Count or a weighted sum. Untick a modifier, a group or a section to keep it without applying it.":
+    "詞綴以群組分類：與、非、如果、計數或加權總和。取消勾選詞綴、群組或區段可保留但不套用。",
+  "Modifiers that must be in range when the item has them; an item without them stays in.":
+    "物品具有這些詞綴時，數值必須在範圍內；不具有的物品仍會保留。",
+  "Monster Effectiveness": "怪物效用",
+  "Monster Rarity": "怪物稀有度",
+  "Name, base or text": "名稱、基底或文字",
+  "No": "否",
+  "No exchange item has these words.": "交易所中沒有物品包含這些文字。",
+  "No filter or modifier has these words.": "沒有篩選或詞綴包含這些文字。",
+  "No filter yet: every item on sale matches.": "尚無篩選：所有出售中的物品都符合。",
+  "No item copied: an empty search": "未複製物品：空白搜尋",
+  "No Listed Price": "無定價",
+  "No modifier of the trade site has these words.": "交易網站沒有詞綴包含這些文字。",
+  "No seller matches: ask for less stock, or accept other currencies.": "沒有符合的賣家：請降低庫存需求，或接受其他通貨。",
+  "None of the modifiers ticked here.": "不含此處勾選的任何詞綴。",
+  "Not": "非",
+  "Nothing chosen yet.": "尚未選擇任何項目。",
+  "Nothing on sale matches: remove a filter, or lower a value.": "沒有符合的出售物品：請移除篩選或降低數值。",
+  "Offers": "刊登",
+  "Omen": "預兆",
+  "One-Handed Axe": "單手斧",
+  "One-Handed Mace": "單手錘",
+  "One-Handed Sword": "單手劍",
+  "Only offers the seller has the stock for": "僅限賣家有足夠庫存的刊登",
+  "Only on the trade site, with your login: live search and weighted sums. Press Trade site to open this search there.":
+    "僅限在交易網站上使用您的登入：即時搜尋與加權總和。按「交易網站」可在那裡開啟此搜尋。",
+  "Open it with the Advanced Trading button of a price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts. With no item under the cursor, the shortcut opens an empty search.":
+    "用查價中的「進階交易」按鈕，或它自己的快捷鍵開啟：在「選項 → 快捷鍵」中設定之前沒有快捷鍵。游標下沒有物品時，快捷鍵會開啟空白搜尋。",
+  "Open modifier": "空詞綴",
+  "Open prefix": "空前綴",
+  "Open suffix": "空後綴",
+  "Opens the same search on the official trade site, in your browser": "在您的瀏覽器中於官方交易網站開啟相同的搜尋",
+  "Orb of Alchemy": "點金石",
+  "Orb of Annulment": "無效石",
+  "Orb of Augmentation": "增幅石",
+  "Orb of Transmutation": "蛻變石",
+  "Pick one, or keep the text: the trade site then searches it in the listings.":
+    "選擇一個，或保留文字：交易網站會在刊登中搜尋它。",
+  "Pinnacle Key": "巔峰鑰匙",
+  "Press Search: 10 listings come, then 10 more on each click, up to the 100 the trade site gives. Bulk exchange searches currency and other items sold in quantity.":
+    "按「搜尋」：先顯示 10 筆刊登，之後每次點擊再顯示 10 筆，最多為交易網站提供的 100 筆。大量交易會搜尋通貨與其他大量出售的物品。",
+  "Price with Note": "標價：",
+  "Pseudo": "偽屬性",
+  "Quarterstaff": "細杖",
+  "Quiver": "箭袋",
+  "Regal Orb": "富豪石",
+  "Relic": "聖物",
+  "Reload Time": "裝填時間",
+  "Remove every filter": "移除所有篩選",
+  "Remove this group": "移除此群組",
+  "Remove this modifier": "移除此詞綴",
+  "Requirements": "物品需求",
+  "Restart from the item": "從物品重新開始",
+  "Ring": "戒指",
+  "Ritual": "祭祀",
+  "Rune": "符文",
+  "Runic Ward": "符文保護",
+  "Sale Type": "販售型式",
+  "Sanctum": "聖域",
+  "Sceptre": "權杖",
+  "Search": "搜尋",
+  "Search any item instead": "改為搜尋任何物品",
+  "Seller Account": "賣家帳號",
+  "Seller's note: {note}": "賣家備註：{note}",
+  "Show more ({shown} of {total})": "顯示更多（{shown}／{total}）",
+  "Skill": "技能",
+  "Skill Gem": "技能寶石",
+  "Sort by": "排序依據",
+  "Soul Core": "靈魂核心",
+  "Spear": "長矛",
+  "Spirit": "精魂",
+  "Stack Size": "堆疊數量",
+  "Staff": "長杖",
+  "Started from {item}": "從 {item} 開始",
+  "Strength": "力量",
+  "Support Gem": "輔助寶石",
+  "Switched off, not applied. Click to remove it": "已關閉，未套用。點擊以移除",
+  "Tablet": "碑牌",
+  "Talisman": "魔符",
+  "Targe": "圓盾",
+  "Text": "文字",
+  "The item's value: click to search at least this": "物品的數值：點擊即可搜尋至少該數值",
+  "the search changed: press Search again": "搜尋已變更：請再次按「搜尋」",
+  "The site's second version of the weighted sum.": "網站的第二版加權總和。",
+  "The trade site finds this search too heavy to answer without a login. Use fewer modifiers here, or press Trade site: it opens the same search there, where your login raises the limit.":
+    "交易網站認為此搜尋太繁重，未登入時無法回應。請在此減少詞綴，或按「交易網站」：在那裡開啟相同的搜尋，您的登入會提高限制。",
+  "The trade site gives the first {n} listings of a search: narrow it to see others.":
+    "交易網站提供搜尋的前 {n} 筆刊登：縮小範圍以查看其他刊登。",
+  "The trade site only answers weighted sums when you are logged in: press Trade site to run this search there, or untick the weighted group.":
+    "交易網站僅在您登入時回應加權總和：按「交易網站」在那裡執行此搜尋，或取消勾選加權群組。",
+  "The trade site only answers weighted sums when you are logged in: set it here, then press Trade site.":
+    "交易網站僅在您登入時回應加權總和：在此設定，然後按「交易網站」。",
+  "The trade site's whole search in the overlay: every filter, every modifier, groups of modifiers, sort orders and the bulk exchange. Filled from the item you copied, or empty without one. Open it from the price check or give it a shortcut. It only searches when you press Search.":
+    "在疊加視窗中使用交易網站的完整搜尋：所有篩選、所有詞綴、詞綴群組、排序方式與大量交易。依您複製的物品填入，沒有物品則為空白。從查價開啟，或為它設定快捷鍵。僅在您按下「搜尋」時搜尋。",
+  "Total Augment Sockets": "總增幅插槽",
+  "Tower Shield": "塔盾",
+  "Trade Filters": "交易過濾",
+  "Trade site opens the same search in your browser. Live search and weighted sums only work there, with your login.":
+    "「交易網站」會在您的瀏覽器中開啟相同的搜尋。即時搜尋與加權總和僅能在那裡使用您的登入運作。",
+  "Trap": "陷阱",
+  "Twice Corrupted": "雙重汙染",
+  "Two-Handed Axe": "雙手斧",
+  "Two-Handed Mace": "雙手錘",
+  "Two-Handed Sword": "雙手劍",
+  "Type Filters": "類別過濾",
+  "Ultimatum Key": "通牒鑰匙",
+  "Ultimatum Trial Hint": "最後通牒試煉提示",
+  "Unarmed": "空手",
+  "Uncut Gems": "未切割的寶石",
+  "Unidentified Tier": "未鑑定階級",
+  "Unique (Foil)": "傳奇 (貼模)",
+  "Unique, base type, gem…": "傳奇、基底類型、寶石…",
+  "Unrevealed": "未揭露",
+  "Untick to keep the group without applying it": "取消勾選可保留群組但不套用",
+  "Untick to keep these filters without applying them": "取消勾選可保留這些篩選但不套用",
+  "Up to 1 Month Ago": "至多 1 個月前",
+  "Up to 12 Hours Ago": "12 小時前",
+  "Up to 2 Months Ago": "至多 2 個月前",
+  "Up to 2 Weeks Ago": "至多 2 個禮拜前",
+  "Up to 3 Days Ago": "至多 3 天前",
+  "Up to 3 Hours Ago": "3 小時前",
+  "Up to a Day Ago": "至多一天前",
+  "Up to a Week Ago": "至多一個禮拜前",
+  "Up to an Hour Ago": "一小時前",
+  "Vaal": "瓦爾",
+  "Vaal Orb": "瓦爾寶珠",
+  "Verisium": "維里西姆",
+  "Victorious": "勝利",
+  "Wand": "法杖",
+  "Waystone": "換界石",
+  "Waystone Drop Chance": "換界石掉落機率",
+  "Waystone IIR": "換界石物品稀有度",
+  "Waystone Packsize": "換界石怪物群大小",
+  "Waystone Revives": "換界石復活次數",
+  "Waystone Tier": "換界石階級",
+  "Weapons": "武器",
+  "Weight": "權重",
+  "Weighted Sum": "加權總和",
+  "Weighted sum of group {n}": "群組 {n} 的加權總和",
+  "Weighted Sum v2": "加權總和 v2",
+  "What I have": "我擁有的",
+  "What I want": "我想要的",
+  "An item can't pay for itself: choose another currency under What I have, or none for any currency.":
+    "物品無法用自身付款：請在「我擁有的」中選擇其他通貨，或不選以接受任何通貨。",
+  "{name} is what you want: it is left out of what you pay with.": "{name} 是您想要的：已從付款項目中排除。",
+  "Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.":
+    "目前缺少：{list}。這些類別的物品不顯示價格。LazyPoe2 稍後會再次請求。",
+  "The last refresh was incomplete ({list}): the earlier prices stay. LazyPoe2 asks again later.":
+    "上次重新整理不完整（{list}）：保留先前的價格。LazyPoe2 稍後會再次請求。",
+  "poe.ninja didn't answer. LazyPoe2 asks again later.": "poe.ninja 沒有回應。LazyPoe2 稍後會再次請求。",
+  "Lineage Support Gems": "血脈輔助寶石",
+  "Forgemarks": "熔爐標記",
+  "With nothing here, sellers asking for any currency are shown.": "此處留空時，會顯示要求任何通貨的賣家。",
+  "Wombgift": "胎贈",
+  "Yes": "是",
+  "{league} (from the options)": "{league}（來自選項）",
+  "{n} modifiers in all: type more words, or add one from a group, under Modifiers.":
+    "共 {n} 個詞綴：請輸入更多文字，或在「詞綴」下從群組新增。",
+  "{n} of your own left out": "已排除您自己的 {n} 筆",
+  "{shown} of the first {ids} loaded.": "已載入前 {ids} 筆中的 {shown} 筆。",
+  "1 step": "1 個步驟",
+  "Back to the copied item": "返回複製的物品",
+  "Delete {name}?": "刪除 {name}？",
+  "Deleted: {name}": "已刪除：{name}",
+  "Find a saved entry": "尋找已儲存的項目",
+  "Item saved": "已儲存物品",
+  "Leave this craft? What is shown now isn't saved and will be lost.": "離開此製作？目前顯示的內容尚未儲存，將會遺失。",
+  "Leave without saving": "不儲存並離開",
+  "Name": "名稱",
+  "New name": "新名稱",
+  "No item copied: open a saved craft above, or put the cursor over an item in the game and press the shortcut again.":
+    "未複製物品：請在上方開啟已儲存的製作，或在遊戲中將游標放在物品上並再次按下快捷鍵。",
+  "not known yet": "尚不清楚",
+  "Nothing saved yet. What you save stays on this computer, in LazyPoe2's own file.":
+    "尚未儲存任何內容。您儲存的內容會保留在這台電腦上，存於 LazyPoe2 自己的檔案中。",
+  "Open": "開啟",
+  "Open without saving": "不儲存並開啟",
+  "Open {name}? What is shown now isn't saved and will be lost.": "開啟 {name}？目前顯示的內容尚未儲存，將會遺失。",
+  "Opened: {name}": "已開啟：{name}",
+  "Rename": "重新命名",
+  "Replace": "取代",
+  "Replace what it holds with what is shown now": "以目前顯示的內容取代其內容",
+  "Replace what {name} holds with what is shown now?": "以目前顯示的內容取代 {name} 的內容？",
+  "Replaced: {name}": "已取代：{name}",
+  "Required Level": "需求等級",
+  "Reset to the saved item": "重設為已儲存的物品",
+  "Saved crafts and trades in the file: {n}. They are added to yours, which stay as they are.":
+    "檔案中已儲存的製作與交易：{n}。它們會新增到您的項目中，您原有的保持不變。",
+  "Saved crafts, at the top: Save keeps the item, every step and what you marked, under a name. Open one to go on with it, without copying the item again; its cost follows the current prices. With no item under the cursor, the shortcut opens this list.":
+    "頂端的「已儲存的製作」：「儲存」會以名稱保留物品、每個步驟與您的標記。開啟其中一個即可繼續，不需重新複製物品；其費用依目前價格計算。游標下沒有物品時，快捷鍵會開啟此清單。",
+  "Saved trade: {name} (league: {league}). Press Search to run it.":
+    "已儲存的交易：{name}（聯盟：{league}）。按「搜尋」以執行。",
+  "Saved trades, at the top: Save keeps the whole form under a name. Open one to fill the form again; nothing is searched until you press Search. The league is the one of your options, unless you had chosen another one in the form.":
+    "頂端的「已儲存的交易」：「儲存」會以名稱保留整個表單。開啟其中一個即可重新填入表單；在您按下「搜尋」之前不會搜尋。聯盟為選項中的聯盟，除非您在表單中選擇了其他聯盟。",
+  "Saved: {name}": "已儲存：{name}",
+  "The league saved with this trade, {league}, is no longer listed: choose another one before you search.":
+    "與此交易一起儲存的聯盟 {league} 已不在清單中：搜尋前請選擇其他聯盟。",
+  "The saved file is damaged and has no copy: it is kept as saved.broken.json, and the list starts again.":
+    "已儲存的檔案損毀且沒有備份：它會保留為 saved.broken.json，清單重新開始。",
+  "The saved file was damaged: this is the copy made before its last change. The damaged file is kept as saved.broken.json.":
+    "已儲存的檔案已損毀：這是上次變更前的備份。損毀的檔案會保留為 saved.broken.json。",
+  "Your saved crafts and trades are exported with the settings. Imported, they are added to the ones already there.":
+    "您已儲存的製作與交易會隨設定一起匯出。匯入時會新增到現有項目中。",
+  "Your saved crafts and trades are in it too, unless you export only the profiles.":
+    "除非您僅匯出設定組，否則其中也包含您已儲存的製作與交易。",
+  "{name} can't be opened: what it holds can't be read. It stays in the list, and nothing else changed.":
+    "無法開啟 {name}：無法讀取其內容。它會保留在清單中，其他內容沒有任何變更。",
+  "{n} damaged entries of the file can't be shown. They are kept in it.":
+    "檔案中有 {n} 個損毀的項目無法顯示。它們會保留在檔案中。",
+  "{n} steps": "{n} 個步驟",
+  "{price}, some prices missing": "{price}，缺少部分價格",
+  "Filters no longer on the trade site, or that can't be read, are left out: {names}.":
+    "已排除交易網站上不再存在或無法讀取的篩選：{names}。",
+  "Its listing type is no longer on the trade site: the one of your options is used.":
+    "其刊登類型已不在交易網站上：改用您選項中的類型。",
+  "Its sort order can no longer be used: sorted by price.": "其排序方式已無法使用：依價格排序。",
+  "No longer among LazyPoe2's methods: {names}. The steps already done with them are kept as saved.":
+    "已不在 LazyPoe2 的方法中：{names}。已使用它們完成的步驟會依儲存時的狀態保留。",
+  "No longer among the trade site's modifiers, so switched off: {names}.":
+    "已不在交易網站的詞綴中，因此已關閉：{names}。",
+  "No longer on the bulk exchange, left out: {names}.": "已不在大量交易中，已排除：{names}。",
+  "Saved by a newer LazyPoe2: what this version doesn't know is left out.":
+    "由較新的 LazyPoe2 儲存：此版本不認識的內容已排除。",
+  "Saved crafts": "已儲存的製作",
+  "Saved trades": "已儲存的交易",
+  "Step {n} can't be read: this craft stops before it.": "無法讀取步驟 {n}：此製作停在它之前。",
+  "The method being prepared, {name}, is no longer in LazyPoe2.": "正在準備的方法 {name} 已不在 LazyPoe2 中。",
+  "The starting item can't be read: this craft opens on the item after step {n}.":
+    "無法讀取起始物品：此製作會從步驟 {n} 之後的物品開啟。",
+  "This can't be saved: it has no name.": "無法儲存：它沒有名稱。",
+  "This saved entry is no longer there.": "此已儲存的項目已不存在。",
+  "{name} is no longer in the trade site's item names: the search may be refused or find nothing.":
+    "{name} 已不在交易網站的物品名稱中：搜尋可能被拒絕或找不到任何結果。",
+  "{n} modifiers of the item can't be read: they are left out.": "物品的 {n} 個詞綴無法讀取：已排除。",
+  "{n} modifiers or groups can't be read: they are left out.": "{n} 個詞綴或群組無法讀取：已排除。",
+  "Uniques it can be": "可能的傳奇物品",
+  "The uniques the trade site lists on this base ({date}). LazyPoe2 can't tell which one it is, nor how likely each one is, and the list may be incomplete.": "交易網站列出的此基底傳奇物品（{date}）。LazyPoe2 無法得知是哪一件，也不知道各自的機率，且清單可能不完整。",
+  "An old version, marked legacy by the trade site": "舊版本，交易網站標示為 legacy",
+  "legacy": "舊版",
+  "Searches the trade site for identified copies of {name}. It counts towards the site's limit.": "在交易網站搜尋已鑑定的{name}。這會計入網站的次數限制。",
+  "Shown": "顯示中",
+  "Prices of identified copies of {name}: your item may be another unique.": "這些是已鑑定的{name}的價格：您的物品可能是另一件傳奇物品。",
+  "Back to the unidentified item": "返回未鑑定的物品",
+  "{name}, identified copies": "{name}，已鑑定",
+  "Unidentified items of this base": "此基底的未鑑定物品",
+  "No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "以這些篩選條件，沒有此傳奇物品的已鑑定刊登。請移除一個篩選條件，或在「選項 → 查價」選擇其他刊登類型。",
+  "An unidentified unique: the uniques the trade site lists on its base are shown. Press Price next to one to search identified copies of it; nothing is searched before you press. LazyPoe2 can't tell which one your item is, and the list may be incomplete. “Back to the unidentified item” shows its own prices again.": "未鑑定的傳奇物品：會顯示交易網站在其基底上列出的傳奇物品。按下其中一件旁的「價格」即可搜尋其已鑑定的刊登；按下之前不會進行任何搜尋。LazyPoe2 無法得知您的物品是哪一件，且清單可能不完整。「返回未鑑定的物品」會再次顯示其原本的價格。",
+  "Rounded too much": "取整誤差過大",
+  "Rounding changes a price by more than 5%: see the stack below.": "取整使價格變動超過 5%：請看下方整疊的價格。",
+  "Rounding changes a price by more than 5%: copy a larger stack to compare it.": "取整使價格變動超過 5%：請複製較大的一疊來比較。",
+  "Sorted by {stat}, highest first: not by price, so the first listings are not the cheapest.": "排序：{stat}，由高到低。這不是依價格排序，因此最前面的刊登並非最便宜。",
+  "Sorted by {stat}, lowest first: not by price, so the first listings are not the cheapest.": "排序：{stat}，由低到高。這不是依價格排序，因此最前面的刊登並非最便宜。",
+  "Lists them by price again, cheapest first. Searches the trade site again, unless that order was answered in the last 2 minutes.": "重新依價格列出，最便宜的在前。會再次搜尋交易網站，除非該排序在最近 2 分鐘內已取得。",
+  "Back to price order": "返回價格排序",
+  "Highest first. Click: lowest first.": "由高到低。點擊：由低到高。",
+  "Lowest first. Click: back to price order.": "由低到高。點擊：返回價格排序。",
+  "Click: highest first.": "點擊：由高到低。",
+  "Each click searches the trade site again, unless the same order was answered in the last 2 minutes.": "每次點擊都會再次搜尋交易網站，除非相同的排序在最近 2 分鐘內已取得。",
+  "Physical DPS at 20% quality": "品質 20% 時的物理每秒傷害",
+  "Evasion Rating at 20% quality": "品質 20% 時的閃避值",
+  "Energy Shield at 20% quality": "品質 20% 時的能量護盾",
+  "On a listing opened with the eye, click a modifier, or its damage, critical hit chance, attacks per second, evasion or energy shield line: the listings are searched again, highest value first. Click again for the lowest first, a third time for the price order; an arrow marks the line sorted. While they aren't sorted by price, a note says the first listings aren't the cheapest. A line without a value (“No Physical Damage”) can't be clicked. Physical DPS, evasion and energy shield are sorted at 20% quality, as the trade site counts them. An order clicked again within 2 minutes sends nothing. Advanced Trading does the same, and its Sort by list follows.": "在以眼睛按鈕開啟的刊登中，點擊詞綴，或傷害、暴擊率、每秒攻擊次數、閃避值、能量護盾的那一行：會重新搜尋刊登，數值最高的在前。再點一次改為最低的在前，點第三次則恢復價格排序；箭頭會標示目前排序的那一行。未依價格排序時，會有說明指出最前面的刊登並非最便宜。沒有數值的行（「沒有物理傷害」）無法點擊。物理每秒傷害、閃避值與能量護盾以 20% 品質排序，與交易網站的計算方式相同。在 2 分鐘內再次點擊相同的排序不會送出任何請求。進階交易也是如此，其「排序依據」清單會隨之變更。",
+  "Does nothing yet: choose a key or a mouse button.": "目前沒有作用：請選擇按鍵或滑鼠按鈕。",
+  "While the game is in front, it no longer receives {key}, even when you type in its chat. Add Ctrl or Alt to avoid that.": "遊戲在前景時，即使您正在聊天中輸入，遊戲也不會再收到 {key}。加上 Ctrl 或 Alt 即可避免。",
+  "On": "開啟",
+  "They are exported with your settings, as you typed them. Imported, they arrive turned off: read each one before turning it on.": "它們會依您輸入的內容隨設定一起匯出。匯入後為關閉狀態：開啟前請逐一閱讀。",
+  "One command or message, on one line: type it again.": "一個指令或一則訊息，且只能一行：請重新輸入。",
+  "Does nothing yet: type a command or a message.": "目前沒有作用：請輸入指令或訊息。",
+  "Does nothing: a command has its name right after /, such as /kills.": "沒有作用：指令名稱必須緊接在 / 之後，例如 /kills。",
+  "Does nothing: a command or a message has {n} characters at most.": "沒有作用：指令或訊息最多 {n} 個字元。",
+  "A public message: everyone in that chat can read it.": "公開訊息：該聊天中的所有人都能看到。",
+  "A message, not a command: it goes to the channel open in the game's chat, where everyone may read it.": "這是訊息，不是指令：會傳送到遊戲聊天中目前開啟的頻道，所有人都可能看到。",
+  "{key} can't send a command or a message: LazyPoe2 presses it itself to send them. Pick another key.": "{key} 無法用來傳送指令或訊息：LazyPoe2 傳送時會自行按下它。請選擇其他按鍵。",
+  "One key press sends one command or message: paste a single line.": "按一次鍵只傳送一個指令或一則訊息：請只貼上一行。",
+  "Your own commands and messages": "您自己的指令與訊息",
+  "Type a command of the game's chat, such as /kills, or a message, such as thanks, and give it a key or a mouse button. One press sends it once, only while the game is in front; holding the key doesn't repeat it. LazyPoe2 doesn't check that the game knows the command.": "輸入遊戲聊天的指令（例如 /kills）或訊息（例如謝謝），並指定按鍵或滑鼠按鈕。按一次只傳送一次，且僅在遊戲位於前景時；按住按鍵不會重複傳送。LazyPoe2 不會檢查遊戲是否認得該指令。",
+  "A message goes to the channel open in the game's chat, and everyone there may read it. To choose the channel, start it with % for your party, & for your guild, # for global chat, $ for trade chat, or @ and a character's name for a whisper.": "訊息會傳送到遊戲聊天中目前開啟的頻道，該處所有人都可能看到。若要選擇頻道，請以 %（隊伍）、&（公會）、#（全域聊天）、$（交易聊天）開頭，或以 @ 加角色名稱傳送密語。",
+  "Add a command or message": "新增指令或訊息",
+  "{n} commands and messages at most: delete one to add another.": "指令與訊息最多 {n} 個：請先刪除一個再新增。",
+  "Could not save your commands and messages. Try again.": "無法儲存您的指令與訊息。請再試一次。",
+  "Exported with your settings, as you typed them. Imported ones arrive turned off: read each one before turning it on.": "會依您輸入的內容隨設定一起匯出。匯入的項目為關閉狀態：開啟前請逐一閱讀。",
+  "/kills or thanks": "/kills 或 謝謝",
+  "Command or message": "指令或訊息",
+  "Delete this command or message?": "要刪除此指令或訊息嗎？",
+  "Your own chat commands and messages are in it as you typed them, player names included.": "其中包含您輸入的聊天指令與訊息原文，包括玩家名稱。",
+  "Chat commands and messages in the file: {n}. They arrive turned off: read each one in Options → Chat commands before turning it on.": "檔案中的聊天指令與訊息：{n} 個。匯入後為關閉狀態：開啟前請在「選項 → 聊天指令」中逐一閱讀。",
+  "Your own chat commands and messages": "您自己的聊天指令與訊息",
+  "Optional: in Options → Chat commands, give a command such as /kills, or a message such as thanks, a key or a mouse button. One press sends it once, only while the game is in front. A message can be public.": "選用：在「選項 → 聊天指令」中，為指令（例如 /kills）或訊息（例如謝謝）指定按鍵或滑鼠按鈕。按一次只傳送一次，且僅在遊戲位於前景時。訊息可能是公開的。",
+  "Options → Chat commands → Add a command or message: type it as in the game, then choose its main key, and an alternate one if you like (mouse buttons work too). A command starts with /; anything else is a message.": "選項 → 聊天指令 → 新增指令或訊息：如同在遊戲中一樣輸入，然後選擇主要按鍵，也可以再選替代按鍵（滑鼠按鈕亦可）。指令以 / 開頭；其他一律為訊息。",
+  "One press sends one command or message, once, and only while the game is in front: several on one key, or one repeated while the key is held, aren't possible.": "按一次只傳送一個指令或一則訊息，且只傳送一次，並僅在遊戲位於前景時：無法在一個按鍵上設定多個，也無法在按住時重複傳送。",
+  "Without a key, or with a text that can't be sent, it does nothing, and a line under it says why. On and Off keep its text and its keys.": "沒有按鍵，或文字無法傳送時，不會有任何作用，下方會有一行說明原因。切換開啟與關閉會保留文字與按鍵。",
+  "Your own command or message": "您自己的指令或訊息",
+  "another chat command or message is being sent": "正在傳送另一個聊天指令或訊息",
+  "Quality and sockets": "品質與插槽",
+  "exceptional": "卓越",
+  "Above {n}%, the usual maximum for this item.": "高於 {n}%，即此物品一般的上限。",
+  "This type of item usually has {n} at most.": "此類物品一般最多 {n} 個。",
+  "It may come from the corruption.": "可能來自汙染。",
+  "No listing passes all of these filters together. Untick or lower one above, then press Search prices.": "沒有刊登同時符合所有這些篩選條件。請在上方取消勾選或調低其中一項，然後按「搜尋價格」。",
+  "A normal or magic item you can still craft is searched from its own item level, which decides the modifiers it can get. If it is exceptional (quality above the usual 20%, or more sockets than its type usually has), that quality or number of sockets is ticked too. Untick or change any of them.": "仍可製作的普通或魔法物品，會以其自身的物品等級為下限搜尋，因為物品等級決定可出現的詞綴。若物品為卓越（品質高於一般的 20%，或插槽多於此類物品的一般數量），該品質或插槽數量也會勾選。您可以取消勾選或變更任何一項。",
+  "Rare, unique, corrupted, mirrored and sanctified items: what is exceptional is marked, not ticked.": "稀有、傳奇、已汙染、已複製與聖化物品：卓越之處只會標示，不會勾選。",
+  "When nothing is listed, the filters the search used are shown: untick or lower one, then press Search prices. LazyPoe2 doesn't send another search by itself.": "沒有任何刊登時，會顯示搜尋所用的篩選條件：取消勾選或調低其中一項，然後按「搜尋價格」。LazyPoe2 不會自行再送出搜尋。",
+};
