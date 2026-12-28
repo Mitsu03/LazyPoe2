@@ -33,14 +33,20 @@ export interface Said {
 }
 export const said = (text: string, vars?: Said["vars"]): Said => (vars ? { text, vars } : { text });
 
-/** Why this item can't be guided at all. */
-export function methodBlocked(item: ParsedItem, data: ModData): Said | undefined {
+/** Why nothing can be crafted on this item, whatever is wanted. */
+export function itemBlocked(item: ParsedItem, data: ModData): Said | undefined {
   const ctx = craftContext(item, data);
   if (ctx.blocked || ctx.unsure) return said((ctx.blocked ?? ctx.unsure)!);
   if (item.corrupted) return said("Corrupted items can't be modified.");
   if (item.mirrored) return said("Mirrored items can't be modified.");
   if (item.sanctified) return said("Sanctified items can't be modified.");
-  if (item.gem || !ctx.possible || !canBeRare(item) || !["Normal", "Magic", "Rare"].includes(item.rarity))
+  return undefined;
+}
+/** Why this item can't be guided at all. */
+export function methodBlocked(item: ParsedItem, data: ModData): Said | undefined {
+  const blocked = itemBlocked(item, data);
+  if (blocked) return blocked;
+  if (item.gem || !craftContext(item, data).possible || !canBeRare(item) || !["Normal", "Magic", "Rare"].includes(item.rarity))
     return said(say("Method 1 needs a Normal, Magic or Rare item that can become Rare, on a base LazyPoe2 knows."));
   return undefined;
 }
@@ -158,22 +164,27 @@ export function atHighest(lines: string[]): boolean | undefined {
 
 // --- The goal of the item shown: kept in memory only --------------------------------------------
 
-export interface KeptGoal {
-  goal: MethodGoal;
+export interface KeptGoal<Goal = MethodGoal> {
+  goal: Goal;
   /** It comes from another copy of the same base and item level. */
   carried: boolean;
 }
-const goals = new WeakMap<ParsedItem, MethodGoal>();
-let last: { base?: string; level?: number; goal: MethodGoal } | undefined;
-/** Kept while the item is open, and for its next copy from the game. */
-export function keepGoal(item: ParsedItem, goal: MethodGoal | undefined, data: ModData) {
-  if (goal) goals.set(item, goal);
-  else goals.delete(item);
-  last = goal && { base: findBaseName(item, data), level: item.itemLevel, goal };
+export function goalMemory<Goal>() {
+  const goals = new WeakMap<ParsedItem, { goal: Goal }>();
+  let last: { base?: string; level?: number; goal: Goal } | undefined;
+  return {
+    /** Kept while the item is open, and for its next copy from the game. */
+    keep(item: ParsedItem, goal: Goal | undefined, data: ModData) {
+      if (goal) goals.set(item, { goal });
+      else goals.delete(item);
+      last = goal && { base: findBaseName(item, data), level: item.itemLevel, goal };
+    },
+    /** The goal of an item; or the last one, when this may be the same item copied again. */
+    of(item: ParsedItem, data: ModData): KeptGoal<Goal> | undefined {
+      const own = goals.get(item);
+      if (own) return { goal: own.goal, carried: false };
+      return last && last.base === findBaseName(item, data) && last.level === item.itemLevel ? { goal: last.goal, carried: true } : undefined;
+    },
+  };
 }
-/** The goal of an item; or the last one, when this may be the same item copied again. */
-export function goalOf(item: ParsedItem, data: ModData): KeptGoal | undefined {
-  const own = goals.get(item);
-  if (own) return { goal: own, carried: false };
-  return last && last.base === findBaseName(item, data) && last.level === item.itemLevel ? { goal: last.goal, carried: true } : undefined;
-}
+export const { keep: keepGoal, of: goalOf } = goalMemory<MethodGoal>();

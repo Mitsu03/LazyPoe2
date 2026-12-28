@@ -3,11 +3,10 @@
 // It only advises: the steps are opened and added in Advanced Crafting, as any other.
 import { computed, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import CraftAdvice from "./CraftAdvice.vue";
 import { modData } from "../mod-data";
-import { gameName, itemModText, t } from "../i18n";
-import { formatChance } from "../item/chances";
-import { iconByName } from "../item/currency";
-import { planMethod, type PlanAction } from "../item/craft-method";
+import { itemModText, t } from "../i18n";
+import { planMethod } from "../item/craft-method";
 import {
   GOAL_SLOTS, goalChoices, goalOf, goalProblems, goalWarnings, keepGoal, methodBlocked, SLOT_LABELS, tierInReach, wantedFamily,
   type GoalSlot, type MethodGoal, type Said,
@@ -24,7 +23,7 @@ const props = defineProps<{
   /** What several materials cost together, "" when a price is missing. */
   costOf: (materials: { name: string; count: number }[]) => string;
 }>();
-const emit = defineEmits<{ open: [action: PlanAction]; layout: [] }>();
+const emit = defineEmits<{ open: [action: { method: string; omens: string[] }]; layout: [] }>();
 
 const kept = goalOf(props.source, modData);
 const shown = ref(!!kept);
@@ -104,13 +103,10 @@ const wanted = computed(() =>
   }),
 );
 const tell = (s: Said) => t(s.text, s.vars);
-const nameOf = (a: PlanAction) => [a.method, ...a.omens].map(gameName).join(" + ");
-const icon = (name: string) => (modData.icons[name] ? iconByName(name) : undefined);
-const cost = (a: PlanAction) => (props.priced ? props.costOf([a.method, ...a.omens].map((name) => ({ name, count: 1 }))) || t("price unknown") : "");
-const riskOf = (a: PlanAction) =>
-  a.risk && (a.risk.chance === undefined
-    ? t("Risk: it can remove {slots}, among {n} modifiers.", { slots: a.risk.slots.map((s) => SLOT_LABELS[s]).join(", "), n: a.risk.of })
-    : t("Risk: it can remove {slots}, among {n} modifiers: {chance} to lose one of them.", { slots: a.risk.slots.map((s) => SLOT_LABELS[s]).join(", "), n: a.risk.of, chance: formatChance(a.risk.chance) }));
+const title = computed(() => {
+  const p = plan.value;
+  return !p ? "" : p.state === "done" ? t("Goal reached") : p.state === "restart" ? t("Start again with another base") : t("Step {n} of 12", { n: p.step });
+});
 
 watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
 </script>
@@ -159,36 +155,7 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
           <button type="button" @click="forget">{{ t("Forget it") }}</button>
         </p>
 
-        <div class="now" :class="plan.state" role="status">
-          <h4>{{ plan.state === "done" ? t("Goal reached") : plan.state === "restart" ? t("Start again with another base") : t("Step {n} of 12", { n: plan.step }) }}</h4>
-          <p v-if="plan.before" class="before">
-            <strong>{{ t("First, if you want: {name}", { name: nameOf(plan.before) }) }}</strong> <span class="price">{{ cost(plan.before) }}</span>
-            <button type="button" class="small" @click="emit('open', plan.before)">{{ t("Open") }}</button><br />
-            <span class="hint">{{ tell(plan.before.note!) }}</span>
-          </p>
-          <template v-if="plan.action">
-            <p class="action">
-              <template v-for="name in [plan.action.method, ...plan.action.omens]" :key="name"><img v-if="icon(name)" :src="icon(name)" alt="" /></template>
-              <strong>{{ nameOf(plan.action) }}</strong> <span class="price">{{ cost(plan.action) }}</span>
-              <button type="button" class="apply" @click="emit('open', plan.action)">{{ t("Open this step") }}</button>
-            </p>
-            <p v-if="plan.chance !== undefined">{{ t("Chance: {chance}", { chance: formatChance(plan.chance) }) }}</p>
-            <p v-if="riskOf(plan.action)" class="bad">{{ riskOf(plan.action) }}</p>
-            <p v-if="plan.action.unconfirmed" class="warn">{{ tell(plan.action.unconfirmed) }}</p>
-          </template>
-          <p v-for="(w, i) in plan.why" :key="i"><strong v-if="!i && plan.action">{{ t("Why:") }}</strong> {{ tell(w) }}</p>
-          <p v-if="plan.expected"><strong>{{ t("What you want:") }}</strong> {{ tell(plan.expected) }}</p>
-          <p v-if="plan.failed"><strong>{{ t("If not:") }}</strong> {{ tell(plan.failed) }}</p>
-          <div v-if="plan.others.length" class="others">
-            <p class="hint">{{ t("Or:") }}</p>
-            <p v-for="(o, i) in plan.others" :key="i">
-              <strong>{{ nameOf(o) }}</strong> <span class="price">{{ cost(o) }}</span> <button type="button" class="small" @click="emit('open', o)">{{ t("Open") }}</button>
-              <template v-if="o.note"><br /><span class="hint">{{ tell(o.note) }}</span></template>
-              <template v-if="riskOf(o)"><br /><span class="bad">{{ riskOf(o) }}</span></template>
-              <template v-if="o.unconfirmed"><br /><span class="warn">{{ tell(o.unconfirmed) }}</span></template>
-            </p>
-          </div>
-        </div>
+        <CraftAdvice :plan="plan" :title="title" :others-title="t('Or:')" :slot-name="(slot) => SLOT_LABELS[slot]" :priced="priced" :cost-of="costOf" @open="emit('open', $event)" />
         <p v-for="(w, i) in warnings" :key="`w${i}`" class="hint">{{ tell(w) }}</p>
         <p class="hint">{{ t("Do the step in the game, then add the result you got below, or copy the item again: the plan follows the item. It is advice, never a promise of the result.") }}</p>
       </template>
@@ -198,12 +165,9 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
 
 <style scoped>
 p { margin: 0.3em 0; font-size: calc(var(--u) * 0.93); line-height: 1.32; }
-h4 { margin: 0 0 0.2em; font-size: calc(var(--u) * 1.06); }
 ul { list-style: none; margin: 0.3em 0; padding: 0; }
 .hint { color: var(--muted); font-size: calc(var(--u) * 0.88); font-weight: 400; }
 .warn { color: var(--warn); }
-.bad { color: var(--bad); }
-.price { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5em; width: 100%; padding: 0.4em 0.95em; background: var(--pane); border-radius: 5px; }
 .toggle .hint { color: var(--text2); }
 .body { margin-top: 0.15em; }
@@ -216,14 +180,4 @@ ul { list-style: none; margin: 0.3em 0; padding: 0; }
 .wanted .got, .wanted .got strong { color: var(--good); }
 .wanted strong { color: var(--text); }
 .mark { flex: none; width: 1em; text-align: center; font-weight: 800; }
-/* The step to do now: its own pane, whose title says how it stands. */
-.now { margin: 0.45em 0; padding: 0.55em 0.9em; border-radius: 9px; background: var(--info-pane); }
-.now.done { background: var(--good-pane); }
-.now.restart, .now.stuck { background: var(--bad-pane); }
-.now :is(.hint, .bad, .warn) { color: var(--text2); }
-.now .bad { font-weight: 600; }
-.now .bad::before { content: "⚠ "; }
-.action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.5em; font-size: calc(var(--u) * 1); }
-.action img { width: 1.75em; height: 1.75em; object-fit: contain; }
-.others { border-top: 1px solid var(--line2); margin-top: 0.45em; }
 </style>

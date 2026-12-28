@@ -20,6 +20,41 @@ const stashNames = new URLSearchParams(location.search).has("stash") ? Object.va
 let stashPixels: ArrayBuffer | undefined;
 /** Items no fixture shows: written for the demo, not copied from the game. */
 const MADE: Record<string, string> = {
+  // The guided recipes: a ring already begun, whose Essence modifier has the game's own name.
+  "made-ring": `Item Class: Rings
+Rarity: Rare
+Dusk Loop
+Prismatic Ring
+--------
+Item Level: 81
+--------
+{ Prefix Modifier "Flaring" (Tier: 1) — Damage, Physical, Attack }
+Adds 14(12-19) to 25(22-32) Physical Damage to Attacks
+{ Prefix Modifier "Virile" (Tier: 1) — Life }
++128(120-139) to maximum Life
+{ Suffix Modifier "of Tzteosh" (Tier: 1) — Elemental, Fire, Resistance }
++43(41-45)% to Fire Resistance
+{ Crafted Suffix Modifier "of the Essence" (Tier: 1) }
+17(15-18)% increased Rarity of Items found`,
+  "made-full-body": `Item Class: Body Armours
+Rarity: Rare
+Dusk Shell
+Warlord Cuirass
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Impenetrable" (Tier: 1) }
+105(101-110)% increased Armour
+{ Desecrated Prefix Modifier "Impervious" (Tier: 1) }
++290(278-310) to Armour
+{ Prefix Modifier "Jagged" (Tier: 1) — Damage, Physical }
+120(101-151) to 180(152-220) Physical Thorns damage
+{ Suffix Modifier "of Thermokryptance" (Tier: 1) }
++47(44-50)% of Armour also applies to Elemental Damage
+{ Crafted Suffix Modifier "of the Essence" (Tier: 1) }
++33(31-35)% to Fire Resistance
+{ Suffix Modifier "of the Titan" (Tier: 1) — Attribute }
++32(31-33) to Strength`,
   "made-jewel": `Item Class: Jewels
 Rarity: Rare
 Dusk Shard

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**New: guided recipes in Advanced Crafting (experimental)**
+
+- Three recipes beside Method 1: a ring, a helmet with Energy Shield only, a body armour with Armour only or Evasion only. Tick the modifiers you accept and the worst tier of each, then follow: LazyPoe2 reads the item as it is, even already begun, and says the next step, why, the omens to turn on, what to hope for and what to do if it fails. It also says when the recipe is over, and when the item is lost for it.
+- Your choices stay yours, shown with their known prices: Omen of Abyssal Echoes, Perfect orbs, Ancient or Preserved bones, a craft without catalysts, and the marks at the Reforging Bench. Those give random, Fractured modifiers for good and can be made only once, so all the unwanted modifiers are listed for a single pass.
+- What isn't confirmed says so, such as catalyst quality with Omen of Greater Exaltation. Corruption by a Vaal Armourer's Infuser comes last, with a warning.
+- Adapted from a Reddit post by a player of the community. No result is promised, and nothing is done in the game.
+
 ## 0.3.52
 
 **Fixed**
