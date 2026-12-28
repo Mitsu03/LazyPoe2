@@ -71,6 +71,7 @@
     "allow-trade-exchange",
     "allow-trade-travel",
     "allow-travel-status",
+    "allow-travel-login-again",
     "allow-travel-turn-on",
     "allow-travel-turn-off",
     "allow-travel-sign-in",

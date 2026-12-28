@@ -1054,8 +1054,6 @@ export const RU: Record<string, string> = {
     "Торговый сайт не ответил. Переход мог всё же начаться: посмотрите в игру, прежде чем нажимать снова.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "Торговый сайт не принял этот переход: возможно, предмет продан. Повторно ничего не отправлялось.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "Торговый сайт отклонил ваш вход, поэтому LazyPoe2 больше не будет его отправлять. Если он устарел, сохраните новый в «Настройки → Проверка цены».",
   "Travel to a seller's hideout": "Переход в убежище продавца",
   "Turned on": "Включено",
   "Turned off": "Выключено",
@@ -1162,8 +1160,6 @@ export const RU: Record<string, string> = {
     "Поиск выполнен {age} назад.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Снова отправляет этот поиск на торговый сайт, чтобы получить текущие предложения. Он учитывается в лимите сайта.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "Вход не распознан или устарел: поиск идёт без вашего аккаунта. Сохраните новый в «Настройки → Проверка цены».",
   "Searches: with your account.":
     "Поиск: с вашим аккаунтом.",
   "Searches: with your account, recognised by the trade site.":

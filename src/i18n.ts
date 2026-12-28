@@ -659,7 +659,6 @@ const FR: Record<string, string> = {
   "This offer has no travel ticket: open it on the trade site.": "Cette offre n'a pas de ticket de voyage : ouvrez-la sur le site d'échange.",
   "No answer from the trade site. The travel may still have started: look at the game before you click again.": "Pas de réponse du site d'échange. Le voyage a peut-être quand même commencé : regardez le jeu avant de cliquer à nouveau.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.": "Le site d'échange n'a pas accepté ce voyage : l'objet est peut-être vendu. Rien n'a été renvoyé.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.": "Le site d'échange a refusé votre connexion : LazyPoe2 ne l'enverra plus. Si elle a expiré, enregistrez-en une nouvelle dans Options → Prix.",
   "Travel to a seller's hideout": "Voyage au repaire d'un vendeur",
   "Turned on": "Activé",
   "Turned off": "Désactivé",
@@ -737,8 +736,6 @@ const FR: Record<string, string> = {
     "Recherche faite il y a {age}.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Renvoie cette recherche au site d'échange, pour les offres actuelles. Elle compte dans la limite du site.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "Connexion non reconnue ou expirée : les recherches partent sans votre compte. Enregistrez-en une nouvelle dans Options → Prix.",
   "Searches: with your account.":
     "Recherches : avec votre compte.",
   "Searches: with your account, recognised by the trade site.":

@@ -949,8 +949,6 @@ export const ZH_HANT: Record<string, string> = {
     "交易網站沒有回應。前往可能仍已開始：再次點擊前請先查看遊戲。",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "交易網站未接受這次前往：物品可能已售出。沒有再次傳送。",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "交易網站拒絕了您的登入，因此 LazyPoe2 不會再傳送它。若已過期，請在「選項 → 查價」中儲存新的登入。",
   "Travel to a seller's hideout": "前往賣家的藏身處",
   "Turned on": "已開啟",
   "Turned off": "已關閉",
@@ -1046,8 +1044,6 @@ export const ZH_HANT: Record<string, string> = {
     "{age}前搜尋。",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "將此搜尋再次傳送到交易網站，以取得目前的刊登。這會計入網站的次數限制。",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "登入未被識別或已過期：搜尋不會使用您的帳號。請在「選項 → 查價」中儲存新的登入。",
   "Searches: with your account.":
     "搜尋：使用您的帳號。",
   "Searches: with your account, recognised by the trade site.":

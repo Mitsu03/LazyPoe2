@@ -45,6 +45,7 @@
     "allow-trade-exchange",
     "allow-trade-travel",
     "allow-travel-status",
+    "allow-travel-login-again",
     "allow-hide-overlay",
     "allow-trade-search",
     "allow-trade-fetch",

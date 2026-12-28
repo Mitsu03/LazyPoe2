@@ -976,8 +976,6 @@ export const KO: Record<string, string> = {
     "거래소가 응답하지 않았습니다. 이동이 이미 시작되었을 수 있으니 다시 클릭하기 전에 게임을 확인하세요.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "거래소가 이 이동을 받아들이지 않았습니다. 아이템이 팔렸을 수 있습니다. 다시 보내지 않았습니다.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "거래소가 로그인을 거부해 LazyPoe2는 이를 다시 보내지 않습니다. 만료되었다면 옵션 → 가격 확인에서 새로 저장하세요.",
   "Travel to a seller's hideout": "판매자의 은신처로 이동",
   "Turned on": "켜짐",
   "Turned off": "꺼짐",
@@ -1077,8 +1075,6 @@ export const KO: Record<string, string> = {
     "{age} 전에 검색했습니다.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "현재 매물을 보기 위해 이 검색을 거래소에 다시 보냅니다. 거래소의 검색 제한에 포함됩니다.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "로그인이 인식되지 않거나 만료되었습니다. 계정 없이 검색합니다. 옵션 → 가격 확인에서 새로 저장하세요.",
   "Searches: with your account.":
     "검색: 내 계정으로.",
   "Searches: with your account, recognised by the trade site.":

@@ -140,19 +140,25 @@ it("Advanced Trading: found again with its age, Refresh sends it", async () => {
 it("a login the site doesn't know is said with the prices, once, and nothing more is sent", async () => {
   const { travelState } = await import("../travel");
   const { root, close } = await open(TradePanel as Component);
-  const notes = () => root.all("p").filter((p) => String(p.props.class ?? "").includes("login-note")).length;
+  const notes = () => [...root.all("div"), ...root.all("p")].filter((p) => String(p.props.class ?? "").includes("login-note")).length;
   expect(notes()).toBe(0);
   Object.assign(travelState, { on: true, login: true, state: "ignored" });
   await flush();
   expect(notes()).toBe(1);
+  expect(searches()).toEqual([false]);
+  // Its button: the saved login goes with this same search, sent once.
+  await click(root.all("button", "login-again")[0]!);
+  await flush();
+  expect(calls.invoke.mock.calls.filter(([c]) => c === "travel_login_again")).toHaveLength(1);
+  expect(searches()).toEqual([false, true]);
   // Another one saved: gone at once.
   Object.assign(travelState, { state: "unknown" });
   await flush();
   expect(notes()).toBe(0);
   Object.assign(travelState, { on: false, login: false });
-  expect(searches()).toEqual([false]);
+  expect(searches()).toEqual([false, true]);
   // The backend is told which offers should have a ticket: these are Instant Buyout only.
-  expect(calls.invoke.mock.calls.filter(([c]) => c === "trade_fetch").map(([, args]) => (args as { instant: boolean }).instant)).toEqual([true]);
+  expect(calls.invoke.mock.calls.filter(([c]) => c === "trade_fetch").map(([, args]) => (args as { instant: boolean }).instant)).toEqual([true, true]);
   close();
 });
 

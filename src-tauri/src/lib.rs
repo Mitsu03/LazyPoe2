@@ -20,6 +20,7 @@ mod settings;
 mod supporter;
 mod trade;
 mod trade_cache;
+mod trade_login;
 mod trade_session;
 mod tray;
 mod win;
@@ -343,6 +344,7 @@ pub fn run() {
             trade::trade_fetch,
             trade::trade_travel,
             trade_session::travel_status,
+            trade_session::travel_login_again,
             trade_session::travel_turn_on,
             trade_session::travel_turn_off,
             trade_session::travel_sign_in,

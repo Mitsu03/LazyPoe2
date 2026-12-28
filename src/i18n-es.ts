@@ -820,7 +820,6 @@ export const ES: Record<string, string> = {
   "This offer has no travel ticket: open it on the trade site.": "Esta oferta no tiene boleto de viaje: ábrala en el sitio de comercio.",
   "No answer from the trade site. The travel may still have started: look at the game before you click again.": "El sitio de comercio no respondió. Puede que el viaje haya empezado de todos modos: mire el juego antes de volver a hacer clic.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.": "El sitio de comercio no aceptó este viaje: puede que el objeto se haya vendido. No se volvió a enviar nada.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.": "El sitio de comercio rechazó su sesión: LazyPoe2 no volverá a enviarla. Si caducó, guarde una nueva en Opciones → Consulta de precio.",
   "Travel to a seller's hideout": "Viaje a la guarida de un vendedor",
   "Turned on": "Activado",
   "Turned off": "Desactivado",
@@ -898,8 +897,6 @@ export const ES: Record<string, string> = {
     "Búsqueda hecha hace {age}.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Envía de nuevo esta búsqueda al sitio de comercio, para ver las ofertas actuales. Cuenta para el límite del sitio.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "Sesión no reconocida o caducada: las búsquedas se envían sin su cuenta. Guarde una nueva en Opciones → Consulta de precio.",
   "Searches: with your account.":
     "Búsquedas: con su cuenta.",
   "Searches: with your account, recognised by the trade site.":

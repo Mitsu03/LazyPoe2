@@ -28,6 +28,7 @@ const COMMANDS: &[&str] = &[
     "trade_fetch",
     "trade_travel",
     "travel_status",
+    "travel_login_again",
     "travel_turn_on",
     "travel_turn_off",
     "travel_sign_in",

@@ -616,7 +616,7 @@ watch([found, () => props.league], () => {
     </footer>
 
     <section v-if="results || priceError" class="prices">
-      <LoginNote />
+      <LoginNote :busy="loading" @again="searchPrices(true)" />
       <TradeError v-if="priceError" :key="priceError" :error="priceError" />
       <template v-if="results">
         <p v-if="results.unique" class="prices-of">{{ t("{name}, identified copies", { name: uniqueName(results.unique) }) }}</p>

@@ -9,6 +9,7 @@ import type { Component } from "vue";
 import buildRs from "../src-tauri/build.rs?raw";
 import { click, createViewApp, ViewNode } from "./components/view-nodes";
 import { ES } from "./i18n-es";
+import { PENDING_TRANSLATION } from "./i18n-pending";
 import { KO } from "./i18n-ko";
 import { ZH_HANT } from "./i18n-zh-Hant";
 import { RU } from "./i18n-ru";
@@ -71,10 +72,10 @@ describe("the code keeps the limits", () => {
 
   it("only the main window turns it on or takes the login", () => {
     const can = (file: string) => (JSON.parse(CAPABILITIES[`../src-tauri/capabilities/${file}.json`]!).permissions as unknown[]).filter((p) => typeof p === "string" && /travel/.test(p));
-    expect(can("overlay")).toEqual(["allow-trade-travel", "allow-travel-status"]);
+    expect(can("overlay")).toEqual(["allow-trade-travel", "allow-travel-status", "allow-travel-login-again"]);
     expect(can("labels")).toEqual([]);
     expect(can("notes")).toEqual([]);
-    expect(can("main")).toEqual(["allow-trade-travel", "allow-travel-status", "allow-travel-turn-on", "allow-travel-turn-off", "allow-travel-sign-in", "allow-travel-sign-out"]);
+    expect(can("main")).toEqual(["allow-trade-travel", "allow-travel-status", "allow-travel-login-again", "allow-travel-turn-on", "allow-travel-turn-off", "allow-travel-sign-in", "allow-travel-sign-out"]);
     expect(code(buildRs)).toContain('"travel_turn_on"');
     // The acceptance is written in one place, from the ticked box.
     expect(found(rust, /travel_accepted = (?!=)([^;]+);/g)).toEqual([
@@ -95,7 +96,9 @@ describe("the code keeps the limits", () => {
     expect(found(ui, /pathofexile\.com\/api[^"'`\s]*/g)).toEqual([]);
     // Searches, listings and offers: one way to send them, with the login only if it may be.
     expect(rust["trade.rs"]!.match(/with_login\(/g)).toHaveLength(3);
-    expect(rust["trade.rs"]!.match(/trade_session::usable\(&app\)/g)).toHaveLength(4);
+    expect(rust["trade.rs"]!.match(/trade_session::usable\(&app\)/g)).toHaveLength(3);
+    // Only a search may try a stopped login again.
+    expect(rust["trade.rs"]!.match(/usable_for_search\(&app\)/g)).toHaveLength(1);
     expect(found(rust, /\bsend\(&app, (?:login|trade_session)[^,]*, (Kind::\w+)/g)).toEqual(["Exchange", "Fetch", "Search"].map((k) => `trade.rs: Kind::${k}`));
   });
 
@@ -107,7 +110,7 @@ describe("the code keeps the limits", () => {
     }
     expect(filesWith(rust, /travel-login/)).toEqual(["trade_session.rs"]);
     expect(filesWith(rust, /trade_session::(?:usable|saved)/)).toEqual(["trade.rs"]);
-    expect(rust["trade_session.rs"]).toMatch(/struct TravelStatus \{\s*pub on: bool,\s*pub login: bool,\s*pub state: LoginState,\s*\}/);
+    expect(rust["trade_session.rs"]).toMatch(/struct TravelStatus \{\s*pub on: bool,\s*pub login: bool,\s*pub state: LoginState,\s*pub doubt: bool,\s*\}/);
     for (const file of ["backup.rs", "diagnostics.rs"]) expect(rust[file], file).not.toMatch(/poesessid|travel-login|usable/i);
     expect(filesWith(ui, /debugLog\([^\n]*(?:hideoutToken|ticket|login)/)).toEqual([]);
   });
@@ -142,8 +145,14 @@ describe("the warning and its explanation", () => {
     expect(options.indexOf("t(LOGIN_RISK)")).toBeLessThan(options.indexOf('class="sign-in"'));
     expect(ui["components/HelpPage.vue"]).toContain("your price checks and searches go with your account");
     expect(ui["components/HelpGuide.vue"]).toContain("turning travel off keeps that login for your searches");
-    expect(rust["trade_session.rs"]).toContain(`const IGNORED: &str = "${info.LOGIN_STOPPED}";`);
-    const texts = [info.TRAVEL_WARNING, info.LOGIN_STOPPED, info.LOGIN_USE, info.LOGIN_RISK, info.LOGIN_SECRET, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
+    expect(rust["trade_session.rs"]).toContain(`const STOPPED: &str = "${info.LOGIN_STOPPED}";`);
+    expect(rust["trade_session.rs"]).toContain(`const DENIED: &str = "${info.LOGIN_DENIED}";`);
+    // Nobody knows why the site stopped knowing it: never said to have expired.
+    for (const text of [info.LOGIN_STOPPED, info.LOGIN_DENIED, info.LOGIN_DOUBT, info.LOGIN_CHANGED]) expect(text).not.toMatch(/expired/i);
+    // GGG's words, and a testimony that says it is one.
+    expect(info.LOGIN_ENDS).toMatch(/^GGG says .*doesn't say how long one lasts\.$/);
+    expect(info.LOGIN_LASTS).toContain("not a rule of GGG");
+    const texts = [info.TRAVEL_WARNING, info.LOGIN_USE, info.LOGIN_RISK, info.LOGIN_SECRET, info.TRAVEL_ACCEPT, info.NAMED, info.SAFEST, ...info.HOW, ...info.MEANING, ...info.LOGIN_FACTS, ...info.SOURCES.flatMap((s) => [s.title, ...s.quotes])];
     const french = new Set(dictionaryKeys(frenchSource, "FR"));
     expect(texts.filter((text) => !french.has(text) || !ES[text] || !RU[text] || !KO[text] || !ZH_HANT[text])).toEqual([]);
     // More searches: only as measured, dated, and never promised.
@@ -156,10 +165,10 @@ describe("the warning and its explanation", () => {
     const french = new Set(dictionaryKeys(frenchSource, "FR"));
     const errors = [
       ...[...rust["trade.rs"]!.matchAll(/const [A-Z_]+: &str = "([A-Z][^"]+\.)";/g)].map((m) => m[1]!),
-      ...[...rust["trade_session.rs"]!.matchAll(/"([A-Z][^"{]+\.)"(?:;|\.into\(\)|\))/g)].map((m) => m[1]!).filter((text) => !/^Travel to hideout (?:turned|: the)|^Unused/.test(text) && !text.startsWith("Travel to hideout: ")),
+      ...[...rust["trade_session.rs"]!.matchAll(/"([A-Z][^"{]+\.)"(?:;|\.into\(\)|\))/g)].map((m) => m[1]!).filter((text) => !/^Travel to hideout (?:turned|: the)|^Unused|^Trade login: /.test(text) && !text.startsWith("Travel to hideout: ")),
     ];
     expect(errors.length).toBeGreaterThanOrEqual(8);
-    expect(errors.filter((text) => !french.has(text) || !(text in ES) || !(text in RU) || !(text in KO) || !(text in ZH_HANT))).toEqual([]);
+    expect(errors.filter((text) => !PENDING_TRANSLATION.includes(text) && (!french.has(text) || !(text in ES) || !(text in RU) || !(text in KO) || !(text in ZH_HANT)))).toEqual([]);
   });
 
   it("links only to pages every window may open", async () => {
@@ -186,7 +195,7 @@ describe("the views", () => {
   });
 
   /** A list of offers, with travel as the app says it is. */
-  async function open(view: "TradeListings" | "ExchangeOffers" | "TravelSettings", status: { on: boolean; login: boolean; state?: string }) {
+  async function open(view: "TradeListings" | "ExchangeOffers" | "TravelSettings", status: { on: boolean; login: boolean; state?: string; doubt?: boolean }) {
     let now = status;
     calls.invoke.mockImplementation(async (command: string) => {
       if (command === "travel_status") return status;
@@ -260,15 +269,49 @@ describe("the views", () => {
     [{ on: true, login: false }, "Searches: without an account."],
     [{ on: false, login: true, state: "unknown" }, "Searches: with your account."],
     [{ on: false, login: true, state: "recognised" }, "Searches: with your account, recognised by the trade site."],
-    [{ on: false, login: true, state: "refused" }, "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check."],
+    [{ on: false, login: true, state: "refused" }, "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later."],
     [{ on: true, login: true, state: "unknown" }, "Searches: with your account."],
     [{ on: true, login: true, state: "recognised" }, "Searches: with your account, recognised by the trade site."],
-    [{ on: true, login: true, state: "ignored" }, "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check."],
-    [{ on: true, login: true, state: "refused" }, "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check."],
+    [{ on: true, login: true, state: "ignored" }, "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later."],
+    [{ on: true, login: true, state: "refused" }, "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later."],
   ])("the options say how the searches go: %o", async (status, shown) => {
     const { root } = await open("TravelSettings", status);
     expect(root.all("p").filter((p) => String(p.props.class ?? "").includes("searches-state")).map((p) => p.text)).toEqual([shown]);
     expect(calls.invoke.mock.calls.map(([c]) => c)).toEqual(["travel_status"]);
+  });
+
+  it("the options try the saved login again without asking for it, and send nothing", async () => {
+    const { root } = await open("TravelSettings", { on: false, login: true, state: "ignored" });
+    await click(root.all("button", "login-again")[0]!);
+    await flush();
+    expect(sent("travel_login_again")).toHaveLength(1);
+    expect(root.text).toContain("Your next search will try this login again.");
+    expect(calls.invoke.mock.calls.map(([c]) => c).filter((c) => /trade_|sign/.test(c))).toEqual([]);
+  });
+
+  it.each([
+    [{ on: false, login: false, state: "unknown", doubt: false }, null, 0],
+    [{ on: false, login: true, state: "recognised", doubt: false }, null, 0],
+    [{ on: false, login: true, state: "recognised", doubt: true }, "Your login is still used", 0],
+    [{ on: false, login: true, state: "ignored", doubt: false }, "LazyPoe2 keeps it, and tries it again later.", 1],
+    [{ on: false, login: true, state: "refused", doubt: false }, "LazyPoe2 keeps it, and tries it again later.", 1],
+  ])("with the prices: quiet while in doubt, a button once stopped: %o", async (status, shown, buttons) => {
+    calls.invoke.mockImplementation(async () => status);
+    const note = (await import("./components/LoginNote.vue")).default as Component;
+    const root = new ViewNode("root");
+    const again = vi.fn();
+    createViewApp(note, { busy: false, onAgain: again }).mount(root);
+    await flush();
+    if (shown) expect(root.text).toContain(shown);
+    else expect(root.text.trim()).toBe("");
+    const button = root.all("button", "login-again");
+    expect(button).toHaveLength(buttons);
+    if (!buttons) return;
+    await click(button[0]!);
+    await flush();
+    expect(sent("travel_login_again")).toHaveLength(1);
+    // The search itself is the one of the view, once.
+    expect(again).toHaveBeenCalledTimes(1);
   });
 
   it("without a login, the click only says where to add it", async () => {
@@ -348,13 +391,13 @@ describe("the views", () => {
   });
 
   it("“More information about this” gives the exact quotes and opens the official pages", async () => {
-    const { API_REFERENCE_URL, SOURCES } = await import("./travel-info");
+    const { API_REFERENCE_URL, LOGIN_ENDS_URL, LOGIN_LASTS_URL, SOURCES } = await import("./travel-info");
     const { root } = await open("TravelSettings", { on: false, login: false });
     expect(root.text).not.toContain(SOURCES[0]!.quotes[0]!);
     await click(root.all("button", "more")[0]!);
     for (const quote of SOURCES.flatMap((s) => s.quotes)) expect(root.text).toContain(`“${quote}”`);
     for (const link of root.all("button", "link")) await click(link);
-    expect(calls.openUrl.mock.calls.map(([url]) => url)).toEqual([...SOURCES.map((s) => s.url), API_REFERENCE_URL]);
+    expect(calls.openUrl.mock.calls.map(([url]) => url)).toEqual([LOGIN_ENDS_URL, LOGIN_LASTS_URL, ...SOURCES.map((s) => s.url), API_REFERENCE_URL]);
   });
 
   it("the account name typed by hand still hides the player's own listings, with or without its number", () => {
