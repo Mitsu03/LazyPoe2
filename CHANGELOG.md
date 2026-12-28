@@ -17,7 +17,7 @@
 - Until now, a single list of offers without your account, or one refusal, stopped your login until LazyPoe2 restarted. It now takes several signs of two kinds, and more of them, over five minutes, for a login the site has already recognised. A site that is down or a Cloudflare page no longer counts against it.
 - When the site really stops recognising it, your login stays saved. LazyPoe2 tries it again by itself with one of your later searches (after 15 minutes, then 30, 60 and 120), without any extra request, and uses it again as soon as the site knows it.
 - "Search again with my saved login", under the prices, tries it at once without pasting it. The same is in Options → Price check.
-- The message no longer says that your login expired, which LazyPoe2 can't know. It says when it has to be replaced: GGG writes that logging out of its website and back in changes your POESESSID. Options and the detailed help say what is known of how long one lasts, and what is only a player's account.
+- This can't bring back a session the site has ended: a new POESESSID then has to be saved. The message no longer says that your login expired, which LazyPoe2 can't know, but when it has to be replaced: GGG writes that logging out of its website and back in changes your POESESSID. Options and the detailed help say what is known of how long one lasts, and what is only a player's account.
 - The log says why the login is stopped or used again, and whether a newly saved one differs from the one before, never the login itself.
 
 ## 0.3.53

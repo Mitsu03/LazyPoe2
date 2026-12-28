@@ -107,12 +107,17 @@ fn saved(app: &AppHandle) -> Option<String> {
 
 /// The login to send, travel turned on or not: none while it is stopped.
 pub fn usable(app: &AppHandle) -> Option<String> {
-    to_send(login_allowed(&settings::current(app)), login().stopped(), || saved(app))
+    // Read before: `saved` takes SESSION, which `learned` holds when it takes LOGIN.
+    let stopped = login().stopped();
+    to_send(login_allowed(&settings::current(app)), stopped, || saved(app))
 }
 
 /// The same for a search, which may also try a stopped login again.
 pub fn usable_for_search(app: &AppHandle) -> Option<String> {
-    let stopped = login().stopped() && !trying();
+    let stopped = {
+        let login = login();
+        login.stopped() && !login.may_try(Instant::now())
+    };
     to_send(login_allowed(&settings::current(app)), stopped, || saved(app))
 }
 

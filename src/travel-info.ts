@@ -18,7 +18,7 @@ export const LOGIN_STOPPED = say("The trade site doesn't recognise your saved lo
 export const LOGIN_DENIED = say("The trade site refused this request, sent with your login. Nothing was changed: you can try again.");
 /** Not sure yet: said quietly. */
 export const LOGIN_DOUBT = say("The trade site's last answers didn't show your account. Your login is still used: nothing to do for now.");
-export const LOGIN_CHANGED = say("If you logged out of pathofexile.com, your POESESSID has changed: save the new one in Options → Price check.");
+export const LOGIN_CHANGED = say("If you logged out of pathofexile.com, or the site ended that session, only a new POESESSID will work: save it in Options → Price check.");
 /** What ends a login: GGG's own words (Community_Team, 14 December 2022), then what is only a testimony. */
 export const LOGIN_ENDS = say("GGG says that logging out of its website and back in changes your POESESSID and makes the previous one invalid. It doesn't say how long one lasts.");
 export const LOGIN_ENDS_URL = "https://www.pathofexile.com/forum/view-thread/3328601";

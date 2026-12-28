@@ -64,7 +64,8 @@ pub fn fit_main_window(window: tauri::WebviewWindow, page_scale: f64) -> Result<
     static LAST: std::sync::Mutex<f64> = std::sync::Mutex::new(1.0);
     let text = |e: tauri::Error| e.to_string();
     let display = window.scale_factor().map_err(text)?;
-    let enlarged = crate::overlay::page_scale(page_scale, &window)? / display;
+    // Windows' text size only enlarges: less is a page that hasn't followed its display yet.
+    let enlarged = (crate::overlay::page_scale(page_scale, &window)? / display).max(1.0);
     let mut last = LAST.lock().unwrap();
     if (enlarged - *last).abs() < 0.01 {
         return Ok(());
