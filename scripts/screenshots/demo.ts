@@ -15,6 +15,8 @@ const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
 const fixtures = import.meta.glob("../../src/item/fixtures/**/*.txt", { query: "?raw", import: "default", eager: true });
 const EMOTIONS = ["Diluted Liquid Greed", "Diluted Liquid Guilt", "Diluted Liquid Ire", "Liquid Despair", "Liquid Disgust", "Liquid Envy", "Liquid Paranoia", "Concentrated Liquid Fear", "Concentrated Liquid Isolation", "Concentrated Liquid Suffering"];
+/** Sample prices in divines for the guided recipes. */
+const RECIPE_PRICES: Record<string, number> = { "Xoph's Catalyst": 0.004, "Greater Exalted Orb": 0.055, "Omen of Sinistral Exaltation": 0.18, "Omen of Catalysing Exaltation": 0.03 };
 /** With &stash=: a price for most of the Currency tab, the Perfect Jeweller's Orb without one. */
 const stashNames = new URLSearchParams(location.search).has("stash") ? Object.values(currencyLayout.slots).filter((name) => !/^(Divine|Exalted|Chaos|Greater Chaos|Regal|Perfect Jeweller's) Orb$|Annulment|Alchemy/.test(name)) : [];
 let stashPixels: ArrayBuffer | undefined;
@@ -400,7 +402,7 @@ mockIPC(
             ...((args as { category: string }).category === "LineageSupportGems" ? [{ id: "xibaquas-rending", name: "Xibaqua's Rending", detailsId: "xibaquas-rending" }] : []),
             { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy", detailsId: "orb-of-alchemy" },
             // The Potent ones without a price, on purpose.
-            ...EMOTIONS.map((name) => ({ id: name, name })),
+            ...[...EMOTIONS, ...Object.keys(RECIPE_PRICES)].map((name) => ({ id: name, name })),
             ...stashNames.map((name) => ({ id: name, name })),
           ],
           lines: [
@@ -410,6 +412,7 @@ mockIPC(
             ...((args as { category: string }).category === "LineageSupportGems" ? [{ id: "xibaquas-rending", primaryValue: 0.09575, volumePrimaryValue: 3.43, sparkline: { totalChange: -46.33, data: [-17.15, -9.77, 28.41, -20.99, -40.14, -31.93, -46.33] } }] : []),
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
             ...EMOTIONS.map((id, i) => ({ id, primaryValue: 0.002 * (i + 1) ** 2 })),
+            ...Object.entries(RECIPE_PRICES).map(([id, primaryValue]) => ({ id, primaryValue })),
             ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),
           ],
         };

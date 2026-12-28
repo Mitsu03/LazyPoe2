@@ -138,7 +138,7 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
       <ul class="recipes">
         <li v-for="id in RECIPE_IDS" :key="id" :class="{ mine: id === suits }">
           <span class="mark" aria-hidden="true">{{ id === suits ? "✓" : "–" }}</span>
-          <span><strong>{{ t(RECIPES[id].name) }}</strong> <span class="hint">{{ id === suits ? t("Suits this item") : t("Needs {what}", { what: t(RECIPES[id].needs) }) }}</span></span>
+          <span><strong>{{ t(RECIPES[id].name) }}</strong> <span class="hint">{{ id === suits ? t("Suits this item") : t("Made for {what}", { what: t(RECIPES[id].needs) }) }}</span></span>
         </li>
       </ul>
       <p v-if="blocked && editing" class="warn note-warn">{{ tell(blocked) }}</p>

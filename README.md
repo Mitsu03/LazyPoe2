@@ -40,6 +40,10 @@ Rendered by the actual Vue frontend of LazyPoe2 0.3.52, the published version, w
 |:---:|
 | ![Advanced Crafting on a pair of gloves: a modifier marked To be removed, struck through, an added one, the step and its cost, and the possible results with their tiers and chances](docs/mark-modifier-glass.png) |
 
+| Guided recipes (experimental): the next step, why, and its price | Price check of a Lineage Support Gem |
+|:---:|:---:|
+| ![Guided recipe for a ring: the modifiers accepted, step 4 of 7 with its catalyst, why it is used, its price, and the same step without the catalyst](docs/guided-recipes-glass.png) | ![Price check of a Lineage Support Gem: its poe.ninja price and last 7 days at the top, then why the trade site has no listing](docs/price-lineage-gem-glass.png) |
+
 | Amulet instilling: a passive skill, its three emotions and their total price |
 |:---:|
 | ![Instilling an amulet: the passive skill Cataclysm found by name, with its three Liquid Emotions in order, the price of each and the total](docs/instilling-glass.png) |
