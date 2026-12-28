@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import official from "./fixtures/trade-filters-official.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
 import rareWaystone from "./fixtures/rare-waystone.txt?raw";
 import uniqueBelt from "./fixtures/unique-belt.txt?raw";
+import { language, tradeTexts } from "../i18n";
 import { modData, readItem } from "../mod-data";
 import { DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows } from "./trade";
 import {
@@ -163,5 +164,25 @@ describe("the bulk exchange", () => {
     Object.assign(x, { have: ["exalted"], minimum: 5, fulfillable: true, account: " Name#1234 ", collapse: true });
     expect(buildExchangeQuery(x).query).toEqual({ status: { option: "online" }, have: ["exalted"], want: ["divine"], minimum: 5, fulfillable: true, account: "Name#1234", collapse: true });
     expect(fromUrl(exchangeSiteUrl(x, "Standard")).exchange).toEqual(buildExchangeQuery(x).query);
+  });
+});
+
+describe("in Russian", () => {
+  afterEach(() => void (language.value = "en"));
+  it("finds a modifier, a total and a name by their Russian words, and still in English", () => {
+    language.value = "ru";
+    const shown = tradeTexts()!;
+    expect(shown.text("+# total to Strength")).toBe("Всего +# к силе");
+    expect(findStats("максимуму здоровья", "Explicit", 5, shown).found.map((s) => s.id)).toContain(LIFE);
+    expect(findStats("maximum life", "Explicit", 5, shown).found[0]!.id).toBe(LIFE);
+    expect(findNames("охотник за головами", 5, shown).found[0]).toMatchObject({ name: "Headhunter" });
+    // "ё" or "е": both are typed.
+    const yo = findNames("золоченый доспех", 5, shown).found.map((n) => n.type);
+    expect(yo.length).toBeGreaterThan(0);
+    expect(findNames("золочёный доспех", 5, shown).found.map((n) => n.type)).toEqual(yo);
+  });
+  it("French keeps the site's English texts", () => {
+    language.value = "fr";
+    expect(tradeTexts()).toBeUndefined();
   });
 });

@@ -1,0 +1,2729 @@
+// Korean texts of the interface: the same English keys as the French dictionary of i18n.ts.
+// Not proofread by a native speaker yet: offered in the options, never picked by "auto" (see applyLanguage).
+//
+// Polite style (-습니다, -하세요) for sentences, short nouns for labels. Korean has no plural.
+// A particle after a variable depends on its last sound: sentences are written so that none is needed, or with
+// one that suits every value.
+// Game terms follow the game's Korean client: poe.kakaogames.com (trade2 data) and the game files (RePoE).
+//
+// Glossary
+//   modifier, prefix, suffix      속성, 접두어, 접미어
+//   affix tier                    등급 ("T1" stays T1)
+//   base                          베이스
+//   rarity                        일반, 마법, 희귀, 고유
+//   implicit, enchantment         고정 속성, 인챈트
+//   corrupted, mirrored           타락한, 복제된
+//   fractured, sanctified         분열된, 축성된
+//   desecrated, unrevealed        훼손된, 드러나지 않은
+//   crafted (modifier)            제작 속성
+//   currency                      화폐
+//   omen, essence, rune           징조, 에센스, 룬
+//   augment, socket, soul core    증강물, 홈, 영혼 핵
+//   flask, charm                  플라스크, 호신부
+//   jewel, gem                    주얼, 젬
+//   waystone, tablet              경로석, 서판
+//   quality, item level           퀄리티, 아이템 레벨
+//   hideout                       은신처 (the /hideout command is kept)
+//   Reforging Bench, Forgemark    재련 작업대, 제련의 징표
+//   trade site                    거래소
+//
+// Translated here without an official Korean text found: "Well of Souls" (영혼의 우물, the name Korean players use),
+// "The Withered Willow" (시든 버드나무), "Reforging Bench". Left in English: "Runeshape", "otherworldly modifiers",
+// and the labels of the crafting chart (BIG MOD, NICE MODS, FINAL MOD).
+export const KO: Record<string, string> = {
+  "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through.":
+    "저장하기 전에 제목, 형식, 화면 스타일을 고르세요. 새 메모는 투명한 배경으로 시작합니다. 일반 텍스트, 글머리 기호 목록, 할 일을 제목과 함께 이 기기에 저장하며, 메모를 삭제할 때는 확인을 거칩니다. 꾸민 메모를 제목 표시 여부를 골라 화면에 고정할 수 있습니다. 메인 메뉴가 활성화되어 있을 때 옮기거나 크기를 바꿀 수 있고, 그 외에는 잠겨서 클릭이 통과합니다.",
+  "Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.":
+    "새 텍스트에서 제목, 형식, 화면 스타일을 고른 다음 텍스트 저장을 누르세요. 배경 불투명도는 언제든 바꿀 수 있으며, 새 메모는 0(투명한 배경, 글자는 보임)에서 시작합니다. 취소하면 저장하지 않은 변경 사항이 사라집니다. 텍스트 편집은 항목을 고치고, 삭제는 확인 후 항목을 지웁니다. 저장한 항목은 이 기기에 계속 남습니다.",
+  "Delete this note?": "이 메모를 삭제할까요?",
+  "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click.":
+    "/played 보내기는 게임을 앞에 둔 채 결과와 함께 재산으로 돌아옵니다. 새로 고침은 따로 눌러야 합니다.",
+  "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.":
+    "/played 보내기는 기존 명령을 한 번 보내고 Client.txt를 최대 5초 동안 기다립니다. 게임을 앞에 둔 채 재산이 성공 또는 오류와 함께 돌아옵니다. 새로 고침은 따로 눌러야 합니다.",
+  "Closing, minimizing or leaving Wealth cancels the automatic return. Switching to another application prevents focus being taken: reopen Wealth manually to see the result. A late answer never reopens it or sends another command.":
+    "재산을 닫거나 최소화하거나 떠나면 자동으로 돌아오지 않습니다. 다른 프로그램으로 전환하면 포커스를 빼앗지 않으니, 재산을 직접 다시 열어 결과를 확인하세요. 늦게 온 응답은 창을 다시 열거나 명령을 다시 보내지 않습니다.",
+  "Theme": "테마",
+  "Original": "기본",
+  "Obsidian and gold": "흑요석과 금",
+  "Changes all windows immediately. Screen note styles and item colors stay yours.":
+    "모든 창에 바로 적용됩니다. 화면 메모 스타일과 아이템 색상은 그대로 유지됩니다.",
+  "Choose Original or Obsidian and gold in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.":
+    "옵션 > 언어 및 창에서 기본 또는 흑요석과 금을 고르세요. 테마는 모든 창에 저장되며, 화면 메모 스타일과 아이템 색상은 유지됩니다.",
+  "Quit LazyPoe2 when Path of Exile 2 closes": "Path of Exile 2가 종료되면 LazyPoe2도 종료",
+  "After the game has run, LazyPoe2 quits once it stays closed for 10 seconds, so a restart doesn't count.":
+    "게임이 실행된 뒤 10초 동안 꺼져 있으면 LazyPoe2가 종료됩니다. 게임을 다시 시작하는 경우는 해당하지 않습니다.",
+  "To have LazyPoe2 quit with the game, tick Quit LazyPoe2 when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).":
+    "게임과 함께 LazyPoe2를 종료하려면 옵션에서 Path of Exile 2가 종료되면 LazyPoe2도 종료를 선택하세요(기본값은 꺼짐, 게임이 꺼진 뒤 10초를 기다립니다).",
+  "Hide from screen (stays in Notepad)": "화면에서 숨기기 (메모장에는 유지)",
+  "Title": "제목",
+  "Note {n}": "메모 {n}",
+  "Show title on screen note": "화면 메모에 제목 표시",
+  "Note format": "메모 형식",
+  "Plain text": "일반 텍스트",
+  "Bullet list": "글머리 기호 목록",
+  "Task list": "할 일 목록",
+  "Completed": "완료",
+  "List item": "목록 항목",
+  "Priority": "우선순위",
+  "Low": "낮음",
+  "High": "높음",
+  "Add item": "항목 추가",
+  "Hide screen note": "화면 메모 숨기기",
+  "Show screen note": "화면 메모 표시",
+  "Screen note style": "화면 메모 스타일",
+  "Font": "글꼴",
+  "Font size": "글꼴 크기",
+  "Width": "너비",
+  "Height": "높이",
+  "Text color": "글자 색상",
+  "Sans serif": "고딕체",
+  "Serif": "명조체",
+  "Monospace": "고정폭",
+  "Drag to move · Edit in Notepad": "끌어서 이동 · 메모장에서 편집",
+  "Drag the edges or this corner to resize": "가장자리나 이 모서리를 끌어 크기 조절",
+  "Screen notes stay visible. Drag with the main menu focused; otherwise locked and clicks pass through. Edit tasks here.":
+    "화면 메모는 계속 표시됩니다. 메인 메뉴가 활성화되어 있을 때 끌어서 옮길 수 있고, 그 외에는 잠겨서 클릭이 통과합니다. 할 일은 여기서 편집하세요.",
+  "Save plain text, bullets or tasks locally, each with a title. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through.":
+    "일반 텍스트, 글머리 기호 목록, 할 일을 제목과 함께 이 기기에 저장하세요. 꾸민 메모를 제목 표시 여부를 골라 화면에 고정할 수 있습니다. 메인 메뉴가 활성화되어 있을 때 옮기거나 크기를 바꿀 수 있고, 그 외에는 잠겨서 클릭이 통과합니다.",
+  "Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete, once confirmed, erases it from Notepad.":
+    "메모장에서 알아보기 쉽도록 메모마다 제목을 붙이세요(제목이 없으면 메모 1, 메모 2…로 표시). 화면 메모에 제목 표시를 선택하면 화면 메모 위에 제목이 붙습니다. 일반 텍스트, 글머리 기호 목록, 줄마다 우선순위가 있는 할 일 중에서 고르세요. 화면 메모 표시를 누르면 계속 보입니다. 메인 메뉴가 활성화되어 있을 때 끌어서 옮기거나, 가장자리나 오른쪽 아래 모서리를 끌어 크기를 바꾸세요(메모마다 크기가 따로 저장됩니다). 그 외에는 메모 전체가 잠기고 클릭이 통과합니다. 할 일과 스타일은 메모장에서 편집하거나, 잠기지 않은 화면 메모를 두 번 클릭해 메모장에서 여세요. 화면 메모 숨기기, 잠기지 않은 화면 메모의 ×, 삭제는 메모를 화면에서 없앱니다. 확인을 거친 삭제만 메모장에서도 지웁니다.",
+  "Minimal": "미니멀",
+  "Amethyst and gold": "자수정과 금",
+  "Stained glass": "스테인드글라스",
+  "Slate and gold": "슬레이트와 금",
+  "Choose Stained glass (default), Slate and gold (sober: dark stone, thin gold lines), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved.":
+    "옵션 > 언어 및 창에서 스테인드글라스(기본), 슬레이트와 금(차분함: 어두운 돌, 가는 금색 선), 자수정과 금, 미니멀 중에서 고르세요. 테마는 모든 창에 저장되며, 화면 메모 스타일과 직접 고른 색상은 유지됩니다.",
+  "Choose English, French, Spanish, Russian, Korean or Traditional Chinese in Options > Language and window. An item copied from a game in one of these languages is read whatever the interface language. Spanish, Russian, Korean and Traditional Chinese are in beta: translated by AI, in languages the developer doesn't speak. Mistakes are likely and some names can stay in English: please report them on GitHub or Discord, with the buttons under the language.":
+    "옵션 > 언어 및 창에서 영어, 프랑스어, 스페인어, 러시아어, 한국어 또는 중국어 번체를 고르세요. 이 언어들 중 하나로 된 게임에서 복사한 아이템은 인터페이스 언어와 관계없이 읽습니다. 스페인어, 러시아어, 한국어, 중국어 번체는 베타입니다. AI가 번역했고 개발자는 이 언어들을 할 줄 모릅니다. 오류가 있을 가능성이 높고 일부 이름은 영어로 남을 수 있습니다. 언어 아래의 버튼으로 GitHub나 Discord에 알려 주세요.",
+  "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device.":
+    "텍스트나 정규식 규칙을 그대로 저장, 편집, 삭제, 복사합니다. 이 기기에만 저장됩니다.",
+  "Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.":
+    "메인 창에서 메모장을 열거나 옵션 → 단축키에서 단축키를 지정하세요. 기본으로 지정된 키는 없습니다.",
+  "Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.":
+    "텍스트를 쓰고 텍스트 저장을 누르세요. 텍스트 편집은 항목을 고치고, 삭제는 항목을 지웁니다. 저장한 항목은 이 기기에 계속 남습니다.",
+  "Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game.":
+    "복사하면 저장한 텍스트가 그대로 클립보드에 들어갑니다. 정규식 규칙은 poe.re에서 만들 수 있습니다. 메모장은 정규식을 자동으로 실행하거나 게임에 텍스트를 보내지 않습니다.",
+  "Notepad": "메모장",
+  "Open saved texts and regex rules. Not set by default.":
+    "저장한 텍스트와 정규식 규칙을 엽니다. 기본으로 지정된 키는 없습니다.",
+  "Save and copy your regex rules from sites like": "다음과 같은 사이트의 정규식 규칙을 저장하고 복사하세요:",
+  "Any text is welcome. Stored only on this device.": "어떤 텍스트든 괜찮습니다. 이 기기에만 저장됩니다.",
+  "New text": "새 텍스트",
+  "Edit text": "텍스트 편집",
+  "Save text": "텍스트 저장",
+  "No saved texts yet.": "아직 저장한 텍스트가 없습니다.",
+  "Copied to clipboard.": "클립보드에 복사했습니다.",
+  "Could not copy. Try again.": "복사하지 못했습니다. 다시 시도하세요.",
+  "Could not open the browser.": "브라우저를 열지 못했습니다.",
+  "Could not save the text. Your changes are still here.": "텍스트를 저장하지 못했습니다. 변경 사항은 그대로 남아 있습니다.",
+  "Open this item on poe.ninja": "poe.ninja에서 이 아이템 열기",
+  "Gear score": "장비 점수",
+  "This item": "이 아이템",
+  "Gear score of this listing, by your item check points": "내 아이템 확인 점수로 계산한 이 매물의 장비 점수",
+  "Off": "끄기",
+  "Rarity": "희귀도",
+  "Any rarity (no filter)": "모든 희귀도 (필터 없음)",
+  "Only items of this rarity, as on the trade site": "거래소와 같이 이 희귀도의 아이템만",
+  "no price": "가격 없음",
+  "Show the price of ticked currencies (poe.ninja)": "선택한 화폐의 가격 표시 (poe.ninja)",
+  "Current league (softcore)": "현재 리그 (소프트코어)",
+  "Current league: {league}": "현재 리그: {league}",
+  "Current league not known yet: waiting for poe.ninja. You can also choose a league in Options.":
+    "현재 리그를 아직 알 수 없습니다. poe.ninja를 기다리는 중입니다. 옵션에서 리그를 직접 고를 수도 있습니다.",
+  "Refresh prices now": "지금 가격 새로 고침",
+  "Refreshing…": "새로 고치는 중…",
+  "Follows the new league by itself when it starts.": "새 리그가 시작되면 자동으로 따라갑니다.",
+  "Shown in": "표시 단위",
+  "Couldn't get the prices:": "가격을 가져오지 못했습니다:",
+  "Prices of {league}, updated at {time}. Refreshed every hour.":
+    "{league} 가격, {time}에 갱신됨. 매시간 새로 고칩니다.",
+  "Price on poe.ninja ({league})": "poe.ninja 가격 ({league})",
+  "DPS": "DPS",
+  "Elemental": "원소",
+  "Weapon DPS": "무기 DPS",
+  "Corrupted": "타락",
+  "Normal": "일반",
+  "Prefixes": "접두어",
+  "Suffixes": "접미어",
+  "Hide currencies": "화폐 숨기기",
+  "Search on the trade site (opens your browser)": "거래소에서 검색 (브라우저가 열립니다)",
+  "Search on the trade site": "거래소에서 검색",
+  "Best": "최고",
+  "Worst": "최악",
+  "Sell or buy with which currency?": "어떤 화폐로 팔거나 살까요?",
+  "Price of one": "개당 가격",
+  "Exact rate": "정확한 시세",
+  "Rounded": "반올림",
+  "{n}× for 1 {unit}": "1 {unit}당 {n}개",
+  "Same price": "같은 가격",
+  "Only whole currency can be traded: best and worst go by the rounded prices. To sell, best pays you the most; to buy, best costs you the least.": "화폐는 정수로만 거래할 수 있어, 최고와 최악은 반올림한 가격으로 정합니다. 팔 때는 가장 많이 받는 화폐가, 살 때는 가장 적게 드는 화폐가 최고입니다.",
+  "The exact rates are almost the same: the difference comes mostly from rounding.": "정확한 시세는 거의 같습니다. 차이는 대부분 반올림에서 생깁니다.",
+  "To sell": "팔 때",
+  "To buy": "살 때",
+  "Too few trades": "거래가 너무 적음",
+  "Too few trades to say which currency is best.": "거래가 너무 적어 어떤 화폐가 가장 좋은지 알 수 없습니다.",
+  "Rates from poe.ninja. The game's exchange can differ.": "poe.ninja의 시세입니다. 게임 내 거래소와 다를 수 있습니다.",
+  "Which currency to sell or buy it with: the real rates of poe.ninja in Divine, Exalted and Chaos Orbs, and next to each the nearest whole number, since only whole currency can be traded (\"11× for 1 c\": 11 of the item for one Chaos Orb). Green and red go by the rounded prices, for one and for the stack you copied. To sell, green pays you the most and red the least; to buy, green costs you the least. No colour when the rounded prices are the same or when too little is traded. A price that rounding changes by more than 5% is shown but not compared (one Orb of Alchemy at 1.5 ex, rounded to 2): look at the stack, or copy a larger one.": "어떤 화폐로 팔거나 살지: poe.ninja의 실제 시세를 신성한 오브, 엑잘티드 오브, 카오스 오브로 보여 주고, 화폐는 정수로만 거래할 수 있으므로 그 옆에 가장 가까운 정수를 표시합니다(\"1 c당 11개\": 카오스 오브 하나에 이 아이템 11개). 초록색과 빨간색은 한 개와 복사한 중첩 전체 각각의 반올림한 가격을 따릅니다. 팔 때는 초록색이 가장 많이 받고 빨간색이 가장 적게 받으며, 살 때는 초록색이 가장 적게 듭니다. 반올림한 가격이 같거나 거래가 너무 적으면 색이 없습니다. 반올림으로 5% 넘게 달라지는 가격은 표시하지만 비교하지 않습니다(연금술의 오브 하나가 1.5 ex, 반올림하면 2). 중첩 전체 가격을 보거나 더 큰 중첩을 복사하세요.",
+  "Last 7 days": "최근 7일",
+  "Volume an hour": "시간당 거래량",
+  "{n} sellers on the exchange": "교환 판매자 {n}명",
+  "{pay} {currency} for {get}": "{get}에 {pay} {currency}",
+  "In stock": "재고",
+  "Search again": "다시 검색",
+  "A unique's lines ticked at first": "처음에 선택되는 고유 아이템의 줄",
+  "Granted skills": "부여된 스킬",
+  "Stack of {n}": "{n}개 중첩",
+  "The stack ({n})": "중첩 전체 ({n})",
+  "No poe.ninja price for this item yet.": "이 아이템의 poe.ninja 가격이 아직 없습니다.",
+  "Exchange on the trade site": "거래소의 교환 페이지",
+  "at 20% quality": "퀄리티 20% 기준",
+  "Show the item": "아이템 표시",
+  "Item check": "아이템 확인",
+  "Hide the item": "아이템 숨기기",
+  "ilvl {n}": "ilvl {n}",
+  "now {value}": "현재 {value}",
+  "Searched at 20% quality, as the trade site counts it. The item has less quality: {now} now.":
+    "거래소의 계산과 같이 퀄리티 20% 기준으로 검색합니다. 이 아이템의 퀄리티는 더 낮습니다: 현재 {now}.",
+  "Rows ticked at first": "처음에 선택되는 줄",
+  "Tick all": "모두 선택",
+  "Untick all": "모두 해제",
+  "New": "신규",
+  "Prices shown in the overlay": "오버레이에 표시되는 가격",
+  "The trade site limits searches: try again in {secs} s.":
+    "거래소가 검색 횟수를 제한하고 있습니다. {secs}초 뒤에 다시 시도하세요.",
+  "Prices unavailable: {error}": "가격을 볼 수 없음: {error}",
+  "Searching…": "검색 중…",
+  "Search prices": "가격 검색",
+  "Trade site": "거래소",
+  "{n} results": "결과 {n}개",
+  "ticks changed: search again": "선택이 바뀌었습니다. 다시 검색하세요",
+  "Open on the trade site, to see the item or travel to the seller's hideout":
+    "거래소에서 열어 아이템을 보거나 판매자의 은신처로 이동",
+  "More": "더 보기",
+  "Back to the mods": "속성으로 돌아가기",
+  "Similar": "비슷함",
+  "Exact": "정확함",
+  "Base only": "베이스만",
+  "The good tiers, values a bit lowered (Options → Price check)": "좋은 등급만, 수치를 조금 낮춰서 (옵션 → 가격 확인)",
+  "Every modifier, at its exact value": "모든 속성을 정확한 수치로",
+  "Nothing ticked: the base alone": "아무것도 선택하지 않고 베이스만",
+  "Requires level": "요구 레벨",
+  "or less": "이하",
+  "Only items your character can use at the same level: for levelling gear.":
+    "캐릭터가 같은 레벨에서 쓸 수 있는 아이템만: 레벨업용 장비에 유용합니다.",
+  "Only {base}": "{base}만",
+  "Defences": "방어",
+  "Totals": "합계",
+  "Implicit": "고정",
+  "Modifiers": "속성",
+  "Counted in {totals}": "{totals}에 포함됨",
+  "Highest value searched": "검색할 최대 수치",
+  "Lowest value searched": "검색할 최소 수치",
+  "Not on the trade site:": "거래소에 없음:",
+  "Physical DPS": "물리 DPS",
+  "Elemental DPS": "원소 DPS",
+  "Total DPS": "총 DPS",
+  "Evasion Rating": "회피",
+  "Energy Shield": "에너지 보호막",
+  "total maximum Life": "총 생명력 최대치",
+  "total maximum Mana": "총 마나 최대치",
+  "total maximum Energy Shield": "총 에너지 보호막 최대치",
+  "total Elemental Resistance": "총 원소 저항",
+  "Cold Resistance": "냉기 저항",
+  "Chaos Resistance": "카오스 저항",
+  "total to Chaos Resistance": "총 카오스 저항",
+  "Used by every check: the currency prices and the price check.": "모든 확인에 쓰입니다: 화폐 가격과 가격 확인.",
+  "Instant Buyout and In Person": "즉시 구입 및 직접 거래",
+  "Instant Buyout": "즉시 구입",
+  "In Person (Online in League)": "직접 거래 (리그에 온라인)",
+  "In Person (Online)": "직접 거래 (온라인)",
+  "Any": "모두",
+  "Greater": "상위",
+  "Perfect": "완벽한",
+  "Options": "옵션",
+  "Back": "뒤로",
+  "Screen read": "화면 읽기",
+  "Experimental OCR: a line may be missed or misread": "실험적 OCR: 줄을 놓치거나 잘못 읽을 수 있습니다",
+  "Help": "도움말",
+  "The overlay": "오버레이",
+  "Copied": "복사됨",
+  "{n} pts": "{n}점",
+  "per tier": "등급당",
+  "Points of each tier, typed by hand": "등급별 점수를 직접 입력",
+  "Good gear": "좋은 장비",
+  "Compare with my gear": "내 장비와 비교",
+  "Compare this item with the one you saved as yours.": "이 아이템을 내 것으로 저장한 아이템과 비교합니다.",
+  "Save this item as the one you wear in this slot, to compare others with it.":
+    "이 아이템을 이 부위에 착용 중인 것으로 저장해 다른 아이템과 비교합니다.",
+  "Mine: {name}": "내 것: {name}",
+  "Gains": "이득",
+  "Losses": "손실",
+  "Changes": "변화",
+  "(was {value})": "(이전 {value})",
+  "Changes show This item − Mine, not whether an effect is better. No character DPS or recovery is inferred.":
+    "변화는 이 아이템 − 내 것이며, 효과가 더 좋은지는 뜻하지 않습니다. 캐릭터의 DPS나 회복량은 추정하지 않습니다.",
+  "Fire is an elemental damage type.": "화염은 원소 피해 유형입니다.",
+  "Cold is an elemental damage type.": "냉기는 원소 피해 유형입니다.",
+  "Lightning is an elemental damage type.": "번개는 원소 피해 유형입니다.",
+  "Nothing to compare on these two items.": "두 아이템에서 비교할 것이 없습니다.",
+  "Gear score points of this tier": "이 등급의 장비 점수",
+  "Ring 1": "반지 1",
+  "Ring 2": "반지 2",
+  "Ring 3": "반지 3",
+  "Open a listing's item with the eye, then “Compare with my item”: what you gain, lose or change by taking it instead of the item you copied. Nothing more is sent to the trade site.": "눈 버튼으로 매물의 아이템을 연 뒤 ‘내 아이템과 비교’를 누르세요. 복사한 아이템 대신 선택하면 무엇을 얻고 잃고 바뀌는지 보여 줍니다. 거래 사이트에 추가로 보내는 것은 없습니다.",
+  "Compare with my item": "내 아이템과 비교",
+  "Compare this listing with the item you copied: what you gain and lose by taking it.": "이 매물을 복사한 아이템과 비교합니다. 선택하면 무엇을 얻고 잃는지 보여 줍니다.",
+  "This listing": "이 매물",
+  "Your item: {name}": "내 아이템: {name}",
+  "No difference between these two items.": "두 아이템 사이에 차이가 없습니다.",
+  "Not compared: lines of your item LazyPoe2 doesn't recognise. A gain above can be one of them.": "비교하지 않음: LazyPoe2가 인식하지 못한 내 아이템의 줄입니다. 위의 이득이 그중 하나일 수 있습니다.",
+  "The difference is this listing − your item. Defences and DPS are those at 20% quality while the item can still be improved. Nothing here says which one is better for your character.": "차이는 이 매물 − 내 아이템입니다. 방어 수치와 DPS는 아이템을 아직 개선할 수 있으면 퀄리티 20% 기준입니다. 어느 쪽이 내 캐릭터에 더 좋은지는 알려 주지 않습니다.",
+  "Critical Hit Chance": "치명타 명중 확률",
+  "Block Chance": "막기 확률",
+  "Compare with my gear ({slot})": "내 장비와 비교 ({slot})",
+  "Replace my gear ({slot})": "내 장비 교체 ({slot})",
+  "This is my gear ({slot})": "이것이 내 장비 ({slot})",
+  "Your gear is saved by hand: copy your own item in game, then click \"This is my gear\". LazyPoe2 never reads what your character wears: doing it automatically would break GGG's rules.":
+    "장비는 직접 저장합니다. 게임에서 내 아이템을 복사한 다음 \"이것이 내 장비\"를 누르세요. LazyPoe2는 캐릭터가 착용한 것을 읽지 않습니다. 자동으로 읽으면 GGG의 규칙에 어긋납니다.",
+  "No gear saved for this slot yet: copy your own item in game, then click \"This is my gear\".":
+    "이 부위에 저장한 장비가 아직 없습니다. 게임에서 내 아이템을 복사한 다음 \"이것이 내 장비\"를 누르세요.",
+  "Unique modifiers": "고유 속성",
+  "Gear score verdict": "장비 점수 평가",
+  "Gear score: points of the best tier (T1), 100 when empty. Each lower tier gets 10% of them less.":
+    "장비 점수: 최고 등급(T1)의 점수입니다. 비워 두면 100입니다. 등급이 하나 낮아질 때마다 10%씩 줄어듭니다.",
+  "Saved as my gear ({slot})": "내 장비로 저장됨 ({slot})",
+  "Item types left out": "제외할 아이템 유형",
+  "Set {n} · main hand": "세트 {n} · 주 장비",
+  "Set {n} · off hand": "세트 {n} · 보조 장비",
+  "This is my gear…": "이것이 내 장비…",
+  "Where do you wear it?": "어디에 착용하나요?",
+  "replaces {name}": "{name} 대체",
+  "Save this item as the one you wear in a slot, to compare others with it.":
+    "이 아이템을 착용 중인 것으로 저장해 다른 아이템과 비교합니다.",
+  "Weapon sets:": "무기 세트:",
+  "Open the setting": "설정 열기",
+  "Coins (Prospero's Coin)": "동전 (프로스페로의 동전)",
+  "Total: {price}": "합계: {price}",
+  "This text is not a Path of Exile 2 item.": "이 텍스트는 Path of Exile 2 아이템이 아닙니다.",
+  "Parse": "읽기",
+  "Support LazyPoe2": "LazyPoe2 후원",
+  "Close": "닫기",
+  "Cancel": "취소",
+  "Change": "변경",
+  "After": "이후",
+  "Language": "언어",
+  "Overlay": "오버레이",
+  "Possible mods (Can roll…)": "가능한 속성 (붙을 수 있음…)",
+  "Vaal Orb enchantments": "바알 오브 인챈트",
+  "The possible mods are hidden in the overlay (⚙ Options → Overlay).":
+    "오버레이에서 가능한 속성이 숨겨져 있습니다 (⚙ 옵션 → 오버레이).",
+  "Experimental": "실험적",
+  "Chance when one modifier is added (experimental, from poe2db's weights).":
+    "속성 하나가 추가될 때의 확률 (실험적, poe2db의 가중치 기준).",
+  "Unidentified": "미확인",
+  "Unidentified (Tier {tier})": "미확인 (등급 {tier})",
+  "Unidentified: its modifiers stay hidden until you identify it, so the free slots below aren't real.":
+    "미확인: 확인하기 전에는 속성이 보이지 않으므로 아래의 빈 칸은 실제와 다릅니다.",
+  "Side with room: chance with an Exalted Orb. Full side: chance with a Chaos Orb (it removes a mod first).":
+    "자리가 있는 쪽: 엑잘티드 오브의 확률. 가득 찬 쪽: 카오스 오브의 확률(먼저 속성 하나를 제거함).",
+  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.":
+    "LazyPoe2는 무료입니다. 도움이 되었다면 적은 금액이라도 후원해 주시면 계속 만들어 갈 수 있습니다.",
+  "Ticked currencies:": "선택한 화폐:",
+  "Prices": "가격",
+  "League": "리그",
+  "None of your ticked currencies can be used on this item.": "선택한 화폐 중 이 아이템에 쓸 수 있는 것이 없습니다.",
+  "Chance to be fractured: {chance}": "분열될 확률: {chance}",
+  "Chance when each picked currency adds one modifier (experimental, from poe2db's weights).":
+    "고른 화폐가 각각 속성 하나를 추가할 때의 확률 (실험적, poe2db의 가중치 기준).",
+  "Approximate: some of these weights are from before the last game patch. Where GGG's notes give the change, it is applied.":
+    "대략적인 값: 일부 가중치는 최근 게임 패치 이전의 것입니다. GGG의 노트에 변경 내용이 있으면 적용했습니다.",
+  "Some modifiers have no known weight (?): the other chances are a little too high.":
+    "가중치를 알 수 없는 속성이 있어(?) 다른 확률이 조금 높게 나옵니다.",
+  "Tier odds within this mod:": "이 속성 안의 등급별 확률:",
+  "Physical": "물리",
+  "Chaos": "카오스",
+  "Physical at 20% quality: {dps}": "퀄리티 20%일 때 물리: {dps}",
+  "Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included).":
+    "무기만의 초당 피해로, 게임에 표시된 피해와 공격 속도로 계산합니다(퀄리티와 무기 자체 속성 포함).",
+  "poe2db has no weights for this item class: estimated from the same mods on other items.":
+    "이 아이템 종류의 가중치가 poe2db에 없어 다른 아이템의 같은 속성으로 추정했습니다.",
+  "Recording a problem": "문제 기록",
+  "Base: {base} · ": "베이스: {base} · ",
+  "Magic": "마법",
+  "Rare": "희귀",
+  "Unique": "고유",
+  "Simple copy: affix types and tiers are missing.": "단순 복사: 접두어/접미어 구분과 등급이 없습니다.",
+  "Unknown base type: possible mods unavailable.": "알 수 없는 베이스: 가능한 속성을 볼 수 없습니다.",
+  "Omens:": "징조:",
+  "Use: {bone}": "사용: {bone}",
+  "{n} free": "{n}칸 비어 있음",
+  "full": "가득 참",
+  "Picked currencies can add": "고른 화폐로 추가 가능",
+  "Can roll": "붙을 수 있음",
+  "Can roll after an upgrade (Transmutation or Alchemy Orb)": "업그레이드 후 붙을 수 있음 (진화의 오브 또는 연금술의 오브)",
+  "Can roll after removing a mod (Orb of Annulment)": "속성 제거 후 붙을 수 있음 (소멸의 오브)",
+  "Can roll after an upgrade (Regal Orb)": "업그레이드 후 붙을 수 있음 (제왕의 오브)",
+  "Can roll by replacing a mod (Chaos Orb)": "속성을 교체해 붙을 수 있음 (카오스 오브)",
+  "Vaal Orb: corruption enchantments": "바알 오브: 타락 인챈트",
+  "One of these can be added ({n}):": "다음 중 하나가 추가될 수 있음 ({n}개):",
+  "Essences: guaranteed modifier ({n})": "에센스: 확정 속성 ({n}개)",
+  "special": "특수",
+  "prefix": "접두어",
+  "suffix": "접미어",
+  "Values shown: best tier this item level ({level}) can roll. Hover a line to see every tier.":
+    "표시된 수치: 이 아이템 레벨({level})에서 가능한 최고 등급. 줄에 마우스를 올리면 모든 등급이 보입니다.",
+  "Data: {source} {version}.": "데이터: {source} {version}.",
+  "◀ this item": "◀ 이 아이템",
+  "(needs item level {level})": "(아이템 레벨 {level} 필요)",
+  "All tiers (this item: level {level})": "모든 등급 (이 아이템: 레벨 {level})",
+  "{n} bases of this type (base values, before quality and mods)":
+    "이 유형의 베이스 {n}개 (퀄리티와 속성을 뺀 기본 수치)",
+  "Abyssal modifier ({lord}): only from desecration": "심연 속성 ({lord}): 훼손으로만 획득",
+  "Abyssal modifier: only from desecration": "심연 속성: 훼손으로만 획득",
+  "Can be added by:": "추가 가능한 화폐:",
+  "can't add (no tier of level {level}+)": "추가 불가 (레벨 {level}+ 등급 없음)",
+  "can't add (not in its pool)": "추가 불가 (목록에 없음)",
+  "Currencies: see what each one can add": "화폐: 각각 무엇을 추가할 수 있는지 보기",
+  "Price check": "가격 확인",
+  "Runes": "룬",
+  "Price": "가격",
+  "the item's": "아이템의 값",
+  "from": "최소",
+  "to": "최대",
+  "Pin": "고정",
+  "None": "없음",
+  "Remove": "제거",
+  "Save": "저장",
+  "Read on screen": "화면에서 읽기",
+  "1 good modifier": "좋은 속성 1개",
+  "{n} good modifiers": "좋은 속성 {n}개",
+  "1 fair": "보통 1개",
+  "{n} fair": "보통 {n}개",
+  "1 low tier": "낮은 등급 1개",
+  "{n} low tiers": "낮은 등급 {n}개",
+  "Every item": "모든 아이템",
+  "Your rule: {rule}. Click to change it.": "내 규칙: {rule}. 클릭하면 바꿉니다.",
+  "Click to mark which tiers of this modifier are wanted, fair or too low for your build.":
+    "클릭해서 이 속성의 어느 등급이 내 빌드에 필요한지, 보통인지, 너무 낮은지 표시하세요.",
+  "Red: tiers too low for this build": "빨강: 이 빌드에는 너무 낮은 등급",
+  "Orange: fair tiers": "주황: 보통 등급",
+  "Green: the tiers you want": "초록: 원하는 등급",
+  "From tier": "시작 등급",
+  "This isn't a LazyPoe2 settings file.": "LazyPoe2 설정 파일이 아닙니다.",
+  "This file can't be read.": "이 파일을 읽을 수 없습니다.",
+  "This file's settings can't be read.": "이 파일의 설정을 읽을 수 없습니다.",
+  "This file holds no settings.": "이 파일에는 설정이 없습니다.",
+  "Setting a mark here switches the item check to \"Global, with exceptions by item type\" (Options → Item check).":
+    "여기에 표시를 하면 아이템 확인이 \"전체, 아이템 유형별 예외 있음\"으로 바뀝니다(옵션 → 아이템 확인).",
+  "Where this rule applies: every item, or only this item type.":
+    "이 규칙을 적용할 곳: 모든 아이템 또는 이 아이템 유형만.",
+  "all": "모두",
+  "all tiers": "모든 등급",
+  "To tier": "끝 등급",
+  "Only {type}": "{type}만",
+  "Global": "전체",
+  "Global, with exceptions by item type": "전체, 아이템 유형별 예외 있음",
+  "Map check": "지도 확인",
+  "Crafting": "제작",
+  "Profile": "프로필",
+  "Copy": "복사",
+  "Dangerous": "위험",
+  "Wanted": "원함",
+  "Tablets": "서판",
+  "1 dangerous modifier": "위험한 속성 1개",
+  "{n} dangerous modifiers": "위험한 속성 {n}개",
+  "No dangerous modifier": "위험한 속성 없음",
+  "1 wanted modifier": "원하는 속성 1개",
+  "{n} wanted modifiers": "원하는 속성 {n}개",
+  "Dangerous for this profile. Click: brick.": "이 프로필에 위험합니다. 클릭: 불가.",
+  "Brick for this profile: can't run it. Click: wanted.": "이 프로필에는 불가: 진행할 수 없습니다. 클릭: 원함.",
+  "Don't run this map": "이 지도는 돌지 마세요",
+  "1 brick modifier": "불가 속성 1개",
+  "{n} brick modifiers": "불가 속성 {n}개",
+  "Wanted for this profile. Click: no mark.": "이 프로필이 원합니다. 클릭: 표시 없음.",
+  "Click: dangerous.": "클릭: 위험.",
+  "No modifier: copy it with the mod check shortcut (advanced copy) to see them.":
+    "속성이 없습니다. 속성을 보려면 속성 확인 단축키(고급 복사)로 복사하세요.",
+  "Click a modifier to mark it dangerous for your build, again for brick (can't run it), again for wanted, again to clear it. Your marks are kept for every waystone.":
+    "속성을 클릭하면 내 빌드에 위험함으로 표시되고, 다시 클릭하면 불가(진행할 수 없음), 다시 클릭하면 원함, 다시 클릭하면 지워집니다. 표시는 모든 경로석에 유지됩니다.",
+  "One profile per build: what's dangerous for one character may be fine for another. The overlay uses the one picked here, and can switch.":
+    "빌드마다 프로필 하나: 한 캐릭터에게 위험한 것이 다른 캐릭터에게는 괜찮을 수 있습니다. 오버레이는 여기서 고른 프로필을 쓰며, 오버레이에서 바꿀 수도 있습니다.",
+  "Prices (poe.ninja)": "가격 (poe.ninja)",
+  "Turn prices on in Options → Prices to see what the items on screen are worth.":
+    "화면에 있는 아이템의 가치를 보려면 옵션 → 가격에서 가격을 켜세요.",
+  "Tiers for: {item}": "등급 기준 아이템: {item}",
+  "Item not recognised. Hover it and press {check}, then press {read} again.":
+    "아이템을 인식하지 못했습니다. 아이템에 마우스를 올리고 {check} 키를 누른 다음 {read} 키를 다시 누르세요.",
+  "Item not recognised. Set a Mod check key in Options → Shortcuts, then use it on the item.":
+    "아이템을 인식하지 못했습니다. 옵션 → 단축키에서 속성 확인 키를 지정한 다음 아이템에 사용하세요.",
+  "The tier depends on the item.": "등급은 아이템에 따라 다릅니다.",
+  "roll {pct}": "수치 {pct}",
+  "The value read fits no tier: it may be misread.": "읽은 값에 맞는 등급이 없습니다. 잘못 읽었을 수 있습니다.",
+  "needs item level {n}": "아이템 레벨 {n} 필요",
+  "No modifier of this item recognised on screen ({n} lines read).":
+    "화면에서 이 아이템의 속성을 인식하지 못했습니다({n}줄 읽음).",
+  "Back to the item": "아이템으로 돌아가기",
+  "Show the text read": "읽은 텍스트 표시",
+  "Hide the text read": "읽은 텍스트 숨기기",
+  "Fractured: no currency can remove or change this modifier.":
+    "분열됨: 어떤 화폐로도 이 속성을 제거하거나 바꿀 수 없습니다.",
+  "Fractured": "분열된",
+  "max": "최대",
+  "Tier": "등급",
+  "the item's best tier": "아이템의 최고 등급",
+  "the item's {n} best tiers": "아이템의 상위 {n}개 등급",
+  "Price check: tick what to search on the trade site": "가격 확인: 거래소에서 검색할 항목을 선택하세요",
+  "Weapon": "무기",
+  "Fire DPS": "화염 DPS",
+  "Cold DPS": "냉기 DPS",
+  "Lightning DPS": "번개 DPS",
+  "Armour": "방어도",
+  "Fire Resistance": "화염 저항",
+  "Lightning Resistance": "번개 저항",
+  "total to Fire Resistance": "화염 저항 합계",
+  "total to Cold Resistance": "냉기 저항 합계",
+  "total to Lightning Resistance": "번개 저항 합계",
+  "total to Strength": "힘 합계",
+  "total to Dexterity": "민첩 합계",
+  "total to Intelligence": "지능 합계",
+  "copy": "복사",
+  "cut": "잘라내기",
+  "From": "최소",
+  "Unpin (close automatically again)": "고정 해제 (다시 자동으로 닫힘)",
+  "Pin: keep this window open": "고정: 이 창을 열어 둡니다",
+  "Only modifiers of level {level} or more": "레벨 {level} 이상의 속성만",
+  "Only on items of level {level} or less": "레벨 {level} 이하의 아이템에만",
+  "Total unavailable: one or more prices are missing.": "합계를 낼 수 없음: 가격이 하나 이상 없습니다.",
+  "Guaranteed modifiers ({n})": "확정 속성 ({n}개)",
+  "The item already has a Crafted modifier. An item can only have one at a time, so the game refuses.":
+    "이 아이템에는 이미 제작 속성이 있습니다. 한 번에 하나만 가질 수 있어 게임이 거부합니다.",
+  "The item already has as many Crafted modifiers as it can have, even with the additional one its rune allows.":
+    "이 아이템에는 룬이 허용하는 추가분까지 포함해 가질 수 있는 제작 속성이 이미 모두 있습니다.",
+  "The rune that allowed one more Crafted modifier is gone. What the game does with the extra modifier isn't established: it is kept here.":
+    "제작 속성을 하나 더 허용하던 룬이 사라졌습니다. 게임이 남는 속성을 어떻게 처리하는지는 확인되지 않아 여기서는 그대로 둡니다.",
+  "Improves the quality of a martial weapon": "무술 무기의 퀄리티를 높입니다",
+  "Improves the quality of an armour": "방어구의 퀄리티를 높입니다",
+  "Improves the quality of a wand, staff or sceptre": "마법봉, 지팡이 또는 셉터의 퀄리티를 높입니다",
+  "Improves the quality of a flask": "플라스크의 퀄리티를 높입니다",
+  "Quality currency cannot raise this item above 20% quality.":
+    "퀄리티 화폐로는 이 아이템의 퀄리티를 20%보다 높일 수 없습니다.",
+  "Improves quality up to 20%.": "퀄리티를 20%까지 높입니다.",
+  "The amount per use depends on the item level; it does not add or remove affixes.":
+    "한 번에 오르는 양은 아이템 레벨에 따라 다르며, 속성을 추가하거나 제거하지 않습니다.",
+  "Replaces a random modifier on a Rare item with a guaranteed modifier":
+    "희귀 아이템의 무작위 속성 하나를 확정 속성으로 교체합니다",
+  "Replaces a random modifier on a Rare basic jewel with a guaranteed Crafted modifier":
+    "희귀 기본 주얼의 무작위 속성 하나를 확정 제작 속성으로 교체합니다",
+  "This currency can't be used on this item.": "이 아이템에는 이 화폐를 사용할 수 없습니다.",
+  "Your Unrevealed Desecrated prefix becomes one of these at the Well of Souls: you pick one of the options offered.":
+    "드러나지 않은 훼손 접두어는 영혼의 우물에서 이 중 하나가 됩니다. 제시된 선택지 중 하나를 고릅니다.",
+  "Your Unrevealed Desecrated suffix becomes one of these at the Well of Souls: you pick one of the options offered.":
+    "드러나지 않은 훼손 접미어는 영혼의 우물에서 이 중 하나가 됩니다. 제시된 선택지 중 하나를 고릅니다.",
+  "Gnawed": "갉아먹힌",
+  "Preserved": "보존된",
+  "Ancient": "고대",
+  "Essences": "에센스",
+  "Abyssal bones (Desecration)": "심연의 뼈 (훼손)",
+  "Upgrades a Normal item to a Magic item with 1 modifier": "일반 아이템을 속성 1개가 있는 마법 아이템으로 업그레이드합니다",
+  "Augments a Magic item with a new random modifier": "마법 아이템에 새로운 무작위 속성을 추가합니다",
+  "Upgrades a Magic item to a Rare item, adding 1 modifier":
+    "마법 아이템을 희귀 아이템으로 업그레이드하고 속성 1개를 추가합니다",
+  "Upgrades a Normal item to a Rare item with 4 modifiers": "일반 아이템을 속성 4개가 있는 희귀 아이템으로 업그레이드합니다",
+  "Augments a Rare item with a new random modifier": "희귀 아이템에 새로운 무작위 속성을 추가합니다",
+  "Removes a random modifier and augments a Rare item with a new random modifier":
+    "희귀 아이템에서 무작위 속성을 제거하고 새로운 무작위 속성을 추가합니다",
+  "Randomises the numeric values of modifiers on an item": "아이템에 있는 속성의 수치를 무작위로 바꿉니다",
+  "Removes a random modifier from an item": "아이템에서 무작위 속성을 제거합니다",
+  "Fractures a random modifier on a Rare item with at least 4 modifiers, locking it in place":
+    "속성이 4개 이상인 희귀 아이템의 무작위 속성 하나를 분열시켜 고정합니다",
+  "Modifies an item unpredictably and Corrupts it": "아이템을 예측할 수 없게 변경하고 타락시킵니다",
+  "Unpredictably either upgrades a Normal item to Unique rarity or destroys it":
+    "일반 아이템을 고유 아이템으로 업그레이드하거나 파괴하며, 결과는 예측할 수 없습니다",
+  "Magic to Rare with a guaranteed modifier, or Perfect/Corrupted: replace a modifier on a Rare":
+    "마법에서 확정 속성이 있는 희귀로, 또는 완벽한/타락한 에센스: 희귀 아이템의 속성 하나를 교체",
+  "Adds an Unrevealed Desecrated modifier to a Rare item, revealed at the Well of Souls":
+    "희귀 아이템에 드러나지 않은 훼손 속성을 추가하며, 영혼의 우물에서 드러냅니다",
+  "Corrupted items can't be modified.": "타락한 아이템은 변경할 수 없습니다.",
+  "Sanctified items can't be modified.": "축성된 아이템은 변경할 수 없습니다.",
+  "Mirrored items can't be modified.": "복제된 아이템은 변경할 수 없습니다.",
+  "Unknown base type.": "알 수 없는 베이스 유형입니다.",
+  "No modifier to reroll.": "수치를 다시 굴릴 속성이 없습니다.",
+  "Rerolls only the values of the implicit modifiers.": "고정 속성의 수치만 다시 굴립니다.",
+  "Sanctifies the item: its modifier values are rerolled and then can't be changed again.":
+    "아이템을 축성합니다: 속성 수치를 다시 굴리며, 이후에는 다시 바꿀 수 없습니다.",
+  "Rerolls the value of every modifier within its tier range (the range in brackets), except Fractured ones: their values don't change. Tiers don't change.":
+    "분열된 속성을 제외한 모든 속성의 수치를 등급 범위(괄호 안의 범위) 안에서 다시 굴립니다. 분열된 속성의 수치는 바뀌지 않습니다. 등급은 바뀌지 않습니다.",
+  "Rerolls the value of every modifier within its tier range (the range in brackets). Tiers don't change.":
+    "모든 속성의 수치를 등급 범위(괄호 안의 범위) 안에서 다시 굴립니다. 등급은 바뀌지 않습니다.",
+  "Needs a Magic or Rare item.": "마법 또는 희귀 아이템이 필요합니다.",
+  "Needs a Magic item.": "마법 아이템이 필요합니다.",
+  "Needs a Rare item.": "희귀 아이템이 필요합니다.",
+  "Needs a Normal item.": "일반 아이템이 필요합니다.",
+  "Needs a Normal or Magic item.": "일반 또는 마법 아이템이 필요합니다.",
+  "Can be removed by: {currencies}": "제거할 수 있는 화폐: {currencies}",
+  "Removes a random eligible non-Fractured modifier.": "분열되지 않은 대상 속성 중 하나를 무작위로 제거합니다.",
+  "Exact outcome probabilities are not available.": "정확한 결과 확률은 알 수 없습니다.",
+  "No Desecrated {side} to remove.": "제거할 훼손 {side} 없음.",
+  "Every {side} is Fractured: none can be removed.": "{side} 전부 분열되어 있어 제거할 수 없습니다.",
+  "Every modifier is Fractured: none can be removed.": "모든 속성이 분열되어 있어 제거할 수 없습니다.",
+  "No implicit modifier with a value to reroll.": "수치를 다시 굴릴 고정 속성이 없습니다.",
+  "This omen acts when a bone is used: it does nothing for a modifier that is only left to reveal.":
+    "이 징조는 뼈를 사용할 때 작용합니다. 드러내기만 남은 속성에는 아무 효과가 없습니다.",
+  "This item has no catalyst quality to consume.": "이 아이템에는 소모할 기폭제 퀄리티가 없습니다.",
+  "This omen only takes effect on a Rare item.": "이 징조는 희귀 아이템에만 작용합니다.",
+  "This omen only acts on a Perfect or Corrupted Essence, or an Alloy.":
+    "이 징조는 완벽한 에센스, 타락한 에센스 또는 합금에만 작용합니다.",
+  "Removes a modifier. Removing some of them may leave no room for the guaranteed one: the chances in this case aren't established, so none is shown.":
+    "속성 하나를 제거합니다. 어떤 속성은 제거해도 확정 속성이 들어갈 자리가 생기지 않을 수 있습니다. 이 경우의 확률은 확인되지 않아 표시하지 않습니다.",
+  "The prefixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.":
+    "접두어가 가득 찼습니다. 새 속성이 그중 하나를 대체합니다. 게임이 어떻게 고르는지 확인되지 않아 확률을 표시하지 않습니다.",
+  "The suffixes are full: the new modifier replaces one of them. How the game picks it isn't established, so no chance is shown.":
+    "접미어가 가득 찼습니다. 새 속성이 그중 하나를 대체합니다. 게임이 어떻게 고르는지 확인되지 않아 확률을 표시하지 않습니다.",
+  "The item is full: removes a modifier first. Removing some of them leaves no room for the new one: the chances in this case aren't established, so none is shown.":
+    "아이템이 가득 찼습니다. 먼저 속성 하나를 제거합니다. 어떤 속성은 제거해도 새 속성이 들어갈 자리가 생기지 않습니다. 이 경우의 확률은 확인되지 않아 표시하지 않습니다.",
+  "Your {n} Unrevealed modifiers are revealed one by one at the Well of Souls: for each, you pick one of the options offered on its side.":
+    "드러나지 않은 속성 {n}개는 영혼의 우물에서 하나씩 드러납니다. 각각 해당 쪽에서 제시된 선택지 중 하나를 고릅니다.",
+  "Click the hidden modifier to reveal": "드러낼 숨겨진 속성을 클릭하세요",
+  "To be revealed": "드러낼 예정",
+  "The item now has more prefixes or suffixes than it can hold. What the game does then isn't known: the chain stops here.":
+    "이제 아이템의 접두어나 접미어가 허용된 수보다 많습니다. 이때 게임이 어떻게 처리하는지 알 수 없어 과정은 여기서 멈춥니다.",
+  "Enchantments": "인챈트",
+  "State of the items searched": "검색할 아이템의 상태",
+  "With or without": "있거나 없거나",
+  "The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.":
+    "처음에는 상태와 관계없이 모든 아이템을 검색합니다. 타락, 복제, 축성, 분열된 아이템은 가격이 다를 수 있으니, 거르려면 예 또는 아니요를 고르세요.",
+  "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.":
+    "타락, 복제, 축성, 분열: 내 아이템의 상태와 관계없이 처음에는 아무것도 제외하지 않습니다. 이런 아이템만 보거나 제외하려면 목록에서 예 또는 아니요를 고르세요.",
+  "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.":
+    "인챈트와 주입된 패시브 스킬은 별도의 줄로 표시되며 처음에는 선택되어 있지 않습니다. 검색하려면 선택하세요.",
+  "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.":
+    "서로 반대되는 두 징조는 함께 활성화할 수 없으며, 마지막에 클릭한 것이 남습니다. 아이템에 아무 효과가 없는 징조는 회색으로 표시되고 이유가 나오며 비용에 포함되지 않습니다.",
+  "No Desecrated modifier to remove.": "제거할 훼손 속성이 없습니다.",
+  "Desecrated modifiers": "훼손 속성",
+  "Then adds the guaranteed modifier.": "그런 다음 확정 속성을 추가합니다.",
+  "Removes all your modifiers: the item gets 4 new random ones.":
+    "모든 속성을 제거합니다: 아이템에 새로운 무작위 속성 4개가 붙습니다.",
+  "Removes your lowest level modifier (level {n}, Omen of Whittling).":
+    "레벨이 가장 낮은 속성을 제거합니다(레벨 {n}, 절사의 징조).",
+  "Removes your lowest level modifier (Omen of Whittling): one of these {n} at random ({chance} each).":
+    "레벨이 가장 낮은 속성을 제거합니다(절사의 징조): 이 {n}개 중 하나를 무작위로 (각각 {chance}).",
+  "Removes the lowest level modifier (Omen of Whittling): levels unknown here.":
+    "레벨이 가장 낮은 속성을 제거합니다(절사의 징조): 여기서는 레벨을 알 수 없습니다.",
+  "The removed modifier's family can come back too.": "제거된 속성과 같은 계열도 다시 나올 수 있습니다.",
+  "Removes only a Desecrated modifier.": "훼손 속성만 제거합니다.",
+  "No {side} modifier to remove.": "제거할 {side} 속성이 없습니다.",
+  "No modifier to remove.": "제거할 속성이 없습니다.",
+  "Removes two of your {n} {what} at random.": "{what} {n}개 중 두 개를 무작위로 제거합니다.",
+  "The item is full: removes one of your {n} modifiers at random first ({chance} each).":
+    "아이템이 가득 찼습니다. 먼저 속성 {n}개 중 하나를 무작위로 제거합니다(각각 {chance}).",
+  "Removes one of your {n} {what} at random ({chance} each).":
+    "{what} {n}개 중 하나를 무작위로 제거합니다(각각 {chance}).",
+  "modifiers": "속성",
+  "prefix modifiers": "접두어 속성",
+  "suffix modifiers": "접미어 속성",
+  "Already fractured.": "이미 분열되어 있습니다.",
+  "Needs at least 4 modifiers that can be fractured (this item has {n}; Desecrated ones don't count).":
+    "분열시킬 수 있는 속성이 4개 이상 필요합니다(이 아이템은 {n}개, 훼손 속성은 세지 않음).",
+  "Fractures one of your {n} modifiers at random ({chance} each).":
+    "속성 {n}개 중 하나를 무작위로 분열시킵니다(각각 {chance}).",
+  "Corrupts the item and always changes it (Omen of Corruption), then it can't be modified again.":
+    "아이템을 타락시키고 반드시 변화를 줍니다(타락의 징조). 이후에는 다시 변경할 수 없습니다.",
+  "Corrupts the item: unpredictable, it may change it for better or worse, then it can't be modified again.":
+    "아이템을 타락시킵니다: 예측할 수 없으며 더 좋아지거나 나빠질 수 있습니다. 이후에는 다시 변경할 수 없습니다.",
+  "Turns the item into a random Unique of the same item class.": "아이템을 같은 종류의 무작위 고유 아이템으로 바꿉니다.",
+  "Turns the item into a Unique of this base; the item is not destroyed.":
+    "아이템을 이 베이스의 고유 아이템으로 바꾸며, 아이템은 파괴되지 않습니다.",
+  "Turns the item into a Unique of this base, or destroys it.": "아이템을 이 베이스의 고유 아이템으로 바꾸거나 파괴합니다.",
+  "Flasks, charms and tablets can't be made Rare.": "플라스크, 호신부, 서판은 희귀로 만들 수 없습니다.",
+  "No essence applies to this item.": "이 아이템에 쓸 수 있는 에센스가 없습니다.",
+  "No Perfect or Corrupted essence applies to this item.": "이 아이템에 쓸 수 있는 완벽한 에센스나 타락한 에센스가 없습니다.",
+  "Turns the item Rare and adds the guaranteed modifier.": "아이템을 희귀로 만들고 확정 속성을 추가합니다.",
+  "Removes {side} at random, then adds the guaranteed modifier.":
+    "{side}를 무작위로 제거한 다음 확정 속성을 추가합니다.",
+  "a prefix": "접두어 하나",
+  "a suffix": "접미어 하나",
+  "a modifier": "속성 하나",
+  "Items with a Desecrated modifier can't be desecrated again.": "훼손 속성이 있는 아이템은 다시 훼손할 수 없습니다.",
+  "This item can't be desecrated.": "이 아이템은 훼손할 수 없습니다.",
+  "Only the Preserved {bone} exists for this item.": "이 아이템에는 보존된 {bone}만 있습니다.",
+  "Reforging (Forgemarks, Bloodvials)": "재련 (제련의 징표, 피 약병)",
+  "Marks modifiers of your choice: the Reforging Bench turns the marks into new Fractured modifiers":
+    "고른 속성에 표시를 합니다: 재련 작업대가 표시를 새로운 분열된 속성으로 바꿉니다",
+  "Forgemark": "제련의 징표",
+  "Upgrading": "업그레이드",
+  "Bloodmark": "피의 징표",
+  "Upgrades the marked modifier by one tier instead of replacing it": "표시한 속성을 교체하지 않고 한 등급 올립니다",
+  "Replaces a suffix with an exclusive Bloodforged modifier (one per item)":
+    "접미어 하나를 전용 피벼림 속성으로 교체합니다 (아이템당 하나)",
+  "Reforging materials can't be used on this item.": "이 아이템에는 재련 재료를 사용할 수 없습니다.",
+  "No such material for this item.": "이 아이템에 쓸 수 있는 해당 재료가 없습니다.",
+  "Items with a Fractured modifier can't be marked.": "분열된 속성이 있는 아이템에는 표시할 수 없습니다.",
+  "Reforge the item at the Reforging Bench to reveal the marks.": "재련 작업대에서 아이템을 재련해 징표를 드러내세요.",
+  "No modifier to mark.": "표시할 속성이 없습니다.",
+  "Mark a modifier of your choice: reforging upgrades it by one tier instead of replacing it.":
+    "고른 속성에 표시하세요: 재련하면 교체되지 않고 한 등급 올라갑니다.",
+  "No suffix to mark.": "표시할 접미어가 없습니다.",
+  "Bloodforged modifiers need an item of level 65 or more.": "피벼림 속성에는 레벨 65 이상의 아이템이 필요합니다.",
+  "No Bloodforged modifier can roll on this item.": "이 아이템에 붙을 수 있는 피벼림 속성이 없습니다.",
+  "Only one Bloodmark per item.": "피의 징표는 아이템당 하나만 가능합니다.",
+  "Reforging turns it into one of these Bloodforged modifiers, Fractured.":
+    "재련하면 다음 피벼림 속성 중 하나가 되며 분열된 상태가 됩니다.",
+  "Both Bloodvials work on amulets: whether each has its own list isn't confirmed, so this is every Bloodforged modifier for amulets.":
+    "두 피 약병 모두 목걸이에 쓸 수 있습니다. 각각 다른 목록이 있는지는 확인되지 않아, 목걸이의 모든 피벼림 속성을 표시합니다.",
+  "Replaces a suffix of your choice with a Bloodmark.": "고른 접미어를 피의 징표로 교체합니다.",
+  "Replaces the modifiers you choose with Forgemarks: as many as you like.":
+    "고른 속성을 제련의 징표로 교체합니다: 원하는 만큼 고를 수 있습니다.",
+  "Reforging turns each Forgemark into a random Fractured modifier of the same kind (a prefix stays a prefix), from these.":
+    "재련하면 각 제련의 징표가 같은 종류(접두어는 접두어)의 무작위 분열된 속성으로 바뀝니다. 다음 중에서 나옵니다.",
+  "The marked modifier's family can come back too.": "표시한 속성과 같은 계열도 다시 나올 수 있습니다.",
+  "Only on items of level {level} or less.": "레벨 {level} 이하의 아이템에만.",
+  "The {lord} omen only works on weapons and jewellery.": "{lord} 징조는 무기와 장신구에만 작용합니다.",
+  "No desecrated modifier fits these options.": "이 조건에 맞는 훼손 속성이 없습니다.",
+  "Revealed at the Well of Souls: you pick one of the options offered (regular or Abyssal modifiers, marked ◆).":
+    "영혼의 우물에서 드러냅니다: 제시된 선택지(일반 속성 또는 ◆ 표시된 심연 속성) 중 하나를 고릅니다.",
+  "The item is full: a random modifier is removed first.": "아이템이 가득 찼습니다. 먼저 무작위 속성 하나가 제거됩니다.",
+  "Omen of Abyssal Echoes: you can reroll the options once.": "심연의 메아리의 징조: 선택지를 한 번 다시 굴릴 수 있습니다.",
+  "Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item.":
+    "부패의 징조: 모든 속성을 최대 6개의 드러나지 않은 속성으로 교체하고 아이템을 타락시킵니다.",
+  "Guaranteed {lord} modifier (weapons and jewellery).": "{lord} 속성 확정 (무기와 장신구).",
+  "The current modifiers are replaced: the item gets 4 new random ones.":
+    "현재 속성이 교체됩니다: 아이템에 새로운 무작위 속성 4개가 붙습니다.",
+  "Omen: the item gets the maximum number of prefixes.": "징조: 아이템에 접두어가 최대 개수로 붙습니다.",
+  "Omen: the item gets the maximum number of suffixes.": "징조: 아이템에 접미어가 최대 개수로 붙습니다.",
+  "No free affix: a Magic item has 1 prefix and 1 suffix at most.":
+    "빈 자리 없음: 마법 아이템은 접두어 1개와 접미어 1개까지만 가집니다.",
+  "Omen: adds a modifier of the same type as an existing one.": "징조: 이미 있는 속성과 같은 유형의 속성을 추가합니다.",
+  "No free affix on the side the omens allow.": "징조가 허용하는 쪽에 빈 자리가 없습니다.",
+  "No free affix: {n} prefixes and {n2} suffixes at most.": "빈 자리 없음: 접두어 {n}개, 접미어 {n2}개까지입니다.",
+  "Omen: adds two modifiers, but only one affix is free here: the second one may not fit.":
+    "징조: 속성 두 개를 추가하지만 빈 자리가 하나뿐이라 두 번째는 들어가지 않을 수 있습니다.",
+  "Omen: adds two modifiers.": "징조: 속성 두 개를 추가합니다.",
+  "Omen: catalyst quality is consumed to favour its modifier type.":
+    "징조: 기폭제 퀄리티를 소모해 해당 속성 유형이 나올 확률을 높입니다.",
+  "No {side} to remove.": "제거할 {side} 없음.",
+  "Removes the lowest level modifier first: its family can come back too.":
+    "먼저 레벨이 가장 낮은 속성을 제거합니다: 같은 계열도 다시 나올 수 있습니다.",
+  "Removes a random {side} first: the removed one's family can come back too.":
+    "먼저 {side} 하나를 무작위로 제거합니다: 제거된 것과 같은 계열도 다시 나올 수 있습니다.",
+  "modifier": "속성",
+  "No modifier of level {level}+ can roll on this item.": "이 아이템에는 레벨 {level}+ 속성이 붙을 수 없습니다.",
+  "Downloading… {percent}%": "다운로드 중… {percent}%",
+  "Go to hideout": "은신처로 이동",
+  "Development build: set it in the installed LazyPoe2, or this build would start with Windows.":
+    "개발 빌드: 설치된 LazyPoe2에서 설정하세요. 그러지 않으면 이 빌드가 Windows와 함께 시작됩니다.",
+  "Search the options…": "옵션 검색…",
+  "Search the options": "옵션 검색",
+  "Nothing found": "찾은 항목 없음",
+  "Currency bar": "화폐 막대",
+  "One currency at a time: clicking one unticks the other": "한 번에 화폐 하나: 하나를 클릭하면 다른 것이 해제됩니다",
+  "Several at once: their lists are combined": "여러 개 동시에: 목록이 합쳐집니다",
+  "Ticked in the overlay's currency bar when an item is shown, if it can be used on it: one at most, as the bar takes one at a time.":
+    "아이템이 표시될 때, 그 아이템에 쓸 수 있으면 오버레이의 화폐 막대에서 선택됩니다. 막대는 한 번에 하나만 받으므로 최대 하나입니다.",
+  "None by default": "기본값은 없음",
+  "Strike through the modifiers a currency would remove": "화폐가 제거할 속성에 취소선 표시",
+  "seconds": "초",
+  "Previous result (Shift + Enter)": "이전 결과 (Shift + Enter)",
+  "Next result (Enter)": "다음 결과 (Enter)",
+  "The author in game:": "게임 내 제작자:",
+  "Bad gear": "나쁜 장비",
+  "Awesome gear": "최고의 장비",
+  "Buttons on equipment: \"This is my gear\" saves the item shown as the one you wear (one per slot, three rings for the Ritualist), \"Compare\" puts it side by side with the item shown. Saving is done by hand only: reading what your character wears from the game would break GGG's rules. A shortcut can open the comparison (Options → Shortcuts, not set by default).":
+    "장비에 표시되는 버튼: \"이것이 내 장비\"는 표시된 아이템을 착용 중인 것으로 저장하고(부위당 하나, 의식술사는 반지 세 개), \"비교\"는 표시된 아이템과 나란히 보여 줍니다. 저장은 직접 해야 합니다. 캐릭터가 착용한 것을 게임에서 읽으면 GGG의 규칙에 어긋납니다. 단축키로 비교를 열 수 있습니다(옵션 → 단축키, 기본으로 지정되지 않음).",
+  "Copies the hovered item and compares it with the one you saved as yours (\"This is my gear\" on an item). Not set by default: the Compare button on the item does the same.":
+    "마우스를 올린 아이템을 복사해 내 것으로 저장한 아이템과 비교합니다(아이템의 \"이것이 내 장비\"). 기본으로 지정되지 않음: 아이템의 비교 버튼도 같은 일을 합니다.",
+  "Choose which sections appear in Options.": "옵션에 표시할 섹션을 고르세요.",
+  "Customize sections": "섹션 사용자 지정",
+  "Show all sections": "모든 섹션 표시",
+  "Check a section to show it; uncheck it to hide it. Hidden sections keep their settings, features and shortcuts active.":
+    "선택하면 섹션이 표시되고 해제하면 숨겨집니다. 숨긴 섹션의 설정, 기능, 단축키는 계속 작동합니다.",
+  "Use Show all sections to make every section visible again.": "모든 섹션 표시를 사용하면 모든 섹션이 다시 보입니다.",
+  "Unknown item": "알 수 없는 아이템",
+  "My saved gear:": "저장한 내 장비:",
+  "None yet: copy your own item in game, then click \"This is my gear\" on it.":
+    "아직 없음: 게임에서 내 아이템을 복사한 다음 \"이것이 내 장비\"를 클릭하세요.",
+  "Forget this item (save another one from the overlay)": "이 아이템 지우기 (오버레이에서 다른 것을 저장)",
+  "Remove all": "모두 제거",
+  "Verdicts (score from … to …; an empty box has no limit):": "평가 (점수 … ~ …, 빈 칸은 제한 없음):",
+  "no min": "최소 없음",
+  "no max": "최대 없음",
+  "Colour of this verdict": "이 평가의 색상",
+  "Overlay colours:": "오버레이 색상:",
+  "Most frequent tier mark (★ ⚠ ⛔)": "가장 많은 등급 표시 (★ ⚠ ⛔)",
+  "Title bar": "제목 표시줄",
+  "Border": "테두리",
+  "Already used by the other colour": "다른 색상에서 이미 사용 중",
+  "Every modifier's tiers are worth points: 100 for T1, 90 for T2, 80 for T3… The item's score is the sum of its modifiers' points, shown at the top of the item with a verdict, and on the price check's listings. Change a modifier's points in its \"pts\" box (the best tier's points, each lower tier 10% less; \"per tier\" to type them one by one, 0 to ignore it).":
+    "모든 속성의 등급에는 점수가 있습니다: T1은 100, T2는 90, T3는 80… 아이템의 점수는 속성 점수의 합이며, 평가와 함께 아이템 맨 위와 가격 확인의 매물에 표시됩니다. \"점\" 칸에서 속성의 점수를 바꿀 수 있습니다(최고 등급의 점수이며 등급이 낮아질 때마다 10%씩 감소, \"등급당\"은 하나씩 입력, 0은 무시).",
+  "Bad up to 300, Good from 300 to 420, Awesome from 420": "300까지 나쁨, 300에서 420까지 좋음, 420부터 최고",
+  "Default values": "기본값",
+  "Clear all": "모두 지우기",
+  "This removes every rule of the profile \"{name}\": all the tier marks (★ ⚠ ⛔) and the points you typed, on every item type. It can't be undone.":
+    "프로필 \"{name}\"의 모든 규칙을 제거합니다: 모든 아이템 유형의 등급 표시(★ ⚠ ⛔)와 입력한 점수가 전부 사라집니다. 되돌릴 수 없습니다.",
+  "Yes, remove everything": "예, 모두 제거",
+  "Colour the price check's listings by these verdicts (each verdict's listings highlighted, normal or dimmed, as chosen above)":
+    "가격 확인의 매물을 이 평가에 따라 색칠 (위에서 고른 대로 평가별 매물을 강조, 보통 또는 흐리게)",
+  "How the price check shows listings with this verdict": "이 평가의 매물을 가격 확인에 표시하는 방식",
+  "Listings highlighted": "매물 강조",
+  "Listings normal": "매물 보통",
+  "Listings dimmed": "매물 흐리게",
+  "Points back to 100 for T1, 90 for T2… and verdicts back to 300 / 420. Tier marks (★ ⚠ ⛔) are kept.":
+    "점수를 T1은 100, T2는 90…으로, 평가를 300 / 420으로 되돌립니다. 등급 표시(★ ⚠ ⛔)는 유지됩니다.",
+  "Default points": "기본 점수",
+  "This removes the points you typed on every modifier of the profile \"{name}\" (back to 100 for T1, 90 for T2…) and sets the verdicts back to 300 / 420. Your tier marks (★ ⚠ ⛔) are kept. It can't be undone.":
+    "프로필 \"{name}\"의 모든 속성에 입력한 점수를 제거하고(T1은 100, T2는 90…으로 복귀) 평가를 300 / 420으로 되돌립니다. 등급 표시(★ ⚠ ⛔)는 유지됩니다. 되돌릴 수 없습니다.",
+  "Yes, back to the default points": "예, 기본 점수로 되돌리기",
+  "Total gear score: {n}": "총 장비 점수: {n}",
+  "{n} items, average {avg}": "아이템 {n}개, 평균 {avg}",
+  "1 item": "아이템 1개",
+  "{a} from the gear score, {b} from the price check": "장비 점수에서 {a}개, 가격 확인에서 {b}개",
+  "Uniques (every type)": "고유 아이템 (모든 유형)",
+  "Counted in the gear score": "장비 점수에 포함",
+  "Scored and coloured in the price check": "가격 확인에서 점수와 색상 표시",
+  "{n} not scored (types left out)": "점수 없음 {n}개 (제외한 유형)",
+  "A type left out of the gear score gets no score or verdict (flasks and charms would always look bad, for example); left out of the price check, its listings are neither scored nor coloured. Left out of both by default: uniques (hard to scale), charms, flasks, coins, tablets and relics.":
+    "장비 점수에서 제외한 유형은 점수도 평가도 없습니다(예를 들어 플라스크와 호신부는 항상 나빠 보입니다). 가격 확인에서 제외하면 해당 매물에 점수와 색상이 표시되지 않습니다. 기본으로 둘 다에서 제외: 고유 아이템(점수를 매기기 어려움), 호신부, 플라스크, 동전, 서판, 유물.",
+  "⚠ An endgame feature: the scores are made for high-level items. While levelling, almost everything you find will show as \"Bad gear\", which doesn't mean it is: a low-level item has low tiers by nature and can be the best you can get. Turn the gear score off while levelling if it gets in your way.":
+    "⚠ 엔드게임용 기능: 점수는 고레벨 아이템에 맞춰져 있습니다. 레벨을 올리는 동안에는 찾은 것이 거의 모두 \"나쁜 장비\"로 표시되지만 실제로 나쁘다는 뜻은 아닙니다. 저레벨 아이템은 원래 등급이 낮고, 그래도 얻을 수 있는 최선일 수 있습니다. 방해가 되면 레벨업 중에는 장비 점수를 끄세요.",
+  "Weapon set not in use: left out of the total": "사용하지 않는 무기 세트: 합계에서 제외",
+  "Only the set in use counts": "사용 중인 세트만 계산",
+  "Swap weapon sets, as in game: the other set counts in the total and is compared with":
+    "게임에서처럼 무기 세트 교체: 다른 세트가 합계에 들어가고 비교 대상이 됩니다",
+  "Set {n} in use: swap": "세트 {n} 사용 중: 교체",
+  "Both sets count": "두 세트 모두 계산",
+  "Highlight the most expensive line": "가장 비싼 줄 강조",
+  "Colour of the highlight": "강조 색상",
+  "Its price label is drawn in this colour, so the best reward of a list (tome, stash tab…) shows at a glance.":
+    "가격 표시가 이 색으로 그려져 목록(고서, 보관함 탭…)에서 가장 좋은 보상이 한눈에 보입니다.",
+  "Rarity searched at first (it can be changed in the price check)":
+    "처음에 검색되는 희귀도 (가격 확인에서 바꿀 수 있음)",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "일반 아이템은 일반으로, 마법 아이템은 마법으로; 희귀 아이템: 희귀도 필터 없음",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "일반(흰색) 및 마법(파란색) 아이템은 같은 희귀도의 아이템 중에서 검색하고, 희귀 아이템은 희귀도와 관계없이 검색합니다. 희귀도 목록이나 옵션 → 가격 확인에서 바꿀 수 있습니다.",
+  "No rarity filter: magic and rare items alike": "희귀도 필터 없음: 마법과 희귀 아이템 모두",
+  "The item's own rarity (a magic item: magic items only)": "아이템 자신의 희귀도 (마법 아이템: 마법 아이템만)",
+  "no key": "키 없음",
+  "Donate": "후원",
+  "I have a code": "코드가 있습니다",
+  "Shortcuts": "단축키",
+  "Mod check": "속성 확인",
+  "Copies the hovered item and shows the overlay.": "마우스를 올린 아이템을 복사해 오버레이를 표시합니다.",
+  "Keep overlay open (hold)": "오버레이 계속 열어 두기 (누르고 있기)",
+  "Hold it while moving the mouse away.": "마우스를 옮기는 동안 누르고 계세요.",
+  "Close overlay": "오버레이 닫기",
+  "Only active while the overlay is shown.": "오버레이가 표시된 동안에만 작동합니다.",
+  "Open the LazyPoe2 window": "LazyPoe2 창 열기",
+  "Works anywhere, even outside the game, and the key keeps working in other apps and in the game. Not set by default.":
+    "게임 밖을 포함해 어디서나 작동하며, 이 키는 다른 앱과 게임에서도 계속 작동합니다. 기본으로 지정되지 않음.",
+  "Not set": "지정 안 됨",
+  "Press a key…": "키를 누르세요…",
+  "Clear": "지우기",
+  "Reset shortcuts": "단축키 초기화",
+  "Reset overlay size and position": "오버레이 크기와 위치 초기화",
+  "\"{key}\" is already used by \"{name}\".": "\"{key}\" 키는 이미 \"{name}\"에 사용 중입니다.",
+  "Saved: {name} = {key}": "저장됨: {name} = {key}",
+  "{name}: no shortcut.": "{name}: 단축키 없음.",
+  "Press a key or mouse button… (click the key again to cancel)":
+    "키나 마우스 버튼을 누르세요… (키를 다시 클릭하면 취소)",
+  "Plain left/right clicks need a modifier (Ctrl, Alt or Shift).":
+    "왼쪽/오른쪽 클릭만으로는 안 되며 조합 키(Ctrl, Alt 또는 Shift)가 필요합니다.",
+  "Overlay size and position reset.": "오버레이 크기와 위치를 초기화했습니다.",
+  "Shortcuts reset to defaults.": "단축키를 기본값으로 초기화했습니다.",
+  "Startup and window": "시작과 창",
+  "Start with Windows": "Windows와 함께 시작",
+  "LazyPoe2 waits in the tray, ready when you start the game.":
+    "LazyPoe2가 트레이에서 대기하다가 게임을 시작하면 바로 쓸 수 있습니다.",
+  "Hot corner": "화면 모서리로 열기",
+  "Keep the mouse in a corner of any screen to open LazyPoe2.":
+    "아무 화면이나 모서리에 마우스를 두고 있으면 LazyPoe2가 열립니다.",
+  "↖ Top left": "↖ 왼쪽 위",
+  "Top right ↗": "오른쪽 위 ↗",
+  "Also while the game is in front": "게임이 앞에 있을 때도",
+  "You can also set a shortcut to open the window, under Shortcuts, or click the tray icon.":
+    "단축키 항목에서 창을 여는 단축키를 지정하거나 트레이 아이콘을 클릭할 수도 있습니다.",
+  "Automatic (Windows language)": "자동 (Windows 언어)",
+  "Items copied from a French game client are read too, whatever this setting.":
+    "이 설정과 관계없이 프랑스어 게임 클라이언트에서 복사한 아이템도 읽습니다.",
+  "Text size": "글자 크기",
+  "Background opacity": "배경 불투명도",
+  "You can also resize a pinned overlay with the mouse: the text size follows.":
+    "고정한 오버레이는 마우스로 크기를 바꿀 수도 있으며, 글자 크기도 함께 바뀝니다.",
+  "Shown in the overlay": "오버레이에 표시할 항목",
+  "Text colours": "글자 색상",
+  "Item's modifiers": "아이템의 속성",
+  "Possible modifiers": "가능한 속성",
+  "\"Can roll\" titles": "\"붙을 수 있음\" 제목",
+  "Titles when a mod is lost": "속성을 잃을 때의 제목",
+  "Default colours": "기본 색상",
+  "In the overlay and the main window.": "오버레이와 메인 창에 적용됩니다.",
+  "The main window always shows everything.": "메인 창에는 항상 모두 표시됩니다.",
+  "beta": "베타",
+  "Show the chance of each possible mod": "가능한 속성마다 확률 표시",
+  "From the spawn weights published by poe2db. The chance is for one modifier added by each picked currency (or by any currency when none is picked). Approximate: some modifiers have no known weight, and the game may have changed.":
+    "poe2db가 공개한 출현 가중치 기준입니다. 고른 화폐가 각각(고르지 않으면 아무 화폐나) 속성 하나를 추가할 때의 확률입니다. 대략적인 값: 일부 속성은 가중치를 알 수 없고 게임이 바뀌었을 수도 있습니다.",
+  "When the overlay is too tall for the game window": "오버레이가 게임 창보다 길 때",
+  "Two columns: prefixes and suffixes side by side, to see everything":
+    "두 열: 접두어와 접미어를 나란히 놓아 모두 표시",
+  "One column: keep the width and scroll": "한 열: 너비를 유지하고 스크롤",
+  "Mod check (stays open)": "속성 확인 (계속 열림)",
+  "Same, but the overlay stays open when the mouse moves away: no key to hold.":
+    "같은 기능이지만 마우스를 옮겨도 오버레이가 닫히지 않습니다. 누르고 있을 키가 없습니다.",
+  "Hold it, or the mod check key, while moving the mouse away.":
+    "마우스를 옮기는 동안 이 키나 속성 확인 키를 누르고 계세요.",
+  "Default currencies": "기본 화폐",
+  "Ticked in the overlay's currency bar when an item is shown, if they can be used on it.":
+    "아이템이 표시될 때, 그 아이템에 쓸 수 있으면 오버레이의 화폐 막대에서 선택됩니다.",
+  "Reset to basic currencies": "기본 화폐로 초기화",
+  "About": "정보",
+  "What's new": "새로운 기능",
+  " · free and open source (GPL-3.0) · it reads the clipboard, Client.txt, the screen when you ask for it, and the data of the trade site and poe.ninja":
+    " · 무료 오픈 소스 (GPL-3.0) · 클립보드, Client.txt, 요청할 때의 화면, 거래소와 poe.ninja의 데이터를 읽습니다",
+  "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.":
+    "이 제품은 Grinding Gear Games와 제휴하거나 승인을 받은 것이 아닙니다.",
+  "Checking…": "확인 중…",
+  "Check for updates": "업데이트 확인",
+  "Check once a day": "하루에 한 번 확인",
+  "Install {version} and restart": "{version} 설치 후 다시 시작",
+  "GitHub page": "GitHub 페이지",
+  "Discord server": "Discord 서버",
+  "While the game is in front, {key} is kept for this shortcut: the game and other tools (Exiled Exchange…) no longer receive it. GGG's rules allow one action in the game per key press, and this one already copies the item. Add Ctrl, Alt or Shift to avoid that.{known}":
+    "게임이 앞에 있는 동안 {key} 키는 이 단축키 전용이 됩니다. 게임과 다른 도구(Exiled Exchange…)는 이 키를 받지 못합니다. GGG의 규칙은 키를 한 번 누를 때 게임에서 한 가지 동작만 허용하는데, 이 키가 이미 아이템을 복사합니다. 이를 피하려면 Ctrl, Alt 또는 Shift를 추가하세요.{known}",
+  " Exiled Exchange uses F5 to go to your hideout.": " Exiled Exchange는 F5로 은신처에 갑니다.",
+  "Record a problem": "문제 기록",
+  " · something goes wrong? Start a recording, do it again, stop, and send the report. It notes what LazyPoe2 does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.":
+    " · 문제가 있나요? 기록을 시작하고 문제를 재현한 뒤 멈추고 보고서를 보내 주세요. LazyPoe2가 하는 일(단축키, 게임 창, 확인한 아이템, 오버레이에 표시된 것)만 기록하며, 입력한 내용은 절대 기록하지 않습니다.",
+  "Start recording": "기록 시작",
+  "Stop the recording": "기록 중지",
+  "Copy the report": "보고서 복사",
+  "Open the report": "보고서 열기",
+  "Stops by itself in {minutes} min.": "{minutes}분 뒤 자동으로 멈춥니다.",
+  "Recording. Now do what causes the problem, then come back here and click Stop.":
+    "기록 중입니다. 이제 문제가 생기는 동작을 한 다음 여기로 돌아와 중지를 클릭하세요.",
+  "Recording stopped. Click \"Copy the report\" and paste it (Ctrl + V) on Discord or GitHub.":
+    "기록을 멈췄습니다. \"보고서 복사\"를 클릭한 다음 Discord나 GitHub에 붙여 넣으세요(Ctrl + V).",
+  "Report copied. Paste it (Ctrl + V) on Discord or GitHub. It holds what LazyPoe2 did and the items you checked, nothing else: read it before posting.":
+    "보고서를 복사했습니다. Discord나 GitHub에 붙여 넣으세요(Ctrl + V). LazyPoe2가 한 일과 확인한 아이템만 들어 있습니다. 올리기 전에 읽어 보세요.",
+  "Send feedback": "의견 보내기",
+  "Copy diagnostic info": "진단 정보 복사",
+  "Open the log": "로그 열기",
+  "LazyPoe2 is free. If it saves you time, a small donation of any amount helps keep it going, and gets you a code that removes this button.":
+    "LazyPoe2는 무료입니다. 시간을 아끼는 데 도움이 되었다면 적은 금액이라도 후원해 주세요. 계속 만드는 데 힘이 되며, 이 버튼을 없애는 코드를 드립니다.",
+  "Donate with PayPal": "PayPal로 후원",
+  "I donated: remove the button": "후원했습니다: 버튼 제거",
+  "Name or e-mail used for the donation": "후원할 때 사용한 이름 또는 이메일",
+  "Remove the button": "버튼 제거",
+  "Diagnostic info copied. Paste it (Ctrl + V) in your bug report on GitHub. It has your settings and the end of the log, nothing personal: read it before posting.":
+    "진단 정보를 복사했습니다. GitHub의 버그 보고에 붙여 넣으세요(Ctrl + V). 설정과 로그 끝부분이 들어 있으며 개인 정보는 없습니다. 올리기 전에 읽어 보세요.",
+  "Donate button removed. Thanks a lot for supporting LazyPoe2!":
+    "후원 버튼을 제거했습니다. LazyPoe2를 후원해 주셔서 정말 감사합니다!",
+  "This code doesn't match this name or e-mail. Check both, as written in the e-mail you received.":
+    "이 코드는 입력한 이름이나 이메일과 맞지 않습니다. 받은 이메일에 적힌 대로 둘 다 확인하세요.",
+  "Version {version} is available.": "{version} 버전을 사용할 수 있습니다.",
+  "Chat commands": "채팅 명령",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "무작위로 정해지는 줄만: 수치, 예: 방어도 295(200-300)% 증가, 또는 선택지, 예: 하위 용암 친화력 부여 (나머지는 모든 아이템에서 같음)",
+  "All of them": "전부",
+  "None: searched by its name only": "없음: 이름으로만 검색",
+  "best tiers (0: none)": "상위 등급 (0: 없음)",
+  "Open pathofexile.com": "pathofexile.com 열기",
+  "Main": "기본",
+  "Alternate": "보조",
+  "Click to cancel": "클릭하면 취소",
+  "Click, then press the new key or mouse button": "클릭한 다음 새 키나 마우스 버튼을 누르세요",
+  "Your account": "내 계정",
+  "Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.":
+    "#과 숫자 4자리를 포함한 Path of Exile 계정 이름입니다. 로그인하면 pathofexile.com 왼쪽 위에 표시됩니다(“Logged in as Name#1234”). 판매 중인 내 아이템을 가격에서 빼는 데에만 이 PC에서 쓰이며, 어디에도 보내지 않고 아무도 볼 수 없습니다.",
+  "Totals, defences and DPS are searched": "합계, 방어, DPS로 검색",
+  "Totals always ticked, whatever the tiers of their modifiers": "속성의 등급과 관계없이 항상 선택할 합계",
+  "The item's defences (Armour, Evasion, Energy Shield)": "아이템의 방어 수치 (방어도, 회피, 에너지 보호막)",
+  "Resistance totals": "저항 합계",
+  "Backup": "백업",
+  "Save your settings to a file, to bring them to another computer or after a reinstall, or share your build profiles (map marks and item rules) with a friend.":
+    "설정을 파일로 저장해 다른 컴퓨터나 재설치 후에 가져오거나, 빌드 프로필(지도 표시와 아이템 규칙)을 친구와 공유하세요.",
+  "Only the build profiles": "빌드 프로필만",
+  "Map marks and item rules, nothing else: imported, they are added next to the profiles already there.":
+    "지도 표시와 아이템 규칙만: 가져오면 이미 있는 프로필 옆에 추가됩니다.",
+  "Leave out personal data": "개인 데이터 제외",
+  "Your account name and supporter code stay out of the file.": "계정 이름과 후원자 코드는 파일에 들어가지 않습니다.",
+  "Export…": "내보내기…",
+  "Import…": "가져오기…",
+  "Build profiles exported.": "빌드 프로필을 내보냈습니다.",
+  "Settings exported.": "설정을 내보냈습니다.",
+  "Build profiles added.": "빌드 프로필을 추가했습니다.",
+  "Settings imported.": "설정을 가져왔습니다.",
+  "Build profiles from LazyPoe2 {version}: {names}. They will be added next to yours.":
+    "LazyPoe2 {version}의 빌드 프로필: {names}. 내 프로필 옆에 추가됩니다.",
+  "Settings from LazyPoe2 {version}, with the profiles {names}.":
+    "LazyPoe2 {version}의 설정, 프로필 {names} 포함.",
+  "They replace all your current settings (shortcuts, overlay, profiles…).":
+    "현재 설정(단축키, 오버레이, 프로필…)을 모두 대체합니다.",
+  "Travel to the seller's hideout (with your trade-site login, at your own risk)":
+    "판매자의 은신처로 이동 (거래소 로그인 사용, 위험은 본인 부담)",
+  "Travel to the seller's hideout: needs your pathofexile.com login (Options → Price check)":
+    "판매자의 은신처로 이동: pathofexile.com 로그인이 필요합니다 (옵션 → 가격 확인)",
+  "To travel to hideouts from here, add your pathofexile.com login in Options → Price check.":
+    "여기서 은신처로 이동하려면 옵션 → 가격 확인에서 pathofexile.com 로그인을 추가하세요.",
+  "Travelling…": "이동 중…",
+  "The house button travels to the seller's hideout: at your own risk.":
+    "집 버튼은 판매자의 은신처로 이동합니다: 위험은 본인 부담입니다.",
+  "The trade site asks to wait: nothing more is sent for {secs} s.":
+    "거래소가 기다리라고 합니다. {secs}초 동안 아무것도 더 보내지 않습니다.",
+  "A travel is already waiting for its answer: this click sent nothing.":
+    "이미 이동 요청의 응답을 기다리는 중입니다. 이번 클릭은 아무것도 보내지 않았습니다.",
+  "Travel to hideout is off, or no login is saved: see Options → Price check.":
+    "은신처 이동이 꺼져 있거나 저장된 로그인이 없습니다. 옵션 → 가격 확인을 보세요.",
+  "This offer has no travel ticket: open it on the trade site.": "이 매물에는 이동 티켓이 없습니다. 거래소에서 여세요.",
+  "No answer from the trade site. The travel may still have started: look at the game before you click again.":
+    "거래소가 응답하지 않았습니다. 이동이 이미 시작되었을 수 있으니 다시 클릭하기 전에 게임을 확인하세요.",
+  "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
+    "거래소가 이 이동을 받아들이지 않았습니다. 아이템이 팔렸을 수 있습니다. 다시 보내지 않았습니다.",
+  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
+    "거래소가 로그인을 거부해 LazyPoe2는 이를 다시 보내지 않습니다. 만료되었다면 옵션 → 가격 확인에서 새로 저장하세요.",
+  "Travel to a seller's hideout": "판매자의 은신처로 이동",
+  "Turned on": "켜짐",
+  "Turned off": "꺼짐",
+  "Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.":
+    "매물 옆에 집 버튼을 추가합니다. 한 번 클릭하면 캐릭터가 판매자의 은신처로 이동합니다. 직접 켜지 않으면 꺼져 있습니다.",
+  "Turn on": "켜기",
+  "Sign out": "로그아웃",
+  "Trade-site login": "거래소 로그인",
+  "With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).": "로그인을 저장하면 가격 확인과 검색이 내 계정으로 www.pathofexile.com에 보내집니다. 사이트가 더 많은 검색을 허용하지만 더 빨라지지는 않습니다. 5분에 30회 대신 최대 60회이며, 분당 15회는 그대로입니다(2026년 12월 27일 측정, GGG가 바꿀 수 있음).",
+  "At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.": "위험은 본인 부담입니다. GGG는 이 검색도, 로그인을 이렇게 쓰는 것도 다른 앱을 위해 문서화하지 않았으며, 사이트가 이를 내 계정과 연결할 수 있습니다. 계정 없이 검색하려면 로그아웃하세요.",
+  "Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.": "로그인은 Path of Exile 웹사이트의 POESESSID입니다. 계정에 접근할 수 있는 값이므로, 이것을 가진 사람은 누구나 나로 로그인됩니다. 절대 공유하거나 게시하지 마세요.",
+  "It also needs your trade-site login, above.": "위의 거래소 로그인도 필요합니다.",
+  "It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account.": "HTTPS로 www.pathofexile.com에만 보냅니다. 가격 확인과 검색을 할 때마다, 그 매물을 가져올 때, 그리고 이동을 켰다면 이동할 때 보냅니다. 사이트는 로그인한 계정에만 이동 티켓을 줍니다.",
+  "“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches.": "“로그아웃”은 이 PC에서 로그인을 삭제하고 이동을 끕니다. “끄기”는 이동만 멈추며, 로그인은 검색을 위해 남습니다.",
+  "Turn off": "끄기",
+  "Travel to hideout is off. A saved login stays, for your searches.": "은신처 이동이 꺼졌습니다. 저장된 로그인은 검색을 위해 남습니다.",
+  "Travel to hideout is on.": "은신처 이동이 켜졌습니다.",
+  "Paste it here and click Save. Your next search goes with your account.": "여기에 붙여 넣고 저장을 클릭하세요. 다음 검색부터 내 계정으로 보내집니다.",
+  "Login deleted from this PC. Travel to hideout is off.": "로그인을 이 PC에서 삭제했습니다. 은신처 이동이 꺼졌습니다.",
+  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.": "기본으로 꺼져 있으며 위험은 본인 부담입니다. 옵션 → 가격 확인에서 경고와 이에 대한 자세한 정보를 읽으세요. 그곳에서 거래소 로그인을 저장한 다음 확인란을 선택하고 이동을 켜세요.",
+  "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.": "같은 곳의 끄기는 버튼을 없애고 로그인은 검색을 위해 남깁니다. 로그아웃은 로그인을 삭제하고 이동을 끕니다.",
+  "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.": "선택 사항: 옵션 → 가격 확인에서 거래소 로그인을 저장하면 가격 확인과 검색이 내 계정으로 보내집니다. 판매자의 은신처로 이동은 별도의 선택이며 기본으로 꺼져 있습니다.",
+  "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.": "사이트가 계정을 인식하면 더 많은 검색을 허용하지만 더 빨라지지는 않습니다. 5분에 30회 대신 최대 60회이지만, 분당 15회는 그대로입니다(2026년 12월 27일 측정). 보장되는 것은 아닙니다. GGG가 이 제한을 바꿀 수 있으며 여전히 기다려야 할 수도 있습니다.",
+  "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.": "위험은 본인 부담입니다. GGG는 로그인을 이렇게 쓰는 것을 다른 앱을 위해 문서화하지 않았습니다. 계정에 접근할 수 있는 값이므로 절대 공유하지 마세요. 로그아웃하면 이 PC에서 삭제되고 계정 없이 검색합니다.",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "선택 사항이며 기본으로 꺼져 있고 위험은 본인 부담입니다: 매물 옆의 집 버튼. 옵션 → 가격 확인에 저장한 거래소 로그인이 필요하며, 이동을 꺼도 그 로그인은 검색을 위해 남습니다. GGG가 다른 앱을 위해 문서화하지 않았으며 계정이 제재될 수 있습니다. 켜기 전에 옵션 → 가격 확인을 읽으세요.",
+  "Where do I find it?": "어디서 찾나요?",
+  "In your browser, open pathofexile.com and log in.": "브라우저에서 pathofexile.com을 열고 로그인하세요.",
+  "Press F12 to open the developer tools.": "F12를 눌러 개발자 도구를 여세요.",
+  "Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.":
+    "Chrome, Edge, Opera, Brave: Application 탭 → Cookies → https://www.pathofexile.com. Firefox: Storage 탭 → Cookies → https://www.pathofexile.com.",
+  "Find the line named POESESSID and copy its value (32 letters and digits).":
+    "POESESSID라는 줄을 찾아 값(영문자와 숫자 32자)을 복사하세요.",
+  "Logging out of the website makes this login stop working.":
+    "웹사이트에서 로그아웃하면 이 로그인은 더 이상 작동하지 않습니다.",
+  "Travel to hideout is on. It also needs your login, above.": "은신처 이동이 켜졌습니다. 위의 로그인도 필요합니다.",
+  "Login saved on this PC.": "로그인을 이 PC에 저장했습니다.",
+  "Tick the box first.": "먼저 확인란을 선택하세요.",
+  "This doesn't look like a POESESSID (32 letters and digits).":
+    "POESESSID가 아닌 것 같습니다(영문자와 숫자 32자).",
+  "Windows could not encrypt it.": "Windows가 암호화하지 못했습니다.",
+  "⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.":
+    "⚠ 위험은 본인 부담입니다. 이 버튼은 GGG가 다른 앱을 위해 문서로 공개하지 않은 Path of Exile 웹사이트의 일부를 사용합니다. GGG의 규칙은 그런 부분의 역설계를 금지하며, 규칙을 어기면 개발자와 사용자의 계정이 해지될 수 있다고 합니다. LazyPoe2는 이를 막아 줄 수 없으며 책임질 수 없습니다.",
+  "I understand that my account could be sanctioned or banned, and I turn this on at my own risk.":
+    "내 계정이 제재되거나 정지될 수 있음을 이해하며, 위험을 감수하고 이 기능을 켭니다.",
+  "More information about this": "이에 대한 자세한 정보",
+  "Does GGG name this button?": "GGG가 이 버튼을 언급하나요?",
+  "No. We found no official text that names or bans a “Travel to Hideout” button in an overlay. We found none that allows it either.":
+    "아니요. 오버레이의 “은신처로 이동” 버튼을 언급하거나 금지하는 공식 글은 찾지 못했습니다. 허용하는 글도 찾지 못했습니다.",
+  "What GGG's rules say (exact quotes)": "GGG의 규칙 내용 (원문 그대로 인용)",
+  "Our translation:": "자체 번역:",
+  "Developer docs": "개발자 문서",
+  "Requests for access to any other internal website APIs or in-game resources will be denied. It is against our Terms of Use (section 7i) to reverse-engineer endpoints outside of this documentation.":
+    "다른 내부 웹사이트 API나 게임 내 리소스에 대한 접근 요청은 거부됩니다. 이 문서에 없는 엔드포인트를 역설계하는 것은 이용 약관(7i절)에 어긋납니다.",
+  "Introducing features against these guidelines or our Terms of Use can result in account termination for you as well as your users.":
+    "이 지침이나 이용 약관에 어긋나는 기능을 도입하면 본인은 물론 사용자의 계정도 해지될 수 있습니다.",
+  "The resulting function may only perform one action that interacts with the game":
+    "그 결과로 만들어진 기능은 게임과 상호작용하는 동작을 하나만 수행할 수 있습니다",
+  "Terms of Use (clause 7: what is forbidden without GGG's written approval; clause 17: closing an account)":
+    "이용 약관 (7조: GGG의 서면 승인 없이 금지되는 것, 17조: 계정 해지)",
+  "Utilise any automated software or 'bots' in relation to your access or use of the Website, Materials or Services.":
+    "웹사이트, 자료 또는 서비스의 접근이나 이용과 관련하여 자동화된 소프트웨어나 '봇'을 사용하는 행위.",
+  "Knowingly perform any actions that may cause the computers used to support the Website, Materials and Services (the \"Servers\") to become overloaded or crash.":
+    "웹사이트, 자료 및 서비스를 지원하는 컴퓨터(\"서버\")에 과부하나 장애를 일으킬 수 있는 행동을 알면서 하는 행위.",
+  "Grinding Gear Games will not be required to provide you with prior notice or explanation":
+    "Grinding Gear Games는 사전 통지나 설명을 제공할 의무가 없습니다",
+  "GGG's announcement about POESESSID, 14 December 2022": "POESESSID에 대한 GGG의 공지, 2022년 12월 14일",
+  "The secure way of granting tools access to your data is via OAuth.":
+    "도구에 데이터 접근 권한을 주는 안전한 방법은 OAuth입니다.",
+  "sharing any login information with other people is specifically against Path of Exile's terms of use":
+    "로그인 정보를 다른 사람과 공유하는 것은 Path of Exile의 이용 약관에 명시적으로 어긋납니다",
+  "GGG staff on the forum, 16 February 2024": "포럼의 GGG 직원, 2024년 2월 16일",
+  "Unfortunately, we cannot comment on the legality of third-party tools":
+    "안타깝게도 외부 도구의 합법성에 대해서는 말씀드릴 수 없습니다",
+  "How the button works": "버튼의 작동 방식",
+  "One click sends one request to the official trade site with your own login, as the site's own button does. No travel is asked for without your click, and nothing is sent again by itself.":
+    "한 번 클릭하면 공식 거래소의 버튼처럼 본인의 로그인으로 공식 거래소에 요청 하나를 보냅니다. 클릭 없이는 이동을 요청하지 않으며, 스스로 다시 보내지도 않습니다.",
+  "The address it uses isn't in GGG's list of documented APIs.": "사용하는 주소는 GGG의 문서화된 API 목록에 없습니다.",
+  "It uses your login to the site (POESESSID), not OAuth.": "OAuth가 아니라 사이트 로그인(POESESSID)을 사용합니다.",
+  "GGG's list of documented APIs": "GGG의 문서화된 API 목록",
+  "What this means (our reading, not GGG's words)": "이것이 뜻하는 것 (GGG의 말이 아닌 저희의 해석)",
+  "The most likely problem is the undocumented address, whatever the number of clicks. One click for one travel avoids automation; it does not make the address allowed.":
+    "가장 문제가 될 만한 것은 클릭 횟수와 관계없이 문서화되지 않은 주소입니다. 클릭 한 번에 이동 한 번이면 자동화는 피할 수 있지만, 그 주소가 허용되는 것은 아닙니다.",
+  "We don't know of a ban given for this. That proves nothing: there may have been some.":
+    "이 때문에 정지된 사례는 알지 못합니다. 그렇다고 없었다는 증거는 아니며, 있었을 수도 있습니다.",
+  "The safest choice": "가장 안전한 선택",
+  "Leave it off, and use the button on the official trade site.": "꺼 두고 공식 거래소의 버튼을 사용하세요.",
+  "What LazyPoe2 does with your login": "LazyPoe2가 로그인을 다루는 방법",
+  "It is encrypted on this PC: only your Windows account can read it.":
+    "이 PC에서 암호화됩니다. 내 Windows 계정만 읽을 수 있습니다.",
+  "The trade site limits searches: try again in {min} min {secs} s.":
+    "거래소가 검색 횟수를 제한하고 있습니다. {min}분 {secs}초 뒤에 다시 시도하세요.",
+  "The wait asked by the trade site is over: you can search again.":
+    "거래소가 요구한 대기 시간이 끝났습니다. 다시 검색할 수 있습니다.",
+  "Same search as {age} ago: result reused, nothing sent.":
+    "{age} 전과 같은 검색입니다. 결과를 다시 사용했으며 아무것도 보내지 않았습니다.",
+  "Searched {age} ago.":
+    "{age} 전에 검색했습니다.",
+  "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
+    "현재 매물을 보기 위해 이 검색을 거래소에 다시 보냅니다. 거래소의 검색 제한에 포함됩니다.",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "로그인이 인식되지 않거나 만료되었습니다. 계정 없이 검색합니다. 옵션 → 가격 확인에서 새로 저장하세요.",
+  "Searches: with your account.":
+    "검색: 내 계정으로.",
+  "Searches: with your account, recognised by the trade site.":
+    "검색: 내 계정으로, 거래소가 인식함.",
+  "Searches: without an account.":
+    "검색: 계정 없이.",
+  "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
+    "같은 검색을 잠시 뒤 다시 하면 같은 결과를 경과 시간과 함께 보여 주고 아무것도 보내지 않습니다. 새로 고침을 누르면 거래소에 다시 요청합니다. 거래소가 대기를 요구하면 남은 초가 표시됩니다.",
+  "It is never written in the logs, the exported files or the diagnostic info.":
+    "로그, 내보낸 파일, 진단 정보에는 절대 기록되지 않습니다.",
+  "Official pages read on 23 December 2026: they may have changed since.":
+    "공식 페이지는 2026년 12월 23일에 읽었으며, 이후 바뀌었을 수 있습니다.",
+  "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.":
+    "그러면 즉시 구입 매물과 교환 판매자 옆에 집 버튼이 표시됩니다. 한 번 클릭하면 이동 요청 하나를 보내며, 클릭 없이는 아무것도 보내지 않습니다.",
+  "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.":
+    "거래소가 거부하거나 기다리라고 하면 LazyPoe2가 이를 알리고 스스로 다시 시도하지 않습니다.",
+  "The file also holds an account name.": "이 파일에는 계정 이름도 들어 있습니다.",
+  "Your account name and supporter code stay as they are.": "계정 이름과 후원자 코드는 그대로 유지됩니다.",
+  "Add them": "추가",
+  "Replace my settings": "내 설정 대체",
+  "global: {rule}": "전체: {rule}",
+  "The global rule applies here, until you set one for this item type.":
+    "이 아이템 유형에 규칙을 정하기 전까지는 전체 규칙이 적용됩니다.",
+  "Mark the tiers of a modifier ★ green (wanted), ⚠ orange (fair) or ⛔ red (too low): the overlay colours them, with a summary at the top of the item. Each mark has a tier range (\"from\" and \"to\"; one box for one tier, none for every tier), and any can stay off. Click a modifier in the overlay, or set it here.":
+    "속성의 등급에 ★ 초록(원함), ⚠ 주황(보통), ⛔ 빨강(너무 낮음)을 표시하세요. 오버레이가 색을 입히고 아이템 맨 위에 요약을 표시합니다. 표시마다 등급 범위가 있으며(시작과 끝, 한 칸은 한 등급, 비우면 모든 등급) 어느 것이든 꺼 둘 수 있습니다. 오버레이에서 속성을 클릭하거나 여기서 정하세요.",
+  "Build profiles": "빌드 프로필",
+  "One profile per build: what's dangerous or good for one character may not be for another. Each profile has its own map marks and item rules; the map check and the item check use the active one.":
+    "빌드마다 프로필 하나: 한 캐릭터에게 위험하거나 좋은 것이 다른 캐릭터에게는 아닐 수 있습니다. 프로필마다 지도 표시와 아이템 규칙이 따로 있으며, 지도 확인과 아이템 확인은 활성 프로필을 사용합니다.",
+  "Active profile": "활성 프로필",
+  "A new profile with the same marks and rules": "표시와 규칙이 같은 새 프로필",
+  "{marks} map marks · {rules} item rules": "지도 표시 {marks}개 · 아이템 규칙 {rules}개",
+  "Create, copy or rename profiles in Build profiles.": "프로필은 빌드 프로필에서 만들고 복사하고 이름을 바꿉니다.",
+  "Colour each modifier by its tier": "각 속성을 등급에 따라 색칠",
+  "One rule per modifier, for every item.": "모든 아이템에 속성마다 규칙 하나.",
+  "One rule per modifier, and other tiers for some item types (life on helmets…).":
+    "속성마다 규칙 하나, 일부 아이템 유형에는 다른 등급 (투구의 생명력…).",
+  "By item type": "아이템 유형별",
+  "Separate rules for each item type: helmets, gloves, bows…": "아이템 유형마다 별도 규칙: 투구, 장갑, 활…",
+  "Rules for": "규칙 대상",
+  "Every item (global rules)": "모든 아이템 (전체 규칙)",
+  "Only with a rule": "규칙이 있는 것만",
+  "{n} rules": "규칙 {n}개",
+  "Rules for {type} replace the global ones on that item type. Without one, the global rule applies (shown greyed).":
+    "{type} 규칙은 해당 아이템 유형에서 전체 규칙을 대체합니다. 없으면 전체 규칙이 적용됩니다(회색으로 표시).",
+  "{n} tiers at most": "최대 {n}개 등급",
+  "Profile {n}": "프로필 {n}",
+  "Delete": "삭제",
+  "Waystones": "경로석",
+  "Search a modifier…": "속성 검색…",
+  "Only marked": "표시한 것만",
+  "Clear marks": "표시 지우기",
+  "Click again to delete": "다시 클릭하면 삭제",
+  "Click again to clear": "다시 클릭하면 지움",
+  "No modifier matches.": "맞는 속성이 없습니다.",
+  "Name of this profile": "이 프로필의 이름",
+  "Brick: can't run it with this build": "불가: 이 빌드로는 진행할 수 없음",
+  "Show the map check for waystones and tablets": "경로석과 서판에 지도 확인 표시",
+  "With the mod check shortcut, a waystone or tablet opens on its map check: bricks (can't run it) in red, dangerous modifiers in orange, wanted ones in green. Tabs switch to crafting or price. Click a modifier in the overlay, or here, to mark it.":
+    "속성 확인 단축키를 쓰면 경로석이나 서판은 지도 확인으로 열립니다. 불가(진행할 수 없음)는 빨강, 위험한 속성은 주황, 원하는 속성은 초록입니다. 탭으로 제작이나 가격으로 바꿀 수 있습니다. 오버레이나 여기서 속성을 클릭해 표시하세요.",
+  "Read the screen ({key})": "화면 읽기 ({key})",
+  "For what can't be copied. On the Well of Souls: the tier of each option, for the item shown on screen. On the Runeshape tome: the price of each rune beside its line, until you press a key, click or scroll (10 seconds at most). LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.":
+    "복사할 수 없는 것을 위한 기능입니다. 영혼의 우물에서는 화면에 표시된 아이템 기준으로 각 선택지의 등급을 보여 줍니다. Runeshape 고서에서는 키를 누르거나 클릭하거나 스크롤할 때까지(최대 10초) 줄 옆에 각 룬의 가격을 보여 줍니다. LazyPoe2는 키를 누를 때만 Windows의 문자 인식으로 화면을 읽으며 게임에는 아무것도 보내지 않습니다. 끄면 키는 다시 게임으로 돌아갑니다.",
+  "Read the screen (experimental)": "화면 읽기 (실험적)",
+  "For what can't be copied: the tiers of the Well of Souls' options, the prices of the Runeshape tome's runes. Nothing is sent to the game. Turn it on or off in Options → Experimental.":
+    "복사할 수 없는 것을 위한 기능: 영혼의 우물 선택지의 등급, Runeshape 고서 룬의 가격. 게임에는 아무것도 보내지 않습니다. 옵션 → 실험적에서 켜거나 끄세요.",
+  "Price check bars": "가격 확인 막대",
+  "As the settings below say (tiers, totals, uniques)": "아래 설정대로 (등급, 합계, 고유 아이템)",
+  "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.":
+    "모두 또는 없음은 아래의 모든 가격 확인 설정보다 우선합니다. 등급, 합계, 항상 선택할 합계, 고유 아이템 설정은 무시됩니다. 베이스만은 계속 베이스만 검색합니다.",
+  "None of them": "아무것도 선택 안 함",
+  "Total maximum Life": "총 생명력 최대치",
+  "Attribute totals (Strength, Dexterity, Intelligence)": "능력치 합계 (힘, 민첩, 지능)",
+  "Only these total rows, never the modifiers themselves. Unticked: a total is ticked when one of its modifiers is.":
+    "이 합계 줄만 해당하며 속성 자체는 아닙니다. 선택하지 않으면 해당 속성 중 하나가 선택될 때 합계도 선택됩니다.",
+  "By total: life, resistances, Evasion, DPS… as the trade site adds them up (any item with as much, however it gets it)":
+    "합계 기준: 거래소가 더하는 방식의 생명력, 저항, 회피, DPS… (어떻게 얻었든 그만큼 있는 모든 아이템)",
+  "By modifier: the same modifiers as the item": "속성 기준: 아이템과 같은 속성",
+  "Both: the total and the modifiers (fewest results)": "둘 다: 합계와 속성 (결과가 가장 적음)",
+  "The 10 cheapest (recommended)": "가장 싼 10개 (권장)",
+  "The 20 cheapest": "가장 싼 20개",
+  "Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.":
+    "가격 확인 한 번은 거래소 검색 한 번에 가격 10개당 요청 하나가 더해집니다. 사이트는 받는 횟수를 제한하며, LazyPoe2는 한도를 지키고 기다려야 할 때 알려 줍니다. 더 보려면 거래소에서 검색을 여세요.",
+  "A new check while an overlay is pinned": "오버레이를 고정한 상태에서 새로 확인할 때",
+  "Opens another overlay: the pinned one stays, to compare items (pin the new one too to keep both)":
+    "다른 오버레이를 엽니다: 고정한 것은 남아 아이템을 비교할 수 있습니다 (둘 다 유지하려면 새 것도 고정하세요)",
+  "Shows the new item in the pinned overlay": "고정한 오버레이에 새 아이템을 표시",
+  "Modifiers ticked at first (price check, Alt + F)": "처음에 선택되는 속성 (가격 확인, Alt + F)",
+  "Otherwise": "그 외의 경우",
+  "When the item has no modifier of these tiers. For example with 2 best tiers, an item with T4, T3 and T9 modifiers gets its T3 and T4 ones ticked.":
+    "아이템에 해당 등급의 속성이 없을 때입니다. 예를 들어 상위 2개 등급이면 T4, T3, T9 속성이 있는 아이템은 T3과 T4가 선택됩니다.",
+  "Go to hideout (/hideout)": "은신처로 이동 (/hideout)",
+  "Types /hideout in the game's chat and sends it. If Exiled Exchange also sends /hideout with this key, keep only one of them.":
+    "게임 채팅에 /hideout을 입력해 보냅니다. Exiled Exchange도 이 키로 /hideout을 보낸다면 둘 중 하나만 남기세요.",
+  "One key press or one click sends one command or one message, once: LazyPoe2 opens the game's chat, pastes the text and sends it.": "키를 한 번 누르거나 한 번 클릭하면 명령 하나 또는 메시지 하나를 한 번 보냅니다. LazyPoe2가 게임 채팅을 열고 텍스트를 붙여 넣어 보냅니다.",
+  "Nothing is on by default, and each one has its own switch.": "기본으로 켜져 있는 것은 없으며 각각 스위치가 있습니다.",
+  "Turn on the /hideout shortcut": "/hideout 단축키 켜기",
+  "{key} is Windows' own \"{action}\" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.":
+    "{key} 키는 Windows의 \"{action}\" 단축키입니다. 게임이 앞에 있는 동안 LazyPoe2가 게임 채팅과 다른 도구에서 이 키를 가져가게 됩니다(Exiled Exchange는 /hideout 같은 채팅 명령을 Ctrl + V로 붙여 넣습니다). 다른 키를 고르세요.",
+  "paste": "붙여넣기",
+  "select all": "모두 선택",
+  "undo": "실행 취소",
+  "redo": "다시 실행",
+  "{key} is the game's own item copy, which LazyPoe2 sends itself. Pick another key.":
+    "{key} 키는 게임 자체의 아이템 복사 키이며 LazyPoe2가 직접 보냅니다. 다른 키를 고르세요.",
+  "Tip: use keys that no other overlay or tool already uses (Exiled Exchange, Path of Building…). Two programs listening to the same key can get in each other's way.":
+    "팁: 다른 오버레이나 도구(Exiled Exchange, Path of Building…)가 쓰지 않는 키를 사용하세요. 두 프로그램이 같은 키를 받으면 서로 방해할 수 있습니다.",
+  "Language and window": "언어 및 창",
+  "Price check: press Alt + F on an item in game (or click the magnifier at the top of the overlay) and tick, in the overlay, what to search; then open it on the trade site. Alt + T opens the search straight in your browser. Both search in the league chosen at the top of the options.":
+    "가격 확인: 게임에서 아이템에 Alt + F를 누르고(또는 오버레이 위쪽의 돋보기를 클릭하고) 오버레이에서 검색할 항목을 선택한 다음 거래소에서 여세요. Alt + T는 브라우저에서 바로 검색을 엽니다. 둘 다 옵션 맨 위에서 고른 리그에서 검색합니다.",
+  "Items searched": "검색할 아이템",
+  "Any item of the same kind (any body armour, any ring…): more results, a better idea of the price":
+    "같은 종류의 모든 아이템 (모든 갑옷, 모든 반지…): 결과가 더 많고 가격을 더 잘 알 수 있음",
+  "Only the same base (Adorned Coat…)": "같은 베이스만 (장식된 외투…)",
+  "Modifier values searched": "검색할 속성 수치",
+  "At least the item's exact value": "아이템의 정확한 수치 이상",
+  "Close to it: from a share of the item's value": "비슷하게: 아이템 수치의 일정 비율부터",
+  "{percent}% of it": "수치의 {percent}%",
+  "For example, +100 to maximum Life is searched from {value}. Small values (under 10) are always searched as they are.":
+    "예를 들어 생명력 최대치 +100은 {value}부터 검색합니다. 작은 수치(10 미만)는 항상 그대로 검색합니다.",
+  "Listings": "매물",
+  "As on the trade site. Instant Buyout: items you can buy right away, without whispering the seller.":
+    "거래소와 같습니다. 즉시 구입: 판매자에게 귓속말하지 않고 바로 살 수 있는 아이템.",
+  "Click a title to collapse it; drag it, use its arrows or right-click it to move it.":
+    "제목을 클릭하면 접힙니다. 끌거나 화살표를 쓰거나 오른쪽 클릭하면 옮길 수 있습니다.",
+  "Expand": "펼치기",
+  "Collapse": "접기",
+  "Move up": "위로 이동",
+  "Move down": "아래로 이동",
+  "Move to the top": "맨 위로 이동",
+  "Move to the bottom": "맨 아래로 이동",
+  "Collapse all the others": "나머지 모두 접기",
+  "Expand all": "모두 펼치기",
+  "Copies the hovered item and shows the price check in the overlay: tick what to search, then open it on the trade site.":
+    "마우스를 올린 아이템을 복사해 오버레이에 가격 확인을 표시합니다. 검색할 항목을 선택한 다음 거래소에서 여세요.",
+  "Copies the hovered item and opens its search straight on the official trade site, in your browser, with the price check's usual ticks.":
+    "마우스를 올린 아이템을 복사해 가격 확인의 기본 선택대로 공식 거래소의 검색을 브라우저에서 바로 엽니다.",
+  "Minimize": "최소화",
+  "Maximize": "최대화",
+  "Close to the tray": "트레이로 닫기",
+  "LazyPoe2 {version} is available.": "LazyPoe2 {version} 버전을 사용할 수 있습니다.",
+  "Install and restart": "설치하고 다시 시작",
+  "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
+    "게임에서 아이템에 마우스를 올리고 누르세요: 속성의 등급, 각 화폐가 더 추가할 수 있는 것(막대에서 클릭), 색으로 표시된 내 등급 규칙이 나옵니다.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
+  "Opens the item's search on the trade site, in your browser.": "브라우저에서 거래소의 아이템 검색을 엽니다.",
+  "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
+    "속성 확인으로 복사한 경로석이나 서판: 속성을 내 빌드 기준으로 불가, 위험, 원함으로 표시하세요.",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
+    "Runeshape 고서에서는 각 룬의 가격, 화폐 탭에서는 각 중첩의 가치, 영혼의 우물에서는 각 선택지의 등급을 보여 줍니다. 실험적: 화면을 읽으므로(Windows OCR) 줄을 놓치거나 잘못 읽을 수 있습니다.",
+  "Types /hideout in the game chat.": "게임 채팅에 /hideout을 입력합니다.",
+  "Set a key in the Options": "옵션에서 키를 지정하세요",
+  "(no key set)": "(키 지정 안 됨)",
+  "Detailed help: how to use each feature": "자세한 도움말: 각 기능의 사용법",
+  "Open the options": "옵션 열기",
+  "Build profiles and backup": "빌드 프로필과 백업",
+  "Screen read (experimental)": "화면 읽기 (실험적)",
+  "In game, hover an item and press {key}: the overlay shows its prefixes and suffixes with their tiers, its implicits, enchantments, runes and granted skills, and every modifier that can still roll.":
+    "게임에서 아이템에 마우스를 올리고 {key} 키를 누르세요. 오버레이에 접두어와 접미어가 등급과 함께, 고정 속성, 인챈트, 룬, 부여된 스킬, 그리고 아직 붙을 수 있는 모든 속성이 표시됩니다.",
+  "Click a currency in the bar on the right (Exalted, Chaos, essences, Abyssal bones…) to see what it can add or remove. Some have versions (Greater, Perfect) and omens.":
+    "오른쪽 막대에서 화폐(엑잘티드, 카오스, 에센스, 심연의 뼈…)를 클릭하면 추가하거나 제거할 수 있는 것이 보입니다. 일부는 버전(상위, 완벽한)과 징조가 있습니다.",
+  "Your tier rules colour the modifiers: click a modifier to mark its tiers ★ good, ⚠ fair or ⛔ low, for every item or only this item type.":
+    "등급 규칙이 속성에 색을 입힙니다. 속성을 클릭해 모든 아이템 또는 이 아이템 유형에만 등급을 ★ 좋음, ⚠ 보통, ⛔ 낮음으로 표시하세요.",
+  "In the mod check, click the Reforging icon in the currency bar: only the materials your item can use show.":
+    "속성 확인의 화폐 막대에서 재련 아이콘을 클릭하세요: 아이템에 쓸 수 있는 재료만 표시됩니다.",
+  "Pick Forgemark, Greater, Perfect, Upgrading or Bloodmark: the modifiers you can mark are struck through, and the lists show what reforging can turn them into.":
+    "제련의 징표, 상위, 완벽한, 업그레이드 또는 피의 징표를 고르세요. 표시할 수 있는 속성에 취소선이 그어지고, 재련으로 바뀔 수 있는 것이 목록에 나옵니다.",
+  "Hover an item and press {key}: its modifiers show as rows, the best ones already ticked.":
+    "아이템에 마우스를 올리고 {key} 키를 누르세요. 속성이 줄로 표시되며 가장 좋은 것은 이미 선택되어 있습니다.",
+  "Untick a row, move a slider or type a value, then search: the cheapest offers show in the overlay.":
+    "줄을 해제하거나 슬라이더를 움직이거나 수치를 입력한 다음 검색하세요. 가장 싼 매물이 오버레이에 표시됩니다.",
+  "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.":
+    "화폐, 룬, 에센스, 파편…: poe.ninja 가격과 최근 7일, 그리고 교환 판매자.",
+  "Hover an item and press {key}: the same search opens on the official trade site, in your browser.":
+    "아이템에 마우스를 올리고 {key} 키를 누르세요. 같은 검색이 브라우저의 공식 거래소에서 열립니다.",
+  "Hover a waystone or a tablet and press {key}: it opens on its map check.":
+    "경로석이나 서판에 마우스를 올리고 {key} 키를 누르세요. 지도 확인으로 열립니다.",
+  "Click a modifier to mark it ⛔ brick (your build can't run it), ⚠ dangerous or ★ wanted: the banner then tells you at a glance if the map is safe.":
+    "속성을 클릭해 ⛔ 불가(내 빌드로 진행할 수 없음), ⚠ 위험 또는 ★ 원함으로 표시하세요. 그러면 지도가 안전한지 배너에서 한눈에 알 수 있습니다.",
+  "Options → Build profiles: one profile per character, each with its own map marks and tier rules.":
+    "옵션 → 빌드 프로필: 캐릭터마다 프로필 하나, 각각 지도 표시와 등급 규칙이 따로 있습니다.",
+  "Options → Backup: export your settings, or only your profiles to share them with a friend. Your account name and supporter code are left out unless you choose otherwise.":
+    "옵션 → 백업: 설정을 내보내거나 프로필만 내보내 친구와 공유하세요. 따로 선택하지 않으면 계정 이름과 후원자 코드는 제외됩니다.",
+  "Runeshape tome: open it and press {key}: each reward's price shows beside its line. The prices go as soon as you press a key, click or scroll, and after 10 seconds at most. Press {key} again to read the page again.":
+    "Runeshape 고서: 열고 {key} 키를 누르세요. 각 보상의 가격이 줄 옆에 표시됩니다. 키를 누르거나 클릭하거나 스크롤하면 바로, 늦어도 10초 뒤에 가격이 사라집니다. 페이지를 다시 읽으려면 {key} 키를 다시 누르세요.",
+  "Currency tab: open it and press {key}: the price of each stack shows in its cell, the tab's total above, for the tab's own slots (not the free ones at the bottom). “?” is an amount that can't be read for certain, “–” a currency without a price: neither is in the total.":
+    "화폐 탭: 열고 {key} 키를 누르세요. 탭의 전용 칸(아래쪽의 자유 칸 제외)에 있는 각 중첩의 가격이 칸에, 탭의 합계가 위에 표시됩니다. “?”는 확실히 읽을 수 없는 수량, “–”는 가격이 없는 화폐이며, 둘 다 합계에 들어가지 않습니다.",
+  "Well of Souls: hover the item so that its name shows, then press {key}: each option's tier shows. If the item isn't recognised, hover it and press {mod}, then press {key} again.":
+    "영혼의 우물: 아이템 이름이 보이도록 마우스를 올린 다음 {key} 키를 누르세요. 각 선택지의 등급이 표시됩니다. 아이템을 인식하지 못하면 마우스를 올리고 {mod} 키를 누른 다음 {key} 키를 다시 누르세요.",
+  "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.":
+    "키를 누를 때만 Windows OCR로 화면을 읽습니다. 가끔 줄을 놓치거나 잘못 읽을 수 있습니다.",
+  "The game can be in English, French or Spanish. A line that could be two modifiers, or a name that isn't certain, gets no tier or price.":
+    "게임은 영어, 프랑스어 또는 스페인어일 수 있습니다. 두 속성 중 하나일 수 있는 줄이나 확실하지 않은 이름에는 등급이나 가격이 표시되지 않습니다.",
+  "Press {key}: /hideout is typed in the game chat.": "{key} 키를 누르세요: 게임 채팅에 /hideout이 입력됩니다.",
+  "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.":
+    "옆을 클릭하거나, 마우스를 옮기거나({keep} 키를 누르고 있으면 유지), {close} 키를 누르거나, 게임을 떠나면 닫힙니다.",
+  "The pin keeps it open: then move it and resize it from its edges.":
+    "핀을 누르면 계속 열려 있습니다. 그러면 옮기거나 가장자리에서 크기를 바꿀 수 있습니다.",
+  "The × at the top right closes it, pinned or not. Other pinned overlays stay open.":
+    "오른쪽 위의 ×는 고정 여부와 관계없이 닫습니다. 고정된 다른 오버레이는 열려 있습니다.",
+  "Every shortcut can be changed in Options → Shortcuts, with a key or a mouse button.":
+    "모든 단축키는 옵션 → 단축키에서 키나 마우스 버튼으로 바꿀 수 있습니다.",
+  "1 section": "섹션 1개",
+  "{n} sections": "섹션 {n}개",
+  "Read again when the page changes": "페이지가 바뀌면 다시 읽기",
+  "While price labels are shown, the list (stash tab, tome…) is read again by itself, without pressing the key: at once when its page changes, and every few seconds anyway. Only the list's part of the screen: about a quarter of a second of one processor core each read. Nothing runs once the labels are gone (list closed, or nothing priced left).":
+    "가격 표시가 보이는 동안 목록(보관함 탭, 고서…)을 키를 누르지 않아도 스스로 다시 읽습니다. 페이지가 바뀌면 바로, 그렇지 않아도 몇 초마다 읽습니다. 화면에서 목록 부분만 읽으며, 한 번에 프로세서 코어 하나의 약 사분의 일 초가 듭니다. 표시가 사라지면(목록을 닫거나 가격이 있는 것이 없으면) 아무것도 실행되지 않습니다.",
+  "Read every": "다시 읽는 간격",
+  "Shorter: prices follow sooner, more processor use (2 s: about an eighth of one core while the labels are shown).":
+    "짧을수록 가격이 빨리 갱신되고 프로세서를 더 씁니다(2초: 표시가 보이는 동안 코어 하나의 약 팔분의 일).",
+  "Shortcuts, build profiles, item and map rules, prices, backup of your settings.":
+    "단축키, 빌드 프로필, 아이템과 지도 규칙, 가격, 설정 백업.",
+  "How the overlay closes": "오버레이가 닫히는 방법",
+  "What LazyPoe2 does": "LazyPoe2가 하는 일",
+  "Hover an item in Path of Exile 2 and press the mod check shortcut. The overlay closes when you click next to it, move the mouse away (hold the keep-open key or the shortcut to prevent it), click its ×, use the close shortcut, or leave the game. With the “stays open” mod check, moving the mouse away doesn't close it. Pin it to keep it open, move it and resize it.":
+    "Path of Exile 2에서 아이템에 마우스를 올리고 속성 확인 단축키를 누르세요. 오버레이는 옆을 클릭하거나, 마우스를 옮기거나(계속 열어 두기 키나 단축키를 누르고 있으면 닫히지 않음), ×를 클릭하거나, 닫기 단축키를 쓰거나, 게임을 떠나면 닫힙니다. “계속 열림” 속성 확인에서는 마우스를 옮겨도 닫히지 않습니다. 고정하면 계속 열려 있고 옮기거나 크기를 바꿀 수 있습니다.",
+  "Mod data: RePoE PoE2 {version} ({date})": "속성 데이터: RePoE PoE2 {version} ({date})",
+  "Test without the game: paste item text": "게임 없이 시험하기: 아이템 텍스트 붙여넣기",
+  "Paste the text copied with Ctrl+C": "Ctrl+C로 복사한 텍스트를 붙여 넣으세요",
+  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going, and removes this bar for good:":
+    "LazyPoe2는 무료입니다. 도움이 되었다면 적은 금액이라도 후원해 주세요. 계속 만드는 데 힘이 되며 이 막대가 영구히 사라집니다:",
+  "Donate with PayPal (any amount).": "PayPal로 후원하세요(금액은 자유).",
+  "You'll receive a personal code by e-mail, at the address of your PayPal account.":
+    "PayPal 계정의 이메일 주소로 개인 코드를 받게 됩니다.",
+  "Click \"I have a code\" and enter that e-mail and the code.":
+    "\"코드가 있습니다\"를 클릭하고 그 이메일과 코드를 입력하세요.",
+  "Thank you!": "감사합니다!",
+  "Note on the values shown": "표시된 수치에 대한 안내",
+  "Something went wrong": "문제가 발생했습니다",
+  "LazyPoe2 hit an unexpected error. The details were saved in the log. Reporting it helps fix it for everyone.":
+    "LazyPoe2에서 예기치 않은 오류가 발생했습니다. 자세한 내용은 로그에 저장되었습니다. 신고해 주시면 모두를 위해 고치는 데 도움이 됩니다.",
+  "Report the bug": "버그 신고",
+  "The diagnostic info is copied: paste it (Ctrl + V) in the report.":
+    "진단 정보가 복사되었습니다. 보고서에 붙여 넣으세요(Ctrl + V).",
+  "Couldn't copy the diagnostic info.": "진단 정보를 복사하지 못했습니다.",
+  "LazyPoe2 is up to date.": "LazyPoe2는 최신 버전입니다.",
+  "Couldn't check for updates.": "업데이트를 확인하지 못했습니다.",
+  "The update failed. Download it from the GitHub page instead.":
+    "업데이트하지 못했습니다. GitHub 페이지에서 내려받으세요.",
+  "Unpin (other windows can cover it again)": "고정 해제 (다른 창이 다시 가릴 수 있음)",
+  "Pin: keep this window above the game": "고정: 이 창을 게임 위에 유지",
+  "New features": "새 기능",
+  "Bug fixes": "버그 수정",
+  "Got it": "확인했습니다",
+  "Every update on GitHub": "GitHub의 모든 업데이트",
+  "Wealth": "재산",
+  "Chosen in Options": "옵션에서 선택함",
+  "Divine Orbs": "신성한 오브",
+  "in Divine Orbs": "신성한 오브 기준",
+  "no divine rate": "신성한 오브 시세 없음",
+  "per hour": "시간당",
+  "{n} unreadable": "읽을 수 없음 {n}개",
+  "{n} without a price": "가격 없음 {n}개",
+  "not counted: {list}": "계산에서 제외: {list}",
+  "{gain} divine, {n} counters compared": "신성한 오브 {gain}개, 비교한 칸 {n}개",
+  "over {time} played": "플레이 시간 {time} 동안",
+  "Currency tab": "화폐 탭",
+  "Currency tab open in the game": "게임에 열려 있는 화폐 탭",
+  "Remove {name}": "{name} 제거",
+  "Tab name": "탭 이름",
+  "Add tab": "탭 추가",
+  "Sending…": "보내는 중…",
+  "Send /played": "/played 보내기",
+  "Type /played in the game": "게임에서 /played를 입력하세요",
+  "(or": "(또는",
+  "turn on a button": "버튼을 켜세요",
+  "in Options, Chat commands)": "옵션의 채팅 명령에서)",
+  "Reading…": "읽는 중…",
+  "Refresh": "새로 고침",
+  "Played time received. Now Refresh.": "플레이 시간을 받았습니다. 이제 새로 고침을 누르세요.",
+  "Step 1 is only for the rate per hour.": "1단계는 시간당 수익을 계산할 때만 필요합니다.",
+  "Pin this window to keep it in view.": "이 창을 고정하면 계속 볼 수 있습니다.",
+  "Name your Currency tab once. Then open it in the game and click Refresh.":
+    "화폐 탭의 이름을 한 번 정하세요. 그런 다음 게임에서 탭을 열고 새로 고침을 클릭하세요.",
+  "Open the tab in the game, then click Refresh.": "게임에서 탭을 연 다음 새로 고침을 클릭하세요.",
+  "Confirm": "확인",
+  "Delete all Wealth data, in every league?": "모든 리그의 재산 데이터를 전부 삭제할까요?",
+  "Remove “{name}” and its history?": "“{name}” 항목과 그 기록을 제거할까요?",
+  "History": "기록",
+  "Line": "줄",
+  "Default color": "기본 색상",
+  "Wealth in divines over time": "시간에 따른 재산 (신성한 오브)",
+  "Currency": "화폐",
+  "Quantity": "수량",
+  "Each (ex)": "개당 (엑잘)",
+  "Total (div)": "합계 (신성)",
+  "Unknown": "알 수 없음",
+  "No price": "가격 없음",
+  "Prices: poe.ninja, {time}": "가격: poe.ninja, {time}",
+  "Export": "내보내기",
+  "Delete all…": "모두 삭제…",
+  "Send /played, then Refresh.": "/played를 보낸 다음 새로 고침을 누르세요.",
+  "Type /played in the game just before Refresh.": "새로 고침 직전에 게임에서 /played를 입력하세요.",
+  "Refresh twice to measure it.": "측정하려면 새로 고침을 두 번 하세요.",
+  "First reading of this tab.": "이 탭을 처음 읽었습니다.",
+  "No /played at the previous reading. It will show at the next one.":
+    "이전에 읽을 때 /played가 없었습니다. 다음에 읽을 때 표시됩니다.",
+  "No new /played since the previous reading.": "이전에 읽은 뒤로 새로운 /played가 없습니다.",
+  "/played is from another character.": "/played가 다른 캐릭터의 것입니다.",
+  "No time played since the previous reading.": "이전에 읽은 뒤로 플레이한 시간이 없습니다.",
+  "Too little time played to measure.": "플레이 시간이 너무 짧아 측정할 수 없습니다.",
+  "No counter was readable in both readings.": "두 번 모두 읽을 수 있었던 칸이 없습니다.",
+  "The history keeps the last 200 readings of each league, on this PC only. Past that, the oldest reading of that league is removed; other leagues keep theirs.":
+    "기록은 리그마다 최근 200회를 이 PC에만 보관합니다. 이를 넘으면 해당 리그의 가장 오래된 기록이 제거되며 다른 리그의 기록은 유지됩니다.",
+  "Choose the tab open in the game.": "게임에 열려 있는 탭을 고르세요.",
+  "No prices for {league} yet. Nothing was saved.": "{league} 가격이 아직 없습니다. 아무것도 저장하지 않았습니다.",
+  "Give the tab a name.": "탭에 이름을 붙이세요.",
+  "A tab already has this name.": "같은 이름의 탭이 이미 있습니다.",
+  "These prices are for another league.": "이 가격은 다른 리그의 것입니다.",
+  "The saved Wealth data is damaged. Export it, then delete it to start again.":
+    "저장된 재산 데이터가 손상되었습니다. 내보낸 다음 삭제하고 다시 시작하세요.",
+  "Unsupported game dimensions: the window must be 1080 to 2880 px high and wide enough (16:9, 16:10 or ultrawide), at the default UI scale.":
+    "지원하지 않는 게임 크기입니다: 기본 UI 크기에서 창 높이가 1080~2880픽셀이고 충분히 넓어야 합니다(16:9, 16:10 또는 울트라와이드).",
+  "Currency tab layout not found. Open the tab in the game, with nothing over it.":
+    "화폐 탭의 배치를 찾지 못했습니다. 게임에서 탭을 열고 그 위에 아무것도 가리지 않게 하세요.",
+  "Windows can't leave LazyPoe2 out of the screen read (Windows 10 2004 or later needed).":
+    "Windows가 화면 읽기에서 LazyPoe2를 제외할 수 없습니다(Windows 10 2004 이상 필요).",
+  "A Refresh is already running.": "이미 새로 고치는 중입니다.",
+  "Path of Exile 2 isn't running.": "Path of Exile 2가 실행 중이 아닙니다.",
+  "The game is minimized. Show it with the Currency tab open.":
+    "게임이 최소화되어 있습니다. 화폐 탭을 연 상태로 표시하세요.",
+  "The game is {height} px high: only heights from 1080 to 2880 are supported.":
+    "게임 높이가 {height}픽셀입니다. 1080에서 2880까지만 지원합니다.",
+  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.":
+    "게임 창 높이는 1080~2880픽셀이면 되며 4K와 울트라와이드도 포함됩니다. 확실히 읽을 수 없는 수량은(주로 밝은 아이템 그림 위) 읽을 수 없음으로 표시되고 합계에서 빠집니다. 1080과 1440이 아니면 빈 칸도 읽을 수 없음으로 표시됩니다.",
+  "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.":
+    "이 크기({size})에서 읽는 기능은 새로 추가되어 아직 시험 중입니다. 수량을 게임과 비교하세요. 읽을 수 없는 칸은 합계에서 빠지므로 합계가 실제보다 낮을 수 있습니다. “읽을 수 없음”(목록에서는 “알 수 없음”)은 잘못 센 것이 아닙니다.",
+  "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.":
+    "1.0.1 패치에서 게임의 화폐 탭 모양이 바뀌었습니다. LazyPoe2의 읽기는 높이 1440픽셀 창에서 확인했으며 1080에서는 아직 확인하지 못했습니다. 수량을 게임과 비교하세요. 일부 빈 칸은 읽을 수 없음으로 표시됩니다.",
+  "Is a count wrong? Report it on Discord with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.":
+    "수량이 틀렸나요? Discord에 스크린샷 두 장과 함께 알려 주세요: 화폐 탭을 연 게임 전체 화면(PNG, 크기를 바꾸거나 자르지 않은 것)과 오류가 보이는 LazyPoe2의 결과. 화면 해상도와 HDR 사용 여부도 적어 주세요. 이름은 가리고 숫자는 가리지 마세요.",
+  "You take the screenshots: LazyPoe2 sends and saves none.":
+    "스크린샷은 직접 찍어야 합니다. LazyPoe2는 보내거나 저장하지 않습니다.",
+  "Nothing to capture.": "캡처할 것이 없습니다.",
+  "Screen capture failed.": "화면을 캡처하지 못했습니다.",
+  "Screen capture failed: {error}": "화면을 캡처하지 못했습니다: {error}",
+  "Turn on the /played button in Options, Chat commands.": "옵션의 채팅 명령에서 /played 버튼을 켜세요.",
+  "/played is already being sent.": "/played를 이미 보내는 중입니다.",
+  "Nothing was sent.": "아무것도 보내지 않았습니다.",
+  "The game is minimized.": "게임이 최소화되어 있습니다.",
+  "The game's log wasn't found.": "게임 로그를 찾지 못했습니다.",
+  "The game didn't come to the front.": "게임이 앞으로 오지 않았습니다.",
+  "/played was sent, but the game's log shows no answer.": "/played를 보냈지만 게임 로그에 응답이 없습니다.",
+  "/played wasn't sent: {sent} of {n} key events sent.":
+    "/played를 보내지 못했습니다: 키 입력 {n}개 중 {sent}개 전송됨.",
+  "/played wasn't sent: {reason}.": "/played를 보내지 못했습니다: {reason}.",
+  "the game isn't in front, nothing was typed": "게임이 앞에 있지 않아 아무것도 입력하지 않았습니다",
+  "Clipboard is busy": "클립보드를 사용할 수 없습니다",
+  "Could not write the chat command to the clipboard": "채팅 명령을 클립보드에 쓰지 못했습니다",
+  "Turn on the Send /played button in Wealth": "재산에서 /played 보내기 버튼을 켜세요",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same base.": "이 아이템의 속성은 숨겨져 있습니다. 표시된 가격은 같은 베이스의 미확인 아이템 가격입니다.",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.": "이 아이템의 속성은 숨겨져 있습니다. 표시된 가격은 베이스와 관계없이 같은 종류의 미확인 아이템 가격입니다.",
+  "Several uniques can share this base: the one you get may be worth much more, or much less.": "여러 고유 아이템이 이 베이스를 공유할 수 있습니다. 실제로 나오는 아이템은 훨씬 비쌀 수도, 훨씬 쌀 수도 있습니다.",
+  "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "이 필터로 등록된 비슷한 미확인 아이템이 없습니다. 필터를 제거하거나 옵션 → 가격 확인에서 다른 판매 유형을 선택하세요.",
+  "Unidentified tier minimum": "최소 미확인 등급",
+  "Unidentified items show a tier: only those of this tier or higher.": "미확인 아이템에는 등급이 표시됩니다. 이 등급 이상만 검색합니다.",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. A magic one is also searched from its item level. For the others you can tick it, and the tier when one shows.": "미확인 아이템은 알려진 정보인 베이스, 희귀도, 식별됨: 아니요로 검색합니다. 속성은 숨겨져 있으므로 다른 미확인 아이템의 가격이 표시됩니다. 마법 아이템은 그 아이템 레벨 이상으로도 검색합니다. 다른 아이템은 아이템 레벨을 직접 선택할 수 있으며, 등급이 표시되어 있다면 등급도 선택할 수 있습니다.",
+  "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "아이템에서 시작한 검색에서는 선택한 속성에 가격 확인과 같은 슬라이더가 있어 티어 범위 안에서 최솟값을 정합니다. 왼쪽 필터는 먼저 이름 옆의 아이템 수치를 클릭하세요. 슬라이더를 움직여도 검색은 실행되지 않으며, 최소와 최대에는 여전히 어떤 값이든 입력할 수 있습니다.",
+  "Item level minimum": "최소 아이템 레벨",
+  "For crafting bases, enable Item level minimum to exclude lower-level items.":
+    "제작용 베이스를 찾을 때는 최소 아이템 레벨을 켜서 레벨이 낮은 아이템을 제외하세요.",
+  "Enter a whole item level from 1 to 100; no item level filter is applied.":
+    "1에서 100 사이의 정수로 아이템 레벨을 입력하세요. 지금은 아이템 레벨 필터가 적용되지 않습니다.",
+  "Payment currency": "지불 화폐",
+  "Any currency": "모든 화폐",
+  "Exalted or Divine": "엑잘티드 또는 신성한 오브",
+  "Show only listings sold for the currency you choose. Press Search prices to apply a change.":
+    "고른 화폐로 파는 매물만 표시합니다. 변경을 적용하려면 가격 검색을 누르세요.",
+  "Tick the currencies to hide from the prices shown here:": "여기 표시되는 가격에서 숨길 화폐를 선택하세요:",
+  "Hidden currencies are left out of the first 30 listings at most, so fewer prices may show. The Trade site button only applies the payment currency.":
+    "숨긴 화폐는 최대 처음 30개 매물에서 빠지므로 표시되는 가격이 적을 수 있습니다. 거래소 버튼에는 지불 화폐만 적용됩니다.",
+  "Small counter templates require a 1080p image.": "작은 숫자 견본에는 1080p 이미지가 필요합니다.",
+  "Sort by this column": "이 열로 정렬",
+  "Copies the hovered item and opens every filter of the trade site, filled from it; with no item under the cursor, an empty search. Nothing is searched until you press Search. Not set by default: the button in the price check does the same.":
+    "마우스를 올린 아이템을 복사해 그 값으로 채운 거래소의 모든 필터를 엽니다. 커서 아래에 아이템이 없으면 빈 검색이 열립니다. 검색을 누르기 전에는 아무것도 검색하지 않습니다. 기본으로 지정되지 않음: 가격 확인의 버튼도 같은 일을 합니다.",
+  "Beta: translated by AI. The developer doesn't speak this language, so mistakes are likely. Please report them!":
+    "베타: AI가 번역했습니다. 개발자는 이 언어를 할 줄 모르므로 오류가 있을 가능성이 높습니다. 오류를 발견하면 꼭 알려 주세요!",
+  "Report on GitHub": "GitHub에서 신고",
+  "Report on Discord": "Discord에서 신고",
+  "With the game in Russian, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.":
+    "게임이 러시아어일 때 LazyPoe2는 아직 화면의 텍스트(영혼의 우물, Runeshape 고서)와 /played가 알려 주는 시간을 읽을 수 없습니다. 화폐 탭의 숫자는 언어와 관계없습니다.",
+  "With the game in Korean, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.":
+    "게임이 한국어일 때 LazyPoe2는 아직 화면의 텍스트(영혼의 우물, Runeshape 고서)와 /played가 알려 주는 시간을 읽을 수 없습니다. 화폐 탭의 숫자는 언어와 관계없습니다.",
+  "With the game in Traditional Chinese, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.":
+    "게임이 중국어 번체일 때 LazyPoe2는 아직 화면의 텍스트(영혼의 우물, Runeshape 고서)와 /played가 알려 주는 시간을 읽을 수 없습니다. 화폐 탭의 숫자는 언어와 관계없습니다.",
+  "Named Skill/Support rewards may have no poe.ninja economy quote. Their level, quality and sockets affect trade prices. Copy the obtained gem and use Price check for a matching trade search; no trade searches are sent automatically for OCR reward rows.":
+    "이름이 있는 스킬/보조 보상에는 poe.ninja 시세가 없을 수 있습니다. 레벨, 퀄리티, 홈이 거래 가격에 영향을 줍니다. 얻은 젬을 복사한 다음 가격 확인으로 맞는 거래를 검색하세요. 화면에서 읽은 보상 줄에 대해서는 거래 검색을 자동으로 보내지 않습니다.",
+  "On the game's Currency tab: the price of each stack in its cell, and the total.":
+    "게임의 화폐 탭에서: 각 중첩의 가격을 칸에, 그리고 합계를 표시합니다.",
+  "Each screen read needs its own key press. The labels hide as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Press the shortcut again to read the page again.":
+    "화면을 읽을 때마다 키를 따로 눌러야 합니다. 키를 누르거나 클릭하거나 스크롤하거나 게임을 떠나면 바로, 늦어도 10초 뒤에 표시가 사라집니다. 페이지를 다시 읽으려면 단축키를 다시 누르세요.",
+  "{n} fetched listings had no usable price and were omitted.":
+    "가져온 매물 중 {n}개는 쓸 수 있는 가격이 없어 제외했습니다.",
+  "{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.":
+    "표시 {shown}개 · 화폐로 제외 {hidden}개 · 가져온 ID {fetched}개. 필터를 적용한 시장 전체 수는 알 수 없으며, 결과가 일부일 수 있습니다.",
+  "Quality, sockets and augments — simulated effects and limits": "퀄리티, 홈, 증강물 — 시뮬레이션한 효과와 한도",
+  "Definitions include legacy items; availability depends on your league. A missing price does not establish removal.":
+    "정의에는 예전 아이템도 포함되며, 얻을 수 있는지는 리그에 따라 다릅니다. 가격이 없다고 해서 삭제되었다는 뜻은 아닙니다.",
+  "Crafting material": "제작 재료",
+  "Item skill levels and bases": "아이템 스킬 레벨과 베이스",
+  "Kalguuran gem levels": "칼구르 젬 레벨",
+  "Specialised and destructive previews": "특수 및 파괴 가능 미리보기",
+  "Gem sockets and quality": "젬 홈과 퀄리티",
+  "Vaal quality infusers": "바알 퀄리티 주입기",
+  "Sockets and tablets": "홈과 서판",
+  "Catalysts": "기폭제",
+  "Augments": "증강물",
+  "Simulation assumptions — never read from the game": "시뮬레이션 가정 — 게임에서 읽은 것이 아님",
+  "Socket limit": "홈 한도",
+  "Empty sockets": "빈 홈",
+  "Assume item restrictions and character-wide augment limits allow this insertion":
+    "아이템 제한과 캐릭터 전체 증강물 한도가 이 장착을 허용한다고 가정",
+  "Assume the required Anvil recipe is unlocked": "필요한 모루 제작법이 해금되었다고 가정",
+  "These inputs only change the preview. They do not change your item or send an action to the game.":
+    "이 입력은 미리보기만 바꿉니다. 아이템을 바꾸거나 게임에 동작을 보내지 않습니다.",
+  "Eligible": "가능",
+  "Not eligible": "불가능",
+  "Conditional: required state is not in this copy": "조건부: 필요한 상태가 이 복사본에 없습니다",
+  "Recipe: {list}": "제작법: {list}",
+  "Total per use: {cost}": "사용당 합계: {cost}",
+  "unavailable — price missing": "알 수 없음 — 가격 없음",
+  "The previous catalyst quality type is replaced; it is not stacked.":
+    "이전 기폭제 퀄리티 유형은 대체되며 중첩되지 않습니다.",
+  "LazyPoe2 doesn't know this item's base type, so no search was sent.":
+    "LazyPoe2가 이 아이템의 베이스 유형을 알지 못해 검색을 보내지 않았습니다.",
+  "Crafting isn't shown for relics.": "유물에는 제작이 표시되지 않습니다.",
+  "Mirrored or Sanctified items cannot be modified.": "복제되거나 축성된 아이템은 변경할 수 없습니다.",
+  "Requires an uncorrupted identified Kalguuran Skill Gem.": "타락하지 않고 확인된 칼구르 스킬 젬이 필요합니다.",
+  "Upgrades a Kalguuran Skill Gem to Level {level}.": "칼구르 스킬 젬을 {level}레벨로 업그레이드합니다.",
+  "An unaugmented current gem level is not established. One selected Flux per use; no numeric skill effects are inferred.":
+    "증강을 뺀 현재 젬 레벨이 확인되지 않았습니다. 사용할 때마다 고른 유동체 하나를 쓰며, 스킬의 수치 효과는 추정하지 않습니다.",
+  "The gem is already at or above the Flux target level.": "젬이 이미 유동체의 목표 레벨 이상입니다.",
+  "Kalguuran gem level: {from} → {to}.": "칼구르 젬 레벨: {from} → {to}.",
+  "One selected Flux. Support sockets and quality are preserved; skill-specific stat changes are not recalculated.":
+    "고른 유동체 하나를 씁니다. 보조 홈과 퀄리티는 유지되며, 스킬별 수치 변화는 다시 계산하지 않습니다.",
+  "Requires modifiable equipment with granted skills, not a loose gem.":
+    "낱개 젬이 아니라 스킬을 부여하는 변경 가능한 장비가 필요합니다.",
+  "Upgrades the skills granted by an item to Level 20.": "아이템이 부여하는 스킬을 20레벨로 업그레이드합니다.",
+  "Granted skill identities and levels were not recognised in this copy. One Perfect Flux per use.":
+    "이 복사본에서 부여된 스킬과 레벨을 인식하지 못했습니다. 사용할 때마다 완벽한 유동체 하나를 씁니다.",
+  "No recognised granted skill is below Level 20.": "20레벨 미만인 부여 스킬이 인식되지 않았습니다.",
+  "Upgrades inherent skills to Level 20.": "고유의 부여 스킬을 20레벨로 업그레이드합니다.",
+  "The copied levels include an augmented/above-20 value; base and added skill levels cannot be separated safely.":
+    "복사된 레벨에 증강된 값이나 20을 넘는 값이 있어 기본 레벨과 추가 레벨을 안전하게 나눌 수 없습니다.",
+  "{skill}: Level {level} → 20": "{skill}: 레벨 {level} → 20",
+  "One Perfect Flux. Skill-specific numeric effects are not recalculated.":
+    "완벽한 유동체 하나를 씁니다. 스킬별 수치 효과는 다시 계산하지 않습니다.",
+  "Corrupted items cannot be Runeforged.": "타락한 아이템은 룬벼림할 수 없습니다.",
+  "Transforms the equipment base at the Verisium Anvil.": "베리시움 모루에서 장비의 베이스를 바꿉니다.",
+  "No single verified recipe matches this base. Unique upgrades, special materials and bench state are not inferred.":
+    "이 베이스와 맞는 확인된 단일 제작법이 없습니다. 고유 아이템 업그레이드, 특수 재료, 작업대 상태는 추정하지 않습니다.",
+  "Copied item class does not match this base transformation.": "복사한 아이템 종류가 이 베이스 변환과 맞지 않습니다.",
+  "Verified transformation: {from} → {to}.": "확인된 변환: {from} → {to}.",
+  "The listed materials are the verified recipe cost. Bench unlock is only an entered assumption. Final values with local modifiers/quality and random unique variants are not recalculated or asserted.":
+    "표시된 재료는 확인된 제작법의 비용입니다. 작업대 해금은 입력한 가정일 뿐입니다. 자체 속성/퀄리티를 포함한 최종 수치와 무작위 고유 아이템 변형은 다시 계산하거나 단정하지 않습니다.",
+  "Requires a copied Skill Gem, not a support, uncut gem or granted skill.":
+    "보조 젬, 미가공 젬, 부여된 스킬이 아니라 복사한 스킬 젬이 필요합니다.",
+  "Corrupted gems cannot use this currency.": "타락한 젬에는 이 화폐를 쓸 수 없습니다.",
+  "Gem quality is already at or above 20%.": "젬 퀄리티가 이미 20% 이상입니다.",
+  "Gem quality: {from}% → {to}%.": "젬 퀄리티: {from}% → {to}%.",
+  "One Gemcutter's Prism. This does not recalculate the skill-specific quality bonus.":
+    "세공사의 프리즘 하나를 씁니다. 스킬별 퀄리티 보너스는 다시 계산하지 않습니다.",
+  "Sets the Skill Gem to {count} Support Gem Sockets.": "스킬 젬의 보조 젬 홈을 {count}개로 만듭니다.",
+  "Current support socket count is not present in this copy. One orb per use.":
+    "현재 보조 홈 수가 이 복사본에 없습니다. 사용할 때마다 오브 하나를 씁니다.",
+  "This gem already has at least the target number of support sockets.":
+    "이 젬의 보조 홈 수가 이미 목표 이상입니다.",
+  "Support Gem Sockets: {from} → {to}.": "보조 젬 홈: {from} → {to}.",
+  "One selected Jeweller's Orb; support sockets are distinct from equipment Augment Sockets.":
+    "고른 쥬얼러 오브 하나를 씁니다. 보조 홈은 장비의 증강물 홈과 다릅니다.",
+  "This item is already Corrupted.": "이 아이템은 이미 타락했습니다.",
+  "This Infuser targets a different item class.": "이 주입기는 다른 아이템 종류용입니다.",
+  "Raises quality beyond maximum, with a chance of Corrupting the item.":
+    "퀄리티를 최대치보다 높이며, 아이템이 타락할 확률이 있습니다.",
+  "Copied quality and maximum quality must be established; one Infuser per use.":
+    "복사한 퀄리티와 퀄리티 최대치를 알아야 합니다. 사용할 때마다 주입기 하나를 씁니다.",
+  "Infusers require quality at or above maximum quality.": "주입기를 쓰려면 퀄리티가 최대치 이상이어야 합니다.",
+  "The additional 10% quality ceiling is reached.": "추가 퀄리티 10% 한도에 도달했습니다.",
+  "Quality improves above {from}%, up to {to}%; the item may become Corrupted.":
+    "퀄리티가 {from}%보다 높아져 최대 {to}%까지 오르며, 아이템이 타락할 수 있습니다.",
+  "One Infuser. This is a conservative possible range, not a per-use roll table. Quality increment and corruption probabilities are not asserted.":
+    "주입기 하나를 씁니다. 이것은 신중하게 잡은 가능한 범위이며 사용당 확률표가 아닙니다. 퀄리티 상승폭과 타락 확률은 단정하지 않습니다.",
+  "Corrupted items cannot receive catalyst quality.": "타락한 아이템에는 기폭제 퀄리티를 넣을 수 없습니다.",
+  "Item class is unknown.": "아이템 종류를 알 수 없습니다.",
+  "This catalyst targets a different item class.": "이 기폭제는 다른 아이템 종류용입니다.",
+  "This quality type is already at its maximum.": "이 퀄리티 유형은 이미 최대입니다.",
+  "One catalyst per use.": "사용할 때마다 기폭제 하나를 씁니다.",
+  "Other quality types are replaced, not added together.": "다른 퀄리티 유형은 더해지지 않고 대체됩니다.",
+  "Maximum quality is not established for this copy.": "이 복사본의 퀄리티 최대치가 확인되지 않았습니다.",
+  "LazyPoe2 doesn't recognise the copied item's quality type in this language, so it can't tell whether this catalyst adds to it or replaces it: enter the quality you see in the game after it.":
+    "LazyPoe2가 이 언어로 복사한 아이템의 퀄리티 유형을 인식하지 못해, 이 기폭제가 더해지는지 대체하는지 알 수 없습니다. 사용한 뒤 게임에 표시되는 퀄리티를 입력하세요.",
+  "Maximum quality: {quality}%.": "퀄리티 최대치: {quality}%.",
+  "Exact per-use increase and numerical modifier recalculation are not modelled.":
+    "사용당 정확한 상승폭과 속성 수치의 재계산은 다루지 않습니다.",
+  "This tablet is already Corrupted.": "이 서판은 이미 타락했습니다.",
+  "Ancient Infuser targets a Tablet, not equipment sockets.": "고대 주입기는 장비 홈이 아니라 서판에 사용합니다.",
+  "Modifies the Tablet unpredictably and Corrupts it.": "서판을 예측할 수 없게 변경하고 타락시킵니다.",
+  "One Ancient Infuser. Exact random outcome and weights are unavailable; this operation is only a preview.":
+    "고대 주입기 하나를 씁니다. 정확한 무작위 결과와 가중치는 알 수 없으며, 이 작업은 미리보기일 뿐입니다.",
+  "Corrupted items cannot receive an Artificer's Orb.": "타락한 아이템에는 숙련공의 오브를 쓸 수 없습니다.",
+  "This item class cannot receive this socket currency.": "이 아이템 종류에는 이 홈 화폐를 쓸 수 없습니다.",
+  "This item cannot gain Augment Sockets.": "이 아이템에는 증강물 홈을 추가할 수 없습니다.",
+  "The assumed socket limit is already reached.": "가정한 홈 한도에 이미 도달했습니다.",
+  "Under the usual limit for this type of item: {from} → {to} Augment Sockets.":
+    "이 아이템 유형의 일반적인 한도 기준: 증강물 홈 {from} → {to}.",
+  "Consumes one Artificer's Orb in the simulation. The limit comes from player guides, not from the game: an Exceptional item may have one more.":
+    "시뮬레이션에서 숙련공의 오브 하나를 씁니다. 한도는 게임이 아니라 플레이어 가이드에서 가져온 것입니다. 특출난 아이템은 하나 더 가질 수 있습니다.",
+  "It already has the usual number of Augment Sockets for this type of item, from player guides. An Exceptional item may have one more: change the limit if yours can.":
+    "플레이어 가이드에 따르면 이 아이템 유형의 일반적인 증강물 홈 수를 이미 채웠습니다. 특출난 아이템은 하나 더 가질 수 있으니, 내 아이템이 그렇다면 한도를 바꾸세요.",
+  "Filled in with the usual limit for this type of item, from player guides. An Exceptional item may have one more: change it if yours does.":
+    "플레이어 가이드에 따른 이 아이템 유형의 일반적인 한도로 채웠습니다. 특출난 아이템은 하나 더 가질 수 있으니, 내 아이템이 그렇다면 바꾸세요.",
+  "No limit is established for this item, so nothing is filled in: enter it if you know it.":
+    "이 아이템의 한도는 확인되지 않아 비워 두었습니다. 알고 있다면 입력하세요.",
+  "Under the entered socket-limit assumption: {from} → {to} Augment Sockets.":
+    "입력한 홈 한도 가정 기준: 증강물 홈 {from} → {to}.",
+  "Consumes one Artificer's Orb in the simulation. The base/unique limit is a user-entered assumption, not a value read from the game.":
+    "시뮬레이션에서 숙련공의 오브 하나를 씁니다. 베이스/고유 아이템 한도는 게임에서 읽은 값이 아니라 사용자가 입력한 가정입니다.",
+  "Adds one Augment Socket if the item's socket limit allows it.":
+    "아이템의 홈 한도가 허용하면 증강물 홈 하나를 추가합니다.",
+  "unknown": "알 수 없음",
+  "The current base/unique socket limit is not established; no guaranteed new socket count is asserted.":
+    "현재 베이스/고유 아이템의 홈 한도가 확인되지 않아 새 홈 수를 보장하지 않습니다.",
+  "One Artificer's Orb per use.": "사용할 때마다 숙련공의 오브 하나를 씁니다.",
+  "No verified crafting definition is available.": "확인된 제작 정의가 없습니다.",
+  "Augment insertion requires a known equipment class.": "증강물을 장착하려면 장비 종류를 알아야 합니다.",
+  "No target-specific effect has been verified for this item class.": "이 아이템 종류에 대해 확인된 효과가 없습니다.",
+  "This item has no Augment Socket.": "이 아이템에는 증강물 홈이 없습니다.",
+  "The assumed empty-socket count is inconsistent with the copied socket count.":
+    "가정한 빈 홈 수가 복사한 홈 수와 맞지 않습니다.",
+  "Under the entered assumptions: consumes one empty socket and one augment. Existing augment effects are preserved. Socket-Bound/character limits were supplied as checked assumptions; Bonded effects and numeric recomputation are not automatically applied.":
+    "입력한 가정 기준: 빈 홈 하나와 증강물 하나를 씁니다. 기존 증강물 효과는 유지됩니다. 홈 귀속/캐릭터 한도는 확인한 가정으로 입력된 것이며, 결속됨 효과와 수치 재계산은 자동으로 적용되지 않습니다.",
+  "One augment per insertion. Copied S markers do not establish empty slots, installed identities, Socket-Bound state or character-wide limits. Insertion/replacement eligibility and removal of old effects remain conditional. Bonded effects are not included automatically.":
+    "장착할 때마다 증강물 하나를 씁니다. 복사한 S 표시로는 빈 홈, 장착된 증강물, 홈 귀속 상태, 캐릭터 전체 한도를 알 수 없습니다. 장착/교체 가능 여부와 이전 효과의 제거는 조건부로 남습니다. 결속됨 효과는 자동으로 포함되지 않습니다.",
+  "One selected currency per use. Random result, tier changes and weights are not predicted. Preview only; the copied item is not changed.":
+    "사용할 때마다 고른 화폐 하나를 씁니다. 무작위 결과, 등급 변화, 가중치는 예측하지 않습니다. 미리보기일 뿐이며 복사한 아이템은 바뀌지 않습니다.",
+  "This preview does not permit modifying a Mirrored or Sanctified item.":
+    "이 미리보기는 복제되거나 축성된 아이템의 변경을 허용하지 않습니다.",
+  "Resistance Flux requires an uncorrupted Magic or Rare item.":
+    "저항 유동체에는 타락하지 않은 마법 또는 희귀 아이템이 필요합니다.",
+  "Modifier {index}: {from} Resistance → equivalent {to} Resistance":
+    "속성 {index}: {from} 저항 → 동등한 {to} 저항",
+  "Transforms an eligible resistance modifier to {type} Resistance.": "대상 저항 속성을 {type} 저항으로 바꿉니다.",
+  "One Flux per use. One eligible modifier is selected randomly. Exact equivalence, duplicate-group eligibility, output range and weights remain unestablished; numeric rolls are not copied blindly (Chaos can have different ranges).":
+    "사용할 때마다 유동체 하나를 씁니다. 대상 속성 하나가 무작위로 선택됩니다. 정확한 대응, 같은 그룹의 중복 가능 여부, 결과 범위, 가중치는 확인되지 않았으며, 수치를 그대로 옮기지 않습니다(카오스는 범위가 다를 수 있습니다).",
+  "Requires a Corrupted target.": "타락한 대상이 필요합니다.",
+  "Wrong target: corrupted Skill Gem versus corrupted equipment/jewel.":
+    "대상이 잘못되었습니다: 타락한 스킬 젬용과 타락한 장비/주얼용이 다릅니다.",
+  "Possible branches: the target is modified unpredictably, or it is destroyed.":
+    "가능한 결과: 대상이 예측할 수 없게 변경되거나 파괴됩니다.",
+  "Requires a Unique equipment item or jewel.": "고유 장비 아이템 또는 주얼이 필요합니다.",
+  "A Corrupted Vaal Unique can replace up to two modifiers; other Uniques become a Corrupted Unique of the same item class.":
+    "타락한 바알 고유 아이템은 속성을 최대 두 개까지 교체할 수 있고, 다른 고유 아이템은 같은 종류의 타락한 고유 아이템이 됩니다.",
+  "Vaal-Unique culture identity is not present in the clipboard model; the applicable branch cannot be established.":
+    "클립보드 정보에는 바알 고유 아이템인지 나타나지 않아 어느 결과에 해당하는지 알 수 없습니다.",
+  "Requires Corrupted Rare Jewellery.": "타락한 희귀 장신구가 필요합니다.",
+  "Adds a kill-threshold stage. On completion a random modifier is downgraded and other numeric modifier values improve.":
+    "처치 수 목표 단계를 추가합니다. 완료하면 무작위 속성 하나의 등급이 내려가고 다른 속성의 수치가 좋아집니다.",
+  "Existing Siphoner/kill progress is not established; no immediate removal or numeric upgrade is asserted.":
+    "기존 흡수 장치/처치 진행도가 확인되지 않아, 즉시 제거되거나 수치가 오른다고 단정하지 않습니다.",
+  "Requires a Corrupted Rare item of this sacrifice currency's target class.":
+    "이 희생 화폐의 대상 종류에 맞는 타락한 희귀 아이템이 필요합니다.",
+  "Upgrades an eligible Corruption Enchantment and removes one random modifier.":
+    "대상 타락 인챈트를 업그레이드하고 무작위 속성 하나를 제거합니다.",
+  "Enchantment identity, upgrade ceiling and removable-mod eligibility are not established; this is not an assertion that the copied item can use it.":
+    "인챈트의 종류, 업그레이드 한도, 제거할 수 있는 속성이 확인되지 않았으므로, 복사한 아이템에 쓸 수 있다고 단정하지 않습니다.",
+  "Requires non-Unique, uncorrupted equipment.": "고유가 아니고 타락하지 않은 장비가 필요합니다.",
+  "Creates a separate Mirrored copy; the original stays unchanged. The copy cannot use ordinary modification currencies.":
+    "별도의 복제본을 만들며 원본은 그대로 유지됩니다. 복제본에는 일반적인 변경 화폐를 쓸 수 없습니다.",
+  "One Mirror. Installed non-Socket-Bound augments are not copied. Copied socket markers do not establish retained Socket-Bound identities; a complete output item is not fabricated.":
+    "거울 하나를 씁니다. 장착된 증강물 중 홈 귀속이 아닌 것은 복사되지 않습니다. 복사한 홈 표시로는 유지되는 홈 귀속 증강물을 알 수 없으므로, 완성된 결과 아이템을 지어내지 않습니다.",
+  "An unmodifiable Corrupted item is not a supported Lock target.":
+    "변경할 수 없는 타락한 아이템에는 히네코라의 머리카락을 쓸 수 없습니다.",
+  "Enables an in-game preview of the next currency result; any modification removes that ability.":
+    "다음 화폐의 결과를 게임에서 미리 볼 수 있게 합니다. 아이템이 변경되면 이 능력은 사라집니다.",
+  "One Lock. The game-only future random result and existing Lock state are unavailable from this copy, so this app cannot reveal or calculate that result.":
+    "히네코라의 머리카락 하나를 씁니다. 게임만 아는 미래의 무작위 결과와 기존 상태는 이 복사본에 없으므로, 이 앱은 그 결과를 보여 주거나 계산할 수 없습니다.",
+  "Requires equipment containing augments.": "증강물이 들어 있는 장비가 필요합니다.",
+  "No Augment Socket on this item.": "이 아이템에는 증강물 홈이 없습니다.",
+  "Destroys the equipment and returns only non-Socket-Bound installed augments.":
+    "장비를 파괴하고 홈 귀속이 아닌 장착된 증강물만 돌려줍니다.",
+  "One Extraction Orb. Installed identities/Socket-Bound state are not in the copied S markers, so no recoverable list or value is guessed.":
+    "추출의 오브 하나를 씁니다. 복사한 S 표시에는 장착된 증강물과 홈 귀속 상태가 없으므로 회수할 목록이나 가치를 추측하지 않습니다.",
+  "Requires an identified Soul Core; other Augment types are not inferred to be Soul Cores.":
+    "확인된 영혼 핵이 필요합니다. 다른 증강물 유형을 영혼 핵으로 추정하지 않습니다.",
+  "Possible branches: the Soul Core changes unpredictably, or is destroyed.":
+    "가능한 결과: 영혼 핵이 예측할 수 없게 바뀌거나 파괴됩니다.",
+  "Fire": "화염",
+  "Cold": "냉기",
+  "Lightning": "번개",
+  "Adds quality that enhances Life modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 생명력 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Mana modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 마나 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Armour, Evasion and Energy Shield modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 방어도, 회피, 에너지 보호막 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Physical modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 물리 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Fire modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 화염 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Cold modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 냉기 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Lightning modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 번개 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Chaos modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 카오스 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Attack modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 공격 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Caster modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 시전자 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Speed modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 속도 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Attribute modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 능력치 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Minion modifiers on a ring or amulet Replaces other quality types":
+    "반지 또는 목걸이의 소환수 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Life modifiers on a jewel Replaces other quality types":
+    "주얼의 생명력 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Mana modifiers on a jewel Replaces other quality types":
+    "주얼의 마나 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Armour, Evasion and Energy Shield modifiers on a jewel Replaces other quality types":
+    "주얼의 방어도, 회피, 에너지 보호막 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Physical modifiers on a jewel Replaces other quality types":
+    "주얼의 물리 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Fire modifiers on a jewel Replaces other quality types":
+    "주얼의 화염 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Cold modifiers on a jewel Replaces other quality types":
+    "주얼의 냉기 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Lightning modifiers on a jewel Replaces other quality types":
+    "주얼의 번개 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Chaos modifiers on a jewel Replaces other quality types":
+    "주얼의 카오스 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Attack modifiers on a jewel Replaces other quality types":
+    "주얼의 공격 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Caster modifiers on a jewel Replaces other quality types":
+    "주얼의 시전자 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Speed modifiers on a jewel Replaces other quality types":
+    "주얼의 속도 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Attribute modifiers on a jewel Replaces other quality types":
+    "주얼의 능력치 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Adds quality that enhances Minion modifiers on a jewel Replaces other quality types":
+    "주얼의 소환수 속성을 강화하는 퀄리티를 추가합니다 다른 퀄리티 유형은 대체됩니다",
+  "Copied sockets: {count}. The current base/unique socket limit is not established; no guaranteed new socket count is asserted. One Artificer's Orb per use.":
+    "복사한 홈: {count}. 현재 베이스/고유 아이템의 홈 한도가 확인되지 않아 새 홈 수를 보장하지 않습니다. 사용할 때마다 숙련공의 오브 하나를 씁니다.",
+  "Martial Weapon": "무술 무기",
+  "Caster Weapon": "시전자 무기",
+  "Wand or Staff": "마법봉 또는 지팡이",
+  "Helmets": "투구",
+  "Body Armours": "갑옷",
+  "Gloves": "장갑",
+  "Boots": "장화",
+  "Shields": "방패",
+  "Sceptres": "셉터",
+  "Wands": "마법봉",
+  "Staves": "지팡이",
+  "Quarterstaves": "육척봉",
+  "Bows": "활",
+  "Crossbows": "쇠뇌",
+  "Spears": "창",
+  "Talismans": "부적",
+  "Daggers": "단검",
+  "Bucklers": "버클러",
+  "A Desecrated modifier can't be fractured.": "훼손 속성은 분열시킬 수 없습니다.",
+  "A gem has no prefixes or suffixes: only the gem methods apply.":
+    "젬에는 접두어나 접미어가 없어 젬용 방법만 적용됩니다.",
+  "A shard isn't used on an item: a full stack turns into its orb.":
+    "조각은 아이템에 사용하지 않습니다. 가득 모으면 해당 오브로 바뀝니다.",
+  "A simulation on a copy of the item: nothing is done in the game. You choose the result of each step.":
+    "아이템 복사본에서 하는 시뮬레이션으로, 게임에서는 아무 일도 일어나지 않습니다. 각 단계의 결과는 직접 고릅니다.",
+  "A support gem, socketed into a skill gem in the game: it doesn't change the item shown here.":
+    "게임에서 스킬 젬에 장착하는 보조 젬이며, 여기 표시된 아이템은 바꾸지 않습니다.",
+  "A Vaal Orb can corrupt a gem too, but its results on gems aren't in LazyPoe2's data: it can't be simulated.":
+    "바알 오브는 젬도 타락시킬 수 있지만, 젬에 대한 결과가 LazyPoe2의 데이터에 없어 시뮬레이션할 수 없습니다.",
+  "Instilling": "주입",
+  "Three Liquid Emotions, placed in order, instil an amulet with a passive skill.":
+    "액체 감정 세 개를 순서대로 놓으면 목걸이에 패시브 스킬이 주입됩니다.",
+  "Done at the Withered Willow in the game. A passive skill you have already allocated yourself doesn't count a second time.":
+    "게임의 시든 버드나무에서 합니다. 이미 직접 할당한 패시브 스킬은 두 번 적용되지 않습니다.",
+  "A Corrupted amulet can't be instilled, according to three player guides. LazyPoe2 found no official text stating it.":
+    "플레이어 가이드 세 곳에 따르면 타락한 목걸이에는 주입할 수 없습니다. LazyPoe2는 이를 밝힌 공식 글을 찾지 못했습니다.",
+  "A Mirrored or Sanctified amulet can't be instilled, according to a recent player guide. LazyPoe2 found no official text stating it.":
+    "최근 플레이어 가이드에 따르면 복제되거나 축성된 목걸이에는 주입할 수 없습니다. LazyPoe2는 이를 밝힌 공식 글을 찾지 못했습니다.",
+  "Only amulets can be instilled, and Raven-Touched items: this copy doesn't say it is one.":
+    "목걸이와 큰까마귀의 손길에 닿은 아이템에만 주입할 수 있습니다. 이 복사본에는 그런 아이템이라는 표시가 없습니다.",
+  "Not established: LazyPoe2 found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.":
+    "확인되지 않음: 타락, 복제, 축성되었거나 미확인인 아이템에 아직 주입할 수 있는지 밝힌 공식 글을 LazyPoe2는 찾지 못했습니다. 시뮬레이션에서는 해 볼 수 있으니, 무언가를 쓰기 전에 게임에서 확인하세요.",
+  "Alone, it only changes jewels. On this item, three emotions instil a passive skill: see Instilling.":
+    "하나만으로는 주얼에만 작용합니다. 이 아이템에는 감정 세 개로 패시브 스킬을 주입합니다: 주입을 보세요.",
+  "Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. LazyPoe2 found no official text stating it.":
+    "추론이며 확인되지 않음: 더 가질 수 있다는 표시가 없으면 아이템의 주입된 패시브 스킬은 하나이므로, 여기서는 새것이 이전 것을 대체합니다. LazyPoe2는 이를 밝힌 공식 글을 찾지 못했습니다.",
+  "Emotions, in order: {first}, {second}, {third}": "감정 순서: {first}, {second}, {third}",
+  "This passive skill is already instilled on the item.": "이 패시브 스킬은 이미 아이템에 주입되어 있습니다.",
+  "Which instilled passive skill does it replace?": "주입된 패시브 스킬 중 어느 것을 대체하나요?",
+  "Instilling (amulets)": "주입 (목걸이)",
+  "Instilled now": "현재 주입됨",
+  "Not in LazyPoe2's data: its effect and its emotions aren't known.":
+    "LazyPoe2의 데이터에 없음: 효과와 감정을 알 수 없습니다.",
+  "Several passive skills have this name: the item doesn't say which one it has.":
+    "같은 이름의 패시브 스킬이 여러 개입니다. 아이템에는 어느 것인지 나와 있지 않습니다.",
+  "Which passive skill is instilled?": "어떤 패시브 스킬이 주입되어 있나요?",
+  "Search a passive skill, by name or effect…": "이름이나 효과로 패시브 스킬 검색…",
+  "Or place the emotions, in order, to see what they give: the order matters.":
+    "또는 감정을 순서대로 놓아 무엇이 나오는지 보세요. 순서가 중요합니다.",
+  "Click to take it out": "클릭하면 뺍니다",
+  "empty": "비어 있음",
+  "No passive skill takes these three emotions in this order. In another order, they give:":
+    "이 순서로 이 세 감정을 쓰는 패시브 스킬은 없습니다. 다른 순서로는 다음이 나옵니다:",
+  "No passive skill takes these three emotions, in any order.": "어떤 순서로도 이 세 감정을 쓰는 패시브 스킬은 없습니다.",
+  "{n} passive skills of {total}": "패시브 스킬 {total}개 중 {n}개",
+  "Not on the passive tree": "패시브 트리에 없음",
+  "Already on the item": "이미 아이템에 있음",
+  "Other order": "다른 순서",
+  "Show {n} more": "{n}개 더 보기",
+  "Recipes: GGG's own passive tree data {version}, of {date}. The game's text sets no condition on the amulet's rarity.":
+    "제작법: GGG의 패시브 트리 데이터 {version}, {date}. 게임의 텍스트에는 목걸이의 희귀도에 대한 조건이 없습니다.",
+  "Not established for this item": "이 아이템에 대해서는 확인되지 않음",
+  "An amulet: open Instilling, search a passive skill by name or effect, or place three Liquid Emotions in order to see what they give. Its emotions and their total price are shown, then Add this step puts it on the simulated amulet, in the place of the one already there.":
+    "목걸이: 주입을 열고 이름이나 효과로 패시브 스킬을 검색하거나, 액체 감정 세 개를 순서대로 놓아 무엇이 나오는지 보세요. 감정과 총 가격이 표시되며, 이 단계 추가를 누르면 시뮬레이션한 목걸이에 이미 있는 것 대신 들어갑니다.",
+  "Add this step": "이 단계 추가",
+  "Added": "추가됨",
+  "Added: {mod}": "추가됨: {mod}",
+  "Advanced Crafting": "고급 제작",
+  "Advanced Crafting: every crafting method, simulated on this item":
+    "고급 제작: 이 아이템으로 시뮬레이션하는 모든 제작 방법",
+  "All methods": "모든 방법",
+  "Alloys": "합금",
+  "Already at its best tier.": "이미 최고 등급입니다.",
+  "Amulets": "목걸이",
+  "Another modifier of the same family as the result would stay on the item.":
+    "결과와 같은 계열의 다른 속성이 아이템에 남게 됩니다.",
+  "Armour pieces": "방어구",
+  "Augment Sockets: {n}": "증강물 홈: {n}",
+  "Basic orbs": "기본 오브",
+  "Belts": "허리띠",
+  "Click each modifier to remove: one material for each": "제거할 속성을 각각 클릭하세요: 하나마다 재료 하나",
+  "Click the modifier that gets fractured": "분열되는 속성을 클릭하세요",
+  "Click the modifier to remove": "제거할 속성을 클릭하세요",
+  "Click the modifier to upgrade by one tier": "한 등급 올릴 속성을 클릭하세요",
+  "Click the suffix to remove: the Bloodmark takes its place": "제거할 접미어를 클릭하세요: 피의 징표가 그 자리에 들어갑니다",
+  "Click the tier obtained. T1 is the best.": "나온 등급을 클릭하세요. T1이 최고입니다.",
+  "Method 1 needs a Normal, Magic or Rare item that can become Rare, on a base LazyPoe2 knows.":
+    "방법 1에는 LazyPoe2가 아는 베이스의, 희귀가 될 수 있는 일반, 마법 또는 희귀 아이템이 필요합니다.",
+  "Choose BIG MOD 1 and BIG MOD 2: the others are optional.":
+    "BIG MOD 1과 BIG MOD 2를 고르세요. 나머지는 선택 사항입니다.",
+  "{slot}: this modifier can't be on this base.": "{slot}: 이 속성은 이 베이스에 붙을 수 없습니다.",
+  "{slot}: a Desecrated-only modifier can only be FINAL MOD.":
+    "{slot}: 훼손 전용 속성은 FINAL MOD로만 쓸 수 있습니다.",
+  "{slot}: the tiers accepted need an item of level {need} or more, this one is level {level}.":
+    "{slot}: 허용한 등급에는 레벨 {need} 이상의 아이템이 필요하며, 이 아이템은 레벨 {level}입니다.",
+  "{slot} and {other} can't be on the same item: their modifiers exclude each other.":
+    "{slot} 및 {other}: 두 속성은 서로 배타적이라 같은 아이템에 함께 있을 수 없습니다.",
+  "{n} prefixes wanted: this item holds {max} at most.":
+    "원하는 접두어가 {n}개입니다: 이 아이템은 최대 {max}개까지 가집니다.",
+  "{n} suffixes wanted: this item holds {max} at most.":
+    "원하는 접미어가 {n}개입니다: 이 아이템은 최대 {max}개까지 가집니다.",
+  "{slot}: a Perfect Orb of Augmentation only gives level {min} or more, so never {tiers}.":
+    "{slot}: 완벽한 확장의 오브는 레벨 {min} 이상만 주므로 {tiers} 등급은 절대 나오지 않습니다.",
+  "{slot}: a Perfect Orb of Augmentation only gives level {min} or more, so none of the tiers accepted. The plan uses a lower orb.":
+    "{slot}: 완벽한 확장의 오브는 레벨 {min} 이상만 주므로 허용한 등급이 하나도 나오지 않습니다. 계획에는 더 낮은 오브를 씁니다.",
+  "{slot}: Perfect Regal, Exalted and Chaos Orbs only give level {min} or more, so never {tiers}.":
+    "{slot}: 완벽한 제왕, 엑잘티드, 카오스 오브는 레벨 {min} 이상만 주므로 {tiers} 등급은 절대 나오지 않습니다.",
+  "{slot}: Perfect Regal, Exalted and Chaos Orbs only give level {min} or more, so none of the tiers accepted. The plan uses lower orbs.":
+    "{slot}: 완벽한 제왕, 엑잘티드, 카오스 오브는 레벨 {min} 이상만 주므로 허용한 등급이 하나도 나오지 않습니다. 계획에는 더 낮은 오브를 씁니다.",
+  "Which modifier goes when several share the lowest level isn't confirmed: LazyPoe2 counts it as random.":
+    "가장 낮은 레벨이 여러 개일 때 어느 속성이 제거되는지는 확인되지 않았습니다. LazyPoe2는 무작위로 계산합니다.",
+  "Not confirmed: that Omen of Whittling and an Erasure omen work together. LazyPoe2 combines both texts: the lowest level modifier of that side.":
+    "확인되지 않음: 절사의 징조와 말소의 징조가 함께 작용하는지. LazyPoe2는 두 설명을 합칩니다: 해당 쪽에서 레벨이 가장 낮은 속성.",
+  "The chart hides a Desecrated modifier to fracture at 1 in 3. Since patch 1.0 it doesn't count any more, so this plan adds three fillers, skips step 4 and fractures at 1 in 4.":
+    "이 도표는 훼손 속성을 숨겨 1/3 확률로 분열시킵니다. 1.0 패치 이후로는 그 속성을 세지 않으므로, 이 계획은 채움용 속성 세 개를 추가하고 4단계를 건너뛰어 1/4 확률로 분열시킵니다.",
+  "BIG MOD 1, at a tier you accept.": "허용한 등급의 BIG MOD 1.",
+  "Nothing to redo: any modifier will do as a filler.": "다시 할 필요 없음: 채움용으로는 어떤 속성이든 괜찮습니다.",
+  "Cheaper, and enough for a filler.": "더 싸고, 채움용으로는 충분합니다.",
+  "One of these, at a tier you accept: {slots}.": "허용한 등급으로 다음 중 하나: {slots}.",
+  "An Orb of Annulment is left. It picks at random among what it can remove: this is where luck decides.":
+    "소멸의 오브만 남습니다. 제거할 수 있는 것 중 무작위로 고르므로 여기서는 운에 달렸습니다.",
+  "It can't remove another modifier. Check first that the omen is active in the game.":
+    "다른 속성은 제거할 수 없습니다. 먼저 게임에서 징조가 활성화되어 있는지 확인하세요.",
+  "If a wanted modifier goes, the plan looks for it again. If it is BIG MOD 2, the craft goes back to step 7.":
+    "원하는 속성이 사라지면 계획이 다시 찾습니다. BIG MOD 2가 사라지면 제작은 7단계로 돌아갑니다.",
+  "A free slot for FINAL MOD, and every other modifier untouched.":
+    "FINAL MOD를 위한 빈 자리가 생기고 다른 속성은 그대로입니다.",
+  "FINAL MOD if it is offered. Otherwise the highest level T1 modifier you don't want: it is the lock.":
+    "제시되면 FINAL MOD. 아니면 원하지 않는 T1 속성 중 레벨이 가장 높은 것: 이것이 잠금입니다.",
+  "BIG MOD 1 comes first: it is the one to fracture.": "BIG MOD 1이 먼저입니다: 분열시킬 속성입니다.",
+  "Method 1 has no safe advice for the item as it is now. Go on by hand below: the plan follows as soon as the item changes.":
+    "방법 1은 지금 상태의 아이템에 대해 안전한 조언이 없습니다. 아래에서 직접 진행하세요. 아이템이 바뀌면 계획이 바로 따라갑니다.",
+  "Every modifier you wanted is on the item. Method 1 stops here.":
+    "원하던 속성이 모두 아이템에 있습니다. 방법 1은 여기서 끝납니다.",
+  "Other modifiers are left on the item. They aren't part of your goal, and removing one at random could cost a wanted one.":
+    "아이템에 다른 속성이 남아 있습니다. 목표에는 없는 것이며, 무작위로 하나를 제거하면 원하는 속성을 잃을 수 있습니다.",
+  "Optional: removes the Desecrated modifier left, and nothing else.": "선택 사항: 남아 있는 훼손 속성만 제거합니다.",
+  "The value of BIG MOD 1 isn't known here. If it isn't the highest in the game, reroll it before the fracture: a Divine Orb no longer changes it afterwards.":
+    "BIG MOD 1의 수치를 여기서는 알 수 없습니다. 게임에서 최고 수치가 아니라면 분열 전에 다시 굴리세요. 분열 후에는 신성한 오브로 바꿀 수 없습니다.",
+  "BIG MOD 1 isn't at its highest value. If you want better, reroll it before the fracture: a Divine Orb no longer changes it afterwards.":
+    "BIG MOD 1이 최고 수치가 아닙니다. 더 좋은 것을 원하면 분열 전에 다시 굴리세요. 분열 후에는 신성한 오브로 바꿀 수 없습니다.",
+  "The item has to be Magic first. This orb adds one modifier, which can already be BIG MOD 1.":
+    "먼저 아이템이 마법이어야 합니다. 이 오브는 속성 하나를 추가하며, 그것이 바로 BIG MOD 1일 수도 있습니다.",
+  "Any other result is fine: the next step deals with it.": "다른 결과도 괜찮습니다: 다음 단계에서 처리합니다.",
+  "Only a Rare item can be fractured. The chart doesn't show it: a Regal Orb makes the item Rare and adds a first filler.":
+    "희귀 아이템만 분열시킬 수 있습니다. 도표에는 없지만 제왕의 오브로 아이템을 희귀로 만들고 첫 채움용 속성을 추가합니다.",
+  "A Rare item with BIG MOD 1 and a filler.": "BIG MOD 1과 채움용 속성 하나가 있는 희귀 아이템.",
+  "On a Magic item, Augmentation then Annulment is a cheaper way to look for a modifier than Perfect Chaos or Exalted Orbs. It stops working once the item is Rare.":
+    "마법 아이템에서는 확장의 오브 다음 소멸의 오브가 완벽한 카오스나 엑잘티드 오브보다 속성을 찾는 더 싼 방법입니다. 아이템이 희귀가 되면 더 이상 쓸 수 없습니다.",
+  "Remove the result with an Orb of Annulment and try again.": "소멸의 오브로 결과를 제거하고 다시 시도하세요.",
+  "Surer: only the side BIG MOD 1 needs.": "더 확실함: BIG MOD 1에 필요한 쪽만.",
+  "Another modifier takes the place of BIG MOD 1: it has to go before you try again.":
+    "다른 속성이 BIG MOD 1의 자리를 차지하고 있습니다. 다시 시도하기 전에 없애야 합니다.",
+  "The slot of BIG MOD 1 is free.": "BIG MOD 1의 자리가 비었습니다.",
+  "If the other modifier goes instead, use another Orb of Annulment.":
+    "다른 속성이 대신 사라지면 소멸의 오브를 하나 더 쓰세요.",
+  "Only adds on the side that is missing something.": "부족한 쪽에만 추가합니다.",
+  "There is a free slot: an Exalted Orb adds a modifier and removes nothing. Omen of Whittling comes later, it only acts on Chaos Orbs.":
+    "빈 자리가 있습니다. 엑잘티드 오브는 속성을 추가하고 아무것도 제거하지 않습니다. 절사의 징조는 카오스 오브에만 작용하므로 나중에 씁니다.",
+  "The plan fills the free slots first, then replaces what you don't want.":
+    "계획은 먼저 빈 자리를 채운 다음 원하지 않는 것을 교체합니다.",
+  "No slot is free for what is missing. With Omen of Whittling, a Chaos Orb removes the lowest level modifier (its level, not its tier), then adds another.":
+    "부족한 것이 들어갈 빈 자리가 없습니다. 절사의 징조가 있으면 카오스 오브가 레벨이 가장 낮은 속성(등급이 아니라 레벨)을 제거하고 다른 것을 추가합니다.",
+  "What would go now is a modifier you don't want.": "지금 제거될 것은 원하지 않는 속성입니다.",
+  "Alone, Omen of Whittling could remove {slots}: the Erasure omen keeps it to the other side.":
+    "절사의 징조만 쓰면 {slots}도 제거될 수 있습니다. 말소의 징조가 다른 쪽으로 제한합니다.",
+  "Alone, Omen of Whittling would act where nothing is missing: the Erasure omen points it to the right side.":
+    "절사의 징조만 쓰면 부족한 것이 없는 쪽에 작용합니다. 말소의 징조가 맞는 쪽으로 향하게 합니다.",
+  "Read the plan again before each Chaos Orb: the lowest level modifier may be another one.":
+    "카오스 오브를 쓸 때마다 먼저 계획을 다시 읽으세요. 레벨이 가장 낮은 속성이 달라졌을 수 있습니다.",
+  "Don't use Omen of Whittling now: it could remove {slots}, which has the lowest level or shares it.":
+    "지금은 절사의 징조를 쓰지 마세요. 레벨이 가장 낮거나 같은 {slots}도 제거될 수 있습니다.",
+  "Omen of Whittling wouldn't remove a modifier that is in the way now.":
+    "지금 절사의 징조를 써도 방해되는 속성은 제거되지 않습니다.",
+  "The level of one modifier isn't known: it may be the lowest too.":
+    "속성 하나의 레벨을 알 수 없습니다. 그것도 가장 낮을 수 있습니다.",
+  "A modifier you don't want goes, and an Exalted Orb can fill its slot.":
+    "원하지 않는 속성 하나가 사라지고, 엑잘티드 오브로 그 자리를 채울 수 있습니다.",
+  "Lets you reroll the options once.": "선택지를 한 번 다시 굴릴 수 있습니다.",
+  "The Desecrated modifier isn't revealed yet: reveal it at the Well of Souls. No other bone is used.":
+    "훼손 속성이 아직 드러나지 않았습니다. 영혼의 우물에서 드러내세요. 다른 뼈는 쓰지 않습니다.",
+  "FINAL MOD, if it is offered.": "제시되면 FINAL MOD.",
+  "Pick any option: Omen of Light with an Orb of Annulment then removes it, and nothing else.":
+    "아무 선택지나 고르세요. 그런 다음 빛의 징조와 소멸의 오브가 그것만 제거합니다.",
+  "Cheaper, but it can offer lower level modifiers.": "더 싸지만 레벨이 낮은 속성이 제시될 수 있습니다.",
+  "A Fractured modifier can't be removed: start again with another base.":
+    "분열된 속성은 제거할 수 없습니다. 다른 베이스로 다시 시작하세요.",
+  "Only FINAL MOD is missing. Omen of Light makes sure the Orb of Annulment removes the Desecrated modifier and nothing else.":
+    "FINAL MOD만 남았습니다. 빛의 징조를 쓰면 소멸의 오브가 훼손 속성만 제거합니다.",
+  "Only FINAL MOD is missing. A bone with a Necromancy omen adds on its side only, and you pick among the options offered.":
+    "FINAL MOD만 남았습니다. 강령술의 징조와 함께 뼈를 쓰면 해당 쪽에만 추가되며, 제시된 선택지 중에서 고릅니다.",
+  "Pick any option, remove it with Omen of Light and an Orb of Annulment, then try again.":
+    "아무 선택지나 고르고, 빛의 징조와 소멸의 오브로 제거한 다음 다시 시도하세요.",
+  "The Fractured modifier isn't one you want, and it takes the place of one.":
+    "분열된 속성이 원하는 것이 아니며, 원하는 속성의 자리를 차지하고 있습니다.",
+  "Only FINAL MOD is missing, and a modifier you don't want is in its place.":
+    "FINAL MOD만 남았는데 원하지 않는 속성이 그 자리에 있습니다.",
+  "The Fractured modifier isn't one you want, or its tier is too low.":
+    "분열된 속성이 원하는 것이 아니거나 등급이 너무 낮습니다.",
+  "BIG MOD 1 is Desecrated here, and a Desecrated modifier can't be fractured: it has to come from an orb.":
+    "여기서는 BIG MOD 1이 훼손 속성인데, 훼손 속성은 분열시킬 수 없습니다. 오브로 얻어야 합니다.",
+  "Adds without removing anything, while there is a free slot.": "빈 자리가 있는 동안 아무것도 제거하지 않고 추가합니다.",
+  "The item is already Rare, so Augmentation no longer works on it: a Chaos Orb replaces a modifier at random.":
+    "아이템이 이미 희귀라 확장의 오브가 더 이상 작용하지 않습니다. 카오스 오브가 속성을 무작위로 교체합니다.",
+  "Try again, or start from a Magic item of the same base, as the chart does.":
+    "다시 시도하거나, 도표처럼 같은 베이스의 마법 아이템으로 시작하세요.",
+  "A Fractured modifier can't be removed any more: everything else can then be changed without losing it.":
+    "분열된 속성은 더 이상 제거할 수 없으므로, 나머지는 모두 그 속성을 잃지 않고 바꿀 수 있습니다.",
+  "Also on the item: {slots}. If one of them is fractured instead, the plan goes on from it.":
+    "아이템에 함께 있는 것: {slots}. 이 중 하나가 대신 분열되면 계획은 그것부터 이어집니다.",
+  "BIG MOD 1 is Fractured.": "BIG MOD 1이 분열되었습니다.",
+  "If a filler is fractured, this item is lost for the plan: start again with another base.":
+    "채움용 속성이 분열되면 이 아이템은 계획에 쓸 수 없습니다. 다른 베이스로 다시 시작하세요.",
+  "The Fracturing Orb needs four modifiers that aren't Desecrated: add fillers until there are four, no more.":
+    "분열의 오브에는 훼손 속성이 아닌 속성 네 개가 필요합니다. 네 개가 될 때까지만 채움용 속성을 추가하세요.",
+  "One more filler.": "채움용 속성 하나 더.",
+  "The item is full, and its Desecrated modifier doesn't count for the Fracturing Orb: it takes the place of a filler.":
+    "아이템이 가득 찼는데, 훼손 속성은 분열의 오브에서 세지 않으면서 채움용 속성의 자리를 차지합니다.",
+  "A free slot for a filler.": "채움용 속성을 위한 빈 자리.",
+  "{slots} is Fractured instead of BIG MOD 1: it holds the item just as well, so the plan goes on from it.":
+    "BIG MOD 1 대신 분열된 것: {slots}. 이것도 아이템을 똑같이 지켜 주므로 계획은 여기서 이어집니다.",
+  "Removes and adds in one go: compare the prices.": "한 번에 제거하고 추가합니다: 가격을 비교하세요.",
+  "The fillers did their work. The Fractured modifier stays, so an Orb of Annulment only removes what you don't want.":
+    "채움용 속성은 할 일을 마쳤습니다. 분열된 속성은 남으므로 소멸의 오브는 원하지 않는 것만 제거합니다.",
+  "Exalted Orb then Annulment does what a Chaos Orb does, sometimes for less. Only the unwanted modifier can go.":
+    "엑잘티드 오브 다음 소멸의 오브는 카오스 오브와 같은 일을 하며 더 쌀 때도 있습니다. 원하지 않는 속성만 사라질 수 있습니다.",
+  "One filler less. Go on until only the Fractured modifier is left.":
+    "채움용 속성이 하나 줄었습니다. 분열된 속성만 남을 때까지 계속하세요.",
+  "Only the Fractured modifier is left.": "분열된 속성만 남았습니다.",
+  "Nothing you want can be removed here.": "여기서는 원하는 속성이 제거될 수 없습니다.",
+  "Already on the item: {slots}. The plan avoids emptying the item, which could remove it.":
+    "이미 아이템에 있는 것: {slots}. 비우면 제거될 수 있으므로 계획은 아이템을 비우지 않습니다.",
+  "The second BIG MOD comes before the others, while nothing else can be lost.":
+    "다른 것을 잃을 위험이 없는 동안 두 번째 BIG MOD를 먼저 얻습니다.",
+  "Omen of Light makes sure the Orb of Annulment only removes the Desecrated modifier.":
+    "빛의 징조를 쓰면 소멸의 오브가 훼손 속성만 제거합니다.",
+  "The Desecrated modifier is gone, the others stay.": "훼손 속성은 사라지고 나머지는 남습니다.",
+  "The lock: a bad modifier of high level keeps the slot of FINAL MOD. While it is there it can't be added again, Omen of Whittling goes for lower ones first, and Omen of Light can remove it later without touching the rest.":
+    "잠금: 레벨이 높은 나쁜 속성이 FINAL MOD의 자리를 지킵니다. 그것이 있는 동안에는 다시 붙을 수 없고, 절사의 징조는 레벨이 더 낮은 것부터 제거하며, 나중에 빛의 징조로 나머지를 건드리지 않고 제거할 수 있습니다.",
+  "If nothing suits, pick any option: Omen of Light with an Orb of Annulment removes it, then try again.":
+    "맞는 것이 없으면 아무 선택지나 고르세요. 빛의 징조와 소멸의 오브로 제거한 다음 다시 시도하세요.",
+  "The Desecrated modifier isn't on the side of FINAL MOD: it takes the place of another one.":
+    "훼손 속성이 FINAL MOD 쪽에 있지 않고 다른 속성의 자리를 차지하고 있습니다.",
+  "The Desecrated modifier keeps {slot} from being added by an orb: it is no good as a lock.":
+    "이 훼손 속성 때문에 오브로 {slot} 속성을 추가할 수 없습니다. 잠금으로는 쓸 수 없습니다.",
+  "LazyPoe2 can't compare the level of this Desecrated modifier with the others: Omen of Whittling could remove it.":
+    "LazyPoe2가 이 훼손 속성의 레벨을 다른 것과 비교할 수 없습니다. 절사의 징조가 이것을 제거할 수도 있습니다.",
+  "This lock is too low (level {level}): take a T1 of high level, or Omen of Whittling will remove it first.":
+    "이 잠금은 너무 낮습니다(레벨 {level}). 레벨이 높은 T1을 고르세요. 그러지 않으면 절사의 징조가 이것부터 제거합니다.",
+  "Method 1": "방법 1",
+  "Choose the item you want: LazyPoe2 says what to do next, step by step.":
+    "원하는 아이템을 고르세요. LazyPoe2가 다음에 할 일을 단계별로 알려 줍니다.",
+  "Pick each modifier and the worst tier you accept. BIG MOD 1 is the one that will be Fractured: take the hardest to get. NICE MODS and FINAL MOD are optional.":
+    "속성마다 허용할 가장 낮은 등급을 고르세요. BIG MOD 1이 분열될 속성이므로 가장 얻기 어려운 것으로 하세요. NICE MODS와 FINAL MOD는 선택 사항입니다.",
+  "Choose a modifier…": "속성 선택…",
+  "Worst tier accepted: {slot}": "허용할 가장 낮은 등급: {slot}",
+  "T1 only (level {level})": "T1만 (레벨 {level})",
+  "T{tier} or better (level {level})": "T{tier} 이상 (레벨 {level})",
+  "Guide me": "안내 시작",
+  "Keep the current goal": "현재 목표 유지",
+  "Goal kept from the last item of the same base and item level. The plan is read again from this copy.":
+    "베이스와 아이템 레벨이 같은 지난 아이템의 목표를 유지했습니다. 계획은 이 복사본에서 다시 읽습니다.",
+  "T1 only": "T1만",
+  "T{tier} or better": "T{tier} 이상",
+  "On the item": "아이템에 있음",
+  "Missing": "부족함",
+  "Change the goal": "목표 변경",
+  "Forget it": "목표 지우기",
+  "Goal reached": "목표 달성",
+  "Start again with another base": "다른 베이스로 다시 시작",
+  "Step {n} of 12": "12단계 중 {n}단계",
+  "First, if you want: {name}": "원한다면 먼저: {name}",
+  "Open this step": "이 단계 열기",
+  "Chance: {chance}": "확률: {chance}",
+  "Risk: it can remove {slots}, among {n} modifiers.": "위험: 속성 {n}개 중 {slots}도 제거될 수 있습니다.",
+  "Risk: it can remove {slots}, among {n} modifiers: {chance} to lose one of them.":
+    "위험: 속성 {n}개 중 {slots}도 제거될 수 있습니다. 그중 하나를 잃을 확률 {chance}.",
+  "Why:": "이유:",
+  "What you want:": "원하는 결과:",
+  "If not:": "아니라면:",
+  "Or:": "또는:",
+  "Do the step in the game, then add the result you got below, or copy the item again: the plan follows the item. It is advice, never a promise of the result.":
+    "게임에서 이 단계를 한 다음 아래에서 나온 결과를 추가하거나 아이템을 다시 복사하세요. 계획은 아이템을 따라갑니다. 조언일 뿐이며 결과를 보장하지 않습니다.",
+  "Desecrated-only prefixes": "훼손 전용 접두어",
+  "Desecrated-only suffixes": "훼손 전용 접미어",
+  "Method 1 (experimental): choose the modifiers you want, BIG MOD 1 and 2 first, then Guide me. It reads the item as it is, says the next step of the chart, why, and what to do if it fails. Open this step prepares its currency and omens; add the result you got, or copy the item again. The goal stays while the item is open, but isn't part of a saved craft.":
+    "방법 1 (실험적): 원하는 속성을 BIG MOD 1과 2부터 고른 다음 안내 시작을 누르세요. 아이템을 있는 그대로 읽고 도표의 다음 단계, 이유, 실패했을 때 할 일을 알려 줍니다. 이 단계 열기는 화폐와 징조를 준비합니다. 나온 결과를 추가하거나 아이템을 다시 복사하세요. 목표는 아이템이 열려 있는 동안 유지되지만 저장한 제작에는 포함되지 않습니다.",
+  "Close Advanced Crafting": "고급 제작 닫기",
+  "Copies the hovered item and opens every crafting method on it, simulated: nothing is crafted in the game. Not set by default: the hammer button on the item and the price check does the same.":
+    "마우스를 올린 아이템을 복사해 모든 제작 방법을 시뮬레이션으로 엽니다. 게임에서는 아무것도 제작하지 않습니다. 기본으로 지정되지 않음: 아이템과 가격 확인의 망치 버튼도 같은 일을 합니다.",
+  "Copy, preview and extraction": "복제, 미리보기, 추출",
+  "Corrupted, enchantment added: {mod}": "타락, 인챈트 추가됨: {mod}",
+  "Corrupted, with no other change": "타락, 다른 변화 없음",
+  "Corruption": "타락",
+  "Cost of one use: unknown, no price for {names}": "한 번 사용 비용: 알 수 없음, 가격이 없는 것: {names}",
+  "Cost of one use: {price}": "한 번 사용 비용: {price}",
+  "Desecrated: {mod}": "훼손됨: {mod}",
+  "Desecration (abyssal bones)": "훼손 (심연의 뼈)",
+  "Doesn't work on this item": "이 아이템에는 작용하지 않음",
+  "Empty sockets now": "현재 빈 홈",
+  "Every crafting method in one place, by family, with a search: what works on the item, why not, and its possible results. Chain steps on a simulated copy with their cost. Method 1, experimental, guides you towards the item you choose. Open it with the hammer on an item or in its price check, or give it a shortcut. Nothing is crafted in the game.":
+    "모든 제작 방법을 종류별로 모으고 검색도 할 수 있습니다: 아이템에 쓸 수 있는 것, 안 되는 이유, 가능한 결과. 시뮬레이션한 복사본에서 비용과 함께 단계를 이어 가세요. 실험적인 방법 1은 고른 아이템까지 안내합니다. 아이템이나 가격 확인의 망치로 열거나 단축키를 지정하세요. 게임에서는 아무것도 제작하지 않습니다.",
+  "Every crafting method, simulated on this item.": "이 아이템으로 시뮬레이션하는 모든 제작 방법.",
+  "Fluxes": "유동체",
+  "Fractured in a step": "이전 단계에서 분열됨",
+  "Fractured: it can't be changed.": "분열됨: 바꿀 수 없습니다.",
+  "Fractured: {mod}": "분열됨: {mod}",
+  "from {min} to {max}": "{min} ~ {max}",
+  "Gem level: {n}": "젬 레벨: {n}",
+  "Gems": "젬",
+  "I have unlocked this recipe at the Anvil": "모루에서 이 제작법을 해금했습니다",
+  "Idols": "우상",
+  "Implicit values rerolled.": "고정 속성 수치를 다시 굴렸습니다.",
+  "It has no modifier for this item type.": "이 아이템 유형에 쓸 수 있는 속성이 없습니다.",
+  "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.":
+    "시뮬레이션이며 게임에서는 아무 일도 일어나지 않습니다. 규칙, 확률, 결과를 알 수 없는 곳에서는 추측하지 않고 그렇게 알리고 멈춥니다.",
+  "It works on Waystones only and isn't simulated. Players report that patch 1.0 removed it; LazyPoe2 couldn't confirm it from an official source.":
+    "경로석에만 작용하며 시뮬레이션하지 않습니다. 플레이어들은 1.0 패치에서 삭제되었다고 하지만, LazyPoe2는 공식 출처에서 확인하지 못했습니다.",
+  "Item copied": "아이템 복사됨",
+  "Its \"otherworldly modifiers\" and their chances aren't in LazyPoe2's data: its result can't be simulated.":
+    "\"otherworldly modifiers\"와 그 확률이 LazyPoe2의 데이터에 없어 결과를 시뮬레이션할 수 없습니다.",
+  "Its tiers aren't in LazyPoe2's data.": "등급이 LazyPoe2의 데이터에 없습니다.",
+  "Jewels": "주얼",
+  "LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.":
+    "LazyPoe2가 이 방법의 가능한 결과를 모두 알지는 못하므로, 시뮬레이션한 아이템은 여기서 이어 갈 수 없습니다.",
+  "LazyPoe2 has no verified rule for this method: only the game's own text is shown.":
+    "LazyPoe2에 이 방법의 확인된 규칙이 없어 게임의 설명만 표시합니다.",
+  "Liquid Emotions": "액체 감정",
+  "Mark it on the item itself: the result comes next.": "아이템에서 직접 표시하세요. 결과는 그다음입니다.",
+  "Mark the modifier on the item first.": "먼저 아이템에서 속성을 표시하세요.",
+  "Mark {n}: which modifier did the Reforging Bench give?": "표시 {n}: 재련 작업대에서 어떤 속성이 나왔나요?",
+  "Marked: {mod}": "표시됨: {mod}",
+  "May work: depends on something the copy doesn't say": "작용할 수 있음: 복사본에 없는 정보에 달려 있음",
+  "Mirrored": "복제된",
+  "Mirrored copy created: the steps continue on the copy, the original item is unchanged.":
+    "복제본을 만들었습니다. 단계는 복제본에서 이어지며 원본 아이템은 그대로입니다.",
+  "Modifier level {level}": "속성 레벨 {level}",
+  "Modifier values aren't recalculated for the new quality.": "새 퀄리티에 맞춰 속성 수치를 다시 계산하지 않습니다.",
+  "No simple eligible explicit elemental-resistance modifier was recognised. Hybrid and special modifiers are not inferred from matching words.":
+    "단순한 비고정 원소 저항 속성을 인식하지 못했습니다. 혼합 속성과 특수 속성은 단어가 비슷하다고 추정하지 않습니다.",
+  "Physical Damage": "물리 피해",
+  "Armour, Evasion Rating, Energy Shield and physical damage are recalculated for the new quality from the rounded values copied: they can be off by one. Nothing else is recalculated.":
+    "방어도, 회피, 에너지 보호막, 물리 피해는 복사한 반올림 값에서 새 퀄리티에 맞춰 다시 계산하므로 하나만큼 다를 수 있습니다. 그 밖의 것은 다시 계산하지 않습니다.",
+  "The item already has a modifier of the resistance this Flux gives. What it does then isn't established.":
+    "아이템에 이 유동체가 주는 저항 속성이 이미 있습니다. 이때 어떻게 되는지는 확인되지 않았습니다.",
+  "No resistance modifier this Flux can transform was recognised on the item.":
+    "이 유동체로 바꿀 수 있는 저항 속성을 아이템에서 인식하지 못했습니다.",
+  "Click the resistance the Flux transformed": "유동체로 바뀐 저항을 클릭하세요",
+  "To be transformed": "바뀔 예정",
+  "Transformed: {mod}": "바뀜: {mod}",
+  "Which modifier is it now? The tier the game counts as equivalent isn't established: choose the one you got.":
+    "지금은 어떤 속성인가요? 게임이 어느 등급을 동등하게 보는지는 확인되지 않았으니, 나온 것을 고르세요.",
+  "The result of a resistance Flux is the tier you chose: LazyPoe2 doesn't know which one the game counts as equivalent.":
+    "저항 유동체의 결과는 직접 고른 등급입니다. LazyPoe2는 게임이 어느 등급을 동등하게 보는지 모릅니다.",
+  "Modifier {n} of 4: which one was added?": "속성 4개 중 {n}번째: 어떤 것이 추가되었나요?",
+  "Most sockets this item can have": "이 아이템의 최대 홈 수",
+  "Names from the public economy lists of {date} and the game data {version}. A missing price doesn't mean a method was removed.":
+    "이름은 {date}의 공개 시세 목록과 게임 데이터 {version}에서 가져왔습니다. 가격이 없다고 해서 방법이 삭제되었다는 뜻은 아닙니다.",
+  "New base: {base}": "새 베이스: {base}",
+  "No longer obtainable: GGG removed it. An old copy may still exist, but it isn't offered as a current method.":
+    "더 이상 얻을 수 없음: GGG가 삭제했습니다. 예전 것이 남아 있을 수 있지만 현재 방법으로는 제공하지 않습니다.",
+  "No modifier in LazyPoe2's data can be added here.": "LazyPoe2의 데이터에 여기서 추가할 수 있는 속성이 없습니다.",
+  "No verified recipe for this item uses this material.": "이 아이템의 확인된 제작법 중 이 재료를 쓰는 것이 없습니다.",
+  "None of the methods this omen changes can be used on the item as it is now.":
+    "이 징조가 바꾸는 방법 중 지금 상태의 아이템에 쓸 수 있는 것이 없습니다.",
+  "None yet: pick a method, then the result you got or want.":
+    "아직 없음: 방법을 고른 다음 나온 결과나 원하는 결과를 고르세요.",
+  "New: no rules known yet": "신규: 아직 알려진 규칙 없음",
+  "Not used on an item: access, progress and encounters": "아이템에 사용하지 않음: 입장, 진행, 전투용",
+  "Nothing matches this search.": "이 검색에 맞는 것이 없습니다.",
+  "Omen of Putrefaction: how many Unrevealed modifiers it leaves isn't known, so the simulated item can't continue from it.":
+    "부패의 징조: 드러나지 않은 속성이 몇 개 남는지 알 수 없어, 시뮬레이션한 아이템은 여기서 이어 갈 수 없습니다.",
+  "Omens": "징조",
+  "Omens that change it": "이 방법을 바꾸는 징조",
+  "Only a suffix can take a Bloodmark.": "피의 징표는 접미어에만 쓸 수 있습니다.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "숨김: {n}. 현재 상태의 이 아이템에 쓸 수 없거나 정보용입니다. 보려면 “이 아이템에 쓸 수 있는 것만”을 선택 해제하세요.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "처음에는 현재 상태의 아이템에 쓸 수 있는 방법만 표시됩니다. 나머지를 이유와 함께 보려면 “이 아이템에 쓸 수 있는 것만”을 선택 해제하세요.",
+  "Only what works on this item": "이 아이템에 쓸 수 있는 것만",
+  "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.":
+    "종류를 열거나 방법을 검색하세요. ✓는 지금 상태의 아이템에 작용함, ?는 복사본에 없는 정보에 달려 있음, ✗는 작용하지 않으며 이유가 나옵니다.",
+  "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.":
+    "아이템의 망치 버튼, 가격 확인의 고급 제작 버튼 또는 전용 단축키로 여세요. 단축키는 옵션 → 단축키에서 고르기 전까지 지정되어 있지 않습니다.",
+  "Other augments": "기타 증강물",
+  "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.":
+    "방법, 징조, 결과를 차례로 고르세요. 시뮬레이션한 아이템이 바뀌고 다음 방법도 이를 따릅니다. 옆에 마지막 단계 취소, 복사한 아이템으로 초기화, 총비용이 있습니다.",
+  "Prefix": "접두어",
+  "Prefix or suffix: not known": "접두어 또는 접미어: 알 수 없음",
+  "Prefix, full": "접두어, 가득 참",
+  "Prefix, {n} free": "접두어, {n}칸 비어 있음",
+  "Prefix, {n} free once Rare": "접두어, 희귀가 되면 {n}칸 비어 있음",
+  "price unknown": "가격 알 수 없음",
+  "Quality": "퀄리티",
+  "Quality after this use, in %": "이번 사용 후 퀄리티 (%)",
+  "Quality: {from}% → {to}%": "퀄리티: {from}% → {to}%",
+  "Quality: {n}%": "퀄리티: {n}%",
+  "Removed from the game": "게임에서 삭제됨",
+  "Removed: {mod}": "제거됨: {mod}",
+  "Removes one of the {n} modifiers outlined on the item: removing another one leaves no valid result. The chances in this case aren't established, so none is shown.":
+    "아이템에 테두리로 표시된 속성 {n}개 중 하나를 제거합니다. 다른 것을 제거하면 가능한 결과가 없습니다. 이 경우의 확률은 확인되지 않아 표시하지 않습니다.",
+  "Removes the modifier outlined on the item: removing another one leaves no valid result.":
+    "아이템에 테두리로 표시된 속성을 제거합니다. 다른 것을 제거하면 가능한 결과가 없습니다.",
+  "Rerolled": "다시 굴림",
+  "A patch changed the range of a modifier since this item was copied: the new range is shown.":
+    "이 아이템을 복사한 뒤 패치로 속성의 범위가 바뀌어 새 범위를 표시합니다.",
+  "Rerolled values are shown as their range: the new values can't be known.":
+    "다시 굴린 수치는 범위로 표시합니다. 새 수치는 알 수 없습니다.",
+  "Reset to the copied item": "복사한 아이템으로 초기화",
+  "Revealed: {mod}": "드러남: {mod}",
+  "Rings": "반지",
+  "Sanctified": "축성된",
+  "Search a method, an effect or a modifier…": "방법, 효과 또는 속성 검색…",
+  "Shown for information": "참고용으로 표시",
+  "Simulated item": "시뮬레이션한 아이템",
+  "Socketed: {mod}": "장착됨: {mod}",
+  "The empty-socket count must be zero or a whole number above it.": "빈 홈 수는 음수가 아닌 정수여야 합니다.",
+  "No empty socket, by your assumptions. To put this augment in the place of a socketed one, tick the replacement.":
+    "가정에 따르면 빈 홈이 없습니다. 이 증강물을 장착된 증강물 대신 넣으려면 교체를 선택하세요.",
+  "No socketed augment to replace: the item shows no augment effect, or all its sockets are said to be empty.":
+    "교체할 장착된 증강물이 없습니다. 아이템에 증강물 효과가 없거나 모든 홈이 비어 있다고 입력되었습니다.",
+  "Takes the place of the socketed augment you choose, which is lost. The game's own text says it of most augments: they can't be retrieved, but another one can replace them. A few say they can't be replaced. The copy doesn't say which augments are socketed, nor whether one is Socket-Bound. Whether a Socket-Bound augment can be replaced isn't established.":
+    "고른 장착 증강물의 자리에 들어가며, 그 증강물은 사라집니다. 게임의 설명에 따르면 대부분의 증강물은 회수할 수 없지만 다른 것으로 교체할 수 있습니다. 일부는 교체할 수 없다고 나옵니다. 복사본에는 어떤 증강물이 장착되어 있는지, 홈 귀속인지 나오지 않습니다. 홈 귀속 증강물을 교체할 수 있는지는 확인되지 않았습니다.",
+  "Its own text says it can't be replaced.": "설명에 교체할 수 없다고 나옵니다.",
+  "Replaced: {mod}": "교체됨: {mod}",
+  "A socketed effect given by several augments lost one of them: its new value isn't known, the old one is still shown.":
+    "여러 증강물이 주던 효과에서 하나가 빠졌습니다. 새 수치를 알 수 없어 이전 수치를 계속 표시합니다.",
+  "Which socketed augment goes? Its effect:": "어느 장착 증강물을 빼나요? 그 효과:",
+  "Did the same augment give another effect?": "같은 증강물이 다른 효과도 주었나요?",
+  "No other effect": "다른 효과 없음",
+  "Does another socketed augment give this effect too?": "장착된 다른 증강물도 이 효과를 주나요?",
+  "No: the effect goes away": "아니요: 효과가 사라짐",
+  "Yes: part of it stays, its value isn't known": "예: 일부가 남으며 수치는 알 수 없음",
+  "Replace a socketed augment: you say which one goes": "장착된 증강물 교체: 어느 것이 빠지는지 직접 고릅니다",
+  "What did the Vaal Orb do? LazyPoe2's data only has its enchantments: the other results are yours to enter, and the list may be incomplete.":
+    "바알 오브의 결과가 무엇이었나요? LazyPoe2의 데이터에는 인챈트만 있습니다. 다른 결과는 직접 입력하며, 목록이 완전하지 않을 수 있습니다.",
+  "A result of the Vaal Orb was entered by you: LazyPoe2's data doesn't confirm that it exists.":
+    "바알 오브의 결과를 직접 입력했습니다. LazyPoe2의 데이터로는 그런 결과가 있는지 확인할 수 없습니다.",
+  "Entered by you: one more Augment Socket": "직접 입력: 증강물 홈 하나 추가",
+  "Corrupted, one more Augment Socket (entered by you).": "타락, 증강물 홈 하나 추가 (직접 입력).",
+  "Entered by you: modifiers were replaced by others": "직접 입력: 속성이 다른 것으로 교체됨",
+  "Click each modifier the Vaal Orb replaced": "바알 오브가 교체한 속성을 각각 클릭하세요",
+  "Replaced": "교체됨",
+  "New modifier {n} of {total}: which one is it?": "새 속성 {total}개 중 {n}번째: 어떤 것인가요?",
+  "Corrupted, modifiers replaced (entered by you).": "타락, 속성 교체됨 (직접 입력).",
+  "Sockets": "홈",
+  "Soul Cores": "영혼 핵",
+  "Start this step again": "이 단계 다시 시작",
+  "Steps": "단계",
+  "Suffix": "접미어",
+  "Suffix, full": "접미어, 가득 참",
+  "Suffix, {n} free": "접미어, {n}칸 비어 있음",
+  "Suffix, {n} free once Rare": "접미어, 희귀가 되면 {n}칸 비어 있음",
+  "Support Gem Sockets: {n}": "보조 젬 홈: {n}",
+  "The active omen only removes a Desecrated modifier.": "활성 징조가 훼손 속성만 제거합니다.",
+  "The active omen only removes a prefix.": "활성 징조가 접두어만 제거합니다.",
+  "The active omen only removes a suffix.": "활성 징조가 접미어만 제거합니다.",
+  "The active omen removes the lowest level modifier.": "활성 징조가 레벨이 가장 낮은 속성을 제거합니다.",
+  "The catalyst quality is consumed.": "기폭제 퀄리티가 소모됩니다.",
+  "The family of a guaranteed modifier isn't known: the next lists may still offer a similar one.":
+    "확정 속성의 계열을 알 수 없습니다. 다음 목록에 비슷한 속성이 또 나올 수 있습니다.",
+  "The final modifiers of this Unique aren't in LazyPoe2's data: the chain stops here.":
+    "이 고유 아이템의 최종 속성이 LazyPoe2의 데이터에 없어 과정은 여기서 멈춥니다.",
+  "The game picks it at random: you choose which outcome to simulate, not what the game will do.":
+    "게임은 무작위로 고릅니다. 여기서 고르는 것은 시뮬레이션할 결과이며, 게임이 할 일이 아닙니다.",
+  "The guaranteed modifier would have no free slot.": "확정 속성이 들어갈 빈 자리가 없습니다.",
+  "The item already has a modifier of the guaranteed one's family.":
+    "아이템에 확정 속성과 같은 계열의 속성이 이미 있습니다.",
+  "The item and my character can still use this augment": "아이템과 내 캐릭터가 아직 이 증강물을 쓸 수 있음",
+  "The item became Corrupted": "아이템이 타락함",
+  "The item became Corrupted.": "아이템이 타락했습니다.",
+  "The maximum quality isn't known for this copy.": "이 복사본의 퀄리티 최대치를 알 수 없습니다.",
+  "The new base isn't in LazyPoe2's data: the chain stops here.":
+    "새 베이스가 LazyPoe2의 데이터에 없어 과정은 여기서 멈춥니다.",
+  "The outlined modifiers can be marked. Click again to unmark.":
+    "테두리로 표시된 속성을 선택할 수 있습니다. 다시 클릭하면 해제됩니다.",
+  "The result is a prefix and the prefixes are full: removing a suffix makes no room for it.":
+    "결과는 접두어인데 접두어가 가득 찼습니다. 접미어를 제거해도 자리가 생기지 않습니다.",
+  "The result is a suffix and the suffixes are full: removing a prefix makes no room for it.":
+    "결과는 접미어인데 접미어가 가득 찼습니다. 접두어를 제거해도 자리가 생기지 않습니다.",
+  "The verified recipe for this base doesn't use this material.":
+    "이 베이스의 확인된 제작법에는 이 재료가 쓰이지 않습니다.",
+  "This bone is for another item type.": "이 뼈는 다른 아이템 유형용입니다.",
+  "This copy doesn't say which modifiers are prefixes or suffixes, so their crafts can't be simulated.":
+    "이 복사본에는 어느 속성이 접두어이고 접미어인지 나오지 않아 제작을 시뮬레이션할 수 없습니다.",
+  "This depends on something the copied item doesn't say. Fill in the assumptions under the method to simulate it.":
+    "복사한 아이템에 없는 정보에 달려 있습니다. 시뮬레이션하려면 방법 아래의 가정을 입력하세요.",
+  "This is a material, not an item to craft. Copy a piece of gear, a jewel, a flask, a Waystone, a tablet or a skill gem.":
+    "이것은 제작할 아이템이 아니라 재료입니다. 장비, 주얼, 플라스크, 경로석, 서판 또는 스킬 젬을 복사하세요.",
+  "This is for equipment, not for gems.": "젬이 아니라 장비용입니다.",
+  "This isn't used on an item: shown for completeness, with nothing to simulate.":
+    "아이템에 사용하지 않습니다. 목록을 채우기 위해 표시하며 시뮬레이션할 것이 없습니다.",
+  "This item is unidentified: identify it and copy it again to simulate its modifiers.":
+    "이 아이템은 미확인 상태입니다. 속성을 시뮬레이션하려면 확인한 다음 다시 복사하세요.",
+  "This material is for another item type.": "이 재료는 다른 아이템 유형용입니다.",
+  "This method can't change this modifier.": "이 방법으로는 이 속성을 바꿀 수 없습니다.",
+  "This omen has no effect on this item type.": "이 징조는 이 아이템 유형에 효과가 없습니다.",
+  "To be fractured": "분열될 예정",
+  "To be removed": "제거될 예정",
+  "To be upgraded": "업그레이드될 예정",
+  "Undo last step": "마지막 단계 취소",
+  "Upgraded": "업그레이드됨",
+  "Upgraded by one tier: {mod}": "한 등급 올라감: {mod}",
+  "Use it with": "함께 사용:",
+  "Used on its own to create or level a gem in the game: it doesn't change the item shown here.":
+    "게임에서 젬을 만들거나 레벨을 올릴 때 단독으로 씁니다. 여기 표시된 아이템은 바꾸지 않습니다.",
+  "Values after Sanctification aren't modelled: they may not follow the ranges shown.":
+    "축성 이후의 수치는 다루지 않습니다. 표시된 범위를 따르지 않을 수 있습니다.",
+  "Values rerolled, item Sanctified.": "수치를 다시 굴리고 아이템을 축성했습니다.",
+  "Fractured modifiers keep their values.": "분열된 속성은 수치를 유지합니다.",
+  "Values rerolled.": "수치를 다시 굴렸습니다.",
+  "Verified recipes": "확인된 제작법",
+  "Verisium Runeforging": "베리시움 룬벼림",
+  "Weapons and quivers": "무기와 화살통",
+  "What it gives, by item type": "아이템 유형별 효과",
+  "What the steps added or changed on the simulated item is lit, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.":
+    "시뮬레이션한 아이템에서 단계로 추가되거나 바뀐 것은 강조되며 꼬리표가 붙습니다: 추가됨, 업그레이드됨, 다시 굴림… 복사한 아이템의 속성은 원래 색을 유지합니다.",
+  "Some results are yours to enter, and say so: which socketed augment is replaced, what a Vaal Orb did that LazyPoe2's data doesn't have, the tier a resistance Flux gave.":
+    "일부 결과는 직접 입력해야 하며 그렇게 표시됩니다: 어느 장착 증강물이 교체되는지, LazyPoe2의 데이터에 없는 바알 오브의 결과, 저항 유동체로 나온 등급.",
+  "After a quality change, Armour, Evasion Rating, Energy Shield and physical damage are recalculated, as long as no modifier changed before it.":
+    "퀄리티가 바뀐 뒤에는, 그 전에 바뀐 속성이 없는 한 방어도, 회피, 에너지 보호막, 물리 피해를 다시 계산합니다.",
+  "The item's sockets have their own rows too. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't. Both start unticked, except Augmentable Sockets on an exceptional base.": "아이템의 홈도 별도의 줄로 표시됩니다. 복사본에는 홈 귀속 증강물이 있는지 나오지 않습니다. 합계에는 이런 홈이 포함되고 증강 가능한 홈에는 포함되지 않습니다. 처음에는 둘 다 선택되어 있지 않지만, 특출난 베이스에서는 증강 가능한 홈이 선택됩니다.",
+  "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.":
+    "poe.ninja의 한 분류가 응답하지 않아도 나머지는 표시됩니다. 옵션 → 가격에 빠진 분류가 나오며 나중에 다시 요청합니다. 가격이 없는 아이템의 가치가 없다는 뜻은 아닙니다.",
+  "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.":
+    "방법이 속성을 제거하거나 바꿀 때는 아이템에서 그 속성을 클릭해 표시한 다음, 그 자리에 들어갈 결과를 고르세요. 다시 클릭하면 표시가 해제됩니다.",
+  "Whether an upgraded modifier also becomes Fractured isn't established: the next steps assume it doesn't.":
+    "업그레이드된 속성도 분열되는지는 확인되지 않았습니다. 다음 단계는 분열되지 않는다고 가정합니다.",
+  "Whether this modifier is a prefix or a suffix isn't in LazyPoe2's data, so the next steps can't be simulated.":
+    "이 속성이 접두어인지 접미어인지 LazyPoe2의 데이터에 없어 다음 단계를 시뮬레이션할 수 없습니다.",
+  "Which Bloodforged modifier did the Reforging Bench give?": "재련 작업대에서 어떤 피벼림 속성이 나왔나요?",
+  "Which guaranteed modifier was added?": "어떤 확정 속성이 추가되었나요?",
+  "Which modifier did the omen add as well?": "징조가 함께 추가한 속성은 무엇인가요?",
+  "Which modifier did you pick at the Well of Souls?": "영혼의 우물에서 어떤 속성을 골랐나요?",
+  "Which modifier was added?": "어떤 속성이 추가되었나요?",
+  "without {names}: no price known": "제외: {names} (알려진 가격 없음)",
+  "Works on this item": "이 아이템에 작용함",
+  "You can still browse every method below.": "아래에서 모든 방법을 계속 둘러볼 수 있습니다.",
+  "Your assumptions: the copied item doesn't say this": "가정: 복사한 아이템에는 나오지 않는 정보",
+  "{chance} each": "각각 {chance}",
+  "{n} methods and materials. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work, i for information.":
+    "방법과 재료 {n}개. ✓는 지금 상태의 아이템에 작용함, ?는 복사본에 없는 정보에 달려 있음, ✗는 작용하지 않음, i는 참고용입니다.",
+  "{n} usable": "사용 가능 {n}개",
+  "{skill}: Level {level}": "{skill}: 레벨 {level}",
+  "Abyssal Bones": "심연의 뼈",
+  "Accessories": "장신구",
+  "Active filters ({n})": "활성 필터 ({n})",
+  "Add a group:": "그룹 추가:",
+  "Add a modifier": "속성 추가",
+  "Add a modifier: fire resistance, empty prefix…": "화염 저항, 빈 접두어…",
+  "Add this modifier": "이 속성 추가",
+  "Adds it to the first And group, at least 1": "첫 번째 그리고 그룹에 1 이상으로 추가합니다",
+  "Advanced Trading": "고급 거래",
+  "Amulet": "목걸이",
+  "And": "그리고",
+  "Any Accessory": "모든 액세서리",
+  "Any Armour": "모든 방어구",
+  "Any Augment": "임의의 증강물",
+  "Any Caster Weapon": "임의의 시전자 무기",
+  "Any Currency": "모든 화폐",
+  "Any Endgame Item": "임의의 엔드게임 아이템",
+  "Any Flask": "임의의 플라스크",
+  "Any Gem": "모든 젬",
+  "Any Jewel": "모든 주얼",
+  "Any Non-Unique": "모든 비고유",
+  "Any One-Handed Melee Weapon": "임의의 한손 근접 무기",
+  "Any Ranged Weapon": "임의의 원거리 무기",
+  "Any Shield": "모든 방패",
+  "Any Time": "언제든",
+  "Any Two-Handed Melee Weapon": "임의의 양손 근접 무기",
+  "Any Weapon": "모든 무기",
+  "Applied": "적용됨",
+  "Area Level": "지역 레벨",
+  "At least min (and at most max) of the modifiers ticked here.": "여기 선택한 속성 중 최소 개수 이상(최대 개수 이하).",
+  "Attacks per Second": "초당 공격 횟수",
+  "Augment": "증강물",
+  "Augmentable Sockets": "증강 가능한 홈",
+  "Back to the price check": "가격 확인으로 돌아가기",
+  "Barya": "바리야",
+  "Barya Sacred Water": "바리야 신성한 물",
+  "Belt": "허리띠",
+  "Block": "막기",
+  "Body Armour": "갑옷",
+  "Bow": "활",
+  "Breach": "균열",
+  "Breachstone": "균열석",
+  "Buckler": "버클러",
+  "Bulk exchange": "대량 교환",
+  "Buyout or Fixed Price": "즉시 구입 또는 고정 가격",
+  "Buyout Price": "즉시 구입 가격",
+  "Category": "분류",
+  "Chaos Orb": "카오스 오브",
+  "Charm": "호신부",
+  "Choose at least one item under What I want.": "원하는 것에서 아이템을 하나 이상 고르세요.",
+  "Claw": "클로",
+  "Click to remove this filter": "클릭하면 이 필터를 제거합니다",
+  "Collapse Listings by Account": "계정 기준으로 목록 접기",
+  "Count": "개수",
+  "Cowardly": "겁쟁이",
+  "Crafted": "제작된",
+  "Crest Shield": "문양 방패",
+  "Critical Chance": "치명타 확률",
+  "Crossbow": "석궁",
+  "Cultivated Vaal Unique": "함양된 바알 고유",
+  "Dagger": "단검",
+  "Damage": "피해",
+  "Damage per Second": "초당 피해",
+  "Deadly": "치명적",
+  "Delirium": "환영",
+  "Desecrated": "훼손된",
+  "Dexterity": "민첩",
+  "Divination Card": "점술 카드",
+  "Divine Orb": "신성한 오브",
+  "Each modifier's value times its weight, added up: the sum must be between min and max.":
+    "각 속성의 수치에 가중치를 곱해 더합니다. 합이 최소와 최대 사이여야 합니다.",
+  "Enchant": "인챈트",
+  "Endgame Filters": "엔드게임 필터",
+  "Enter account name...": "계정 이름 입력...",
+  "Equipment Filters": "장비 필터",
+  "Evasion": "회피",
+  "Every category": "모든 분류",
+  "Every filter of the official trade site. Nothing is searched until you press Search; nothing is bought or sent for you.":
+    "공식 거래소의 모든 필터입니다. 검색을 누르기 전에는 아무것도 검색하지 않으며, 대신 사거나 팔지 않습니다.",
+  "Every filter of the trade site, from this search.": "이 검색에서 시작하는 거래소의 모든 필터.",
+  "Every kind": "모든 종류",
+  "Every modifier ticked here.": "여기 선택한 모든 속성.",
+  "Every option of the bulk exchange": "대량 교환의 모든 옵션",
+  "Exalted or Divine Orbs": "엑잘티드 오브 및 신성한 오브",
+  "Exalted Orb": "엑잘티드 오브",
+  "Exalted Orb Equivalent": "엑잘티드 오브 상당 아이템",
+  "Exchange options": "교환 옵션",
+  "Expedition": "탐험",
+  "Explicit": "비고정",
+  "Fill the sections as on the trade site, or type in Find a filter or a modifier. The item's own value is beside a filter: click it to search at least that. Active filters are listed at the top: click one to remove it.":
+    "거래소에서처럼 각 부분을 채우거나 필터 또는 속성 찾기에 입력하세요. 아이템의 값이 필터 옆에 있으며, 클릭하면 그 값 이상으로 검색합니다. 활성 필터는 위에 표시되며 클릭하면 제거됩니다.",
+  "Find a filter or a modifier": "필터 또는 속성 찾기",
+  "Find an item by name": "이름으로 아이템 찾기",
+  "Fishing Rod": "낚싯대",
+  "Flail": "도리깨",
+  "Flasks": "플라스크",
+  "Focus": "집중구",
+  "Foreseeing": "예견",
+  "Forgemarks & Bloodmarks": "제련의 징표 및 피의 징표",
+  "Forget the changes and start again from the item": "변경을 버리고 아이템에서 다시 시작",
+  "Fragments": "조각",
+  "From the options": "옵션 설정값",
+  "Gem Level": "젬 레벨",
+  "Gem Sockets": "젬 홈",
+  "Gold Fee": "골드 수수료",
+  "Helmet": "투구",
+  "Highest first: click for the lowest first": "높은 순: 클릭하면 낮은 순",
+  "Identified": "식별됨",
+  "Idol": "우상",
+  "If": "조건부",
+  "Includes base value and local modifiers": "기본 수치, 특정 속성 부여를 포함합니다.",
+  "Includes base value, local modifiers, and maximum quality": "기본 수치, 특정 속성 부여, 최대 퀄리티를 포함합니다.",
+  "Includes sockets with Socket-Bound Augments": "홈 귀속 증강물이 있는 홈 포함",
+  "Increased Item Rarity": "아이템 희귀도 증가",
+  "Intelligence": "지능",
+  "Item": "아이템",
+  "Item Category": "아이템 유형",
+  "Item Level": "아이템 레벨",
+  "Item Quality": "아이템 퀄리티",
+  "Item Rarity": "아이템 희귀도",
+  "Item search": "아이템 검색",
+  "Kind of group": "그룹 종류",
+  "Kind of modifier": "속성 종류",
+  "Level": "레벨",
+  "Life Flask": "생명력 플라스크",
+  "Listed": "등록일",
+  "Listing date": "등록일",
+  "Listing type": "매물 유형",
+  "Load 10 more": "10개 더 불러오기",
+  "Loading…": "불러오는 중…",
+  "Logbook": "일지",
+  "Lowest first: click for the highest first": "낮은 순: 클릭하면 높은 순",
+  "Mana Flask": "마나 플라스크",
+  "Map Fragment": "지도 조각",
+  "Maps": "지도",
+  "Meta Gem": "메타 젬",
+  "min": "최소",
+  "Minimum stock": "최소 재고",
+  "Mirror of Kalandra": "칼란드라의 거울",
+  "Miscellaneous": "기타",
+  "Modifier: {stat}": "속성: {stat}",
+  "Modifiers go in groups: And, Not, If, Count or a weighted sum. Untick a modifier, a group or a section to keep it without applying it.":
+    "속성은 그룹에 들어갑니다: 그리고, 제외, 조건부, 개수 또는 가중 합계. 속성, 그룹, 부분의 선택을 해제하면 적용하지 않고 남겨 둡니다.",
+  "Modifiers that must be in range when the item has them; an item without them stays in.":
+    "아이템에 있을 때는 범위 안이어야 하는 속성입니다. 없는 아이템은 그대로 남습니다.",
+  "Monster Effectiveness": "몬스터 효율",
+  "Monster Rarity": "몬스터 희귀도",
+  "Name, base or text": "이름, 베이스 또는 텍스트",
+  "No": "아니요",
+  "No exchange item has these words.": "이 단어가 있는 교환 아이템이 없습니다.",
+  "No filter or modifier has these words.": "이 단어가 있는 필터나 속성이 없습니다.",
+  "No filter yet: every item on sale matches.": "아직 필터 없음: 판매 중인 모든 아이템이 해당됩니다.",
+  "No item copied: an empty search": "복사한 아이템 없음: 빈 검색",
+  "No Listed Price": "표시 가격 없음",
+  "No modifier of the trade site has these words.": "이 단어가 있는 거래소 속성이 없습니다.",
+  "No seller matches: ask for less stock, or accept other currencies.":
+    "맞는 판매자가 없습니다. 재고 조건을 낮추거나 다른 화폐도 허용하세요.",
+  "None of the modifiers ticked here.": "여기 선택한 속성이 하나도 없음.",
+  "Not": "제외",
+  "Nothing chosen yet.": "아직 고른 것이 없습니다.",
+  "Nothing on sale matches: remove a filter, or lower a value.": "맞는 매물이 없습니다. 필터를 제거하거나 수치를 낮추세요.",
+  "Offers": "제안",
+  "Omen": "징조",
+  "One-Handed Axe": "한손 도끼",
+  "One-Handed Mace": "한손 철퇴",
+  "One-Handed Sword": "한손검",
+  "Only offers the seller has the stock for": "판매자에게 재고가 있는 제안만",
+  "Only on the trade site, with your login: live search and weighted sums. Press Trade site to open this search there.":
+    "로그인한 거래소에서만 가능: 실시간 검색과 가중 합계. 거래소를 누르면 이 검색이 그곳에서 열립니다.",
+  "Open it with the Advanced Trading button of a price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts. With no item under the cursor, the shortcut opens an empty search.":
+    "가격 확인의 고급 거래 버튼이나 전용 단축키로 여세요. 단축키는 옵션 → 단축키에서 고르기 전까지 지정되어 있지 않습니다. 커서 아래에 아이템이 없으면 단축키는 빈 검색을 엽니다.",
+  "Open modifier": "빈 속성",
+  "Open prefix": "빈 접두어",
+  "Open suffix": "빈 접미어",
+  "Opens the same search on the official trade site, in your browser": "같은 검색을 브라우저의 공식 거래소에서 엽니다",
+  "Orb of Alchemy": "연금술의 오브",
+  "Orb of Annulment": "소멸의 오브",
+  "Orb of Augmentation": "확장의 오브",
+  "Orb of Transmutation": "진화의 오브",
+  "Pick one, or keep the text: the trade site then searches it in the listings.":
+    "하나를 고르거나 텍스트를 그대로 두세요. 그러면 거래소가 매물에서 그 텍스트를 검색합니다.",
+  "Pinnacle Key": "최종 열쇠",
+  "Press Search: 10 listings come, then 10 more on each click, up to the 100 the trade site gives. Bulk exchange searches currency and other items sold in quantity.":
+    "검색을 누르면 매물 10개가 나오고, 클릭할 때마다 10개씩 더 나와 거래소가 주는 100개까지 볼 수 있습니다. 대량 교환은 화폐와 여러 개씩 파는 아이템을 검색합니다.",
+  "Price with Note": "참고 가격",
+  "Pseudo": "유사",
+  "Quarterstaff": "육척봉",
+  "Quiver": "화살통",
+  "Regal Orb": "제왕의 오브",
+  "Relic": "유물",
+  "Reload Time": "재장전 시간",
+  "Remove every filter": "모든 필터 제거",
+  "Remove this group": "이 그룹 제거",
+  "Remove this modifier": "이 속성 제거",
+  "Requirements": "요구사항",
+  "Restart from the item": "아이템에서 다시 시작",
+  "Ring": "반지",
+  "Ritual": "의식",
+  "Rune": "룬",
+  "Runic Ward": "룬 수호",
+  "Sale Type": "판매 형식",
+  "Sanctum": "성역",
+  "Sceptre": "셉터",
+  "Search": "검색",
+  "Search any item instead": "대신 아무 아이템이나 검색",
+  "Seller Account": "판매자 계정",
+  "Seller's note: {note}": "판매자 메모: {note}",
+  "Show more ({shown} of {total})": "더 보기 ({total}개 중 {shown}개)",
+  "Skill": "스킬",
+  "Skill Gem": "스킬 젬",
+  "Sort by": "정렬 기준",
+  "Soul Core": "영혼 핵",
+  "Spear": "창",
+  "Spirit": "정신력",
+  "Stack Size": "스택 크기",
+  "Staff": "지팡이",
+  "Started from {item}": "시작 아이템: {item}",
+  "Strength": "힘",
+  "Support Gem": "보조 젬",
+  "Switched off, not applied. Click to remove it": "꺼져 있어 적용되지 않습니다. 클릭하면 제거합니다",
+  "Tablet": "서판",
+  "Talisman": "부적",
+  "Targe": "소형 방패",
+  "Text": "텍스트",
+  "The item's value: click to search at least this": "아이템의 값: 클릭하면 이 값 이상으로 검색",
+  "the search changed: press Search again": "검색 조건이 바뀌었습니다: 검색을 다시 누르세요",
+  "The site's second version of the weighted sum.": "거래소 가중 합계의 두 번째 버전.",
+  "The trade site finds this search too heavy to answer without a login. Use fewer modifiers here, or press Trade site: it opens the same search there, where your login raises the limit.":
+    "거래소가 이 검색은 너무 무거워 로그인 없이는 응답할 수 없다고 합니다. 여기서 속성을 줄이거나 거래소를 누르세요. 로그인하면 한도가 높아지는 그곳에서 같은 검색이 열립니다.",
+  "The trade site gives the first {n} listings of a search: narrow it to see others.":
+    "거래소는 검색의 처음 {n}개 매물만 줍니다. 다른 매물을 보려면 조건을 좁히세요.",
+  "The trade site only answers weighted sums when you are logged in: press Trade site to run this search there, or untick the weighted group.":
+    "거래소는 로그인한 상태에서만 가중 합계에 응답합니다. 거래소를 눌러 그곳에서 검색하거나 가중 그룹의 선택을 해제하세요.",
+  "The trade site only answers weighted sums when you are logged in: set it here, then press Trade site.":
+    "거래소는 로그인한 상태에서만 가중 합계에 응답합니다. 여기서 설정한 다음 거래소를 누르세요.",
+  "The trade site's whole search in the overlay: every filter, every modifier, groups of modifiers, sort orders and the bulk exchange. Filled from the item you copied, or empty without one. Open it from the price check or give it a shortcut. It only searches when you press Search.":
+    "거래소의 검색 전체를 오버레이에서: 모든 필터, 모든 속성, 속성 그룹, 정렬, 대량 교환. 복사한 아이템으로 채워지거나, 아이템이 없으면 비어 있습니다. 가격 확인에서 열거나 단축키를 지정하세요. 검색을 누를 때만 검색합니다.",
+  "Total Augment Sockets": "증강물 홈 총 개수",
+  "Tower Shield": "탑 방패",
+  "Trade Filters": "거래 필터",
+  "Trade site opens the same search in your browser. Live search and weighted sums only work there, with your login.":
+    "거래소를 누르면 브라우저에서 같은 검색이 열립니다. 실시간 검색과 가중 합계는 로그인한 그곳에서만 작동합니다.",
+  "Trap": "덫",
+  "Twice Corrupted": "두 번 타락",
+  "Two-Handed Axe": "양손 도끼",
+  "Two-Handed Mace": "양손 철퇴",
+  "Two-Handed Sword": "양손검",
+  "Type Filters": "유형 필터",
+  "Ultimatum Key": "결전 열쇠",
+  "Ultimatum Trial Hint": "결전 시련 힌트",
+  "Unarmed": "비무장",
+  "Uncut Gems": "미가공 젬",
+  "Unidentified Tier": "미확인 등급",
+  "Unique (Foil)": "고유 (반짝이 버전)",
+  "Unique, base type, gem…": "고유 아이템, 베이스 유형, 젬…",
+  "Unrevealed": "드러나지 않은",
+  "Untick to keep the group without applying it": "선택을 해제하면 적용하지 않고 그룹을 남겨 둡니다",
+  "Untick to keep these filters without applying them": "선택을 해제하면 적용하지 않고 이 필터들을 남겨 둡니다",
+  "Up to 1 Month Ago": "1달 전까지",
+  "Up to 12 Hours Ago": "12시간 전까지",
+  "Up to 2 Months Ago": "2달 전까지",
+  "Up to 2 Weeks Ago": "2주일 전까지",
+  "Up to 3 Days Ago": "3일 전까지",
+  "Up to 3 Hours Ago": "3시간 전까지",
+  "Up to a Day Ago": "하루 전까지",
+  "Up to a Week Ago": "일주일 전까지",
+  "Up to an Hour Ago": "한 시간 전까지",
+  "Vaal": "바알",
+  "Vaal Orb": "바알 오브",
+  "Verisium": "베리시움",
+  "Victorious": "승리",
+  "Wand": "마법봉",
+  "Waystone": "경로석",
+  "Waystone Drop Chance": "경로석 출현 확률",
+  "Waystone IIR": "경로석 IIR",
+  "Waystone Packsize": "경로석 무리 규모",
+  "Waystone Revives": "경로석 부활",
+  "Waystone Tier": "경로석 등급",
+  "Weapons": "무기",
+  "Weight": "가중치",
+  "Weighted Sum": "가중 합계",
+  "Weighted sum of group {n}": "그룹 {n}의 가중 합계",
+  "Weighted Sum v2": "가중 합계 v2",
+  "What I have": "가진 것",
+  "What I want": "원하는 것",
+  "An item can't pay for itself: choose another currency under What I have, or none for any currency.":
+    "아이템으로 같은 아이템을 살 수는 없습니다. 가진 것에서 다른 화폐를 고르거나, 모든 화폐를 허용하려면 비워 두세요.",
+  "{name} is what you want: it is left out of what you pay with.":
+    "{name}: 원하는 것이므로 지불 수단에서 제외했습니다.",
+  "Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.":
+    "지금 빠진 것: {list}. 이 분류의 아이템에는 가격이 표시되지 않습니다. LazyPoe2가 나중에 다시 요청합니다.",
+  "The last refresh was incomplete ({list}): the earlier prices stay. LazyPoe2 asks again later.":
+    "마지막 새로 고침이 완전하지 않았습니다({list}). 이전 가격을 유지하며 LazyPoe2가 나중에 다시 요청합니다.",
+  "poe.ninja didn't answer. LazyPoe2 asks again later.":
+    "poe.ninja가 응답하지 않았습니다. LazyPoe2가 나중에 다시 요청합니다.",
+  "Lineage Support Gems": "혈통 보조 젬",
+  "Forgemarks": "제련의 징표",
+  "With nothing here, sellers asking for any currency are shown.":
+    "여기에 아무것도 없으면 모든 화폐를 받는 판매자가 표시됩니다.",
+  "Wombgift": "생명의 결실",
+  "Yes": "예",
+  "{league} (from the options)": "{league} (옵션 설정값)",
+  "{n} modifiers in all: type more words, or add one from a group, under Modifiers.":
+    "속성이 모두 {n}개입니다. 단어를 더 입력하거나 속성 부분의 그룹에서 추가하세요.",
+  "{n} of your own left out": "내 아이템 {n}개 제외됨",
+  "{shown} of the first {ids} loaded.": "불러온 처음 {ids}개 중 {shown}개.",
+  "1 step": "1단계",
+  "Back to the copied item": "복사한 아이템으로 돌아가기",
+  "Delete {name}?": "{name} 항목을 삭제할까요?",
+  "Deleted: {name}": "삭제됨: {name}",
+  "Find a saved entry": "저장한 항목 찾기",
+  "Item saved": "아이템 저장됨",
+  "Leave this craft? What is shown now isn't saved and will be lost.":
+    "이 제작에서 나갈까요? 지금 표시된 내용은 저장되지 않아 사라집니다.",
+  "Leave without saving": "저장하지 않고 나가기",
+  "Name": "이름",
+  "New name": "새 이름",
+  "No item copied: open a saved craft above, or put the cursor over an item in the game and press the shortcut again.":
+    "복사한 아이템 없음: 위에서 저장한 제작을 열거나, 게임에서 아이템에 커서를 올리고 단축키를 다시 누르세요.",
+  "not known yet": "아직 알 수 없음",
+  "Nothing saved yet. What you save stays on this computer, in LazyPoe2's own file.":
+    "아직 저장한 것이 없습니다. 저장한 것은 이 컴퓨터의 LazyPoe2 전용 파일에 남습니다.",
+  "Open": "열기",
+  "Open without saving": "저장하지 않고 열기",
+  "Open {name}? What is shown now isn't saved and will be lost.":
+    "{name} 항목을 열까요? 지금 표시된 내용은 저장되지 않아 사라집니다.",
+  "Opened: {name}": "열림: {name}",
+  "Rename": "이름 바꾸기",
+  "Replace": "대체",
+  "Replace what it holds with what is shown now": "저장된 내용을 지금 표시된 것으로 대체",
+  "Replace what {name} holds with what is shown now?": "{name}에 저장된 내용을 지금 표시된 것으로 대체할까요?",
+  "Replaced: {name}": "대체됨: {name}",
+  "Required Level": "요구 레벨",
+  "Reset to the saved item": "저장한 아이템으로 초기화",
+  "Saved crafts and trades in the file: {n}. They are added to yours, which stay as they are.":
+    "파일에 저장된 제작과 거래: {n}개. 내 것에 추가되며 내 것은 그대로 유지됩니다.",
+  "Saved crafts, at the top: Save keeps the item, every step and what you marked, under a name. Open one to go on with it, without copying the item again; its cost follows the current prices. With no item under the cursor, the shortcut opens this list.":
+    "맨 위의 저장한 제작: 저장을 누르면 아이템, 모든 단계, 표시한 것이 이름과 함께 보관됩니다. 열면 아이템을 다시 복사하지 않고 이어 갈 수 있으며 비용은 현재 가격을 따릅니다. 커서 아래에 아이템이 없으면 단축키는 이 목록을 엽니다.",
+  "Saved trade: {name} (league: {league}). Press Search to run it.":
+    "저장한 거래: {name} (리그: {league}). 실행하려면 검색을 누르세요.",
+  "Saved trades, at the top: Save keeps the whole form under a name. Open one to fill the form again; nothing is searched until you press Search. The league is the one of your options, unless you had chosen another one in the form.":
+    "맨 위의 저장한 거래: 저장을 누르면 양식 전체가 이름과 함께 보관됩니다. 열면 양식이 다시 채워지며, 검색을 누르기 전에는 아무것도 검색하지 않습니다. 양식에서 다른 리그를 고르지 않았다면 옵션의 리그를 사용합니다.",
+  "Saved: {name}": "저장됨: {name}",
+  "The league saved with this trade, {league}, is no longer listed: choose another one before you search.":
+    "이 거래와 함께 저장된 리그({league})가 더 이상 목록에 없습니다. 검색하기 전에 다른 리그를 고르세요.",
+  "The saved file is damaged and has no copy: it is kept as saved.broken.json, and the list starts again.":
+    "저장 파일이 손상되었고 사본이 없습니다. 파일은 saved.broken.json으로 보관되며 목록은 새로 시작합니다.",
+  "The saved file was damaged: this is the copy made before its last change. The damaged file is kept as saved.broken.json.":
+    "저장 파일이 손상되어 마지막 변경 전의 사본을 사용합니다. 손상된 파일은 saved.broken.json으로 보관됩니다.",
+  "Your saved crafts and trades are exported with the settings. Imported, they are added to the ones already there.":
+    "저장한 제작과 거래는 설정과 함께 내보내집니다. 가져오면 이미 있는 것에 추가됩니다.",
+  "Your saved crafts and trades are in it too, unless you export only the profiles.":
+    "프로필만 내보내지 않는 한 저장한 제작과 거래도 들어 있습니다.",
+  "{name} can't be opened: what it holds can't be read. It stays in the list, and nothing else changed.":
+    "{name} 항목을 열 수 없습니다: 내용을 읽을 수 없습니다. 목록에 남아 있으며 다른 것은 바뀌지 않았습니다.",
+  "{n} damaged entries of the file can't be shown. They are kept in it.":
+    "파일에서 손상된 항목 {n}개를 표시할 수 없습니다. 파일에는 남아 있습니다.",
+  "{n} steps": "{n}단계",
+  "{price}, some prices missing": "{price}, 일부 가격 없음",
+  "Filters no longer on the trade site, or that can't be read, are left out: {names}.":
+    "거래소에 더 이상 없거나 읽을 수 없는 필터는 제외했습니다: {names}.",
+  "Its listing type is no longer on the trade site: the one of your options is used.":
+    "저장된 매물 유형이 거래소에 더 이상 없어 옵션의 설정을 사용합니다.",
+  "Its sort order can no longer be used: sorted by price.": "저장된 정렬 기준을 더 이상 쓸 수 없어 가격순으로 정렬합니다.",
+  "No longer among LazyPoe2's methods: {names}. The steps already done with them are kept as saved.":
+    "LazyPoe2의 방법에 더 이상 없음: {names}. 이미 그 방법으로 한 단계는 저장된 대로 유지됩니다.",
+  "No longer among the trade site's modifiers, so switched off: {names}.":
+    "거래소의 속성에 더 이상 없어 껐습니다: {names}.",
+  "No longer on the bulk exchange, left out: {names}.": "대량 교환에 더 이상 없어 제외했습니다: {names}.",
+  "Saved by a newer LazyPoe2: what this version doesn't know is left out.":
+    "더 새로운 LazyPoe2에서 저장했습니다. 이 버전이 모르는 것은 제외했습니다.",
+  "Saved crafts": "저장한 제작",
+  "Saved trades": "저장한 거래",
+  "Step {n} can't be read: this craft stops before it.": "{n}단계를 읽을 수 없어 이 제작은 그 앞에서 멈춥니다.",
+  "The method being prepared, {name}, is no longer in LazyPoe2.":
+    "준비 중이던 방법({name})이 더 이상 LazyPoe2에 없습니다.",
+  "The starting item can't be read: this craft opens on the item after step {n}.":
+    "시작 아이템을 읽을 수 없습니다. 이 제작은 {n}단계 이후의 아이템에서 열립니다.",
+  "This can't be saved: it has no name.": "저장할 수 없습니다: 이름이 없습니다.",
+  "This saved entry is no longer there.": "저장한 항목이 더 이상 없습니다.",
+  "{name} is no longer in the trade site's item names: the search may be refused or find nothing.":
+    "거래소의 아이템 이름에 더 이상 없음: {name}. 검색이 거부되거나 아무것도 찾지 못할 수 있습니다.",
+  "{n} modifiers of the item can't be read: they are left out.": "아이템의 속성 {n}개를 읽을 수 없어 제외했습니다.",
+  "{n} modifiers or groups can't be read: they are left out.": "읽을 수 없는 속성이나 그룹 {n}개를 제외했습니다.",
+  "Uniques it can be": "가능한 고유 아이템",
+  "The uniques the trade site lists on this base ({date}). LazyPoe2 can't tell which one it is, nor how likely each one is, and the list may be incomplete.": "거래소 목록에 있는 이 베이스의 고유 아이템입니다({date}). LazyPoe2는 어느 것인지, 각각의 확률이 얼마인지 알 수 없으며, 목록이 완전하지 않을 수 있습니다.",
+  "An old version, marked legacy by the trade site": "거래소에서 legacy로 표시한 예전 버전",
+  "legacy": "예전 버전",
+  "Searches the trade site for identified copies of {name}. It counts towards the site's limit.": "거래소에서 {name}의 식별된 매물을 검색합니다. 거래소의 검색 제한에 포함됩니다.",
+  "Shown": "표시 중",
+  "Prices of identified copies of {name}: your item may be another unique.": "{name}의 식별된 매물 가격입니다. 내 아이템은 다른 고유 아이템일 수 있습니다.",
+  "Back to the unidentified item": "미확인 아이템으로 돌아가기",
+  "{name}, identified copies": "{name}, 식별된 매물",
+  "Unidentified items of this base": "이 베이스의 미확인 아이템",
+  "No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "이 필터로 등록된 이 고유 아이템의 식별된 매물이 없습니다. 필터를 제거하거나 옵션 → 가격 확인에서 다른 판매 유형을 선택하세요.",
+  "An unidentified unique: the uniques the trade site lists on its base are shown. Press Price next to one to search identified copies of it; nothing is searched before you press. LazyPoe2 can't tell which one your item is, and the list may be incomplete. “Back to the unidentified item” shows its own prices again.": "미확인 고유 아이템: 거래소 목록에 있는 해당 베이스의 고유 아이템이 표시됩니다. 그중 하나의 옆에 있는 가격을 누르면 식별된 매물을 검색하며, 누르기 전에는 아무것도 검색하지 않습니다. LazyPoe2는 내 아이템이 어느 것인지 알 수 없으며, 목록이 완전하지 않을 수 있습니다. “미확인 아이템으로 돌아가기”를 누르면 원래 가격이 다시 표시됩니다.",
+  "Rounded too much": "반올림 오차가 너무 큼",
+  "Rounding changes a price by more than 5%: see the stack below.": "반올림으로 가격이 5% 넘게 달라집니다. 아래의 중첩 전체 가격을 보세요.",
+  "Rounding changes a price by more than 5%: copy a larger stack to compare it.": "반올림으로 가격이 5% 넘게 달라집니다. 비교하려면 더 큰 중첩을 복사하세요.",
+  "Sorted by {stat}, highest first: not by price, so the first listings are not the cheapest.": "정렬: {stat}, 높은 순. 가격순이 아니므로 처음에 나오는 매물이 가장 싼 것은 아닙니다.",
+  "Sorted by {stat}, lowest first: not by price, so the first listings are not the cheapest.": "정렬: {stat}, 낮은 순. 가격순이 아니므로 처음에 나오는 매물이 가장 싼 것은 아닙니다.",
+  "Lists them by price again, cheapest first. Searches the trade site again, unless that order was answered in the last 2 minutes.": "다시 가격순으로, 가장 싼 것부터 표시합니다. 최근 2분 안에 받은 정렬이 아니면 거래소를 다시 검색합니다.",
+  "Back to price order": "가격순으로 돌아가기",
+  "Highest first. Click: lowest first.": "높은 순. 클릭: 낮은 순.",
+  "Lowest first. Click: back to price order.": "낮은 순. 클릭: 가격순으로 돌아가기.",
+  "Click: highest first.": "클릭: 높은 순.",
+  "Each click searches the trade site again, unless the same order was answered in the last 2 minutes.": "클릭할 때마다 거래소를 다시 검색합니다. 최근 2분 안에 받은 같은 정렬은 다시 검색하지 않습니다.",
+  "Physical DPS at 20% quality": "퀄리티 20% 기준 물리 DPS",
+  "Evasion Rating at 20% quality": "퀄리티 20% 기준 회피",
+  "Energy Shield at 20% quality": "퀄리티 20% 기준 에너지 보호막",
+  "On a listing opened with the eye, click a modifier, or its damage, critical hit chance, attacks per second, evasion or energy shield line: the listings are searched again, highest value first. Click again for the lowest first, a third time for the price order; an arrow marks the line sorted. While they aren't sorted by price, a note says the first listings aren't the cheapest. A line without a value (“No Physical Damage”) can't be clicked. Physical DPS, evasion and energy shield are sorted at 20% quality, as the trade site counts them. An order clicked again within 2 minutes sends nothing. Advanced Trading does the same, and its Sort by list follows.": "눈 버튼으로 연 매물에서 속성이나 피해, 치명타 명중 확률, 초당 공격 횟수, 회피, 에너지 보호막 줄을 클릭하면 값이 높은 순으로 매물을 다시 검색합니다. 다시 클릭하면 낮은 순, 세 번째로 클릭하면 가격순이 되며, 정렬에 쓰인 줄은 화살표로 표시됩니다. 가격순이 아닌 동안에는 처음에 나오는 매물이 가장 싼 것이 아니라는 안내가 표시됩니다. 수치가 없는 줄(“물리 피해 없음”)은 클릭할 수 없습니다. 물리 DPS, 회피, 에너지 보호막은 거래소의 계산과 같이 퀄리티 20% 기준으로 정렬합니다. 같은 정렬을 2분 안에 다시 클릭하면 아무것도 보내지 않습니다. 고급 거래도 똑같이 동작하며, 정렬 기준 목록도 함께 바뀝니다.",
+  "Does nothing yet: choose a key or a mouse button.": "아직 아무 동작도 하지 않습니다: 키나 마우스 버튼을 고르세요.",
+  "While the game is in front, it no longer receives {key}, even when you type in its chat. Add Ctrl or Alt to avoid that.": "게임이 앞에 있는 동안에는 게임 채팅에 입력할 때도 게임이 {key} 키를 받지 못합니다. 이를 피하려면 Ctrl이나 Alt를 추가하세요.",
+  "On": "켜기",
+  "They are exported with your settings, as you typed them. Imported, they arrive turned off: read each one before turning it on.": "입력한 그대로 설정과 함께 내보내집니다. 가져오면 꺼진 상태로 들어오므로, 켜기 전에 하나씩 읽어 보세요.",
+  "One command or message, on one line: type it again.": "명령이나 메시지 하나를 한 줄로 다시 입력하세요.",
+  "Does nothing yet: type a command or a message.": "아직 아무 동작도 하지 않습니다: 명령이나 메시지를 입력하세요.",
+  "Does nothing: a command has its name right after /, such as /kills.": "아무 동작도 하지 않습니다: 명령 이름은 /kills처럼 / 바로 뒤에 와야 합니다.",
+  "Does nothing: a command or a message has {n} characters at most.": "아무 동작도 하지 않습니다: 명령이나 메시지는 최대 {n}자입니다.",
+  "A public message: everyone in that chat can read it.": "공개 메시지입니다: 그 채팅의 모든 사람이 읽을 수 있습니다.",
+  "A message, not a command: it goes to the channel open in the game's chat, where everyone may read it.": "명령이 아니라 메시지입니다: 게임 채팅에 열려 있는 채널로 전송되며, 모든 사람이 읽을 수도 있습니다.",
+  "{key} can't send a command or a message: LazyPoe2 presses it itself to send them. Pick another key.": "{key} 키로는 명령이나 메시지를 보낼 수 없습니다: LazyPoe2가 전송할 때 직접 누르는 키입니다. 다른 키를 고르세요.",
+  "One key press sends one command or message: paste a single line.": "키를 한 번 누르면 명령이나 메시지 하나를 보냅니다: 한 줄만 붙여 넣으세요.",
+  "Your own commands and messages": "내 명령과 메시지",
+  "Type a command of the game's chat, such as /kills, or a message, such as thanks, and give it a key or a mouse button. One press sends it once, only while the game is in front; holding the key doesn't repeat it. LazyPoe2 doesn't check that the game knows the command.": "/kills 같은 게임 채팅 명령이나 감사합니다 같은 메시지를 입력하고 키나 마우스 버튼을 지정하세요. 한 번 누르면 게임이 앞에 있을 때만 한 번 보내며, 키를 누르고 있어도 반복되지 않습니다. LazyPoe2는 게임이 그 명령을 아는지 확인하지 않습니다.",
+  "A message goes to the channel open in the game's chat, and everyone there may read it. To choose the channel, start it with % for your party, & for your guild, # for global chat, $ for trade chat, or @ and a character's name for a whisper.": "메시지는 게임 채팅에 열려 있는 채널로 전송되며, 그곳의 모든 사람이 읽을 수도 있습니다. 채널을 고르려면 파티는 %, 길드는 &, 전체 채팅은 #, 거래 채팅은 $, 귓속말은 @와 캐릭터 이름으로 시작하세요.",
+  "Add a command or message": "명령 또는 메시지 추가",
+  "{n} commands and messages at most: delete one to add another.": "명령과 메시지는 최대 {n}개입니다: 하나를 삭제해야 더 추가할 수 있습니다.",
+  "Could not save your commands and messages. Try again.": "명령과 메시지를 저장하지 못했습니다. 다시 시도하세요.",
+  "Exported with your settings, as you typed them. Imported ones arrive turned off: read each one before turning it on.": "입력한 그대로 설정과 함께 내보내집니다. 가져온 것은 꺼진 상태로 들어오므로, 켜기 전에 하나씩 읽어 보세요.",
+  "/kills or thanks": "/kills 또는 감사합니다",
+  "Command or message": "명령 또는 메시지",
+  "Delete this command or message?": "이 명령 또는 메시지를 삭제할까요?",
+  "Your own chat commands and messages are in it as you typed them, player names included.": "내 채팅 명령과 메시지가 플레이어 이름을 포함해 입력한 그대로 들어 있습니다.",
+  "Chat commands and messages in the file: {n}. They arrive turned off: read each one in Options → Chat commands before turning it on.": "파일에 있는 채팅 명령과 메시지: {n}개. 꺼진 상태로 들어오므로, 켜기 전에 옵션 → 채팅 명령에서 하나씩 읽어 보세요.",
+  "Your own chat commands and messages": "내 채팅 명령과 메시지",
+  "Optional: in Options → Chat commands, give a command such as /kills, or a message such as thanks, a key or a mouse button. One press sends it once, only while the game is in front. A message can be public.": "선택 사항: 옵션 → 채팅 명령에서 /kills 같은 명령이나 감사합니다 같은 메시지에 키나 마우스 버튼을 지정하세요. 한 번 누르면 게임이 앞에 있을 때만 한 번 보냅니다. 메시지는 공개될 수 있습니다.",
+  "Options → Chat commands → Add a command or message: type it as in the game, then choose its main key, and an alternate one if you like (mouse buttons work too). A command starts with /; anything else is a message.": "옵션 → 채팅 명령 → 명령 또는 메시지 추가: 게임에서처럼 입력한 다음 기본 키를 고르고, 원하면 보조 키도 고르세요(마우스 버튼도 됩니다). 명령은 /로 시작하며, 나머지는 모두 메시지입니다.",
+  "One press sends one command or message, once, and only while the game is in front: several on one key, or one repeated while the key is held, aren't possible.": "한 번 누르면 게임이 앞에 있을 때만 명령이나 메시지 하나를 한 번 보냅니다. 한 키에 여러 개를 넣거나 키를 누르고 있는 동안 반복하는 것은 불가능합니다.",
+  "Without a key, or with a text that can't be sent, it does nothing, and a line under it says why. On and Off keep its text and its keys.": "키가 없거나 보낼 수 없는 텍스트면 아무 동작도 하지 않으며, 아래 줄에 이유가 표시됩니다. 켜기와 끄기를 바꿔도 텍스트와 키는 유지됩니다.",
+  "Your own command or message": "내 명령 또는 메시지",
+  "another chat command or message is being sent": "다른 채팅 명령 또는 메시지를 보내는 중입니다",
+  "Quality and sockets": "퀄리티와 홈",
+  "exceptional": "특출남",
+  "Above {n}%, the usual maximum for this item.": "이 아이템의 일반적인 최대치인 {n}%보다 높습니다.",
+  "This type of item usually has {n} at most.": "이 유형의 아이템은 보통 최대 {n}개입니다.",
+  "It may come from the corruption.": "타락으로 생긴 것일 수 있습니다.",
+  "No listing passes all of these filters together. Untick or lower one above, then press Search prices.": "이 필터를 모두 만족하는 매물이 없습니다. 위에서 하나를 선택 해제하거나 낮춘 다음 가격 검색을 누르세요.",
+  "A normal or magic item you can still craft is searched from its own item level, which decides the modifiers it can get. If it is exceptional (quality above the usual 20%, or more sockets than its type usually has), that quality or number of sockets is ticked too. Untick or change any of them.": "아직 제작할 수 있는 일반 또는 마법 아이템은 그 아이템 레벨 이상으로 검색합니다. 아이템 레벨에 따라 붙을 수 있는 속성이 정해지기 때문입니다. 특출난 아이템이면(퀄리티가 일반적인 20%보다 높거나 홈이 그 유형의 보통 개수보다 많으면) 그 퀄리티나 홈 수도 선택됩니다. 무엇이든 선택 해제하거나 바꿀 수 있습니다.",
+  "Rare, unique, corrupted, mirrored and sanctified items: what is exceptional is marked, not ticked.": "희귀, 고유, 타락, 복제, 축성 아이템: 특출난 부분은 표시만 되고 선택되지는 않습니다.",
+  "When nothing is listed, the filters the search used are shown: untick or lower one, then press Search prices. LazyPoe2 doesn't send another search by itself.": "매물이 없으면 검색에 사용한 필터가 표시됩니다. 하나를 선택 해제하거나 낮춘 다음 가격 검색을 누르세요. LazyPoe2가 스스로 다른 검색을 보내지는 않습니다.",
+};

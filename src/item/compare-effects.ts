@@ -1,4 +1,6 @@
 import type { ParsedItem } from "./parser";
+import { englishOrder, knownStat } from "./french";
+import { bareLine } from "./game-words";
 import type { ModData } from "./possible-mods";
 import { ELEMENTS, elementalDps, type Element } from "./weapon";
 import { RESISTANCES, addedElemental, lineResistances, tradeRows, type Resistance } from "./trade";
@@ -21,6 +23,19 @@ function numeric(line: string) {
   // A leading stat amount, not an arbitrary count in prose (e.g. "2 Projectiles...").
   if (m && /^(?: to | increased | reduced | more | less )/.test(m[3]))
     return { key: `#${m[2]}${m[3]}`, values: [roll(m[1])], display: `${m[1]}${m[2]}`, unit: m[2], range: false };
+}
+
+const VALUES = new RegExp(number, "g");
+/** The same for a line of another language, by the English stat it stands for. */
+function localNumeric(line: string, item: ParsedItem, data: ModData) {
+  const key = item.language === "en" ? undefined : knownStat(bareLine(line), data, item);
+  if (!key) return undefined;
+  const range = /^adds # to # /.test(key);
+  if (!range && !/^leech #% of /.test(key) && !/^#%? (?:to|increased|reduced|more|less) /.test(key)) return undefined;
+  const shown = englishOrder(line, line.replace(/,(?=\d)/g, ".").match(VALUES) ?? [], data, key).slice(0, range ? 2 : 1);
+  if (shown.length < (range ? 2 : 1)) return undefined;
+  const unit = !range && key.startsWith("#%") || key.startsWith("leech") ? "%" : "";
+  return { key, values: shown.map(roll), display: range ? shown.join(" to ") : `${shown[0]}${unit}`, unit, range };
 }
 
 export interface CompareRow {
@@ -54,13 +69,18 @@ function resistancesOf(item: ParsedItem, data: ModData): Map<Resistance, number>
  * the elemental total with each element under it, and chaos on its own (it isn't in that total). */
 export function compareTotals(here: ParsedItem, mine: ParsedItem, data: ModData): CompareRow[] {
   const round = (n: number) => Math.round(n * 10) / 10;
-  const row = (id: string, label: string, a: number, b: number): CompareRow => ({ id, label, here: round(a), mine: round(b), diff: round(a - b) });
+  const row = (id: string, label: string, a: number, b: number): CompareRow => ({ id, label, here: round(a), mine: round(b), diff: round(round(a) - round(b)) });
   const pick = (item: ParsedItem) =>
     tradeRows(item, data).rows.filter((r) => /^(?:weapon|defence|total)$/.test(r.group) && !/_resistance$/.test(r.target.id));
   const [a, b] = [pick(here), pick(mine)];
+  /** An item whose Life or Mana only comes from attributes has no such total: what they give still counts beside the other's. */
+  const fromAttributes = (list: typeof a, id: string) => {
+    const attribute = { "pseudo.pseudo_total_life": "strength", "pseudo.pseudo_total_mana": "intelligence" }[id];
+    return attribute ? 2 * (list.find((r) => r.target.id === `pseudo.pseudo_total_${attribute}`)?.value ?? 0) : 0;
+  };
   const rows = [...new Set([...a, ...b].map((r) => r.target.id))].map((id) => {
     const [x, y] = [a, b].map((list) => list.find((r) => r.target.id === id));
-    return row(id, (x ?? y)!.label, x?.value ?? 0, y?.value ?? 0);
+    return row(id, (x ?? y)!.label, x?.value ?? fromAttributes(a, id), y?.value ?? fromAttributes(b, id));
   });
 
   // The elemental DPS by element, when the copied text tells them apart on both weapons.
@@ -103,7 +123,7 @@ export function compareEffects(here: ParsedItem, mine: ParsedItem, data: ModData
       ...item.enchants.filter((line, i) => !covered.has(`ench${i}`) && !isResistance(line)),
       ...(item.allocations ?? []).filter((_, i) => !covered.has(`alloc${i}`)),
       ...(item.grantedSkills ?? []).filter((_, i) => !covered.has(`skill${i}`)),
-    ].map(line => ({ line, num: numeric(line), // Item classes are kept separate conservatively, including local weapon/armour stats.
+    ].map(line => ({ line, num: numeric(line) ?? localNumeric(line, item, data), // Item classes are kept separate conservatively, including local weapon/armour stats.
       scope: item.itemClass }));
   };
   const a = effects(here), b = effects(mine);

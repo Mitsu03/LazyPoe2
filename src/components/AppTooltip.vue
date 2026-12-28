@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
   z-index: 1000;
   max-width: min(46em, calc(100vw - 16px));
   padding: 0.5em 0.75em;
-  background: var(--raised);
+  background: var(--raised-solid);
   color: var(--text2);
   border: 1px solid var(--line2);
   border-radius: 9px;

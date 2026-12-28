@@ -2,7 +2,7 @@
 // its own multiplier on an armour's Armour, Evasion Rating and Energy Shield, and on a weapon's
 // physical damage (checked against the trade site's values, December 2026; see trade.ts, weapon.ts).
 import { DEFENCE_LINES, type Defences, type ParsedItem } from "./parser";
-import { PHYSICAL_LINE, type Range } from "./weapon";
+import { physicalLine, type Range } from "./weapon";
 
 const lines = (item: ParsedItem) => JSON.stringify([item.baseType, item.mods.map((m) => m.lines), item.runes, item.enchants]);
 /** The copy's values still hold: same base, same modifiers, runes and enchantments. */
@@ -30,7 +30,7 @@ export function atQuality(item: ParsedItem, quality: number): ParsedItem | undef
     ...(physical ? { weapon: { ...item.weapon!, physical: range(physical) } } : {}),
     ...(item.properties ? {
       properties: item.properties.map((line) =>
-        PHYSICAL_LINE.test(line) || DEFENCE_LINES.some(([, re]) => re.test(line)) ? line.replace(/\d+/g, (n) => String(scale(Number(n)))) : line),
+        physicalLine(line) || DEFENCE_LINES.some(([, re]) => re.test(line)) ? line.replace(/\d+/g, (n) => String(scale(Number(n)))) : line),
     } : {}),
   };
 }

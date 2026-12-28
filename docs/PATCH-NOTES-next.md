@@ -1,3 +1,57 @@
+# 0.3.45: Korean and Traditional Chinese
+
+- Spanish, Russian, Korean and Traditional Chinese are marked Beta in the language menu and in Options → Language and window, with a sentence in that language and two buttons to report a mistake (GitHub, Discord): translated by AI, in languages the developer doesn't speak.
+- The whole interface in Traditional Chinese: Options → Language and window → Language → 繁體中文. It is chosen by hand, never by itself: a native speaker hasn't checked it yet, corrections are welcome. Simplified Chinese isn't included.
+- Items copied from a game in Traditional Chinese are read: price check, search, Advanced Trading, crafting, map check, comparison, instilling. Names and modifiers are the game's own. A line that isn't certain is left unrecognised.
+- Chinese characters use Microsoft JhengHei, already in Windows: no font is added to the installer.
+- Not read yet with the game in Traditional Chinese: the texts on screen (Well of Souls, Runeshape tome) and the time given by /played. The application says so where it matters.
+- Checked on 78 texts copied by players from a real client, not yet in the game itself.
+- Russian and Korean: gems that share a name are told apart by the copied text. In Russian, the skill gem Elemental Conflux (Слияние стихий) was taken for the support gem Elemental Confluence, and got its price. When the text isn't enough, the gem is left unrecognised.
+- Advanced Trading in Russian: a few more passive skills are shown in Russian.
+
+- The whole interface in Korean: Options → Language and window → Language. It is chosen by hand, never by itself: a native speaker hasn't checked it yet, corrections are welcome.
+- Items copied from a game in Korean are read: price check, search, Advanced Trading, crafting, map check, comparison, instilling. Names and modifiers are the game's own. A line that isn't certain is left unrecognised.
+- Korean letters use Malgun Gothic, already in Windows: the installer doesn't grow for it.
+- Not read yet with the game in Korean: the texts on screen (Well of Souls, Runeshape tome) and the time given by /played. The application says so where it matters.
+- Not tried yet with a real Korean game.
+
+# 0.3.42: Russian, and the screen read in French and Spanish
+
+- The whole interface in Russian: Options → Language and window → Language. It is chosen by hand, never by itself: a native speaker hasn't checked it yet, corrections are welcome.
+- Items copied from a game in Russian are read: price check, search, Advanced Trading, crafting, map check, comparison, instilling. Names and modifiers are the game's own, patch 1.0.1 included. An item reads the same whatever the interface language.
+- Advanced Trading in Russian: modifiers, totals, names and currency are shown and found in Russian, and still found by their English words.
+- A font with the Russian letters, Golos Text, comes with the application (SIL Open Font License). Nothing changes for the other languages.
+- Not read yet with the game in Russian: the texts on screen (Well of Souls, Runeshape tome) and the time given by /played. The application says so where it matters.
+- Screen read (Alt + B) with the game in French or Spanish: the tiers at the Well of Souls and the prices of the Runeshape tome, as in English. It needs nothing to install. A line that could be two modifiers, whose numbers don't fit, or only half read gets no tier; a name that isn't certain gets no price. Checked on one real French capture and on texts drawn in the game's font: not yet at a real Well of Souls or tome in these languages.
+- Granted skills in Spanish: the 217 names of the official trade site, each confirmed by the game files, are searched like the English ones, also when the line shows no level. Two recent skills are added in French (Kinetic Overload, Stormhunt).
+- French and Spanish: screen notes follow the chosen language, "Twice Corrupted" is read, the map check reads Spanish maps, Spanish names show in more lists.
+- Data of patch 1.0.1 read from the game files, which RePoE exported on 24 December (1.0.1.1.2): seven Runemastered bases and six Prospero's Coins added, two Coins corrected, more French, Spanish and Russian names.
+
+# 0.3.41: Path of Exile 2 patch 1.0.1
+
+- Rings and amulets: the new values of increased Fire, Cold, Lightning, Chaos and Spell Damage. An item found before the patch keeps its tier, and a Divine Orb is simulated with the new values, as GGG's notes state.
+- Rings and amulets: chances follow what GGG announced (elemental and Chaos Damage on rings, Life Regeneration). They are marked "≈": GGG gives rounded figures. Cast Speed has no known weight, before or after the patch: "?".
+- New bases: Enriched Crimson Amulet and Enriched Bloodstone Amulet.
+- Crafting: Essence of the Sanguar and Bloodbound Essence with their guaranteed suffix, and the Bat Idol with its effects.
+- Reforging: the new modifiers of the Bloodvial of Eldra for shields, bucklers and foci, and the two of sceptres. The renamed Forgemarks are found on the exchange again.
+- Sceptres: the two Puppet Master suffixes.
+- Runeforging: Redbeak, Bluetongue, Greentusk, Edge of Confluence, Winter's Bite, Seske's Spoon, Viper's Pledge, Ancestral Arbalest, Caged Mammoth, Duskblight, Nightwalker, Aegis Aurora, The Wanderer, Sorrowshroud, Abyssus, The Hallowed Monarch, Dreamer's Benediction, The Leviathan, The Fallen Formation and The Honoured Dead. Zerphi's Serape gives a Runemastered Reckoner Jacket. Pragmatism gives its new level 65 base, and Exquisite Vest 340 Evasion without Energy Shield.
+- Prospero's Coins: the new values. A coin found before keeps its own.
+- Instilling: the recipes of patch 1.0.1, from GGG's own passive tree. Infinite Incantation and Harmony of Elements are added, Prospero's Pact has its new recipe and Explosives Expert its old one. Around twenty passive texts are updated.
+- Prices and search: the new items the official trade site lists, among them Mark of Silas, Toxic Residue, Scattered Fragments, Goldshaper, Gatecrasher and Zalatl's Ire. French and Spanish names where the game has them.
+- Crafting: what the exchange names before the game data describes it is listed as having no verified rule yet. It is no longer left out, or said not to be used on an item.
+- Texts of a few runes and Alloys no longer have two words stuck together.
+- Trade: prices with long decimals are rounded on screen only. The price sent and compared stays exact.
+- Screen read (Alt + B): new on the game's Currency tab. The price of each stack shows in its cell and the total above, for the tab's own slots. "?" is an amount that can't be read for certain, "–" a currency without a price; neither is in the total. The free slots at the bottom aren't read.
+- Wealth: the Currency tab is recognised again, patch 1.0.1 had changed its look. Checked on a real capture of the new tab, 1440 px high; at 1080, a notice asks to compare the counts with the game, as at the other sizes.
+- Wealth: more amounts are read over bright item art, at every size. At 1080 and 1440, each amount is checked by a second method: one that loses a digit is no longer kept.
+- Data built from an older game version no longer replaces newer data, even when it was built later.
+
+# 0.3.40
+
+- New theme, Slate and gold, for players who find Stained glass too colourful: dark slate with thin gold lines.
+- Choose it in Options → Language and window → Theme. Stained glass stays the default.
+
 # NOW I HAVE A NEW SKIN HO-HO-HO
 
 0.3.39 (published 23 December 2026)

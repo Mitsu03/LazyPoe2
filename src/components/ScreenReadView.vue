@@ -5,6 +5,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { modData } from "../mod-data";
 import { tierClass } from "../glass";
 import { t } from "../i18n";
+import { frenchModText, localData } from "../item/french";
 import type { ParsedItem } from "../item/parser";
 import { readTiers } from "../item/screen-families";
 import type { ScreenLine } from "../item/screen-read";
@@ -16,6 +17,8 @@ const emit = defineEmits<{ back: []; layout: [] }>();
 
 const read = computed(() => readTiers(props.item, props.lines, modData));
 const matches = computed(() => read.value.matches);
+/** A tier in the words of the game on screen. */
+const tierText = (english: string) => frenchModText(english, localData(modData, read.value.language));
 /** The item checked, when the tiers are its own. */
 const checked = computed(() => read.value.target.item);
 const message = computed(() => screenMessage(read.value.target, matches.value, props.settings));
@@ -47,10 +50,10 @@ onMounted(() => nextTick(() => emit("layout")));
         >
         <span class="body">
           <span class="text" :class="{ abyssal: m.family.abyssal }"
-            ><span v-if="m.family.abyssal" class="mark">◆ </span>{{ m.text.replace("\n", " · ") }}</span
+            ><span v-if="m.family.abyssal" class="mark">◆ </span>{{ (m.shown ?? m.text).replace("\n", " · ") }}</span
           >
           <span class="detail">
-            <template v-if="m.tier">{{ m.tier.text.replace("\n", " · ") }}<template v-if="m.roll !== undefined"> · {{ t("roll {pct}", { pct: pct(m.roll) }) }}</template></template>
+            <template v-if="m.tier">{{ tierText(m.tier.text).replace("\n", " · ") }}<template v-if="m.roll !== undefined"> · {{ t("roll {pct}", { pct: pct(m.roll) }) }}</template></template>
             <template v-else-if="m.unsure">{{ t("The tier depends on the item.") }}</template>
             <template v-else>{{ t("The value read fits no tier: it may be misread.") }}</template>
             <template v-if="m.family.lord"> · {{ m.family.lord }}</template>
@@ -64,6 +67,8 @@ onMounted(() => nextTick(() => emit("layout")));
     <p v-else-if="read.target.base && !error" class="pane none">
       {{ t("No modifier of this item recognised on screen ({n} lines read).", { n: lines.length }) }}
     </p>
+
+    <UnreadGameNote v-if="!matches.length" class="pane" />
 
     <footer class="actions">
       <button @click="emit('back')">{{ t("Back to the item") }}</button>

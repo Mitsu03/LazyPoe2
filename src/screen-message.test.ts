@@ -19,6 +19,8 @@ describe("screenMessage", () => {
     expect(screenMessage({ from: "screen", base: "Cavalry Boots" }, unsure, null)?.text).toBe("Tiers pour : Bottes de cavalerie");
     language.value = "es";
     expect(screenMessage({ from: "screen", base: "Cavalry Boots" }, unsure, null)?.text).toBe("Grados para: Botas de caballería");
+    language.value = "ru";
+    expect(screenMessage({ from: "screen", base: "Cavalry Boots" }, unsure, null)?.text).toBe("Тиры для: Кавалерийские сапоги");
   });
 
   it("says what to do with the player's own keys", () => {

@@ -54,6 +54,12 @@ export const FORK_ENGLISH_ONLY: readonly string[] = [
   "Materials (average per finished item)",
   "Without a price (not in the cost): {names}.",
   "LazyPoe2 {version} is out in the original project (this fork is {current}). It isn't installed here: sync the fork to get it.",
+  "LazyPoe2 {version} is out in the original project (this fork: {current})",
   "Hide",
   "Plan this craft",
+  "Essences only",
+  "Desecrated (Abyssal bones)",
+  "Otherworldly (Altered Collarbone)",
+  "Bloodforged (Bloodmark)",
+  "Liquid Emotions only (Potent)",
 ];

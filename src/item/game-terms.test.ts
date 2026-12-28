@@ -11,7 +11,7 @@ it("recognizes wrapped terms as one phrase without changing the modifier", () =>
 it("recognizes the terms of a French item, defined in the interface language", () => {
   const part = gameTermParts("16% d'augmentation des dégâts de foudre").find(p => p.definition)!;
   expect(part.text).toBe("dégâts de foudre");
-  for (const chosen of ["fr", "es"] as const) {
+  for (const chosen of ["fr", "es", "ru", "ko", "zh-Hant"] as const) {
     language.value = chosen;
     for (const definition of Object.values(GAME_TERMS)) expect(t(definition)).not.toBe(definition);
   }

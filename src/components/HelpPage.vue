@@ -26,7 +26,8 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
-    { icon: "palette", title: "Theme", steps: [t("Choose Stained glass (default), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved.")] },
+    { icon: "palette", title: "Theme", steps: [t("Choose Stained glass (default), Slate and gold (sober: dark stone, thin gold lines), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved.")] },
+    { icon: "globe", title: "Language", steps: [t("Choose English, French, Spanish, Russian, Korean or Traditional Chinese in Options > Language and window. An item copied from a game in one of these languages is read whatever the interface language. Spanish, Russian, Korean and Traditional Chinese are in beta: translated by AI, in languages the developer doesn't speak. Mistakes are likely and some names can stay in English: please report them on GitHub or Discord, with the buttons under the language.")] },
     { icon: "notebook-pen", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete, once confirmed, erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
       icon: "coins", title: "Wealth",
@@ -42,7 +43,7 @@ const sections = computed<Section[]>(() => {
       title: "Mod check",
       key: k?.modCheck,
       steps: [
-        "In game, hover an item and press {key}: the overlay shows its prefixes and suffixes with their tiers, and every modifier that can still roll.",
+        "In game, hover an item and press {key}: the overlay shows its prefixes and suffixes with their tiers, its implicits, enchantments, runes and granted skills, and every modifier that can still roll.",
         "Click a currency in the bar on the right (Exalted, Chaos, essences, Abyssal bones…) to see what it can add or remove. Some have versions (Greater, Perfect) and omens.",
         "Your tier rules colour the modifiers: click a modifier to mark its tiers ★ good, ⚠ fair or ⛔ low, for every item or only this item type.",
       ].map((step) => t(step, { key: mod })),
@@ -61,6 +62,7 @@ const sections = computed<Section[]>(() => {
       key: k?.advancedCrafting,
       steps: [
         "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.",
+        "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.",
         "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.",
         "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.",
         "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.",
@@ -83,6 +85,7 @@ const sections = computed<Section[]>(() => {
         "Fill the sections as on the trade site, or type in Find a filter or a modifier. The item's own value is beside a filter: click it to search at least that. Active filters are listed at the top: click one to remove it.",
         "Modifiers go in groups: And, Not, If, Count or a weighted sum. Untick a modifier, a group or a section to keep it without applying it.",
         "Press Search: 10 listings come, then 10 more on each click, up to the 100 the trade site gives. Bulk exchange searches currency and other items sold in quantity.",
+        "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.",
         "Saved trades, at the top: Save keeps the whole form under a name. Open one to fill the form again; nothing is searched until you press Search. The league is the one of your options, unless you had chosen another one in the form.",
         "Trade site opens the same search in your browser. Live search and weighted sums only work there, with your login.",
       ].map((step) => t(step)),
@@ -94,10 +97,20 @@ const sections = computed<Section[]>(() => {
       steps: [
         "Hover an item and press {key}: its modifiers show as rows, the best ones already ticked.",
         "Untick a row, move a slider or type a value, then search: the cheapest offers show in the overlay.",
+        "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.",
+        "Open a listing's item with the eye, then “Compare with my item”: what you gain, lose or change by taking it instead of the item you copied. Nothing more is sent to the trade site.",
+        "On a listing opened with the eye, click a modifier, or its damage, critical hit chance, attacks per second, evasion or energy shield line: the listings are searched again, highest value first. Click again for the lowest first, a third time for the price order; an arrow marks the line sorted. While they aren't sorted by price, a note says the first listings aren't the cheapest. A line without a value (“No Physical Damage”) can't be clicked. Physical DPS, evasion and energy shield are sorted at 20% quality, as the trade site counts them. An order clicked again within 2 minutes sends nothing. Advanced Trading does the same, and its Sort by list follows.",
         "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.",
+        "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.",
+        "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. A magic one is also searched from its item level. For the others you can tick it, and the tier when one shows.",
+        "An unidentified unique: the uniques the trade site lists on its base are shown. Press Price next to one to search identified copies of it; nothing is searched before you press. LazyPoe2 can't tell which one your item is, and the list may be incomplete. “Back to the unidentified item” shows its own prices again.",
         "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.",
-        "The item's sockets have their own rows too, unticked at first. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't.",
+        "The item's sockets have their own rows too. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't. Both start unticked, except Augmentable Sockets on an exceptional base.",
+        "A normal or magic item you can still craft is searched from its own item level, which decides the modifiers it can get. If it is exceptional (quality above the usual 20%, or more sockets than its type usually has), that quality or number of sockets is ticked too. Untick or change any of them.",
+        "Rare, unique, corrupted, mirrored and sanctified items: what is exceptional is marked, not ticked.",
+        "When nothing is listed, the filters the search used are shown: untick or lower one, then press Search prices. LazyPoe2 doesn't send another search by itself.",
         "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.",
+        "Which currency to sell or buy it with: the real rates of poe.ninja in Divine, Exalted and Chaos Orbs, and next to each the nearest whole number, since only whole currency can be traded (\"11× for 1 c\": 11 of the item for one Chaos Orb). Green and red go by the rounded prices, for one and for the stack you copied. To sell, green pays you the most and red the least; to buy, green costs you the least. No colour when the rounded prices are the same or when too little is traded. A price that rounding changes by more than 5% is shown but not compared (one Orb of Alchemy at 1.5 ex, rounded to 2): look at the stack, or copy a larger one.",
         "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.",
       ].map((step) => t(step, { key: keyLabel(k?.tradeSearch) })),
     },
@@ -108,13 +121,22 @@ const sections = computed<Section[]>(() => {
       steps: [t("Hover an item and press {key}: the same search opens on the official trade site, in your browser.", { key: keyLabel(k?.tradeSite) })],
     },
     {
+      icon: "search",
+      title: "Trade-site login",
+      steps: [
+        "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.",
+        "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.",
+        "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "house",
       title: "Travel to a seller's hideout",
       steps: [
-        "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.",
+        "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.",
         "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.",
         "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.",
-        "Turn off, in the same place, removes the buttons and deletes your login from this PC.",
+        "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.",
       ].map((step) => t(step)),
     },
     {
@@ -141,8 +163,10 @@ const sections = computed<Section[]>(() => {
       key: k?.screenRead,
       steps: [
         "Runeshape tome: open it and press {key}: each reward's price shows beside its line. The prices go as soon as you press a key, click or scroll, and after 10 seconds at most. Press {key} again to read the page again.",
+        "Currency tab: open it and press {key}: the price of each stack shows in its cell, the tab's total above, for the tab's own slots (not the free ones at the bottom). “?” is an amount that can't be read for certain, “–” a currency without a price: neither is in the total.",
         "Well of Souls: hover the item so that its name shows, then press {key}: each option's tier shows. If the item isn't recognised, hover it and press {mod}, then press {key} again.",
         "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",
+        "The game can be in English, French or Spanish. A line that could be two modifiers, or a name that isn't certain, gets no tier or price.",
       ].map((step) => t(step, { key: keyLabel(k?.screenRead), mod })),
     },
     !!s?.chatCommands && {
@@ -150,6 +174,17 @@ const sections = computed<Section[]>(() => {
       title: "Go to hideout",
       key: k?.hideout,
       steps: [t("Press {key}: /hideout is typed in the game chat.", { key: keyLabel(k?.hideout) })],
+    },
+    {
+      icon: "settings",
+      title: "Your own chat commands and messages",
+      steps: [
+        "Options → Chat commands → Add a command or message: type it as in the game, then choose its main key, and an alternate one if you like (mouse buttons work too). A command starts with /; anything else is a message.",
+        "A message goes to the channel open in the game's chat, and everyone there may read it. To choose the channel, start it with % for your party, & for your guild, # for global chat, $ for trade chat, or @ and a character's name for a whisper.",
+        "One press sends one command or message, once, and only while the game is in front: several on one key, or one repeated while the key is held, aren't possible.",
+        "Without a key, or with a text that can't be sent, it does nothing, and a line under it says why. On and Off keep its text and its keys.",
+        "They are exported with your settings, as you typed them. Imported, they arrive turned off: read each one before turning it on.",
+      ].map((step) => t(step)),
     },
     {
       icon: "panels-top-left",

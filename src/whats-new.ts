@@ -5,6 +5,9 @@ export interface Text {
   en: string;
   fr: string;
   es?: string;
+  ru?: string;
+  ko?: string;
+  "zh-Hant"?: string;
 }
 
 export interface ReleaseNotes {
@@ -22,6 +25,678 @@ export interface ReleaseNotes {
 const sameEverywhere = (text: string): Text => ({ en: text, fr: text, es: text });
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
+{
+  "version": "0.3.52",
+  "kind": "fixes",
+  "title": {
+    "en": "Uniques: Affinities and other random lines can be searched",
+    "fr": "Uniques : les Affinités et autres lignes tirées au hasard peuvent être cherchées",
+    "es": "Únicos: ya se pueden buscar las Afinidades y otras líneas al azar",
+    "ru": "Уникальные предметы: поиск по Affinity и другим случайным строкам",
+    "ko": "고유 아이템: 친화력 등 무작위로 정해지는 줄 검색 가능",
+    "zh-Hant": "傳奇物品：親和與其他隨機選項的詞綴可以搜尋了"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Fixed: the price check now knows the “Grants … Affinity” lines of Pale Sovereign's Demand. They are ticked at first and searched the way the trade site expects: all 97 Affinities it lists, alone or together.",
+          "fr": "Corrigé : la recherche de prix reconnaît maintenant les lignes « Grants … Affinity » du Pale Sovereign's Demand. Elles sont cochées au départ et cherchées comme le site d’échange l’attend : les 97 Affinités de sa liste, seules ou ensemble.",
+          "es": "Corregido: la consulta de precio ya reconoce las líneas «Grants … Affinity» de Pale Sovereign's Demand. Están marcadas al inicio y se buscan como lo espera el sitio de comercio: las 97 Afinidades de su lista, solas o juntas.",
+          "ru": "Исправлено: проверка цены теперь распознаёт строки «Дарует … Affinity» на Pale Sovereign's Demand. Они отмечены сразу, и поиск отправляется в том виде, которого ждёт сайт торговли: все 97 Affinity из его списка, по одной или вместе.",
+          "ko": "수정: 이제 가격 확인이 Pale Sovereign's Demand의 “… 친화력 부여” 줄을 인식합니다. 처음부터 선택되며 거래소가 요구하는 형식으로 검색합니다. 거래소 목록에 있는 친화력 97개 모두, 하나만 또는 함께 검색할 수 있습니다.",
+          "zh-Hant": "已修正：查價現在能辨識 Pale Sovereign's Demand 的「賦予…親和」詞綴。它們會預先勾選，並以交易網站要求的格式搜尋：網站列出的 97 種親和全部支援，單獨或一起搜尋皆可。"
+        },
+        {
+          "en": "The same goes for the other lines drawn from a list: keystones, “Passives in Radius of …”, “Legacy of …”, ring sizes and “Allocates …”. The value of “+# to Level of all … Skills” is searched too.",
+          "fr": "Même correction pour les autres lignes tirées d’une liste : keystones, « Passives in Radius of … », « Legacy of … », tailles d’anneau et « Allocates … ». La valeur de « +# to Level of all … Skills » est cherchée aussi.",
+          "es": "Lo mismo vale para las demás líneas sacadas de una lista: keystones, «Passives in Radius of …», «Legacy of …», tamaños de anillo y «Allocates …». También se busca el valor de «+# to Level of all … Skills».",
+          "ru": "То же касается других строк, выбираемых из списка: ключевые умения (keystones), «Passives in Radius of …», «Legacy of …», размеры кольца и «Allocates …». Значение «+# to Level of all … Skills» тоже учитывается в поиске.",
+          "ko": "목록에서 정해지는 다른 줄도 마찬가지입니다: 키스톤, “Passives in Radius of …”, “Legacy of …”, 고리 크기, “Allocates …”. “+# to Level of all … Skills”의 수치도 함께 검색합니다.",
+          "zh-Hant": "其他從清單中抽出的詞綴也一併修正：核心天賦（keystones）、「Passives in Radius of …」、「Legacy of …」、環的大小以及「Allocates …」。「+# to Level of all … Skills」的數值現在也會納入搜尋。"
+        },
+        {
+          "en": "The mod check, the comparisons and Advanced Trading read these lines too.",
+          "fr": "L’analyse des mods, les comparaisons et l’Échange avancé lisent aussi ces lignes.",
+          "es": "La revisión de mods, las comparaciones y el Comercio avanzado también leen estas líneas.",
+          "ru": "Проверка свойств, сравнения и расширенная торговля тоже распознают эти строки.",
+          "ko": "속성 확인, 비교, 고급 거래에서도 이 줄들을 인식합니다.",
+          "zh-Hant": "詞綴檢查、比較與進階交易也能辨識這些詞綴。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.51",
+  "kind": "features",
+  "title": {
+    "en": "Price check of exceptional crafting bases",
+    "fr": "Le prix des bases d’artisanat exceptionnelles",
+    "es": "Precio de las bases de fabricación excepcionales",
+    "ru": "Цена исключительных основ для крафта",
+    "ko": "특출난 제작용 베이스의 가격 확인",
+    "zh-Hant": "卓越製作基底的查價"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Price check of a normal or magic item you can still craft: its item level is now ticked at first, with the item’s own level as the minimum. This goes for weapons, armour, jewellery, quivers, flasks, charms and relics.",
+          "fr": "Prix d’un objet normal ou magique que vous pouvez encore fabriquer : son niveau d’objet est maintenant coché au départ, avec celui de l’objet comme minimum. Cela vaut pour les armes, armures, bijoux, carquois, flacons, charmes et reliques.",
+          "es": "Consulta de precio de un objeto normal o mágico que todavía puede fabricar: su nivel de objeto ahora está marcado al inicio, con el del propio objeto como mínimo. Se aplica a armas, armaduras, joyas, carcajes, frascos, viales y reliquias.",
+          "ru": "Проверка цены обычного или волшебного предмета, который ещё можно крафтить: уровень предмета теперь отмечен сразу, а минимум равен уровню самого предмета. Это касается оружия, брони, бижутерии, колчанов, флаконов, оберегов и реликвий.",
+          "ko": "아직 제작할 수 있는 일반 또는 마법 아이템의 가격 확인: 이제 아이템 레벨이 처음부터 선택되며, 그 아이템의 레벨이 최솟값이 됩니다. 무기, 방어구, 장신구, 화살통, 플라스크, 호신부, 유물에 적용됩니다.",
+          "zh-Hant": "查詢仍可製作的普通或魔法物品價格時，現在會預先勾選物品等級，並以該物品自身的等級為下限。適用於武器、護甲、飾品、箭袋、藥劑、護符與聖物。"
+        },
+        {
+          "en": "An exceptional base (quality above the usual maximum, or more sockets than its type usually has) has that ticked too, and is marked “exceptional”. Rare, unique, corrupted, mirrored and sanctified items only get the mark.",
+          "fr": "Une base exceptionnelle (qualité au-dessus du maximum habituel, ou plus de châsses que d’habitude pour son type) a aussi ce filtre coché, avec la mention « exceptionnel ». Les objets rares, uniques, corrompus, reflétés et sanctifiés ont seulement la mention.",
+          "es": "Una base excepcional (calidad por encima del máximo habitual, o más engarces de los que suele tener su tipo) también tiene ese filtro marcado, con la indicación «excepcional». Los objetos raros, únicos, corruptos, reflejados y santificados solo llevan la indicación.",
+          "ru": "У исключительной основы (качество выше обычного максимума или больше гнёзд, чем обычно у этого типа) этот фильтр тоже отмечен, и рядом стоит пометка «исключительное». У редких, уникальных, осквернённых, отражённых и освящённых предметов есть только пометка.",
+          "ko": "특출난 베이스(퀄리티가 일반적인 최대치보다 높거나 홈이 그 유형의 보통 개수보다 많은 아이템)는 해당 필터도 선택되고 \"특출남\" 표시가 붙습니다. 희귀, 고유, 타락, 복제, 축성 아이템에는 표시만 붙습니다.",
+          "zh-Hant": "卓越基底（品質高於一般上限，或插槽多於此類物品的一般數量）也會勾選該項篩選，並標示「卓越」。稀有、傳奇、已汙染、已複製與聖化物品只會顯示標示。"
+        },
+        {
+          "en": "When nothing is listed, the price check shows the filters it searched with and suggests unticking or lowering one. It doesn’t send another search by itself.",
+          "fr": "Quand il n’y a aucune annonce, la recherche de prix affiche les filtres utilisés et conseille d’en décocher ou d’en baisser un. Elle n’envoie pas d’autre recherche d’elle-même.",
+          "es": "Cuando no hay ningún anuncio, la consulta de precio muestra los filtros que usó y aconseja desmarcar o bajar uno. No envía otra búsqueda por su cuenta.",
+          "ru": "Когда предложений нет, проверка цены показывает использованные фильтры и советует снять или уменьшить один из них. Сама она другой поиск не отправляет.",
+          "ko": "매물이 없으면 가격 확인에 사용한 필터를 보여 주고, 하나를 선택 해제하거나 낮추도록 안내합니다. 스스로 다른 검색을 보내지는 않습니다.",
+          "zh-Hant": "沒有任何刊登時，查價會顯示所用的篩選條件，並建議取消勾選或調低其中一項。它不會自行再送出搜尋。"
+        },
+        {
+          "en": "Thank you to the player from the community who suggested it!",
+          "fr": "Merci au membre de la communauté qui en a eu l’idée !",
+          "es": "¡Gracias a la persona de la comunidad que lo sugirió!",
+          "ru": "Спасибо игроку из сообщества, который это предложил!",
+          "ko": "이 아이디어를 제안해 주신 커뮤니티 플레이어분께 감사드립니다!",
+          "zh-Hant": "感謝社群中提出這個構想的玩家！"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.50",
+  "kind": "features",
+  "title": {
+    "en": "Your own chat commands and messages, on a key",
+    "fr": "Vos commandes et messages de chat, sur une touche",
+    "es": "Sus comandos y mensajes de chat, en una tecla",
+    "ru": "Ваши команды и сообщения чата на клавише",
+    "ko": "키 하나로 보내는 내 채팅 명령과 메시지",
+    "zh-Hant": "以按鍵傳送您自己的聊天指令與訊息"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Options → Chat commands: add your own commands, such as /kills, and messages, such as thanks, up to 20 in all. Each has a main and an alternate key (mouse buttons too) and its own switch. There is none until you add one.",
+          "fr": "Options → Commandes de chat : ajoutez vos propres commandes, comme /kills, et messages, comme merci, 20 au maximum en tout. Chacun a une touche principale et une autre au choix (boutons de souris compris) et sa propre case. Il n’y en a aucun tant que vous n’en ajoutez pas.",
+          "es": "Opciones → Comandos de chat: agregue sus propios comandos, como /kills, y mensajes, como gracias, hasta 20 en total. Cada uno tiene una tecla principal y otra alternativa (también botones del ratón) y su propia casilla. No hay ninguno hasta que agregue uno.",
+          "ru": "Настройки → Команды чата: добавляйте свои команды, например /kills, и сообщения, например «спасибо», всего до 20. У каждой записи есть основная и дополнительная клавиша (или кнопка мыши) и свой переключатель. Пока вы ничего не добавите, список пуст.",
+          "ko": "옵션 → 채팅 명령: /kills 같은 명령과 감사합니다 같은 메시지를 모두 합쳐 20개까지 직접 추가할 수 있습니다. 각각 기본 키와 보조 키(마우스 버튼 포함), 그리고 스위치가 있습니다. 추가하기 전에는 아무것도 없습니다.",
+          "zh-Hant": "選項 → 聊天指令：可新增您自己的指令（例如 /kills）與訊息（例如謝謝），合計最多 20 個。每個都有主要與替代按鍵（滑鼠按鈕亦可）以及自己的開關。在您新增之前不會有任何項目。"
+        },
+        {
+          "en": "⚠ A message goes to the channel open in the game’s chat, and everyone there may read it. To choose the channel, start it with % (party), & (guild), # (global), $ (trade) or @ and a character’s name (whisper).",
+          "fr": "⚠ Un message part dans le canal ouvert dans le chat du jeu, et tout le monde peut peut-être l’y lire. Pour choisir le canal, commencez par % (groupe), & (guilde), # (global), $ (échange) ou @ et le nom d’un personnage (message privé).",
+          "es": "⚠ Un mensaje va al canal abierto en el chat del juego, y quizá todos puedan leerlo ahí. Para elegir el canal, empiécelo con % (grupo), & (gremio), # (global), $ (comercio) o @ y el nombre de un personaje (susurro).",
+          "ru": "⚠ Сообщение уходит в канал, открытый в чате игры, и там его, возможно, прочитают все. Чтобы выбрать канал, начните его с % (группа), & (гильдия), # (глобальный), $ (торговый) или с @ и имени персонажа (личное сообщение).",
+          "ko": "⚠ 메시지는 게임 채팅에 열려 있는 채널로 전송되며, 그곳의 모든 사람이 읽을 수도 있습니다. 채널을 고르려면 %(파티), &(길드), #(전체), $(거래) 또는 @와 캐릭터 이름(귓속말)으로 시작하세요.",
+          "zh-Hant": "⚠ 訊息會傳送到遊戲聊天中目前開啟的頻道，該處所有人都可能看到。若要選擇頻道，請以 %（隊伍）、&（公會）、#（全域）、$（交易）開頭，或以 @ 加角色名稱傳送密語。"
+        },
+        {
+          "en": "One press sends one command or message, once, and only while the game is in front. They are exported with your settings; imported ones arrive turned off, so that you can read them first.",
+          "fr": "Un appui envoie une seule commande ou un seul message, une seule fois, et seulement quand le jeu est au premier plan. Ils sont exportés avec vos réglages ; importés, ils arrivent désactivés, pour que vous puissiez les lire d’abord.",
+          "es": "Una pulsación envía un solo comando o mensaje, una sola vez, y solo mientras el juego está en primer plano. Se exportan con sus ajustes; los importados llegan desactivados, para que pueda leerlos antes.",
+          "ru": "Одно нажатие отправляет одну команду или одно сообщение, один раз и только пока игра на переднем плане. Они экспортируются вместе с настройками; импортированные выключены, чтобы вы сначала могли их прочитать.",
+          "ko": "한 번 누르면 게임이 앞에 있을 때만 명령이나 메시지 하나를 한 번 보냅니다. 설정과 함께 내보내지며, 가져온 것은 먼저 읽어 볼 수 있도록 꺼진 상태로 들어옵니다.",
+          "zh-Hant": "按一次只傳送一個指令或一則訊息，且只傳送一次，並僅在遊戲位於前景時。它們會隨設定一起匯出；匯入的項目為關閉狀態，方便您先行閱讀。"
+        },
+        {
+          "en": "Fixed: Enter and Ctrl + V can no longer be chosen for a chat command, /hideout included. LazyPoe2 presses them itself to send it, and the command would have started again.",
+          "fr": "Corrigé : Entrée et Ctrl + V ne peuvent plus être choisies pour une commande de chat, /hideout compris. LazyPoe2 appuie lui-même dessus pour l’envoyer, et la commande se serait relancée.",
+          "es": "Corregido: Intro y Ctrl + V ya no se pueden elegir para un comando de chat, incluido /hideout. El propio LazyPoe2 las pulsa para enviarlo, y el comando se habría vuelto a lanzar.",
+          "ru": "Исправлено: Enter и Ctrl + V больше нельзя выбрать для команды чата, в том числе для /hideout. LazyPoe2 сам нажимает их при отправке, и команда запустилась бы снова.",
+          "ko": "수정: Enter와 Ctrl + V는 /hideout을 포함한 채팅 명령에 더 이상 지정할 수 없습니다. LazyPoe2가 전송할 때 직접 누르는 키라서 명령이 다시 실행될 수 있었습니다.",
+          "zh-Hant": "修正：Enter 與 Ctrl + V 不能再用於聊天指令，包括 /hideout。LazyPoe2 傳送時會自行按下它們，否則指令會再次啟動。"
+        },
+        {
+          "en": "Fixed: “Press a key…” can be read in the Slate and gold theme.",
+          "fr": "Corrigé : « Appuyez sur une touche… » est lisible dans le thème Ardoise et or.",
+          "es": "Corregido: «Pulse una tecla…» se lee bien en el tema Pizarra y oro.",
+          "ru": "Исправлено: надпись «Нажмите клавишу…» теперь читается в теме «Сланец и золото».",
+          "ko": "수정: 슬레이트와 금 테마에서 \"키를 누르세요…\"가 잘 보입니다.",
+          "zh-Hant": "修正：在「石板與金」主題中，「請按下按鍵…」現在清晰可讀。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.49",
+  "kind": "features",
+  "title": {
+    "en": "What an unidentified unique can be, and listings sorted by a stat",
+    "fr": "Ce qu’un unique non identifié peut être, et les annonces triées par stat",
+    "es": "Qué puede ser un único sin identificar, y anuncios ordenados por estadística",
+    "ru": "Каким может быть неопознанный уникальный предмет и сортировка предложений по свойству",
+    "ko": "미확인 고유 아이템의 정체 후보와 속성별 매물 정렬",
+    "zh-Hant": "未鑑定傳奇物品可能是什麼，以及依數值排序刊登"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Price check of an unidentified unique: it now lists the uniques the trade site has on its base, each with a Price button that searches identified copies of it. Nothing is searched until you click. LazyPoe2 can’t tell which one yours is, nor how likely each one is, and the list may be incomplete.",
+          "fr": "Prix d’un unique non identifié : les uniques que le site d’échange a sur sa base sont maintenant listés, chacun avec un bouton Prix qui en cherche des exemplaires identifiés. Rien n’est cherché avant votre clic. LazyPoe2 ne peut pas dire lequel est le vôtre, ni quelles sont les chances de chacun, et la liste peut être incomplète.",
+          "es": "Consulta de precio de un único sin identificar: ahora muestra los únicos que el sitio de comercio tiene para su base, cada uno con un botón Precio que busca copias identificadas. No se busca nada hasta que haga clic. LazyPoe2 no puede saber cuál es el suyo ni qué probabilidad tiene cada uno, y la lista puede estar incompleta.",
+          "ru": "Проверка цены неопознанного уникального предмета: теперь показаны уникальные предметы с его базой, известные торговому сайту, и у каждого есть кнопка «Цена», которая ищет его опознанные экземпляры. До щелчка ничего не ищется. LazyPoe2 не может определить, какой из них ваш и насколько вероятен каждый, а список может быть неполным.",
+          "ko": "미확인 고유 아이템의 가격 확인: 이제 거래소에 있는 해당 베이스의 고유 아이템 목록이 표시되며, 각각의 가격 버튼으로 식별된 매물을 검색할 수 있습니다. 클릭하기 전에는 아무것도 검색하지 않습니다. LazyPoe2는 내 아이템이 어느 것인지, 각각의 확률이 얼마인지 알 수 없으며, 목록이 완전하지 않을 수 있습니다.",
+          "zh-Hant": "查詢未鑑定傳奇物品的價格：現在會列出交易網站在其基底上的傳奇物品，每件都有「價格」按鈕，可搜尋其已鑑定的刊登。點擊之前不會進行任何搜尋。LazyPoe2 無法得知您的是哪一件，也不知道各自的機率，且清單可能不完整。"
+        },
+        {
+          "en": "Price check and Advanced Trading: on a listing opened with the eye, click a line to sort the listings by it: highest first, then lowest first on a second click, then by price on a third. Each order is a new search of the trade site, unless it was answered in the last 2 minutes. While they aren’t sorted by price, a note says that the first listings aren’t the cheapest.",
+          "fr": "Vérification des prix et Échange avancé : sur une annonce ouverte avec l’œil, cliquez sur une ligne pour trier les annonces selon elle : la plus haute valeur d’abord, puis la plus basse au deuxième clic, puis par prix au troisième. Chaque ordre est une nouvelle recherche sur le site d’échange, sauf s’il a été reçu depuis moins de 2 minutes. Tant qu’elles ne sont pas triées par prix, une note dit que les premières annonces ne sont pas les moins chères.",
+          "es": "Consulta de precio y Comercio avanzado: en un anuncio abierto con el ojo, haga clic en una línea para ordenar los anuncios por ella: primero el valor más alto, luego el más bajo con un segundo clic y por precio con un tercero. Cada orden es una nueva búsqueda en el sitio de comercio, salvo si se recibió en los últimos 2 minutos. Mientras no estén ordenados por precio, una nota indica que los primeros anuncios no son los más baratos.",
+          "ru": "Проверка цены и расширенная торговля: в лоте, открытом кнопкой с глазом, щёлкните по строке, чтобы отсортировать по ней предложения: сначала наибольшие значения, по второму щелчку — наименьшие, по третьему — снова по цене. Каждый порядок — это новый поиск на торговом сайте, если он не был получен за последние 2 минуты. Пока сортировка не по цене, примечание напоминает, что первые предложения не самые дешёвые.",
+          "ko": "가격 확인과 고급 거래: 눈 버튼으로 연 매물에서 줄을 클릭하면 그 값으로 매물을 정렬합니다. 처음에는 높은 순, 두 번째 클릭은 낮은 순, 세 번째 클릭은 가격순입니다. 최근 2분 안에 받은 정렬이 아니면 정렬할 때마다 거래소를 새로 검색합니다. 가격순이 아닌 동안에는 처음에 나오는 매물이 가장 싼 것이 아니라는 안내가 표시됩니다.",
+          "zh-Hant": "查價與進階交易：在以眼睛按鈕開啟的刊登中，點擊一行即可依其數值排序：先由高到低，點第二次由低到高，點第三次恢復價格排序。每種排序都是對交易網站的一次新搜尋，除非在最近 2 分鐘內已取得。未依價格排序時，會有說明指出最前面的刊登並非最便宜。"
+        },
+        {
+          "en": "Only some lines can be clicked to sort: the ordinary modifiers with a number, physical and elemental damage, critical hit chance, attacks per second, evasion and energy shield. The others can’t for now: implicit, rune, enchantment, fractured and desecrated lines, armour, quality and chaos damage.",
+          "fr": "Seules certaines lignes se cliquent pour trier : les modificateurs ordinaires avec un nombre, les dégâts physiques et élémentaires, les chances de coup critique, les attaques par seconde, l’évasion et le bouclier d’énergie. Les autres ne se trient pas pour l’instant : lignes implicites, de runes, d’enchantement, fracturées et profanées, armure, qualité et dégâts du chaos.",
+          "es": "Solo algunas líneas permiten ordenar: los modificadores normales con un número, el daño físico y elemental, la probabilidad de golpe crítico, los ataques por segundo, la evasión y el escudo de energía. Las demás no, por ahora: líneas implícitas, de runas, de encantamiento, fracturadas y profanadas, armadura, calidad y daño de caos.",
+          "ru": "Сортировать можно только по некоторым строкам: по обычным свойствам с числом, физическому и стихийному урону, шансу критического удара, атакам в секунду, уклонению и энергетическому щиту. По остальным пока нельзя: собственные свойства, руны, зачарования, расколотые и очернённые строки, броня, качество и урон хаосом.",
+          "ko": "일부 줄만 클릭해 정렬할 수 있습니다: 수치가 있는 일반 속성, 물리 및 원소 피해, 치명타 명중 확률, 초당 공격 횟수, 회피, 에너지 보호막. 나머지는 아직 정렬할 수 없습니다: 고정, 룬, 인챈트, 분열, 훼손된 줄과 방어도, 퀄리티, 카오스 피해.",
+          "zh-Hant": "只有部分的行可以點擊排序：帶有數字的一般詞綴、物理與元素傷害、暴擊率、每秒攻擊次數、閃避值與能量護盾。其他目前還不行：固定、符文、附魔、破裂與褻瀆的行，以及護甲值、品質與混沌傷害。"
+        },
+        {
+          "en": "Currency table: a price that rounding to whole currency changes by more than 5% is still shown, but it is no longer coloured, nor called best or worst. One Orb of Alchemy at 1.5 Exalted Orbs, rounded to 2, wrongly looked like the best deal. A line sends you to the stack, or to a larger one.",
+          "fr": "Tableau des monnaies : un prix que l’arrondi à des monnaies entières change de plus de 5 % reste affiché, mais n’est plus coloré, ni dit meilleur ou pire. Un orbe d’alchimie à 1,5 orbe exalté, arrondi à 2, passait à tort pour la meilleure affaire. Une ligne vous renvoie à la pile, ou à une plus grande.",
+          "es": "Tabla de monedas: un precio que el redondeo a monedas enteras cambia en más del 5% se sigue mostrando, pero ya no se colorea ni se marca como mejor o peor. Un orbe de alquimia a 1.5 orbes exaltados, redondeado a 2, parecía por error la mejor opción. Una línea le remite a la pila, o a una mayor.",
+          "ru": "Таблица валют: цена, которую округление до целых меняет более чем на 5%, по-прежнему показана, но больше не выделяется цветом и не называется лучшей или худшей. Одна сфера алхимии по 1.5 сферы возвышения, округлённая до 2, ошибочно казалась самой выгодной. Строка под ценами советует смотреть стопку или скопировать побольше.",
+          "ko": "화폐 표: 정수로 반올림하면서 5% 넘게 달라지는 가격은 계속 표시되지만, 더 이상 색을 넣거나 최고 또는 최악으로 표시하지 않습니다. 1.5 엑잘티드 오브인 연금술의 오브 하나가 2로 반올림되어 가장 유리한 것처럼 잘못 보였습니다. 중첩 전체 가격을 보거나 더 큰 중첩을 복사하라는 안내가 표시됩니다.",
+          "zh-Hant": "通貨表：因取整為整數而變動超過 5% 的價格仍會顯示，但不再上色，也不再標示為最佳或最差。一顆價值 1.5 崇高石的點金石取整為 2 後，曾被誤認為最划算。會有一行說明請您查看整疊的價格，或複製較大的一疊。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.48",
+  "kind": "features",
+  "title": {
+    "en": "Unidentified items priced, and the best currency to trade with",
+    "fr": "Prix des objets non identifiés, et la meilleure monnaie pour échanger",
+    "es": "Precio de los objetos sin identificar y la mejor moneda para comerciar",
+    "ru": "Цены неопознанных предметов и лучшая валюта для обмена",
+    "ko": "미확인 아이템의 가격과 거래에 가장 좋은 화폐",
+    "zh-Hant": "未鑑定物品的價格，以及最划算的交易通貨"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Unidentified magic, rare and unique items can now be price checked: by their base and rarity, among unidentified items only. Their modifiers are hidden, so a unique’s price is that of any unidentified unique of its base: the one you get may be worth much more, or much less.",
+          "fr": "Les objets magiques, rares et uniques non identifiés ont maintenant un prix : cherchés par leur base et leur rareté, parmi les objets non identifiés seulement. Leurs modificateurs sont cachés : le prix d’un unique est donc celui de n’importe quel unique non identifié de sa base, et celui que vous obtiendrez peut valoir beaucoup plus, ou beaucoup moins.",
+          "es": "Los objetos mágicos, raros y únicos sin identificar ya tienen consulta de precio: por su base y su rareza, solo entre objetos sin identificar. Sus modificadores están ocultos, así que el precio de un único es el de cualquier único sin identificar de su base: el que obtenga puede valer mucho más, o mucho menos.",
+          "ru": "Теперь можно проверить цену неопознанных волшебных, редких и уникальных предметов: по основе и редкости, только среди неопознанных. Их свойства скрыты, поэтому цена уникального предмета — это цена любого неопознанного уникального предмета с той же основой: ваш может стоить гораздо больше или гораздо меньше.",
+          "ko": "이제 미확인 마법, 희귀, 고유 아이템의 가격도 확인할 수 있습니다. 베이스와 희귀도로, 미확인 아이템 중에서만 검색합니다. 속성이 숨겨져 있으므로 고유 아이템의 가격은 같은 베이스의 모든 미확인 고유 아이템의 가격이며, 실제로 얻는 아이템은 훨씬 비싸거나 훨씬 쌀 수 있습니다.",
+          "zh-Hant": "現在可以查詢未鑑定的魔法、稀有與傳奇物品的價格：依基底與稀有度，只在未鑑定的物品中搜尋。它們的詞綴是隱藏的，因此傳奇物品的價格是相同基底的任何未鑑定傳奇物品的價格：您得到的那一件可能貴得多，也可能便宜得多。"
+        },
+        {
+          "en": "Advanced Trading, from an item: the ticked modifiers have the same sliders as the price check, and so do the filters on the left that ask for one of the item’s values. Moving one searches nothing; min and max still take any value. A modifier whose value never changes has no slider.",
+          "fr": "Échange avancé, à partir d’un objet : les modificateurs cochés ont les mêmes curseurs que la vérification de prix, comme les filtres de gauche qui demandent une valeur de l’objet. Bouger un curseur ne lance aucune recherche ; min et max acceptent toujours n’importe quelle valeur. Un modificateur dont la valeur ne change jamais n’a pas de curseur.",
+          "es": "Comercio avanzado, a partir de un objeto: los modificadores marcados tienen los mismos controles deslizantes que la consulta de precio, igual que los filtros de la izquierda que piden un valor del objeto. Mover uno no busca nada; mín. y máx. siguen aceptando cualquier valor. Un modificador cuyo valor nunca cambia no tiene control deslizante.",
+          "ru": "Расширенная торговля, начатая с предмета: у отмеченных свойств такие же ползунки, как в проверке цены, как и у фильтров слева, которые запрашивают значение предмета. Перемещение ползунка ничего не ищет; в поля минимума и максимума по-прежнему можно ввести любое значение. У свойства, значение которого не меняется, ползунка нет.",
+          "ko": "아이템에서 시작한 고급 거래: 선택한 속성에 가격 확인과 같은 슬라이더가 있으며, 아이템의 수치를 묻는 왼쪽 필터에도 있습니다. 슬라이더를 움직여도 검색하지 않으며, 최소와 최대에는 여전히 어떤 값이든 입력할 수 있습니다. 값이 변하지 않는 속성에는 슬라이더가 없습니다.",
+          "zh-Hant": "從物品開始的進階交易：已勾選的詞綴有與查價相同的滑桿，左側要求物品數值的篩選條件也有。移動滑桿不會進行搜尋；最小值與最大值仍可輸入任何數值。數值固定不變的詞綴沒有滑桿。"
+        },
+        {
+          "en": "The trade-site login and travel to a seller’s hideout are now two separate choices in Options → Price check. You can save your login for your searches without turning travel on. Travel is off by default, and nothing changes if you had turned it on. While it is off, no house button is shown.",
+          "fr": "La connexion au site d’échange et le voyage au repaire d’un vendeur sont maintenant deux choix séparés dans Options → Prix. Vous pouvez enregistrer votre connexion pour vos recherches sans activer le voyage. Le voyage est désactivé par défaut, et rien ne change si vous l’aviez activé. Tant qu’il est désactivé, aucun bouton maison n’est affiché.",
+          "es": "La sesión del sitio de comercio y el viaje a la guarida de un vendedor son ahora dos opciones separadas en Opciones → Consulta de precio. Puede guardar su sesión para sus búsquedas sin activar el viaje. El viaje está desactivado por defecto, y nada cambia si ya lo había activado. Mientras está desactivado, no se muestra ningún botón de casa.",
+          "ru": "Вход на торговый сайт и переход в убежище продавца теперь выбираются отдельно в «Настройки → Проверка цены». Можно сохранить вход для поисков, не включая переход. Переход по умолчанию выключен; если вы его уже включили, ничего не меняется. Пока он выключен, кнопки с домом не показываются.",
+          "ko": "거래소 로그인과 판매자의 은신처로 이동은 이제 옵션 → 가격 확인에서 따로 선택합니다. 이동을 켜지 않고도 검색용으로 로그인을 저장할 수 있습니다. 이동은 기본으로 꺼져 있으며, 이미 켜 두었다면 달라지는 것이 없습니다. 꺼져 있는 동안에는 집 버튼이 표시되지 않습니다.",
+          "zh-Hant": "交易網站登入與前往賣家的藏身處現在是「選項 → 查價」中兩個獨立的選擇。您可以儲存登入供搜尋使用，而不必開啟前往功能。前往功能預設關閉；若您先前已開啟，則一切不變。關閉時不會顯示房屋按鈕。"
+        },
+        {
+          "en": "Turning travel off now keeps your login for your searches. Sign out deletes it from your PC and turns travel off. The login gives access to your account, and GGG hasn’t documented this use for other apps: it is at your own risk.",
+          "fr": "Désactiver le voyage garde maintenant votre connexion pour vos recherches. Se déconnecter la supprime de votre PC et désactive le voyage. Cette connexion donne accès à votre compte, et GGG n’a pas documenté cet usage pour les autres applications : c’est à vos risques.",
+          "es": "Desactivar el viaje conserva ahora su sesión para sus búsquedas. Cerrar sesión la elimina de su PC y desactiva el viaje. La sesión da acceso a su cuenta, y GGG no ha documentado este uso para otras aplicaciones: es bajo su propia responsabilidad.",
+          "ru": "Теперь при выключении перехода вход сохраняется для ваших поисков. «Выйти» удаляет его с вашего ПК и выключает переход. Этот вход даёт доступ к вашему аккаунту, а GGG не документировала такое использование для других приложений: это на ваш страх и риск.",
+          "ko": "이제 이동을 꺼도 검색을 위해 로그인이 유지됩니다. 로그아웃하면 PC에서 로그인이 삭제되고 이동도 꺼집니다. 이 로그인은 계정에 접근할 수 있게 하며, GGG는 다른 앱의 이러한 사용을 문서화하지 않았습니다. 위험은 본인 부담입니다.",
+          "zh-Hant": "現在關閉前往功能時，會保留您的登入供搜尋使用。登出會從您的電腦刪除登入並關閉前往功能。此登入可存取您的帳號，且 GGG 並未針對其他應用程式記載此用途：風險由您自負。"
+        },
+        {
+          "en": "Currency, runes, essences, fragments…: under the price, poe.ninja’s rates in Divine, Exalted and Chaos Orbs show which currency is best and worst to sell or buy with. Next to each exact rate is the nearest whole number, since only whole currency can be traded: best and worst go by it, for one item and for the stack you copied. A pair with too few trades isn’t compared, and the game’s exchange can differ.",
+          "fr": "Monnaies, runes, essences, fragments… : sous le prix, les taux de poe.ninja en orbes divins, exaltés et du chaos montrent la meilleure et la pire monnaie pour vendre ou acheter. À côté de chaque taux exact se trouve le nombre entier le plus proche, car on n’échange que des monnaies entières : le meilleur et le pire le suivent, pour un objet et pour la pile copiée. Une paire trop peu échangée n’est pas comparée, et la bourse du jeu peut différer.",
+          "es": "Monedas, runas, esencias, fragmentos…: bajo el precio, las tasas de poe.ninja en orbes divinos, exaltados y de caos muestran la mejor y la peor moneda para vender o comprar. Junto a cada tasa exacta está el número entero más cercano, porque solo se comercia con monedas enteras: el mejor y el peor se basan en él, para un objeto y para la pila copiada. Un par con muy pocos intercambios no se compara, y el intercambio del juego puede ser distinto.",
+          "ru": "Валюта, руны, сущности, фрагменты…: под ценой курсы poe.ninja в божественных сферах, сферах возвышения и сферах хаоса показывают, какой валютой лучше и хуже всего продавать или покупать. Рядом с каждым точным курсом — ближайшее целое число, так как обменивать можно только целую валюту: лучшее и худшее определяются по нему, для одного предмета и для скопированной стопки. Пара, которой торгуют слишком мало, не сравнивается, а курс на бирже игры может отличаться.",
+          "ko": "화폐, 룬, 에센스, 조각 등: 가격 아래에 신성한 오브, 엑잘티드 오브, 카오스 오브로 된 poe.ninja 시세가 표시되어, 팔거나 살 때 가장 좋은 화폐와 가장 나쁜 화폐를 알려 줍니다. 화폐는 정수로만 거래할 수 있으므로 정확한 시세 옆에 가장 가까운 정수가 표시되며, 최고와 최악은 이 정수를 기준으로 하나와 복사한 묶음에 대해 정해집니다. 거래가 너무 적은 쌍은 비교하지 않으며, 게임 내 거래소와 다를 수 있습니다.",
+          "zh-Hant": "通貨、符文、精髓、碎片等：價格下方以神聖石、崇高石與混沌石顯示 poe.ninja 的匯率，指出出售或購買時最佳與最差的通貨。通貨只能以整數交易，因此每個精確匯率旁都有最接近的整數：最佳與最差依此判斷，分別針對單個物品與您複製的整疊。交易太少的配對不會比較，且可能與遊戲內的交易所不同。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.47",
+  "kind": "features",
+  "title": {
+    "en": "Fewer wasted trade searches",
+    "fr": "Moins de recherches gaspillées sur le site d’échange",
+    "es": "Menos búsquedas desperdiciadas en el sitio de comercio",
+    "ru": "Меньше лишних запросов к торговому сайту",
+    "ko": "낭비되는 거래소 검색 감소",
+    "zh-Hant": "減少浪費的交易搜尋"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Price check and Advanced Trading: an item opened with the eye has a “Compare with my item” button. It lists what that listing gives more, less or differently than the item you copied: defences, damage, life, resistances, attributes, every other line, and both gear scores. No extra request is sent.",
+          "fr": "Vérification des prix et commerce avancé : un objet ouvert avec l’œil a un bouton « Comparer avec mon objet ». Il liste ce que cette annonce donne en plus, en moins ou autrement que l’objet copié : défenses, dégâts, vie, résistances, attributs, toutes les autres lignes et les deux scores d’équipement. Aucune requête de plus n’est envoyée.",
+          "es": "Consulta de precios y comercio avanzado: un objeto abierto con el ojo tiene un botón «Comparar con mi objeto». Muestra lo que ese anuncio da de más, de menos o distinto que el objeto copiado: defensas, daño, vida, resistencias, atributos, todas las demás líneas y ambas puntuaciones de equipo. No se envía ninguna petición adicional.",
+          "ru": "Проверка цен и расширенная торговля: у предмета, открытого кнопкой с глазом, есть кнопка «Сравнить с моим предметом». Она показывает, что этот лот даёт больше, меньше или иначе, чем скопированный предмет: защиту, урон, здоровье, сопротивления, характеристики, все остальные строки и обе оценки снаряжения. Дополнительных запросов нет.",
+          "ko": "가격 확인과 고급 거래: 눈 버튼으로 연 아이템에 ‘내 아이템과 비교’ 버튼이 있습니다. 복사한 아이템보다 많거나 적거나 다른 점을 보여 줍니다: 방어 수치, 피해, 생명력, 저항, 능력치, 나머지 모든 줄과 두 장비 점수. 추가 요청은 보내지 않습니다.",
+          "zh-Hant": "價格查詢與進階交易：以眼睛按鈕開啟的物品有「與我的物品比較」按鈕，列出此販售物品比你複製的物品多了、少了或不同的內容：防禦、傷害、生命、抗性、屬性、其他所有詞綴，以及兩者的裝備評分。不會送出額外請求。"
+        },
+        {
+          "en": "Normal (white) and magic (blue) items are now searched among items of the same rarity; rare items as before. It is on by default, and turned on once for existing players too. Change it for one search in the Rarity list, or for good in Options → Price check.",
+          "fr": "Les objets normaux (blancs) et magiques (bleus) sont maintenant recherchés parmi les objets de la même rareté ; les rares, comme avant. C’est activé par défaut, et activé une fois aussi pour les joueurs existants. Changez-le pour une recherche dans la liste Rareté, ou pour de bon dans Options → Prix.",
+          "es": "Los objetos normales (blancos) y mágicos (azules) se buscan ahora entre los objetos de la misma rareza; los raros, como antes. Está activado por defecto, y se activa una vez también para los jugadores existentes. Cámbielo para una búsqueda en la lista Rareza, o de forma permanente en Opciones → Consulta de precio.",
+          "ru": "Обычные (белые) и волшебные (синие) предметы теперь ищутся среди предметов той же редкости; редкие — как раньше. Это включено по умолчанию и один раз включается и у тех, кто уже пользуется программой. Изменить можно для одного поиска в списке «Редкость» или насовсем в «Настройки → Проверка цены».",
+          "ko": "이제 일반(흰색) 및 마법(파란색) 아이템은 같은 희귀도의 아이템 중에서 검색합니다. 희귀 아이템은 이전과 같습니다. 기본으로 켜져 있으며, 기존 사용자에게도 한 번 켜집니다. 한 번의 검색은 희귀도 목록에서, 계속 적용하려면 옵션 → 가격 확인에서 바꾸세요.",
+          "zh-Hant": "普通（白色）與魔法（藍色）物品現在會在相同稀有度的物品中搜尋；稀有物品與之前相同。此功能預設開啟，現有玩家也會自動開啟一次。可在「稀有度」清單中變更單次搜尋，或在「選項 → 查價」中永久變更。"
+        },
+        {
+          "en": "Price check: hover the item’s name to see the bases of the same type, as in the mod check.",
+          "fr": "Vérification de prix : survolez le nom de l’objet pour voir les bases du même type, comme dans l’analyse des mods.",
+          "es": "Consulta de precio: pase el cursor sobre el nombre del objeto para ver las bases del mismo tipo, como en la revisión de mods.",
+          "ru": "Проверка цены: наведите курсор на название предмета, чтобы увидеть основы того же типа, как в проверке свойств.",
+          "ko": "가격 확인: 아이템 이름에 마우스를 올리면 속성 확인처럼 같은 유형의 베이스 목록이 표시됩니다.",
+          "zh-Hant": "查價：將滑鼠移到物品名稱上，即可查看相同類型的基底，與詞綴檢查相同。"
+        },
+        {
+          "en": "Advanced Crafting: only what works on the item is listed at first. The number of hidden methods is shown; untick the box to see them all.",
+          "fr": "Artisanat avancé : au départ, seul ce qui marche sur l’objet est listé. Le nombre de méthodes masquées est indiqué ; décochez la case pour tout voir.",
+          "es": "Fabricación avanzada: al inicio solo se muestra lo que funciona en el objeto. Se indica cuántos métodos están ocultos; desmarque la casilla para verlos todos.",
+          "ru": "Расширенный крафт: сначала показано только то, что действует на предмет. Указано, сколько способов скрыто; снимите отметку, чтобы увидеть все.",
+          "ko": "고급 제작: 처음에는 아이템에 쓸 수 있는 것만 표시됩니다. 숨겨진 방법의 수가 표시되며, 선택을 해제하면 모두 볼 수 있습니다.",
+          "zh-Hant": "進階製作：一開始只列出適用於物品的方法。會顯示隱藏的方法數量；取消勾選即可查看全部。"
+        },
+        {
+          "en": "The same search asked again within two minutes shows the same result, with its age, and sends nothing. The Refresh button asks the trade site again.",
+          "fr": "La même recherche refaite dans les deux minutes montre le même résultat, avec son âge, et n’envoie rien. Le bouton Actualiser interroge de nouveau le site d’échange.",
+          "es": "La misma búsqueda repetida en menos de dos minutos muestra el mismo resultado, con su antigüedad, y no envía nada. El botón Actualizar vuelve a preguntar al sitio de comercio.",
+          "ru": "Тот же поиск, повторённый в течение двух минут, показывает тот же результат и его возраст и ничего не отправляет. Кнопка «Обновить» снова запрашивает торговый сайт.",
+          "ko": "같은 검색을 2분 안에 다시 하면 같은 결과를 경과 시간과 함께 보여 주고 아무것도 보내지 않습니다. 새로 고침 버튼을 누르면 거래소에 다시 요청합니다.",
+          "zh-Hant": "兩分鐘內再次進行相同的搜尋，會顯示相同的結果及其經過時間，且不會傳送任何內容。「重新整理」按鈕會再次詢問交易網站。"
+        },
+        {
+          "en": "When the trade site asks to wait, the time left is counted down.",
+          "fr": "Quand le site d’échange demande d’attendre, le temps restant s’affiche en compte à rebours.",
+          "es": "Cuando el sitio de comercio pide esperar, se muestra la cuenta atrás del tiempo restante.",
+          "ru": "Когда торговый сайт просит подождать, показан обратный отсчёт оставшегося времени.",
+          "ko": "거래소가 대기를 요구하면 남은 시간이 카운트다운으로 표시됩니다.",
+          "zh-Hant": "交易網站要求等待時，會倒數顯示剩餘時間。"
+        },
+        {
+          "en": "If travel to a seller’s hideout is on and your trade-site login is saved, your price checks and searches now use that login automatically, so the site can link them to your account. To avoid it, sign out or turn travel off in Options → Price check: searches then go without an account. No login saved: nothing changes.",
+          "fr": "Si le voyage au repaire d’un vendeur est activé et votre connexion au site d’échange enregistrée, vos vérifications de prix et vos recherches utilisent maintenant cette connexion automatiquement : le site peut donc les relier à votre compte. Pour l’éviter, déconnectez-vous ou désactivez le voyage dans Options → Prix : les recherches partent alors sans compte. Aucune connexion enregistrée : rien ne change.",
+          "es": "Si el viaje a la guarida de un vendedor está activado y su sesión del sitio de comercio está guardada, sus consultas de precio y búsquedas usan ahora esa sesión automáticamente, así que el sitio puede vincularlas a su cuenta. Para evitarlo, cierre la sesión o desactive el viaje en Opciones → Consulta de precio: las búsquedas se envían entonces sin cuenta. Sin sesión guardada, nada cambia.",
+          "ru": "Если переход в убежище продавца включён и вход на торговый сайт сохранён, проверки цены и поиски теперь автоматически используют этот вход, поэтому сайт может связать их с вашим аккаунтом. Чтобы этого не было, выйдите или выключите переход в «Настройки → Проверка цены»: тогда поиск идёт без аккаунта. Если вход не сохранён, ничего не меняется.",
+          "ko": "판매자의 은신처로 이동하는 기능이 켜져 있고 거래소 로그인이 저장되어 있으면, 이제 가격 확인과 검색에 그 로그인이 자동으로 사용되므로 사이트가 이를 내 계정과 연결할 수 있습니다. 원하지 않으면 옵션 → 가격 확인에서 로그아웃하거나 이동 기능을 끄세요. 그러면 계정 없이 검색합니다. 저장된 로그인이 없으면 달라지는 것이 없습니다.",
+          "zh-Hant": "若已開啟前往賣家藏身處的功能並儲存了交易網站的登入，現在查價與搜尋會自動使用該登入，因此網站可以將它們與您的帳號連結。若要避免，請在「選項 → 查價」中登出或關閉前往功能：之後的搜尋就不會使用帳號。未儲存登入時，一切不變。"
+        },
+        {
+          "en": "When the site recognises the account, it allows more searches: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn’t guaranteed: GGG can change these limits, and you may still have to wait. Travel remains at your own risk: don’t turn it on just for this.",
+          "fr": "Quand le site reconnaît le compte, il laisse faire plus de recherches : jusqu’à 60 en 5 minutes au lieu de 30, mais toujours 15 par minute (mesuré le 27 décembre 2026). Ce n’est pas garanti : GGG peut changer ces limites, et il faudra parfois encore attendre. Le voyage reste à vos risques : ne l’activez pas seulement pour cela.",
+          "es": "Cuando el sitio reconoce la cuenta, permite más búsquedas: hasta 60 en 5 minutos en lugar de 30, pero siguen siendo 15 por minuto (medido el 27 de diciembre de 2026). No está garantizado: GGG puede cambiar estos límites y es posible que aún tenga que esperar. El viaje sigue siendo bajo su propia responsabilidad: no lo active solo para esto.",
+          "ru": "Когда сайт распознаёт аккаунт, он разрешает больше поисков: до 60 за 5 минут вместо 30, но по-прежнему 15 в минуту (измерено 27 декабря 2026 года). Это не гарантировано: GGG может изменить эти лимиты, и иногда всё равно придётся ждать. Переход остаётся на ваш страх и риск: не включайте его только ради этого.",
+          "ko": "사이트가 계정을 인식하면 더 많은 검색을 허용합니다. 5분에 30회 대신 최대 60회이지만, 분당 15회는 그대로입니다(2026년 12월 27일 측정). 보장되는 것은 아닙니다. GGG가 이 제한을 바꿀 수 있으며 여전히 기다려야 할 수도 있습니다. 이동 기능의 위험은 여전히 본인 부담이므로 이것만을 위해 켜지 마세요.",
+          "zh-Hant": "網站識別帳號時，會允許更多搜尋：5 分鐘內最多 60 次，而非 30 次，但每分鐘仍為 15 次（2026 年 12 月 27 日測得）。這並非保證：GGG 可能會更改這些限制，您仍可能需要等待。前往功能的風險仍由您自負：請勿只為此而開啟。"
+        },
+        {
+          "en": "If the site no longer recognises this login, LazyPoe2 stops sending it and says so; save a new one to use it again.",
+          "fr": "Si le site ne reconnaît plus cette connexion, LazyPoe2 cesse de l’envoyer et le dit ; enregistrez-en une nouvelle pour l’utiliser de nouveau.",
+          "es": "Si el sitio ya no reconoce esta sesión, LazyPoe2 deja de enviarla y lo dice; guarde una nueva para volver a usarla.",
+          "ru": "Если сайт больше не распознаёт этот вход, LazyPoe2 перестаёт его отправлять и сообщает об этом; сохраните новый, чтобы снова его использовать.",
+          "ko": "사이트가 이 로그인을 더 이상 인식하지 못하면 LazyPoe2는 전송을 멈추고 이를 알려 줍니다. 다시 사용하려면 새로 저장하세요.",
+          "zh-Hant": "若網站不再識別此登入，LazyPoe2 會停止傳送並告知您；儲存新的登入即可再次使用。"
+        },
+        {
+          "en": "The gear score of a listing now counts each of its modifiers once, as on your own item: a modifier written on two lines counted twice.",
+          "fr": "Le score d’équipement d’une annonce compte maintenant chaque modificateur une seule fois, comme sur votre objet : un modificateur écrit sur deux lignes comptait deux fois.",
+          "es": "La puntuación de equipo de un anuncio cuenta ahora cada modificador una sola vez, como en su objeto: un modificador escrito en dos líneas contaba dos veces.",
+          "ru": "Оценка снаряжения лота теперь учитывает каждое свойство один раз, как у вашего предмета: свойство, записанное в две строки, считалось дважды.",
+          "ko": "매물의 장비 점수가 이제 내 아이템처럼 속성마다 한 번만 계산됩니다. 두 줄로 적힌 속성은 두 번 계산되었습니다.",
+          "zh-Hant": "販售物品的裝備評分現在每個詞綴只計算一次，與你的物品相同：以往寫成兩行的詞綴會計算兩次。"
+        },
+        {
+          "en": "Fixed: an essence is no longer offered when the item already has a modifier of the same family, as the game refuses it (Greater Essence of Opulence on a magic ring with an item rarity suffix, for example).",
+          "fr": "Corrigé : une essence n’est plus proposée quand l’objet a déjà un modificateur de la même famille, car le jeu la refuse (Greater Essence of Opulence sur un anneau magique avec un suffixe de rareté des objets, par exemple).",
+          "es": "Corregido: ya no se ofrece una esencia cuando el objeto ya tiene un modificador de la misma familia, porque el juego la rechaza (Greater Essence of Opulence en un anillo mágico con un sufijo de rareza de objetos, por ejemplo).",
+          "ru": "Исправлено: сущность больше не предлагается, если на предмете уже есть свойство того же семейства, так как игра её не примет (например, Greater Essence of Opulence на волшебном кольце с суффиксом редкости предметов).",
+          "ko": "수정: 아이템에 같은 계열의 속성이 이미 있으면 게임이 거부하므로 에센스를 더 이상 제안하지 않습니다(예: 아이템 희귀도 접미어가 있는 마법 반지에 Greater Essence of Opulence).",
+          "zh-Hant": "已修正：物品已有相同類別的詞綴時，遊戲會拒絕使用精髓，因此不再提供該精髓（例如帶有物品稀有度後綴的魔法戒指上的 Greater Essence of Opulence）。"
+        },
+        {
+          "en": "Fixed: a missing price no longer hides the modifier guaranteed by an essence, an alloy or a liquid emotion.",
+          "fr": "Corrigé : un prix manquant ne cache plus le modificateur garanti par une essence, un alliage ou une émotion liquide.",
+          "es": "Corregido: un precio que falta ya no oculta el modificador garantizado por una esencia, una aleación o una emoción líquida.",
+          "ru": "Исправлено: отсутствующая цена больше не скрывает свойство, которое гарантирует сущность, сплав или жидкая эмоция.",
+          "ko": "수정: 가격이 없어도 에센스, 합금, 액체 감정이 보장하는 속성이 더 이상 가려지지 않습니다.",
+          "zh-Hant": "已修正：缺少價格時，不再遮住精髓、合金或液態情緒所保證的詞綴。"
+        },
+        {
+          "en": "The search of the crafting methods is faster.",
+          "fr": "La recherche des méthodes de craft est plus rapide.",
+          "es": "La búsqueda de los métodos de fabricación es más rápida.",
+          "ru": "Поиск способов создания работает быстрее.",
+          "ko": "제작 방법 검색이 더 빨라졌습니다.",
+          "zh-Hant": "製作方法的搜尋更快了。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.46",
+  "kind": "features",
+  "title": {
+    "en": "The mod check shows runes, enchantments, implicits and granted skills",
+    "fr": "L’analyse des mods montre les runes, enchantements, implicites et compétences conférées",
+    "es": "La revisión de mods muestra runas, encantamientos, implícitos y habilidades otorgadas",
+    "ru": "Проверка свойств показывает руны, зачарования, собственные свойства и даруемые умения",
+    "ko": "속성 확인에 룬, 인챈트, 고정 속성, 부여된 스킬 표시",
+    "zh-Hant": "詞綴檢查顯示符文、附魔、固定詞綴與賦予的技能"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Alt + V now shows, above the prefixes, the lines that were missing: implicits, enchantments, granted skills and the effects of runes. For every item type and rarity, uniques included.",
+          "fr": "Alt + V montre maintenant, au-dessus des préfixes, les lignes qui manquaient : implicites, enchantements, compétences conférées et effets des runes. Pour tous les types d’objets et toutes les raretés, uniques compris.",
+          "es": "Alt + V muestra ahora, encima de los prefijos, las líneas que faltaban: implícitos, encantamientos, habilidades otorgadas y efectos de las runas. Para todos los tipos de objeto y rarezas, únicos incluidos.",
+          "ru": "Alt + V теперь показывает над префиксами строки, которых не хватало: собственные свойства, зачарования, даруемые умения и эффекты рун. Для всех типов и редкостей предметов, включая уникальные.",
+          "ko": "이제 Alt + V를 누르면 접두어 위에 그동안 빠져 있던 줄이 표시됩니다: 고정 속성, 인챈트, 부여된 스킬, 룬 효과. 고유 아이템을 포함한 모든 아이템 종류와 희귀도에 적용됩니다.",
+          "zh-Hant": "按 Alt + V 時，前綴上方現在會顯示先前缺少的內容：固定詞綴、附魔、賦予的技能與符文效果。適用於所有物品類型與稀有度，包括傳奇物品。"
+        },
+        {
+          "en": "The rune’s name is written beside its effect when only one can give it; otherwise the line is shown alone. Tiers, free slots and gear score don’t change.",
+          "fr": "Le nom de la rune est écrit à côté de son effet quand une seule peut le donner ; sinon, la ligne est montrée seule. Les tiers, les places libres et le score d’équipement ne changent pas.",
+          "es": "El nombre de la runa aparece junto a su efecto cuando solo una puede darlo; si no, la línea se muestra sola. Los grados, los espacios libres y la puntuación de equipo no cambian.",
+          "ru": "Название руны написано рядом с её эффектом, если его может дать только одна руна; иначе показана только сама строка. Тиры, свободные места и оценка экипировки не меняются.",
+          "ko": "그 효과를 줄 수 있는 룬이 하나뿐이면 효과 옆에 룬 이름이 표시되고, 그렇지 않으면 줄만 표시됩니다. 등급, 빈 자리, 장비 점수는 바뀌지 않습니다.",
+          "zh-Hant": "只有一種符文能提供該效果時，會在效果旁顯示符文名稱；否則只顯示該行內容。階層、空位與裝備評分不變。"
+        },
+        {
+          "en": "Known limit: with a simple copy (Ctrl+C, without the modifiers’ types and tiers; the overlay says so), implicits aren’t read.",
+          "fr": "Limite connue : avec une copie simple (Ctrl+C, sans les types ni les tiers des modificateurs ; l’overlay le signale), les implicites ne sont pas lus.",
+          "es": "Límite conocido: con una copia simple (Ctrl+C, sin los tipos ni los grados de los modificadores; el overlay lo indica), los implícitos no se leen.",
+          "ru": "Известное ограничение: при простой копии (Ctrl+C, без типов и тиров свойств; оверлей об этом сообщает) собственные свойства не читаются.",
+          "ko": "알려진 제한: 단순 복사(Ctrl+C, 속성의 종류와 등급이 없는 경우. 오버레이에 표시됩니다)에서는 고정 속성을 읽지 않습니다.",
+          "zh-Hant": "已知限制：使用簡易複製（Ctrl+C，不含詞綴類型與階層；疊加視窗會提示）時，不會讀取固定詞綴。"
+        },
+        {
+          "en": "Fixed: in a narrow main window, the texts of the home page and the Wealth table no longer go past the edge.",
+          "fr": "Corrigé : dans une fenêtre principale étroite, les textes de l’accueil et le tableau Richesse ne dépassent plus du bord.",
+          "es": "Corregido: en una ventana principal estrecha, los textos de la página de inicio y la tabla de riqueza ya no se salen del borde.",
+          "ru": "Исправлено: в узком главном окне тексты главной страницы и таблица богатства больше не выходят за край.",
+          "ko": "수정: 메인 창이 좁을 때 홈 화면의 글과 재산 표가 더 이상 창 밖으로 넘치지 않습니다.",
+          "zh-Hant": "已修正：主視窗較窄時，首頁文字與財富表格不再超出邊界。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.45",
+  "kind": "features",
+  "title": {
+    "en": "Korean and Traditional Chinese, in beta",
+    "fr": "Coréen et chinois traditionnel, en bêta",
+    "es": "Coreano y chino tradicional, en beta",
+    "ru": "Корейский и традиционный китайский, бета",
+    "ko": "한국어와 중국어 번체 (베타)",
+    "zh-Hant": "韓文與繁體中文（測試版）"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "New languages: Korean and Traditional Chinese, for the whole interface and for items copied from a game in these languages. Choose the language yourself in Options → Language and window → Language: it is never picked automatically.",
+          "fr": "Nouvelles langues : coréen et chinois traditionnel, pour toute l’interface et pour les objets copiés depuis un jeu dans ces langues. Choisissez la langue à la main dans Options → Langue et fenêtre → Langue : elle n’est jamais choisie automatiquement.",
+          "es": "Nuevos idiomas: coreano y chino tradicional, para toda la interfaz y para los objetos copiados de un juego en estos idiomas. Elija el idioma usted mismo en Opciones → Idioma y ventana → Idioma: nunca se elige automáticamente.",
+          "ru": "Новые языки: корейский и традиционный китайский — для всего интерфейса и для предметов, скопированных из игры на этих языках. Выберите язык сами в «Настройки → Язык и окно → Язык»: автоматически он никогда не выбирается.",
+          "ko": "새 언어: 한국어와 중국어 번체. 인터페이스 전체와, 이 언어들로 된 게임에서 복사한 아이템을 지원합니다. 언어는 옵션 → 언어 및 창 → 언어에서 직접 선택하세요. 자동으로 선택되지 않습니다.",
+          "zh-Hant": "新語言：韓文與繁體中文，適用於整個介面，以及從這些語言的遊戲中複製的物品。請在「選項 → 語言與視窗 → 語言」中自行選擇：不會自動選用。"
+        },
+        {
+          "en": "Spanish, Russian, Korean and Traditional Chinese are now marked Beta: translated by AI. The developer doesn't speak these languages, so mistakes are likely. Please report them! The buttons are under the language, in the options.",
+          "fr": "L’espagnol, le russe, le coréen et le chinois traditionnel portent maintenant la marque Bêta : traduits par une IA. Le développeur ne parle pas ces langues : des erreurs sont probables. Merci de les signaler ! Les boutons sont sous la langue, dans les options.",
+          "es": "El español, el ruso, el coreano y el chino tradicional llevan ahora la marca Beta: traducidos por IA. El desarrollador no habla estos idiomas, así que es probable que haya errores. ¡Por favor, avísele de ellos! Los botones están debajo del idioma, en las opciones.",
+          "ru": "Испанский, русский, корейский и традиционный китайский теперь отмечены как бета: переведено ИИ. Разработчик не говорит на этих языках, поэтому ошибки вероятны. Пожалуйста, сообщайте о них! Кнопки находятся под выбором языка в настройках.",
+          "ko": "스페인어, 러시아어, 한국어, 중국어 번체에 이제 베타 표시가 붙습니다. AI가 번역했습니다. 개발자는 이 언어들을 할 줄 모르므로 오류가 있을 가능성이 높습니다. 오류를 발견하면 꼭 알려 주세요! 신고 버튼은 옵션의 언어 아래에 있습니다.",
+          "zh-Hant": "西班牙文、俄文、韓文與繁體中文現在標示為測試版：由 AI 翻譯。開發者不會說這些語言，因此很可能有錯誤。發現錯誤請回報！按鈕位於選項中的語言下方。"
+        },
+        {
+          "en": "These translations haven't been reviewed by native speakers, nor tried in the real game. With the game in Russian, Korean or Traditional Chinese, Alt + B can't read the texts on screen yet (Well of Souls, Runeshape tome), and the time given by /played isn't read either.",
+          "fr": "Ces traductions n’ont pas été relues par des personnes dont c’est la langue maternelle, ni essayées dans le vrai jeu. Avec le jeu en russe, coréen ou chinois traditionnel, Alt + B ne sait pas encore lire les textes à l’écran (Puits des âmes, tome de Runeshape), et le temps donné par /played n’est pas lu non plus.",
+          "es": "Ningún hablante nativo ha revisado estas traducciones, ni se han probado en el juego real. Con el juego en ruso, coreano o chino tradicional, Alt + B aún no puede leer los textos en pantalla (Pozo de las almas, tomo de Runeshape), y tampoco se lee el tiempo que da /played.",
+          "ru": "Эти переводы не проверены носителями языка и не опробованы в самой игре. Если игра на русском, корейском или традиционном китайском, Alt + B пока не читает тексты на экране (Колодец душ, том рунотворческих узоров), и время из /played тоже не читается.",
+          "ko": "이 번역들은 원어민이 확인하지 않았고 실제 게임에서 시험하지도 않았습니다. 게임이 러시아어, 한국어, 중국어 번체일 때는 아직 Alt + B로 화면의 텍스트(영혼의 우물, Runeshape 고서)를 읽을 수 없고, /played가 알려 주는 시간도 읽을 수 없습니다.",
+          "zh-Hant": "這些翻譯未經母語人士檢查，也未在實際遊戲中測試。遊戲為俄文、韓文或繁體中文時，Alt + B 尚無法讀取畫面上的文字（靈魂之井、符文塑形典籍），也無法讀取 /played 提供的時間。"
+        },
+        {
+          "en": "Fixed, with the game in Russian: the skill gem Elemental Conflux (Слияние стихий) was taken for the support gem Elemental Confluence, and got its price. When the copied text can't tell two gems of the same name apart, the gem is left unrecognised.",
+          "fr": "Corrigé, avec le jeu en russe : la gemme de compétence Elemental Conflux (Слияние стихий) était prise pour la gemme de soutien Elemental Confluence, et recevait son prix. Quand le texte copié ne permet pas de distinguer deux gemmes de même nom, la gemme n’est pas reconnue.",
+          "es": "Corregido, con el juego en ruso: la gema de habilidad Elemental Conflux (Слияние стихий) se confundía con la gema de asistencia Elemental Confluence y recibía su precio. Cuando el texto copiado no permite distinguir dos gemas con el mismo nombre, la gema queda sin reconocer.",
+          "ru": "Исправлено для игры на русском: камень умения Elemental Conflux («Слияние стихий») принимался за камень поддержки Elemental Confluence и получал его цену. Если по скопированному тексту нельзя различить два камня с одинаковым названием, камень остаётся нераспознанным.",
+          "ko": "수정(게임이 러시아어일 때): 스킬 젬 Elemental Conflux(Слияние стихий)를 보조 젬 Elemental Confluence로 잘못 인식해 그 가격을 표시하던 문제를 고쳤습니다. 복사한 텍스트로 이름이 같은 두 젬을 구별할 수 없으면 젬을 인식하지 않습니다.",
+          "zh-Hant": "已修正（遊戲為俄文時）：技能寶石 Elemental Conflux（Слияние стихий）曾被誤認為輔助寶石 Elemental Confluence，並顯示其價格。若複製的文字無法區分兩個同名寶石，該寶石將不予辨識。"
+        }
+      ],
+      "discord": true
+    }
+  ]
+},
+{
+  "version": "0.3.44",
+  "kind": "fixes",
+  "title": {
+    "en": "Backgrounds are back on older WebView2",
+    "fr": "Les fonds reviennent avec un ancien WebView2",
+    "es": "Los fondos vuelven con un WebView2 antiguo",
+    "ru": "Фон снова виден в старых версиях WebView2"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Fixed: with an old version of Microsoft WebView2 (109, for example), the backgrounds of the overlay disappeared and the Background opacity slider did nothing.",
+          "fr": "Corrigé : avec une ancienne version de Microsoft WebView2 (la 109, par exemple), les fonds de l’overlay disparaissaient et le curseur Opacité du fond ne faisait rien.",
+          "es": "Corregido: con una versión antigua de Microsoft WebView2 (la 109, por ejemplo), los fondos del overlay desaparecían y el control de opacidad del fondo no hacía nada.",
+          "ru": "Исправлено: со старой версией Microsoft WebView2 (например, 109) фон оверлея исчезал, а ползунок непрозрачности фона ничего не менял."
+        },
+        {
+          "en": "Options → Overlay → Background opacity now acts on every background of the overlay: header, rows, notices, buttons, icons and the bottom bar. Texts and images stay sharp; at 100 % everything is solid.",
+          "fr": "Options → Overlay → Opacité du fond agit maintenant sur tous les fonds de l’overlay : en-tête, lignes, avis, boutons, icônes et barre du bas. Les textes et les images restent nets ; à 100 %, tout est plein.",
+          "es": "La opacidad del fondo (Opciones → Overlay) actúa ahora sobre todos los fondos del overlay: cabecera, líneas, avisos, botones, iconos y barra inferior. Los textos y las imágenes siguen nítidos; al 100 % todo es opaco.",
+          "ru": "Непрозрачность фона (Настройки → Оверлей) теперь действует на весь фон оверлея: заголовок, строки, уведомления, кнопки, значки и нижнюю панель. Текст и изображения остаются чёткими; при 100 % всё непрозрачно."
+        },
+        {
+          "en": "“Copy diagnostic info” now includes the WebView2 version.",
+          "fr": "« Copier les infos de diagnostic » indique maintenant la version de WebView2.",
+          "es": "La información de diagnóstico que se copia incluye ahora la versión de WebView2.",
+          "ru": "В копируемых диагностических данных теперь указана версия WebView2."
+        },
+        {
+          "en": "Checked in WebView2 109 and in a recent version with sample items, not with the game: tell us if a background is still missing.",
+          "fr": "Vérifié dans WebView2 109 et dans une version récente avec des objets d’exemple, pas avec le jeu : signalez-le si un fond manque encore.",
+          "es": "Comprobado en WebView2 109 y en una versión reciente con objetos de ejemplo, no con el juego: avise si todavía falta un fondo.",
+          "ru": "Проверено в WebView2 109 и в новой версии на примерах предметов, но не с игрой: сообщите, если фон всё ещё где-то пропадает."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.43",
+  "kind": "fixes",
+  "title": {
+    "en": "The gear comparison opens again",
+    "fr": "La comparaison d'équipement s'ouvre de nouveau",
+    "es": "La comparación de equipo vuelve a abrirse",
+    "ru": "Сравнение экипировки снова открывается"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Fixed: with the “Compare with my gear” shortcut, the item opened without the comparison when it wasn't already on screen.",
+          "fr": "Corrigé : avec le raccourci « Comparer avec mon équipement », l'objet s'ouvrait sans la comparaison quand il n'était pas déjà affiché.",
+          "es": "Corregido: con el atajo «Comparar con mi equipo», el objeto se abría sin la comparación cuando no estaba ya en pantalla.",
+          "ru": "Исправлено: по сочетанию клавиш «Сравнить с моей экипировкой» предмет открывался без сравнения, если он ещё не был показан."
+        },
+        {
+          "en": "Checked by automatic tests, not yet in the game: tell us if the comparison still doesn't open.",
+          "fr": "Vérifié par des tests automatiques, pas encore en jeu : signalez-le si la comparaison ne s'ouvre toujours pas.",
+          "es": "Comprobado con pruebas automáticas, aún no en el juego: avise si la comparación sigue sin abrirse.",
+          "ru": "Проверено автоматическими тестами, но ещё не в игре: сообщите, если сравнение по-прежнему не открывается."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.42",
+  "kind": "features",
+  "title": {
+    "en": "LazyPoe2 in Russian",
+    "fr": "LazyPoe2 en russe",
+    "es": "LazyPoe2 en ruso",
+    "ru": "LazyPoe2 на русском"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "New language: Russian. Choose it yourself in Options → Language and window → Language: it is never picked automatically.",
+          "fr": "Nouvelle langue : le russe. Choisissez-le vous-même dans Options → Langue et fenêtre → Langue : il n'est jamais sélectionné automatiquement.",
+          "es": "Nuevo idioma: el ruso. Elíjalo usted mismo en Opciones → Idioma y ventana → Idioma: nunca se selecciona automáticamente.",
+          "ru": "Новый язык: русский. Выберите его сами: Настройки → Язык и окно → Язык. Автоматически он не включается."
+        },
+        {
+          "en": "Items copied from a game in Russian are read: price check, Advanced Trading, crafting, map check and comparison, with the game's own names.",
+          "fr": "Les objets copiés depuis un jeu en russe sont lus : prix, Échange avancé, artisanat, vérification des cartes et comparaison, avec les noms du jeu.",
+          "es": "Se leen los objetos copiados de un juego en ruso: precios, Comercio avanzado, fabricación, revisión de mapas y comparación, con los nombres del juego.",
+          "ru": "Предметы, скопированные из игры на русском, распознаются: проверка цены, расширенная торговля, крафт, проверка карт и сравнение, с названиями из самой игры."
+        },
+        {
+          "en": "Russian hasn't been reviewed by a native speaker, nor tried with the game running in Russian: corrections are welcome. With the game in Russian, the screen read (Alt + B by default) can't read modifiers or rune names yet, nor can LazyPoe2 read the time given by /played.",
+          "fr": "Le russe n'a pas été relu par une personne russophone, ni essayé avec le jeu lancé en russe : les corrections sont bienvenues. Avec le jeu en russe, la lecture d'écran (Alt + B par défaut) ne lit pas encore les modificateurs ni les noms de runes, et LazyPoe2 ne lit pas le temps donné par /played.",
+          "es": "El ruso no ha sido revisado por una persona nativa ni probado con el juego en ruso: se agradecen las correcciones. Con el juego en ruso, la lectura de pantalla (Alt + B por defecto) aún no lee los modificadores ni los nombres de runas, y LazyPoe2 no lee el tiempo que da /played.",
+          "ru": "Русский перевод не проверен носителем языка и не испытан с запущенной русской версией игры: исправления приветствуются. Если игра на русском, чтение экрана (по умолчанию Alt + B) пока не распознаёт свойства и названия рун, а LazyPoe2 не читает время из /played."
+        },
+        {
+          "en": "Screen read (Alt + B) with the game in French or Spanish: the tiers at the Well of Souls and the prices of the Runeshape tome, as in English. A doubtful line gets no tier or price.",
+          "fr": "Lecture d'écran (Alt + B) avec le jeu en français ou en espagnol : les tiers au Puits des âmes et les prix du tome Runeshape, comme en anglais. Une ligne douteuse n'a ni tier ni prix.",
+          "es": "Lectura de pantalla (Alt + B) con el juego en francés o en español: los grados en el Pozo de las almas y los precios del tomo Runeshape, como en inglés. Una línea dudosa no recibe grado ni precio.",
+          "ru": "Чтение экрана (Alt + B), если игра на французском или испанском: тиры у Колодца душ и цены в томе рунотворческих узоров, как на английском. Сомнительная строка остаётся без тира и цены."
+        },
+        {
+          "en": "This hasn't been tried yet at a real Well of Souls or Runeshape tome in French or Spanish: tell us if a line is wrong or missing.",
+          "fr": "Cela n'a pas encore été essayé devant un vrai Puits des âmes ou un vrai tome Runeshape en français ou en espagnol : signalez une ligne fausse ou manquante.",
+          "es": "Aún no se ha probado ante un Pozo de las almas ni un tomo Runeshape reales en francés o en español: avise si una línea es incorrecta o falta.",
+          "ru": "Это ещё не проверялось у настоящего Колодца душ или тома рунотворческих узоров на французском или испанском: сообщите, если строка неверна или отсутствует."
+        },
+        {
+          "en": "Skills granted by items: 217 Spanish names are now recognised in searches, and two recent ones in French (Kinetic Overload, Stormhunt).",
+          "fr": "Compétences accordées par les objets : 217 noms espagnols sont maintenant reconnus dans les recherches, et deux récents en français (Kinetic Overload, Stormhunt).",
+          "es": "Habilidades otorgadas por objetos: las búsquedas reconocen ahora 217 nombres en español y dos recientes en francés (Kinetic Overload, Stormhunt).",
+          "ru": "Умения, которые дают предметы: в поиске теперь распознаются 217 испанских названий и два недавних французских (Kinetic Overload, Stormhunt)."
+        },
+        {
+          "en": "Patch 1.0.1 data now comes from the game files themselves: seven more Runemastered bases, six more Prospero's Coins, and corrected values on two Coins.",
+          "fr": "Les données du patch 1.0.1 viennent maintenant des fichiers du jeu eux-mêmes : sept bases runomaîtrisées et six Prospero's Coins en plus, et des valeurs corrigées sur deux autres Coins.",
+          "es": "Los datos del parche 1.0.1 vienen ahora de los propios archivos del juego: siete bases perfeccionadas con runas y seis Monedas de Prospero más, y valores corregidos en dos Monedas.",
+          "ru": "Данные обновления 1.0.1 теперь взяты из самих файлов игры: ещё семь рунномастерских основ и шесть Монет Просперо, исправлены значения двух Монет."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.41",
+  "kind": "features",
+  "title": {
+    "en": "Ready for patch 1.0.1",
+    "fr": "Prêt pour le patch 1.0.1",
+    "es": "Listo para el parche 1.0.1"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Patch 1.0.1 data: new values and chances on rings and amulets, new bases, essences and Runeforging recipes, reforging modifiers, instilling recipes, and new items in price searches.",
+          "fr": "Données du patch 1.0.1 : nouvelles valeurs et chances sur les anneaux et amulettes, nouvelles bases, essences et recettes de Runeforging, modificateurs de reforgeage, recettes d'instillation, et nouveaux objets dans les recherches de prix.",
+          "es": "Datos del parche 1.0.1: nuevos valores y probabilidades en anillos y amuletos, nuevas bases, esencias y recetas de Runeforging, modificadores de reforja, recetas de instilación y nuevos objetos en las búsquedas de precios."
+        },
+        {
+          "en": "An item found before the patch keeps its tier. A chance marked “≈” is approximate: GGG only gives rounded figures. What has no known rule yet is said so.",
+          "fr": "Un objet trouvé avant le patch garde son tier. Une chance marquée « ≈ » est approximative : GGG ne donne que des chiffres arrondis. Ce dont les règles ne sont pas encore connues est signalé.",
+          "es": "Un objeto encontrado antes del parche conserva su grado. Una probabilidad marcada con «≈» es aproximada: GGG solo da cifras redondeadas. Se indica lo que aún no tiene reglas conocidas."
+        },
+        {
+          "en": "Wealth reads the game's Currency tab again: the patch had changed its look.",
+          "fr": "Richesse lit de nouveau l'onglet de devises du jeu : le patch avait changé son apparence.",
+          "es": "Riqueza vuelve a leer la pestaña de objetos monetarios del juego: el parche había cambiado su aspecto."
+        },
+        {
+          "en": "New: the screen read (Alt + B by default) on the Currency tab shows the price of each stack in its cell, and the total. The free slots at the bottom aren't read.",
+          "fr": "Nouveau : la lecture d'écran (Alt + B par défaut) sur l'onglet de devises affiche le prix de chaque pile dans sa case, et le total. Les emplacements libres du bas ne sont pas lus.",
+          "es": "Nuevo: la lectura de pantalla (Alt + B por defecto) en la pestaña de objetos monetarios muestra el precio de cada pila en su casilla, y el total. Los huecos libres de abajo no se leen."
+        },
+        {
+          "en": "This reading was checked in the game at 1440p only. At other sizes (1080p, 4K…), it hasn't been checked yet on real captures of the new tab: compare the counts with the game.",
+          "fr": "Cette lecture a été vérifiée en jeu en 1440p seulement. Aux autres tailles (1080p, 4K…), elle ne l'a pas encore été sur de vraies captures du nouvel onglet : comparez les quantités avec le jeu.",
+          "es": "Esta lectura solo se ha comprobado en el juego a 1440p. En otros tamaños (1080p, 4K…), aún no se ha comprobado con capturas reales de la nueva pestaña: compare las cantidades con el juego."
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.40",
+  "kind": "features",
+  "title": {
+    "en": "A quieter theme: Slate and gold",
+    "fr": "Un thème plus sobre : Ardoise et or",
+    "es": "Un tema más sobrio: Pizarra y oro"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "New theme, Slate and gold, for players who find Stained glass too colourful: dark slate with thin gold lines.",
+          "fr": "Nouveau thème, Ardoise et or, pour ceux qui trouvent Vitrail trop coloré : ardoise sombre et fins liserés or.",
+          "es": "Nuevo tema, Pizarra y oro, para quienes encuentran Vidriera demasiado colorido: pizarra oscura con finas líneas doradas."
+        },
+        {
+          "en": "Choose it in Options → Language and window → Theme. Stained glass stays the default.",
+          "fr": "À choisir dans Options → Langue et fenêtre → Thème. Vitrail reste le thème par défaut.",
+          "es": "Se elige en Opciones → Idioma y ventana → Tema. Vidriera sigue siendo el tema predeterminado."
+        }
+      ]
+    }
+  ]
+},
 {
   "version": "0.3.39",
   "kind": "features",

@@ -1,5 +1,189 @@
 # Changelog
 
+## 0.3.52
+
+**Fixed**
+
+- Price check: the lines a unique draws from a list can be ticked and searched, such as "Grants Lesser Molten Affinity" on Pale Sovereign's Demand. All 97 Affinities of the trade site are known (19 Lesser, 59 Moderate, 19 Greater), alone or in any combination, and those the site adds later will be with the daily data. The same goes for "Passives in Radius of … can be Allocated", keystones, "Legacy of …", ring sizes, and "+# to Level of all … Skills", whose value is now searched too.
+- These searches found nothing even when the line was known: passives instilled on an amulet or allocated by an item ("Allocates …") are now searched the way the trade site expects.
+- The game's own notes, "(...)" and "Unscalable Value", are no longer shown on the lines, in the price check, the mod check and the comparisons.
+
+**Changed**
+
+- These lines are ticked at first on a unique, like a rolled value, as they tell copies apart. Options → Price check → A unique's lines ticked at first still decides: all of them, or none.
+
+## 0.3.51
+
+**Price check of crafting bases**
+
+- A normal or magic item you can still craft, identified or not, is now searched from its own item level: the box is ticked at first, for weapons, armour, jewellery, quivers, flasks, charms and relics. Jewels, waystones and tablets stay as they were: all their modifiers are open from item level 1.
+- An exceptional base has what makes it one ticked too, from the item's own value: quality above the usual maximum (20%, or 40% on the two bows made for it), or more augment sockets than its type usually has (Augmentable Sockets). A small "exceptional" mark says so, with the usual number under it.
+- Usual sockets: 2 for body armours, two-handed weapons, bows, crossbows, staves, talismans and traps; 1 for helmets, gloves, boots, shields, bucklers, foci and one-handed weapons, wands and sceptres. Where the usual number isn't established (a base LazyPoe2 doesn't know, one whose own line changes its sockets, a unique with its own number), nothing is ticked or marked.
+- Rare, unique, corrupted, mirrored and sanctified items: the mark only, nothing more is ticked.
+- New Item Quality row, on normal and magic weapons and armour, and on any exceptional one.
+- When nothing is listed, the filters the search used are shown, so that you can untick or lower one. No other search is sent by itself.
+- Options → Price check → Rows ticked at first → None of them: none of this is ticked.
+
+## 0.3.50
+
+**Your own chat commands and messages**
+
+- Options → Chat commands: add your own commands, such as /kills, and messages, such as thanks, up to 20 in all. Each has its text, a main and an alternate key (mouse buttons too), an on/off switch and Delete, which asks first. There is none until you add one; /hideout and Send /played keep their own switches.
+- One press sends one command or message, once, and only while the game is in front: no list on a key, no repeat while it is held, and a press made while another one is being sent is dropped. Only one line, 100 characters at most, is ever sent.
+- A message goes to the channel open in the game's chat, and everyone there may read it: a line under it says so. Start it with % (party), & (guild), # (global), $ (trade) or @ and a character's name (whisper) to choose the channel.
+- A line also says why a command or message does nothing (no key, no text) or that its key is already used elsewhere.
+- Exported with your settings, as you typed them. Imported, they arrive turned off, so that a file from someone else can't send anything before you have read it. The log and the diagnostics give their number and their keys, never their text.
+
+**Fixed**
+
+- Enter and Ctrl + V can't send a chat command any more, /hideout included: LazyPoe2 presses them itself to send it, and the command would have started again.
+- "Press a key…" can be read in the Slate and gold theme.
+
+## 0.3.49
+
+**What an unidentified unique can be**
+
+- Price check of an unidentified unique: the uniques the trade site lists on its base are shown (Megalomaniac, From Nothing, The Adorned… for a Diamond), with the day that list was read. LazyPoe2 can't tell which one the item is, nor how likely each one is, and says that the list may be incomplete. Old versions the trade site marks as legacy come last, with that mark. No list when no unique is known on the base.
+- **Price** next to a name searches identified copies of that unique, only when pressed: one search each time, through the same limits as the others. The name stands above the prices, and "Back to the unidentified item" shows the item's own prices again without a new search.
+- The unique the site's list calls "INCOMPLETE", on 29 weapon bases, is left out; a base that has no other shows no list.
+
+**Listings sorted by a line, as on the trade site**
+
+- Price check and Advanced Trading: on a listing opened with the eye, click a modifier line ("Adds 256 to 408 Fire Damage", "18% increased Attack Speed"…) and the listings are searched again with the highest value first; click again for the lowest first, a third time for the price order. The whole result of the trade site is sorted, not only the listings shown, and the first listing opens with its line marked by an arrow. Works for the possible uniques of an unidentified unique too.
+- The lines above the modifiers sort too: physical, fire, cold and lightning damage (by physical or elemental DPS), critical hit chance, attacks per second, evasion and energy shield. Physical DPS, evasion and energy shield are those at 20% quality, as the trade site counts them, and their value is shown on the line.
+- While the listings aren't sorted by price, a note says so, and that the first ones aren't the cheapest, with **Back to price order**. A line without a value ("No Physical Damage") can't be clicked; neither can, for now, implicit, fractured, desecrated, rune and enchantment lines, armour, quality and chaos damage: the trade site wasn't seen to sort by them yet.
+- One search per click, through the same limits; no click is taken while a search is on its way, and an order clicked again within 2 minutes is shown again without a request. A new item is searched by price again. In Advanced Trading the Sort by list and its arrow follow the clicks, a modifier the search has no filter on included, and a saved trade keeps that order.
+
+**Which currency to sell or buy with: prices that rounding distorts**
+
+- A price that rounding changes by more than 5% keeps its rounded number but gets no colour, no "Best" and no "Worst": one Orb of Alchemy at 1.5 ex, rounded to 2 ex, was wrongly the best way to sell it. A line sends you to the stack, or to a larger one. From 10 of a currency up, rounding never changes a price that much.
+- The other currencies are still compared, and one is called the best or the worst only if that also holds against the price left out. The stack follows the same rule.
+
+## 0.3.48
+
+**Price check of unidentified items**
+
+- Magic, rare and unique items can now be price checked before they are identified, "Unidentified (Tier N)", waystones and tablets included: the magnifier, Alt + F, Alt + T, the Price tab and Advanced Trading. The search uses what is known: the base, the item's own rarity and Identified: No. A unique is searched among unidentified uniques of its base, never by a name.
+- A note says that the modifiers are hidden, that the prices are those of unidentified items of the same base, and that several uniques can share it. No total, DPS or gear score is shown for the item or for unidentified listings, and Compare stays absent.
+- The item level, and the unidentified tier when the item shows one, are offered but not ticked. The rarity and the base can be changed.
+
+**Sliders in Advanced Trading**
+
+- A search started from an item has the price check's sliders: under each ticked modifier with a rolled value, over its tier's range, and under the filters on the left that ask for one of the item's values (defences, DPS, item level, sockets…), from half the value up to it. Moving one sets the minimum and searches nothing; min and max still take any value. No slider for a modifier the item doesn't have, nor in weighted groups.
+- Price check: a modifier whose value is always the same ("Gain 12% of Damage as Extra Fire Damage" on Oro's Sacrifice, a rune, a granted skill) has no slider any more, there is nothing to adjust: its min and max boxes stay.
+
+**The trade-site login without travel to hideout**
+
+- Options → Price check has two separate choices. **Trade-site login**: once your login (POESESSID) is saved, your price checks and searches go with your account, which allows more of them. What it is used for, that it gives access to your account and that GGG hasn't documented this use is said before the field. **Travel to a seller's hideout**: still off by default, with its warning and its box to tick.
+- Turning travel off now only hides the house buttons and refuses any travel: the login stays, for the searches ("Turn off" instead of "Turn off and delete my login"). Sign out deletes the login and turns travel off.
+- Nothing changes for players who had travel on: travel, login and searches go on as before. A login left on the PC by an earlier version with travel off is deleted, never used. As before, neither the login nor these two choices go in a backup.
+
+**Which currency to sell or buy with**
+
+- Currency, runes, essences, fragments… (Alt + V, Alt + F): under the price, poe.ninja's real rates in Divine, Exalted and Chaos Orbs, each also written in one same currency. Only whole currency can be traded, so the nearest whole number stands next to each rate (25 c for 25.1), with what it is then worth; an item worth less than one reads "11× for 1 c". A copied stack is also shown as a whole, rounded once. "Best" in green and "Worst" in red go by these rounded prices, with the difference in % (a decimal under 1%): to sell, the best is the currency that pays you the most; to buy, the one that costs you the least.
+- No best or worst when the rounded prices are exactly the same; when the exact rates are within 2% of each other, a line says that the difference comes mostly from rounding. A pair with too few trades (under 10 Divine Orbs an hour, or under 2% of the busiest pair's) says so and isn't compared; a missing one isn't shown.
+- One request to poe.ninja per item looked at, kept for an hour. When it doesn't answer, the price shows as before.
+
+## 0.3.47
+
+**A listing compared with your item**
+
+- Price check and Advanced Trading: once a listing's item is opened with the eye, "Compare with my item" puts it side by side with the item you copied; a second click closes it. What you gain, lose or change by taking the listing: damage and defences (at 20% quality on both sides while the item can still be improved), attack speed, critical hit chance, block, Runic Ward, sockets, life, mana, attributes and resistances, every other line of the modifiers, runes, enchantments, implicits and granted skills, and both gear scores when the score is on. The site adds up the lines of a same stat: your item's are added up the same way, and lines are matched by the trade site's own number for the stat, so an item copied in another language is compared too. The lines of your item LazyPoe2 can't name are listed as not compared, never as lost.
+- It reads the answer the overlay already has: no request to the trade site. No button without a copied item, for currency and gems, nor with an unidentified item or a simple copy (Ctrl + C, without the modifiers).
+- The gear score of a listing counts each modifier once, as on your own item: a modifier the site writes on two lines counted twice, and two modifiers added up in one line counted as one.
+
+**Normal and magic items searched in their own rarity**
+
+- A normal (white) item is now searched among normal items, and a magic (blue) one among magic items, everywhere a search starts from a copied item: the price check, the trade site, Advanced Trading. Rare items are searched as before (every rarity but unique), and uniques don't change. The kinds of items that don't come in several rarities (currency, gems, keys, coins…) get no filter.
+- A third choice in Options → Price check → Rarity searched at first, on by default. It is also turned on once for existing players who had "No rarity filter", the former default; "The item's own rarity" is kept, and a "No rarity filter" chosen from now on stays. The rarity can still be changed for each search.
+
+**The bases of the same type, in the price check too**
+
+- Price check (Alt + F): hovering the item's name lists the bases of the same type with their level and base values, the item's own marked, as in the mod check (Alt + V). Items without a known base (gems, currency…) have no list.
+
+**Advanced Crafting lists what works first**
+
+- "Only what works on this item" is now ticked at first. How many methods it hides is written above the list, also when a search only finds methods that don't work on the item: untick the box to see them, each with the reason.
+
+**Fewer wasted trade searches**
+
+- The same search asked again within two minutes (the price check closed and opened again on the same item, a view left and opened again, Search pressed twice) is no longer sent to the trade site: the result is shown again, with its age. The new Refresh button, above the listings, sends it for real. Nothing is refreshed by itself.
+- When the trade site asks to wait, the time left is counted down, in minutes and seconds. A wait is never shortened by a later answer, nor by signing in or out.
+- LazyPoe2 now follows the trade site's own count of your requests when it is higher than its own, to stop before the site blocks searches for minutes. Several limits in one answer (by account, by internet address) are read whatever their case and spaces.
+- Travel to a seller's hideout (optional, off by default): while it is on and a login is saved, your login now also goes with the searches, no longer only with a travel and the offers. There is nothing to set: a login saved, searches go with your account; none, without. To avoid it, sign out or turn travel off in Options → Price check. The warning, the explanation, the help and the README say so. Idea: FXKrueger (pull request 14).
+- When the site recognises the account, it allows more searches: measured on 27 December 2026, up to 60 in 5 minutes instead of 30, and 600 in 3 hours instead of 6; still 15 a minute, and at most 3 in 5 seconds for the account. This isn't guaranteed: GGG can change these limits, and waits remain possible. LazyPoe2 follows all of them at once, and starts with the lower ones until the site has answered. Travel remains at your own risk: don't turn it on just for this.
+- The log now has one line per search sent, with the limits the site gives, whether it recognised the account and how long the answer took, and a shorter one for its offers: nothing about you or your search.
+- If the trade site refuses the login (401 or 403), or no longer recognises it (several Instant Buyout offers of several sellers, and not one travel ticket), it isn't sent any more: searches go without your account, and a short note asks for a new one, in the price check and in the options. Nothing extra is sent to find out, and the saved login isn't deleted. Options → Price check says whether searches go with your account.
+- The search of the crafting methods is faster.
+
+**Other fixes**
+
+- Fixed: Lesser, normal and Greater essences were offered on a magic item that already has a modifier of the guaranteed one's family, though the game refuses them (Greater Essence of Opulence on a ring with an item rarity suffix; the rarity prefix is another family and doesn't prevent it). The same for a Perfect or Corrupted essence, an alloy or an emotion when that modifier can't be the one removed (Fractured, for example). Advanced Crafting and the currency bar say why.
+- Fixed: when the price of an essence, an alloy or a liquid emotion was missing (poe.ninja unavailable, or no price known), a long message squeezed the modifier it guarantees out of its frame. The list now says "price unknown", and in a narrow window the modifier goes under its name. The same happened with prices shown in several currencies.
+
+## 0.3.46
+
+**The mod check shows runes, enchantments, implicits and granted skills**
+
+- Mod check (Alt + V): the implicits, the enchantments, the granted skills and the effects of runes and other augments are now shown above the prefixes, for every item type and rarity, uniques included. They were missing: 5% increased Movement Speed from a rune in boots, for example. The rune's name is written beside its effect when only one can give it; otherwise the line is shown alone. Tiers, free slots and gear score don't change.
+- Known limit: with a simple copy (Ctrl+C, without the modifiers' types and tiers; the overlay says so), implicits aren't read.
+- Narrow main window: the texts of the home page no longer go past the window (Russian, French, Spanish); they go under their names. The Wealth table fits in Russian.
+
+## 0.3.45
+
+**Korean and Traditional Chinese, in beta**
+
+- New languages: Korean and Traditional Chinese, for the whole interface and for items copied from a game in these languages. Choose the language yourself in Options → Language and window → Language: it is never picked automatically.
+- Spanish, Russian, Korean and Traditional Chinese are now marked Beta: translated by AI. The developer doesn't speak these languages, so mistakes are likely. Please report them! The buttons are under the language, in the options.
+- These translations haven't been reviewed by native speakers, nor tried in the real game. With the game in Russian, Korean or Traditional Chinese, Alt + B can't read the texts on screen yet (Well of Souls, Runeshape tome), and the time given by /played isn't read either.
+- Fixed, with the game in Russian: the skill gem Elemental Conflux (Слияние стихий) was taken for the support gem Elemental Confluence, and got its price. When the copied text can't tell two gems of the same name apart, the gem is left unrecognised.
+- Advanced Trading in Russian: a few more passive skills are shown in Russian.
+
+## 0.3.44
+
+**Backgrounds are back on older WebView2**
+
+- Fixed: with an old version of Microsoft WebView2 (109, for example), the backgrounds of the overlay disappeared and the Background opacity slider did nothing.
+- Options → Overlay → Background opacity now acts on every background of the overlay: header, rows, notices, buttons, icons and the bottom bar. Texts and images stay sharp; at 100 % everything is solid.
+- “Copy diagnostic info” now includes the WebView2 version.
+- Checked in WebView2 109 and in a recent version with sample items, not with the game: tell us if a background is still missing.
+
+## 0.3.43
+
+**The gear comparison opens again**
+
+- Fixed: with the “Compare with my gear” shortcut, the item opened without the comparison when it wasn't already on screen.
+- Checked by automatic tests, not yet in the game: tell us if the comparison still doesn't open.
+
+## 0.3.42
+
+**LazyPoe2 in Russian**
+
+- New language: Russian. Choose it yourself in Options → Language and window → Language: it is never picked automatically.
+- Items copied from a game in Russian are read: price check, Advanced Trading, crafting, map check and comparison, with the game's own names.
+- Russian hasn't been reviewed by a native speaker, nor tried with the game running in Russian: corrections are welcome. With the game in Russian, the screen read (Alt + B by default) can't read modifiers or rune names yet, nor can LazyPoe2 read the time given by /played.
+- Screen read (Alt + B) with the game in French or Spanish: the tiers at the Well of Souls and the prices of the Runeshape tome, as in English. A doubtful line gets no tier or price.
+- This hasn't been tried yet at a real Well of Souls or Runeshape tome in French or Spanish: tell us if a line is wrong or missing.
+- Skills granted by items: 217 Spanish names are now recognised in searches, and two recent ones in French (Kinetic Overload, Stormhunt).
+- Patch 1.0.1 data now comes from the game files themselves: seven more Runemastered bases, six more Prospero's Coins, and corrected values on two Coins.
+
+## 0.3.41
+
+**Ready for patch 1.0.1**
+
+- Patch 1.0.1 data: new values and chances on rings and amulets, new bases, essences and Runeforging recipes, reforging modifiers, instilling recipes, and new items in price searches.
+- An item found before the patch keeps its tier. A chance marked “≈” is approximate: GGG only gives rounded figures. What has no known rule yet is said so.
+- Wealth reads the game's Currency tab again: the patch had changed its look.
+- New: the screen read (Alt + B by default) on the Currency tab shows the price of each stack in its cell, and the total. The free slots at the bottom aren't read.
+- This reading was checked in the game at 1440p only. At other sizes (1080p, 4K…), it hasn't been checked yet on real captures of the new tab: compare the counts with the game.
+
+## 0.3.40
+
+**A quieter theme: Slate and gold**
+
+- New theme, Slate and gold, for players who find Stained glass too colourful: dark slate with thin gold lines.
+- Choose it in Options → Language and window → Theme. Stained glass stays the default.
+
 ## 0.3.39
 
 **NOW I HAVE A NEW SKIN HO-HO-HO**

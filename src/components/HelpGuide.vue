@@ -22,7 +22,8 @@ const features = computed<Feature[]>(() => {
   const s = props.settings;
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
-    { icon: "palette", name: "Theme", noKey: true, text: "Choose Stained glass (default), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved." },
+    { icon: "palette", name: "Theme", noKey: true, text: "Choose Stained glass (default), Slate and gold (sober: dark stone, thin gold lines), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved." },
+    { icon: "globe", name: "Language", noKey: true, text: "Choose English, French, Spanish, Russian, Korean or Traditional Chinese in Options > Language and window. An item copied from a game in one of these languages is read whatever the interface language. Spanish, Russian, Korean and Traditional Chinese are in beta: translated by AI, in languages the developer doesn't speak. Mistakes are likely and some names can stay in English: please report them on GitHub or Discord, with the buttons under the language." },
     { icon: "notebook-pen", name: "Notepad", key: keys?.notepad, text: "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
     { icon: "coins", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
@@ -35,7 +36,7 @@ const features = computed<Feature[]>(() => {
       icon: "coins",
       name: "Price check",
       key: keys?.tradeSearch,
-      text: "The item's price on the trade site, with its search editable in the overlay.",
+      text: "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.",
     },
     {
       icon: "hammer",
@@ -59,7 +60,7 @@ const features = computed<Feature[]>(() => {
       icon: "house",
       name: "Travel to a seller's hideout",
       noKey: true,
-      text: "Optional, off by default, at your own risk: a house button next to the offers. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.",
+      text: "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.",
     },
     {
       icon: "map",
@@ -71,13 +72,19 @@ const features = computed<Feature[]>(() => {
       icon: "eye",
       name: "Screen read",
       key: keys?.screenRead,
-      text: "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
+      text: "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
     },
     !!s?.chatCommands && {
       icon: "house",
       name: "Go to hideout",
       key: keys?.hideout,
       text: "Types /hideout in the game chat.",
+    },
+    {
+      icon: "settings",
+      name: "Your own chat commands and messages",
+      noKey: true,
+      text: "Optional: in Options → Chat commands, give a command such as /kills, or a message such as thanks, a key or a mouse button. One press sends it once, only while the game is in front. A message can be public.",
     },
   ];
   return list.filter((f): f is Feature => !!f);
@@ -121,12 +128,20 @@ const isSet = (b?: Binding) => !!b?.code;
 </template>
 
 <style scoped>
-.guide { color: var(--text2); }
+.guide { container-type: inline-size; color: var(--text2); }
 ul { list-style: none; padding: 0; margin: 0 0 0.6em; display: grid; grid-template-columns: auto auto auto 1fr; row-gap: 0.15em; }
-li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: 0.7em; align-items: center; padding: 0.35em 0.8em; background: var(--pane-solid); border-radius: 5px; }
+li { display: grid; grid-template-columns: 2em 11em 9em 1fr; grid-template-columns: subgrid; grid-column: 1 / -1; column-gap: 0.7em; align-items: center; padding: 0.35em 0.8em; background: var(--pane-solid); border-radius: 5px; }
 .icon { text-align: center; }
 .name { color: var(--text); font-weight: 700; white-space: nowrap; }
 .unset { padding: 0.05em 0.5em; background: none; color: var(--warn); outline: 1px dashed var(--line2); outline-offset: -1px; font-size: 0.88em; white-space: nowrap; }
 .detailed { margin: 0 0 0.5em; }
 .closing p { margin: 0.4em 0 0 1em; }
+/* Narrow window: names and keys, which take the width they need in every language, would leave the text
+   less than a word and push it out of the window. It goes under them. */
+@container (max-width: 46em) {
+  ul { grid-template-columns: minmax(0, 1fr); }
+  li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .name { white-space: normal; }
+  .text { grid-column: 2 / -1; }
+}
 </style>

@@ -60,10 +60,10 @@ onUnmounted(() => unlisten?.());
         :key="c.id"
         class="currency"
         :class="{ active: settings.defaultCurrencies.includes(c.id) }"
-        :title="`${gameName(c.name)}\n${t(c.effect)}`"
+        :title="`${t(gameName(c.name))}\n${t(c.effect)}`"
         @click="toggle(c.id)"
       >
-        <img :src="c.icon" :alt="gameName(c.name)" />
+        <img :src="c.icon" :alt="t(gameName(c.name))" />
         <span>{{ t(gameName(c.name)) }}</span>
       </button>
     </div>

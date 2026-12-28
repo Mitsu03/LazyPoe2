@@ -592,7 +592,7 @@ export function applyCurrency(
       // Lesser to Greater essences turn the Magic item Rare.
       if (!canBeRare(item)) return fail(NOT_RARE);
       const magic = item.rarity === "Magic";
-      const essences: EssenceOption[] = [];
+      let essences: EssenceOption[] = [];
       for (const e of ctx.essences ?? []) {
         if ((e.category ?? "essence") !== id) continue;
         if (MAGIC_ESSENCE_TIERS.includes(e.tier) !== magic) continue;
@@ -602,7 +602,13 @@ export function applyCurrency(
         }
       }
       if (essences.length === 0) return fail(id === "essence" ? `No ${magic ? "" : "Perfect or Corrupted "}essence applies to this item.` : "This currency can't be used on this item.");
-      if (magic) return only("Turns the item Rare and adds the guaranteed modifier.", { essences });
+      /** Refused by the game: two modifiers of a family can't be on one item. A modifier the data doesn't name is never counted. */
+      const SAME_FAMILY = "The item already has a modifier of the guaranteed one's family.";
+      if (magic) {
+        // Nothing is removed: a modifier of the guaranteed one's family stays in its way.
+        essences = essences.filter((e) => !(e.type && ctx.clashing?.(e.type).length));
+        return essences.length ? only("Turns the item Rare and adds the guaranteed modifier.", { essences }) : fail(SAME_FAMILY);
+      }
       const side = id !== "emotion" && omen("Sinistral Crystallisation") ? "prefix" : id !== "emotion" && omen("Dextral Crystallisation") ? "suffix" : undefined;
       const mods = removableAffixes((m) => !side || m.kind === side);
       if (mods.length === 0) return nothingToRemove(side);
@@ -612,6 +618,10 @@ export function applyCurrency(
         const full = (kind: AffixKind) => left.mods.filter((m) => m.kind === kind).length >= maxAffixes(left, kind);
         return !(e.kind && full(e.kind)) && !(e.type && ctx.clashing?.(e.type).some((i) => i !== gone));
       };
+      // One that can't be removed (Fractured, or on the side an omen spares) keeps its whole family out.
+      const kept = (e: EssenceOption) => !!e.type && !!ctx.clashing?.(e.type).some((i) => !mods.includes(i));
+      essences = essences.filter((e) => !kept(e));
+      if (!essences.length) return fail(SAME_FAMILY);
       const removable = mods.filter((i) => essences.some((e) => fits(e, i)));
       const unfit = mods.filter((i) => !removable.includes(i));
       const removes = { essences, destructive: true, removable, ...(unfit.length ? { unfit } : {}) };

@@ -4,7 +4,7 @@
 
 import { craftContext, familiesClash, type SimulatedMod } from "./craft-catalogue";
 import { currencyById, isRolled, minModLevel } from "./currency";
-import { frenchModText, statKey } from "./french";
+import { frenchModText, localData, statKey } from "./french";
 import { canBeRare, isFractured, maxAffixes, type ParsedItem } from "./parser";
 import { canSpawn, desecratedMods, findBaseName, possibleMods, type AffixKind, type ModData, type ModFamily, type ModTier, type PossibleMods } from "./possible-mods";
 
@@ -125,7 +125,7 @@ export interface ReadMod {
 /** Family and tier of each prefix and suffix. Abyssal modifiers share their names: their texts tell them apart. */
 export function readMods(item: ParsedItem, data: ModData, choices: GoalChoices): ReadMod[] {
   const base = data.bases[findBaseName(item, data) ?? ""];
-  const local = item.language === "fr" ? data.fr : item.language === "es" ? data.es : undefined;
+  const local = localData(data, item.language);
   const keys = (text: string) => text.split("\n").map(statKey).join("\n");
   return (item.mods as SimulatedMod[]).flatMap((mod, index) => {
     const { kind } = mod;

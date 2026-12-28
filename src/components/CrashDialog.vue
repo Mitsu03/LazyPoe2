@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Shown in the main window after an unexpected error (see src-tauri/src/crash.rs): the user
 // can report it, with the diagnostic info already copied. Nothing is sent by itself.
+import { diagnosticInfo } from "../diagnostic";
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -21,7 +22,7 @@ async function takePending() {
 
 async function copyDiagnostic(): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(await invoke<string>("diagnostic_info"));
+    await navigator.clipboard.writeText(await diagnosticInfo());
     return true;
   } catch {
     return false;

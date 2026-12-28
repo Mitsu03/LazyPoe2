@@ -30,7 +30,7 @@ Existing canonical English trade IDs and EN/FR mappings are reused; no trade IDs
 
 `src/item/fixtures/rare-dagger-es.txt` preserves the supplied advanced clipboard (including NBSP in modifier headers). Tests cover the production readItem path, base/class, quality/level/socket, physical and fire DPS inputs, hybrid prefix, seven modifiers, wrapped implicit, rune, tier, desecrated/crafted qualifiers, roll ranges, nine canonical IDs and the generated filter minima. Added damage uses the average of both endpoints (44 physical and 72 fire), not its first endpoint.
 
-No OCR changes. No actual GGG search executed, installed application validation, build or restart. Unknown Spanish bases/stat texts can remain unresolved; the supplied dagger has no unknown stat. Human review of Spanish terminology remains useful.
+No OCR changes at that time (since: `docs/screen-read-languages.md`). No actual GGG search executed, installed application validation, build or restart. Unknown Spanish bases/stat texts can remain unresolved; the supplied dagger has no unknown stat. Human review of Spanish terminology remains useful.
 
 ## Final validation
 

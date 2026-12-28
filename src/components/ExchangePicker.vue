@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // One side of the bulk exchange: what I want, or what I have, picked among the site's exchange items.
 import { computed, nextTick, ref, watch } from "vue";
-import { t } from "../i18n";
+import { t, tradeTexts } from "../i18n";
 import { exchangeIcon, exchangeName, TRADE_DATA } from "../item/advanced-trade";
 
 const props = defineProps<{ title: string; chosen: string[] }>();
 const emit = defineEmits<{ change: [ids: string[]]; layout: [] }>();
 const text = ref("");
 const group = ref("");
+const shown = computed(tradeTexts);
+const label = (name: string) => shown.value?.text(name) ?? name;
 /** What is typed among every item, or a whole category of the site. */
 const found = computed(() => {
   const words = text.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -15,7 +17,7 @@ const found = computed(() => {
   return TRADE_DATA.exchange
     .filter((g) => !group.value || g.id === group.value)
     .flatMap((g) => g.entries)
-    .filter(([, name]) => words.every((w) => name.toLowerCase().includes(w)));
+    .filter(([, name]) => words.every((w) => `${name} ${label(name)}`.toLowerCase().includes(w)));
 });
 const toggle = (id: string) => emit("change", props.chosen.includes(id) ? props.chosen.filter((x) => x !== id) : [...props.chosen, id]);
 watch([() => found.value.length, () => props.chosen.length], () => nextTick(() => emit("layout")));
@@ -27,7 +29,7 @@ watch([() => found.value.length, () => props.chosen.length], () => nextTick(() =
     <p v-if="!chosen.length" class="none">{{ t("Nothing chosen yet.") }}</p>
     <div v-else class="chosen">
       <button v-for="id in chosen" :key="id" type="button" class="chip" :title="t('Remove')" @click="toggle(id)">
-        <img v-if="exchangeIcon(id)" :src="exchangeIcon(id)" alt="" />{{ exchangeName(id) }} <span aria-hidden="true">✕</span>
+        <img v-if="exchangeIcon(id)" :src="exchangeIcon(id)" alt="" />{{ label(exchangeName(id)) }} <span aria-hidden="true">✕</span>
       </button>
     </div>
     <div class="line">
@@ -39,7 +41,7 @@ watch([() => found.value.length, () => props.chosen.length], () => nextTick(() =
     </div>
     <div v-if="found.length" class="found">
       <button v-for="[id, name] in found" :key="id" type="button" class="pick" :class="{ on: chosen.includes(id) }" :aria-pressed="chosen.includes(id)" @click="toggle(id)">
-        <img v-if="exchangeIcon(id)" :src="exchangeIcon(id)" alt="" loading="lazy" /><span>{{ name }}</span>
+        <img v-if="exchangeIcon(id)" :src="exchangeIcon(id)" alt="" loading="lazy" /><span>{{ label(name) }}</span>
       </button>
     </div>
     <p v-else-if="text.trim()" class="none">{{ t("No exchange item has these words.") }}</p>

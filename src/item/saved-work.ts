@@ -7,6 +7,7 @@ import { craftContext, craftMethods, type CraftMethod } from "./craft-catalogue"
 import { NOT_RECALCULATED } from "./craft-simulation";
 import { sameLines, withoutValues } from "./quality";
 import type { CraftLog, CraftSession, CraftState, CraftStep } from "./craft-simulation";
+import { GAME_LANGUAGES, withoutNotes } from "./game-words";
 import type { ParsedItem, ParsedMod } from "./parser";
 import type { ModData } from "./possible-mods";
 import type { UtilityAssumptions } from "./utility-crafting";
@@ -124,7 +125,8 @@ const LIFTED_STOPS = ["This modifier changes how many modifiers the item can hav
 const MOD_KINDS = ["prefix", "suffix", "implicit", "unique", "other"];
 function readMod(x: unknown): ParsedMod | undefined {
   const m = raw(x);
-  const lines = texts(m.lines);
+  // Saved up to 0.3.51 with the copy's own notes, which a copy read now doesn't keep.
+  const lines = texts(m.lines).map(withoutNotes);
   if (!MOD_KINDS.includes(m.kind) || !lines.length) return undefined;
   return { ...only(m, ["qualifier", "name", "family", "change"], isText), ...only(m, ["tier"], isNumber), kind: m.kind, tags: texts(m.tags), lines };
 }
@@ -136,8 +138,9 @@ function readItem(x: unknown): { item: ParsedItem; lost: number } | undefined {
   const gem = raw(i.gem);
   const skillLevels = list(i.grantedSkillLevels).map(raw).filter((s) => isText(s.name) && isNumber(s.level));
   const item = {
-    ...only(i, ["language"], (v) => v === "en" || v === "fr" || v === "es"),
-    ...only(i, ["itemClassLabel", "baseLabel", "name", "qualityType"], isText),
+    ...only(i, ["language"], (v) => GAME_LANGUAGES.some((l) => l === v)),
+    ...only(i, ["itemClassLabel", "baseLabel", "name", "englishName", "qualityType"], isText),
+    ...only(i, ["statKeys"], (v) => isRaw(v) && Object.values(v).every(isText)),
     ...only(i, ["itemLevel", "requiredLevel", "quality", "augmentSockets", "unidentifiedTier", "stackSize"], isNumber),
     ...only(i, ["sanctified", "mirrored"], isBoolean),
     ...only(i, ["grantedSkills", "allocations", "properties"], (v) => Array.isArray(v) && v.every(isText)),
@@ -333,7 +336,10 @@ export function openTrade(data: unknown, version: unknown, status: string): { fo
     if (lost) problems.push({ text: say("{n} modifiers or groups can't be read: they are left out."), vars: { n: lost } });
 
     const sort = raw(s.sort);
-    if (isText(sort.key) && sortChoices(search).some((c) => c.key === sort.key)) search.sort = { key: sort.key, dir: sort.dir === "desc" ? "desc" : "asc" };
+    // A modifier clicked on a listing: kept while the site still lists it.
+    const listed = sort.listed === true && isText(sort.key) && sort.key.startsWith("stat.") && knownStat(sort.key.slice(5)) ? { listed: true as const } : {};
+    const read = { key: sort.key as string, dir: sort.dir === "desc" ? ("desc" as const) : ("asc" as const), ...listed };
+    if (isText(sort.key) && sortChoices({ ...search, sort: read }).some((c) => c.key === sort.key)) search.sort = read;
     else if (sort.key !== undefined) problems.push({ text: say("Its sort order can no longer be used: sorted by price.") });
   }
 

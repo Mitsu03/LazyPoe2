@@ -47,7 +47,7 @@ const bitCount = (n: number) => {
 };
 
 const nameIndex = new WeakMap<ModData["bases"], Map<number, Name[]>>();
-/** Every base name (English, French, Spanish) without its spaces, by length. */
+/** Every base name (every language) without its spaces, by length. */
 function namesByLength(data: ModData): Map<number, Name[]> {
   let index = nameIndex.get(data.bases);
   if (index) return index;
@@ -58,7 +58,7 @@ function namesByLength(data: ModData): Map<number, Name[]> {
     names.set(flat, (names.get(flat) ?? new Set()).add(base));
   };
   for (const base of Object.keys(data.bases)) add(base, base);
-  for (const texts of [data.fr, data.es]) for (const [label, base] of Object.entries(texts?.bases ?? {})) add(label, base);
+  for (const texts of [data.fr, data.es, data.ru]) for (const [label, base] of Object.entries(texts?.bases ?? {})) add(label, base);
   index = new Map();
   for (const [flat, bases] of names) index.set(flat.length, [...(index.get(flat.length) ?? []), { flat, letters: letterSet(flat), counts: charCounts(flat), bases: [...bases] }]);
   nameIndex.set(data.bases, index);
@@ -93,7 +93,7 @@ function lookUp(flat: string, names: Map<number, Name[]>, data: ModData): { base
 }
 
 /** A line that can hold an item's name: no modifier, property or requirement (they have numbers). */
-const nameLike = (text: string) => /\((tier|palier|grado)\s*\d+/i.test(text) || !/[%+:]|(?:^|[\s(])\d+(?:[.,]\d+)?(?=$|[\s)])/.test(text);
+export const nameLike = (text: string) => /\((tier|palier|grado)\s*\d+/i.test(text) || !/[%+:]|(?:^|[\s(])\d+(?:[.,]\d+)?(?=$|[\s)])/.test(text);
 
 interface Found { bases: string[]; /** The line is the name, nothing around it. */ whole: boolean; words: number; line: ScreenLine }
 

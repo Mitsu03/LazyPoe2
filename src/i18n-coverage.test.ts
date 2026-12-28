@@ -6,7 +6,7 @@ import { desecratedMods, possibleMods, type ModData } from "./item/possible-mods
 import { CURRENCIES, applyCurrency, omenIdle, omensFor, type Grade } from "./item/currency";
 import { language, t } from "./i18n";
 
-it.each(["fr", "es"] as const)("every currency message has a version in %s", (chosen) => {
+it.each(["fr", "es", "ru", "ko", "zh-Hant"] as const)("every currency message has a version in %s", (chosen) => {
   language.value = chosen;
   const data = modData as unknown as ModData;
   const gloves = parseItem(rareGloves)!;

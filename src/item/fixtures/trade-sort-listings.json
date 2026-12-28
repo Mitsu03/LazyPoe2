@@ -1,0 +1,1356 @@
+[
+ {
+  "id": "908b6dba64bb93dbb1c2f1def988a33d93081522593d414ecc32ddd517b34573",
+  "listing": {
+   "indexed": "2026-12-26T18:40:04Z",
+   "account": {
+    "name": "Seller#0000"
+   },
+   "price": {
+    "type": "~b/o",
+    "amount": 1,
+    "currency": "chaos"
+   }
+  },
+  "item": {
+   "realm": "poe2",
+   "verified": true,
+   "w": 2,
+   "h": 4,
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9Ud29IYW5kV2VhcG9ucy9Ud29IYW5kU3dvcmRzL1VuaXF1ZS9Pcm9zU2FjcmlmaWNlIiwidyI6MiwiaCI6NCwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/5dbef75708/OrosSacrifice.png",
+   "league": "Conquerors of Wraeclast",
+   "id": "908b6dba64bb93dbb1c2f1def988a33d93081522593d414ecc32ddd517b34573",
+   "sockets": [
+    {
+     "group": 0,
+     "type": "jewel"
+    }
+   ],
+   "name": "Oro's Sacrifice",
+   "typeLine": "Twilight Longsword",
+   "baseType": "Twilight Longsword",
+   "rarity": "Unique",
+   "ilvl": 81,
+   "identified": true,
+   "note": "~b/o 1 chaos",
+   "properties": [
+    {
+     "name": "[Sword|Two Hand Sword]",
+     "values": [],
+     "displayMode": 0,
+     "type": 109
+    },
+    {
+     "name": "Fire Damage",
+     "values": [
+      [
+       "234-399",
+       4
+      ]
+     ],
+     "displayMode": 0,
+     "type": 10
+    },
+    {
+     "name": "[Critical|Critical Hit] Chance",
+     "values": [
+      [
+       "5.00%",
+       0
+      ]
+     ],
+     "displayMode": 0,
+     "type": 12
+    },
+    {
+     "name": "Attacks per Second",
+     "values": [
+      [
+       "1.43",
+       1
+      ]
+     ],
+     "displayMode": 0,
+     "type": 13
+    }
+   ],
+   "requirements": [
+    {
+     "name": "Level",
+     "values": [
+      [
+       "54",
+       0
+      ]
+     ],
+     "displayMode": 0,
+     "type": 62
+    },
+    {
+     "name": "[Strength|Str]",
+     "values": [
+      [
+       "62",
+       0
+      ]
+     ],
+     "displayMode": 1,
+     "type": 63
+    },
+    {
+     "name": "[Dexterity|Dex]",
+     "values": [
+      [
+       "44",
+       0
+      ]
+     ],
+     "displayMode": 1,
+     "type": 64
+    }
+   ],
+   "grantedSkills": [
+    {
+     "name": "Grants Skill",
+     "values": [
+      [
+       "Level 18 Infernal Step",
+       25
+      ]
+     ],
+     "displayMode": 0,
+     "icon": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvT3Jvc1NhY3JpZmljZSIsInJlYWxtIjoicG9lMiJ9XQ/354b98eac4/OrosSacrifice.png",
+     "domain": "skill",
+     "hash": "stat.skill.infernal_step"
+    }
+   ],
+   "implicitMods": [
+    {
+     "description": "[Bejewelled]",
+     "domain": "implicit",
+     "hash": "stat.implicit.stat_3776010149",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "explicitMods": [
+    {
+     "description": "No [Physical] Damage",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_1509134228",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "Adds 234 to 399 [Fire|Fire] Damage",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_709508406",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "234",
+         "max": "268"
+        },
+        {
+         "min": "332",
+         "max": "410"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "14% increased [Attack] Speed",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_210067635",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "14",
+         "max": "22"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "[Hit|Hits] with this [MartialWeapon|Weapon] always [Ignite] targets that are on Full Life",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_157422034",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "[Gain] 12% of Damage as [Gain|Extra] [Fire] Damage per [SacrificialFlame|Sacrificial Flame]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_3197803470",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "12",
+         "max": "12"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "Gain 1 [Charges|Frenzy Charge] every 1 second while at maximum [SacrificialFlame|Sacrificial Flame]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_1572579203",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "flavourText": [
+    "Oro stepped forward. The field ahead shifted into a roiling caldera.\r",
+    "He took another step. Now, a dozen men lay charred at his feet. \r",
+    "He smiled. The stolen flame searing his palms would serve him well."
+   ],
+   "frameType": 3,
+   "frameTypeId": "Unique",
+   "socketedItems": [
+    {
+     "realm": "poe2",
+     "verified": true,
+     "w": 1,
+     "h": 1,
+     "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9OZXcvQmxhbmtHZW0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/250ec3ed08/BlankGem.png",
+     "support": false,
+     "league": "Conquerors of Wraeclast",
+     "gemSockets": [
+      "W",
+      "W",
+      "W",
+      "W"
+     ],
+     "sockets": [
+      {
+       "group": 0,
+       "type": "gem"
+      },
+      {
+       "group": 1,
+       "type": "gem"
+      },
+      {
+       "group": 2,
+       "type": "gem"
+      },
+      {
+       "group": 3,
+       "type": "gem"
+      }
+     ],
+     "name": "",
+     "typeLine": "Infernal Step",
+     "baseType": "Infernal Step",
+     "ilvl": 0,
+     "identified": true,
+     "properties": [
+      {
+       "name": "[Attack], [Sword], [Melee], [Strike], [AoESkill|AoE], [Fire]",
+       "values": [],
+       "displayMode": 0
+      },
+      {
+       "name": "Level",
+       "values": [
+        [
+         "18",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 5
+      },
+      {
+       "name": "Cost",
+       "values": [
+        [
+         "0 Mana",
+         0
+        ]
+       ],
+       "displayMode": 0
+      },
+      {
+       "name": "Attack Speed",
+       "values": [
+        [
+         "49% of base",
+         0
+        ]
+       ],
+       "displayMode": 0
+      },
+      {
+       "name": "Attack Damage",
+       "values": [
+        [
+         "211%",
+         0
+        ]
+       ],
+       "displayMode": 0
+      }
+     ],
+     "requirements": [
+      {
+       "name": "Level",
+       "values": [
+        [
+         "78",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 62
+      }
+     ],
+     "weaponRequirements": [
+      {
+       "name": "",
+       "values": [
+        [
+         "[Sword|Two Hand Sword]",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 96
+      }
+     ],
+     "secDescrText": "Take fire damage as you traverse through an infernal realm to teleport and [Strike] enemies. The more you use this skill, the more you become marked by Sacrificial Flames which increase the damage taken, damage dealt, and number of additional [Strike|Strikes] made when using this skill. ",
+     "gemTabs": [
+      {
+       "name": "Infernal Step",
+       "pages": [
+        {
+         "stats": [
+          "When you use this Skill, gain 1 [SacrificialFlame|Sacrificial Flame] then take 400 [Fire] Damage per [SacrificialFlame|Sacrificial Flame]",
+          "15% more Damage per [SacrificialFlame|Sacrificial Flame]",
+          "Teleports and [Strike|Strikes] 2 times, plus 3 additional\ntimes per [SacrificialFlame|Sacrificial Flame]",
+          "Additional [Strike|Strikes] have 113% more [Attack] speed"
+         ],
+         "skillName": "Infernal Step"
+        }
+       ]
+      }
+     ],
+     "gemSkill": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvT3Jvc1NhY3JpZmljZSIsInJlYWxtIjoicG9lMiJ9XQ/354b98eac4/OrosSacrifice.png",
+     "descrText": "Skills can be managed in the Skills Panel.",
+     "frameType": 4,
+     "frameTypeId": "Gem",
+     "socketedItems": []
+    }
+   ],
+   "extended": {
+    "dps": 452.59,
+    "pdps": 0,
+    "edps": 452.59,
+    "hashes": {
+     "explicit": [
+      [
+       "explicit.stat_1509134228",
+       [
+        1
+       ]
+      ],
+      [
+       "explicit.stat_709508406",
+       [
+        2
+       ]
+      ],
+      [
+       "explicit.stat_210067635",
+       [
+        3
+       ]
+      ],
+      [
+       "explicit.stat_157422034",
+       [
+        4
+       ]
+      ],
+      [
+       "explicit.stat_3197803470",
+       [
+        5
+       ]
+      ],
+      [
+       "explicit.stat_1572579203",
+       [
+        6
+       ]
+      ]
+     ],
+     "implicit": [
+      [
+       "implicit.stat_3776010149",
+       [
+        0
+       ]
+      ]
+     ],
+     "skill": [
+      [
+       "skill.infernal_step",
+       null
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "26d6d445690d47266ae8d6b1e9ec85eb48c56c50089134c0e1ad9b0c28f5d02c",
+  "listing": {
+   "indexed": "2026-12-26T17:12:46Z",
+   "account": {
+    "name": "Seller#0000"
+   },
+   "price": {
+    "type": "~b/o",
+    "amount": 3,
+    "currency": "chaos"
+   }
+  },
+  "item": {
+   "realm": "poe2",
+   "verified": true,
+   "w": 2,
+   "h": 4,
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9Ud29IYW5kV2VhcG9ucy9Ud29IYW5kU3dvcmRzL1VuaXF1ZS9Pcm9zU2FjcmlmaWNlIiwidyI6MiwiaCI6NCwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/5dbef75708/OrosSacrifice.png",
+   "league": "Conquerors of Wraeclast",
+   "id": "26d6d445690d47266ae8d6b1e9ec85eb48c56c50089134c0e1ad9b0c28f5d02c",
+   "sockets": [
+    {
+     "group": 0,
+     "type": "jewel"
+    }
+   ],
+   "name": "Oro's Sacrifice",
+   "typeLine": "Twilight Longsword",
+   "baseType": "Twilight Longsword",
+   "rarity": "Unique",
+   "ilvl": 81,
+   "identified": true,
+   "note": "~b/o 3 chaos",
+   "corrupted": true,
+   "properties": [
+    {
+     "name": "[Sword|Two Hand Sword]",
+     "values": [],
+     "displayMode": 0,
+     "type": 109
+    },
+    {
+     "name": "[Quality]",
+     "values": [
+      [
+       "+20%",
+       1
+      ]
+     ],
+     "displayMode": 0,
+     "type": 6
+    },
+    {
+     "name": "Fire Damage",
+     "values": [
+      [
+       "236-352",
+       4
+      ]
+     ],
+     "displayMode": 0,
+     "type": 10
+    },
+    {
+     "name": "[Critical|Critical Hit] Chance",
+     "values": [
+      [
+       "5.00%",
+       0
+      ]
+     ],
+     "displayMode": 0,
+     "type": 12
+    },
+    {
+     "name": "Attacks per Second",
+     "values": [
+      [
+       "1.44",
+       1
+      ]
+     ],
+     "displayMode": 0,
+     "type": 13
+    }
+   ],
+   "requirements": [
+    {
+     "name": "Level",
+     "values": [
+      [
+       "54",
+       0
+      ]
+     ],
+     "displayMode": 0,
+     "type": 62
+    },
+    {
+     "name": "[Strength|Str]",
+     "values": [
+      [
+       "62",
+       0
+      ]
+     ],
+     "displayMode": 1,
+     "type": 63
+    },
+    {
+     "name": "[Dexterity|Dex]",
+     "values": [
+      [
+       "44",
+       0
+      ]
+     ],
+     "displayMode": 1,
+     "type": 64
+    }
+   ],
+   "grantedSkills": [
+    {
+     "name": "Grants Skill",
+     "values": [
+      [
+       "Level 18 Infernal Step",
+       25
+      ]
+     ],
+     "displayMode": 0,
+     "icon": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvT3Jvc1NhY3JpZmljZSIsInJlYWxtIjoicG9lMiJ9XQ/354b98eac4/OrosSacrifice.png",
+     "domain": "skill",
+     "hash": "stat.skill.infernal_step"
+    }
+   ],
+   "implicitMods": [
+    {
+     "description": "[Bejewelled]",
+     "domain": "implicit",
+     "hash": "stat.implicit.stat_3776010149",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "explicitMods": [
+    {
+     "description": "No [Physical] Damage",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_1509134228",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "Adds 236 to 352 [Fire|Fire] Damage",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_709508406",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "234",
+         "max": "268"
+        },
+        {
+         "min": "332",
+         "max": "410"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "15% increased [Attack] Speed",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_210067635",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "14",
+         "max": "22"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "[Hit|Hits] with this [MartialWeapon|Weapon] always [Ignite] targets that are on Full Life",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_157422034",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "[Gain] 12% of Damage as [Gain|Extra] [Fire] Damage per [SacrificialFlame|Sacrificial Flame]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_3197803470",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "12",
+         "max": "12"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "Gain 1 [Charges|Frenzy Charge] every 1 second while at maximum [SacrificialFlame|Sacrificial Flame]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_1572579203",
+     "mods": [
+      {
+       "magnitudes": [
+        {
+         "min": "1",
+         "max": "1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "flavourText": [
+    "Oro stepped forward. The field ahead shifted into a roiling caldera.\r",
+    "He took another step. Now, a dozen men lay charred at his feet. \r",
+    "He smiled. The stolen flame searing his palms would serve him well."
+   ],
+   "frameType": 3,
+   "frameTypeId": "Unique",
+   "socketedItems": [
+    {
+     "realm": "poe2",
+     "verified": true,
+     "w": 1,
+     "h": 1,
+     "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9OZXcvQmxhbmtHZW0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/250ec3ed08/BlankGem.png",
+     "support": false,
+     "league": "Conquerors of Wraeclast",
+     "gemSockets": [
+      "W",
+      "W",
+      "W",
+      "W"
+     ],
+     "sockets": [
+      {
+       "group": 0,
+       "type": "gem"
+      },
+      {
+       "group": 1,
+       "type": "gem"
+      },
+      {
+       "group": 2,
+       "type": "gem"
+      },
+      {
+       "group": 3,
+       "type": "gem"
+      }
+     ],
+     "name": "",
+     "typeLine": "Infernal Step",
+     "baseType": "Infernal Step",
+     "ilvl": 0,
+     "identified": true,
+     "properties": [
+      {
+       "name": "[Attack], [Sword], [Melee], [Strike], [AoESkill|AoE], [Fire]",
+       "values": [],
+       "displayMode": 0
+      },
+      {
+       "name": "Level",
+       "values": [
+        [
+         "18",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 5
+      },
+      {
+       "name": "Cost",
+       "values": [
+        [
+         "0 Mana",
+         0
+        ]
+       ],
+       "displayMode": 0
+      },
+      {
+       "name": "Attack Speed",
+       "values": [
+        [
+         "49% of base",
+         0
+        ]
+       ],
+       "displayMode": 0
+      },
+      {
+       "name": "Attack Damage",
+       "values": [
+        [
+         "211%",
+         0
+        ]
+       ],
+       "displayMode": 0
+      }
+     ],
+     "requirements": [
+      {
+       "name": "Level",
+       "values": [
+        [
+         "78",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 62
+      }
+     ],
+     "weaponRequirements": [
+      {
+       "name": "",
+       "values": [
+        [
+         "[Sword|Two Hand Sword]",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 96
+      }
+     ],
+     "secDescrText": "Take fire damage as you traverse through an infernal realm to teleport and [Strike] enemies. The more you use this skill, the more you become marked by Sacrificial Flames which increase the damage taken, damage dealt, and number of additional [Strike|Strikes] made when using this skill. ",
+     "gemTabs": [
+      {
+       "name": "Infernal Step",
+       "pages": [
+        {
+         "stats": [
+          "When you use this Skill, gain 1 [SacrificialFlame|Sacrificial Flame] then take 400 [Fire] Damage per [SacrificialFlame|Sacrificial Flame]",
+          "15% more Damage per [SacrificialFlame|Sacrificial Flame]",
+          "Teleports and [Strike|Strikes] 2 times, plus 3 additional\ntimes per [SacrificialFlame|Sacrificial Flame]",
+          "Additional [Strike|Strikes] have 113% more [Attack] speed"
+         ],
+         "skillName": "Infernal Step"
+        }
+       ]
+      }
+     ],
+     "gemSkill": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvT3Jvc1NhY3JpZmljZSIsInJlYWxtIjoicG9lMiJ9XQ/354b98eac4/OrosSacrifice.png",
+     "descrText": "Skills can be managed in the Skills Panel.",
+     "frameType": 4,
+     "frameTypeId": "Gem",
+     "socketedItems": []
+    }
+   ],
+   "extended": {
+    "dps": 423.36,
+    "pdps": 0,
+    "edps": 423.36,
+    "hashes": {
+     "explicit": [
+      [
+       "explicit.stat_1509134228",
+       [
+        1
+       ]
+      ],
+      [
+       "explicit.stat_709508406",
+       [
+        2
+       ]
+      ],
+      [
+       "explicit.stat_210067635",
+       [
+        3
+       ]
+      ],
+      [
+       "explicit.stat_157422034",
+       [
+        4
+       ]
+      ],
+      [
+       "explicit.stat_3197803470",
+       [
+        5
+       ]
+      ],
+      [
+       "explicit.stat_1572579203",
+       [
+        6
+       ]
+      ]
+     ],
+     "implicit": [
+      [
+       "implicit.stat_3776010149",
+       [
+        0
+       ]
+      ]
+     ],
+     "skill": [
+      [
+       "skill.infernal_step",
+       null
+      ]
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "b4b7c151f5ff2e3aa2190a21be6b91d37a722cd0428cd769be4b8fe22b11dda8",
+  "listing": {
+   "indexed": "2026-12-24T05:51:58Z",
+   "account": {
+    "name": "Seller#0000"
+   },
+   "price": {
+    "type": "~b/o",
+    "amount": 35,
+    "currency": "divine"
+   }
+  },
+  "item": {
+   "realm": "poe2",
+   "verified": true,
+   "w": 2,
+   "h": 3,
+   "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb2R5QXJtb3Vycy9CYXNldHlwZXMvQm9keUludDAzIiwidyI6MiwiaCI6Mywic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/72f888e8c2/BodyInt03.png",
+   "league": "Conquerors of Wraeclast",
+   "id": "b4b7c151f5ff2e3aa2190a21be6b91d37a722cd0428cd769be4b8fe22b11dda8",
+   "sockets": [
+    {
+     "group": 0,
+     "type": "rune"
+    },
+    {
+     "group": 1,
+     "type": "rune"
+    }
+   ],
+   "name": "Blight Salvation",
+   "typeLine": "Vile Robe",
+   "baseType": "Vile Robe",
+   "rarity": "Rare",
+   "ilvl": 81,
+   "identified": true,
+   "note": "~b/o 35 divine",
+   "corrupted": true,
+   "properties": [
+    {
+     "name": "Body Armour",
+     "values": [],
+     "displayMode": 0,
+     "type": 109
+    },
+    {
+     "name": "[Quality]",
+     "values": [
+      [
+       "+20%",
+       1
+      ]
+     ],
+     "displayMode": 0,
+     "type": 6
+    },
+    {
+     "name": "[EnergyShield|Energy Shield]",
+     "values": [
+      [
+       "819",
+       1
+      ]
+     ],
+     "displayMode": 0,
+     "type": 18
+    }
+   ],
+   "requirements": [
+    {
+     "name": "Level",
+     "values": [
+      [
+       "65",
+       0
+      ]
+     ],
+     "displayMode": 0,
+     "type": 62
+    },
+    {
+     "name": "[Intelligence|Int]",
+     "values": [
+      [
+       "121",
+       0
+      ]
+     ],
+     "displayMode": 1,
+     "type": 65
+    }
+   ],
+   "runeMods": [
+    {
+     "description": "36% increased [Armour|Armour], [Evasion|Evasion] and [EnergyShield|Energy Shield]",
+     "domain": "rune",
+     "hash": "stat.rune.stat_3523867985"
+    },
+    {
+     "description": "[ShamanOnlyMods|Bonded]: +40 to maximum Life",
+     "domain": "rune",
+     "hash": "stat.rune.stat_2280525771"
+    },
+    {
+     "description": "[ShamanOnlyMods|Bonded]: +40 to maximum Mana",
+     "domain": "rune",
+     "hash": "stat.rune.stat_2926029365"
+    }
+   ],
+   "explicitMods": [
+    {
+     "description": "+66 to maximum [EnergyShield|Energy Shield]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_4052037485",
+     "mods": [
+      {
+       "name": "Dazzling",
+       "tier": "P4",
+       "level": 60,
+       "magnitudes": [
+        {
+         "min": "61",
+         "max": "73"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "110% increased [EnergyShield|Energy Shield]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_4015621042",
+     "mods": [
+      {
+       "name": "Unfaltering",
+       "tier": "P1",
+       "level": 75,
+       "magnitudes": [
+        {
+         "min": "101",
+         "max": "110"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "+30% to [Resistances|Fire Resistance]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_3372524247",
+     "mods": [
+      {
+       "name": "of the Furnace",
+       "tier": "S4",
+       "level": 48,
+       "magnitudes": [
+        {
+         "min": "26",
+         "max": "30"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "+40% to [Resistances|Cold Resistance]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_4220027924",
+     "mods": [
+      {
+       "name": "of the Ice",
+       "tier": "S2",
+       "level": 71,
+       "magnitudes": [
+        {
+         "min": "36",
+         "max": "40"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "+26% to [Resistances|Chaos Resistance]",
+     "domain": "explicit",
+     "hash": "stat.explicit.stat_2923486259",
+     "mods": [
+      {
+       "name": "of Bameth",
+       "tier": "S1",
+       "level": 81,
+       "magnitudes": [
+        {
+         "min": "24",
+         "max": "27"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "42% increased [EnergyShield|Energy Shield]",
+     "flags": {
+      "desecrated": true
+     },
+     "domain": "desecrated",
+     "hash": "stat.desecrated.stat_4015621042",
+     "mods": [
+      {
+       "name": "Pope's",
+       "tier": "P1",
+       "level": 78,
+       "magnitudes": [
+        {
+         "min": "39",
+         "max": "42"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": "+47 to maximum Life",
+     "flags": {
+      "desecrated": true
+     },
+     "domain": "desecrated",
+     "hash": "stat.desecrated.stat_3299347043",
+     "mods": [
+      {
+       "name": "Pope's",
+       "tier": "P1",
+       "level": 78,
+       "magnitudes": [
+        {
+         "min": "42",
+         "max": "49"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "desecrated": true,
+   "frameType": 2,
+   "frameTypeId": "Rare",
+   "socketedItems": [
+    {
+     "realm": "poe2",
+     "verified": true,
+     "w": 1,
+     "h": 1,
+     "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInciOjEsImgiOjEsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/6b729ab5a0/EnhanceRuneTier2.png",
+     "stackSize": 1,
+     "maxStackSize": 10,
+     "league": "Conquerors of Wraeclast",
+     "id": "97cc88740f547067757f6bc80b65f2868894a9ea663b4d46d2b7c93f2f5d489b",
+     "name": "",
+     "typeLine": "Greater Iron Rune",
+     "baseType": "Greater Iron Rune",
+     "ilvl": 0,
+     "identified": true,
+     "properties": [
+      {
+       "name": "Stack Size",
+       "values": [
+        [
+         "1/10",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 32
+      },
+      {
+       "name": "[Rune|Rune]",
+       "values": [],
+       "displayMode": 0
+      }
+     ],
+     "requirements": [
+      {
+       "name": "Level",
+       "values": [
+        [
+         "30",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 62
+      }
+     ],
+     "explicitMods": [
+      {
+       "description": "[MartialWeapon|Martial Weapon]: 18% increased [Physical] Damage"
+      },
+      {
+       "description": "Wand or Staff: 50% increased [Spell] Damage"
+      },
+      {
+       "description": "Armour: 18% increased [Armour|Armour], [Evasion|Evasion] and [EnergyShield|Energy Shield]"
+      }
+     ],
+     "bondedMods": [
+      "[ShamanOnlyMods|Bonded]:",
+      "[MartialWeapon|Martial Weapon]: 20% increased effect of [ArmourBreak|Fully Broken Armour]",
+      "Wand or Staff: 15% increased [Immobilised|Immobilisation] Buildup",
+      "Armour:",
+      "+20 to maximum Life",
+      "+20 to maximum Mana"
+     ],
+     "descrText": "Place into an empty [Augment] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [Augment] items.",
+     "frameType": 5,
+     "frameTypeId": "Currency",
+     "socket": 0,
+     "socketedIcon": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1VJSW1hZ2VzL0luR2FtZS9SdW5lU29ja2V0RmlsbGVkIiwicmVhbG0iOiJwb2UyIn1d/d02d26cbf0/RuneSocketFilled.png"
+    },
+    {
+     "realm": "poe2",
+     "verified": true,
+     "w": 1,
+     "h": 1,
+     "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInciOjEsImgiOjEsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/6b729ab5a0/EnhanceRuneTier2.png",
+     "stackSize": 1,
+     "maxStackSize": 10,
+     "league": "Conquerors of Wraeclast",
+     "id": "6677c51b96c980f9529ac50b1f14802aad57115210526b2c3c8c5af47b6b7ae9",
+     "name": "",
+     "typeLine": "Greater Iron Rune",
+     "baseType": "Greater Iron Rune",
+     "ilvl": 0,
+     "identified": true,
+     "properties": [
+      {
+       "name": "Stack Size",
+       "values": [
+        [
+         "1/10",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 32
+      },
+      {
+       "name": "[Rune|Rune]",
+       "values": [],
+       "displayMode": 0
+      }
+     ],
+     "requirements": [
+      {
+       "name": "Level",
+       "values": [
+        [
+         "30",
+         0
+        ]
+       ],
+       "displayMode": 0,
+       "type": 62
+      }
+     ],
+     "explicitMods": [
+      {
+       "description": "[MartialWeapon|Martial Weapon]: 18% increased [Physical] Damage"
+      },
+      {
+       "description": "Wand or Staff: 50% increased [Spell] Damage"
+      },
+      {
+       "description": "Armour: 18% increased [Armour|Armour], [Evasion|Evasion] and [EnergyShield|Energy Shield]"
+      }
+     ],
+     "bondedMods": [
+      "[ShamanOnlyMods|Bonded]:",
+      "[MartialWeapon|Martial Weapon]: 20% increased effect of [ArmourBreak|Fully Broken Armour]",
+      "Wand or Staff: 15% increased [Immobilised|Immobilisation] Buildup",
+      "Armour:",
+      "+20 to maximum Life",
+      "+20 to maximum Mana"
+     ],
+     "descrText": "Place into an empty [Augment] Socket in a Weapon or Armour to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other [Augment] items.",
+     "frameType": 5,
+     "frameTypeId": "Currency",
+     "socket": 1,
+     "socketedIcon": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1VJSW1hZ2VzL0luR2FtZS9SdW5lU29ja2V0RmlsbGVkIiwicmVhbG0iOiJwb2UyIn1d/d02d26cbf0/RuneSocketFilled.png"
+    }
+   ],
+   "extended": {
+    "es": 819,
+    "hashes": {
+     "explicit": [
+      [
+       "explicit.stat_4052037485",
+       [
+        2
+       ]
+      ],
+      [
+       "explicit.stat_4015621042",
+       [
+        1
+       ]
+      ],
+      [
+       "explicit.stat_3372524247",
+       [
+        4
+       ]
+      ],
+      [
+       "explicit.stat_4220027924",
+       [
+        0
+       ]
+      ],
+      [
+       "explicit.stat_2923486259",
+       [
+        3
+       ]
+      ]
+     ],
+     "rune": [
+      [
+       "rune.stat_3523867985",
+       null
+      ],
+      [
+       "rune.stat_2280525771",
+       null
+      ],
+      [
+       "rune.stat_2926029365",
+       null
+      ]
+     ],
+     "desecrated": [
+      [
+       "desecrated.stat_4015621042",
+       [
+        0
+       ]
+      ],
+      [
+       "desecrated.stat_3299347043",
+       [
+        0
+       ]
+      ]
+     ]
+    }
+   }
+  }
+ }
+]

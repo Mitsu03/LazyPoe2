@@ -93,7 +93,7 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
         type="text"
         inputmode="decimal"
         :value="scoreText"
-        :placeholder="`${DEFAULT_T1_POINTS} pts`"
+        :placeholder="t('{n} pts', { n: DEFAULT_T1_POINTS })"
         :title="t('Gear score: points of the best tier (T1), 100 when empty. Each lower tier gets 10% of them less.')"
         @input="editScore(($event.target as HTMLInputElement).value)"
       />

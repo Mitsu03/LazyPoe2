@@ -1,6 +1,15 @@
 /* Atkinson Hyperlegible Next, (c) the Atkinson Hyperlegible Next Project Authors, SIL Open Font License 1.1:
    public/atkinson-hyperlegible-next-LICENSE.txt, distributed with the app. Always read from the app itself.
-   It has every letter of the interface's languages; signs it lacks (★ ⚠ ⛔ ✓ → ♥…) come from Windows' own fonts. */
+   It has every Latin letter of the interface's languages; signs it lacks (★ ⚠ ⛔ ✓ → ♥…) come from Windows' own fonts.
+   So do the Korean letters: Malgun Gothic, part of every Windows 10 and 11, named in --font (theme.css),
+   and the Chinese ones: Microsoft JhengHei, part of them too (glass.css). */
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 400; font-display: block; src: url("./assets/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 600; font-display: block; src: url("./assets/fonts/atkinson-hyperlegible-next-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible Next"; font-weight: 700 800; font-display: block; src: url("./assets/fonts/atkinson-hyperlegible-next-latin-800-normal.woff2") format("woff2"); }
+
+/* Its Cyrillic letters: Golos Text, (c) 2019 the Golos Text Project Authors, SIL Open Font License 1.1:
+   public/golos-text-LICENSE.txt (@fontsource/golos-text 5.3.1, Cyrillic part). Atkinson Hyperlegible Next has none.
+   Loaded only when a Russian letter is shown, and made smaller so both fonts have the same small letters (0.496 / 0.53). */
+@font-face { font-family: "Golos Text"; font-weight: 400; font-display: block; size-adjust: 93.6%; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; src: url("./assets/fonts/golos-text-cyrillic-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Golos Text"; font-weight: 600; font-display: block; size-adjust: 93.6%; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; src: url("./assets/fonts/golos-text-cyrillic-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Golos Text"; font-weight: 700 800; font-display: block; size-adjust: 93.6%; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; src: url("./assets/fonts/golos-text-cyrillic-800-normal.woff2") format("woff2"); }

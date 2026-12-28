@@ -3,19 +3,21 @@ import GameTerms from "./GameTerms.vue";
 import { tierClass } from "../glass";
 import { readable } from "../readable-color";
 import UtilityCrafts from "./UtilityCrafts.vue";
+import ItemCompare from "./ItemCompare.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData, readItem } from "../mod-data";
-import { compareEffects, compareTotals, groupEffects } from "../item/compare-effects";
-import { gameName, itemModText, language, t } from "../i18n";
+import { compareEffects, compareTotals } from "../item/compare-effects";
+import { gameName, itemModText, t } from "../i18n";
+import { extraLines } from "../item/extra-lines";
+import { instilledOn } from "../item/instilling";
 import type { ItemSection } from "../settings";
-import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
+import { chanceText, chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../item/chances";
 import { affixSlots, canBeRare, changesLimits, isFractured, isSimpleCopy, type ParsedItem } from "../item/parser";
 import { weaponDps } from "../item/weapon";
-import { TOOLTIP_HIGHLIGHT } from "../tooltip";
 import { gearSlotsFor, inactiveSlot, slotTitle } from "../item/gear-slots";
+import { basesTooltip, formatDps } from "../item/bases-tooltip";
 import { tiersTooltip as sharedTiersTooltip } from "../item/tiers-tooltip";
 import {
-  baseTiers,
   corruptionFamilies,
   currentModTiers,
   desecratedMods,
@@ -23,8 +25,8 @@ import {
   findBaseName,
   isRelic,
   possibleMods,
+  weightsDated,
   weightsEstimated,
-  type BaseProps,
   type ModFamily,
   type ModTier,
 } from "../item/possible-mods";
@@ -105,6 +107,12 @@ const score = computed(() => {
 });
 const scoreVerdict = computed(() => (score.value && props.scoreLevels ? verdict(score.value.total, props.scoreLevels) : undefined));
 
+// Before the watches below: an immediate one runs at once, and reads these through gearSlots (issue 32).
+const data = modData;
+/** Relics (Trial of the Sekhemas): no crafting, possible mods or gear comparison here. */
+const relic = computed(() => isRelic(props.item, data));
+const possible = computed(() => (relic.value ? undefined : possibleMods(props.item, data)));
+
 // My gear: saved by hand from a copy in game (never read from the game: GGG's rules), one per
 // slot (three rings: the Ritualist's third ring), and compared with the item shown.
 // Weapons: two weapon sets (swapped in game), a main hand and an off hand each.
@@ -132,9 +140,8 @@ const mine = computed(() => {
   return text ? readItem(text) : null;
 });
 /** Passives the item allocates, its own or anointed, outside the modifiers. */
-const allocated = computed(() => [...(props.item.allocations ?? []), ...props.item.enchants.filter((l) => l.startsWith("Allocates "))]);
+const allocated = computed(() => [...(props.item.allocations ?? []), ...instilledOn(props.item).map((i) => props.item.enchants[i.index]!)]);
 const effectRows = computed(() => mine.value ? compareEffects(props.item, mine.value, modData) : []);
-const effectGroups = computed(() => groupEffects(effectRows.value));
 const mineScore = computed(() => (mine.value && score.value && props.rules ? itemScore(mine.value, modData, props.rules) : undefined));
 /** Weapon, defence and total values of both items, side by side (the price check's rows). */
 const compareRows = computed(() => (mine.value ? compareTotals(props.item, mine.value, modData) : []));
@@ -166,7 +173,6 @@ function toggleCompare(slot: string) {
 }
 const MANUAL =
   "Your gear is saved by hand: copy your own item in game, then click \"This is my gear\". LazyPoe2 never reads what your character wears: doing it automatically would break GGG's rules.";
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `${n}` : "=");
 
 // Item check: each modifier coloured by the profile's rule on its family; its tier, a button
 // that opens the rule's editor under it.
@@ -223,7 +229,6 @@ const ruleTitle = (index: number) => {
     ? t("Your rule: {rule}. Click to change it.", { rule: parts.join(" · ") })
     : t("Click to mark which tiers of this modifier are wanted, fair or too low for your build.");
 };
-const data = modData;
 
 /** poe.ninja name of a picked currency at its grade ("Greater Chaos Orb", a bone's own name). */
 function priceName(p: { currency: { name: string }; grade: Grade; outcome: CurrencyOutcome }): string {
@@ -248,9 +253,6 @@ function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade
 const slots = computed(() => affixSlots(props.item));
 /** Possible mods in the item's own language (French game, French lines), whatever the interface. */
 const modText = (english: string) => itemModText(english, props.item.language);
-/** Relics (Trial of the Sekhemas): no crafting, possible mods or gear comparison here. */
-const relic = computed(() => isRelic(props.item, data));
-const possible = computed(() => (relic.value ? undefined : possibleMods(props.item, data)));
 
 const corruptions = computed(() => (possible.value ? corruptionFamilies(possible.value.baseName, data) : []));
 const desecrated = computed(() => desecratedMods(props.item, data));
@@ -441,6 +443,8 @@ const withTiers = (kind: "prefix" | "suffix") =>
 const uniqueMods = computed(() =>
   props.item.rarity === "Unique" ? props.item.mods.filter((m) => m.kind === "implicit" || m.kind === "unique") : [],
 );
+/** Implicits, enchantments, socketed effects and granted skills: outside the slots, the tiers and the score. */
+const extras = computed(() => extraLines(props.item, itemClass.value, data));
 const groups = computed(() => [
   {
     label: "Prefixes",
@@ -537,6 +541,7 @@ function describeShown(): string {
   for (const p of picked.value) {
     if (p.outcome.error) out.push(`${p.currency.id}: ${p.outcome.error}`);
   }
+  for (const g of extras.value) out.push(`${g.title}: ${g.lines.map((l) => l.text + (l.augment ? ` [${l.augment}]` : "")).join(" / ")}`);
   if (noneApplies.value) out.push("shown: 'None of your ticked currencies can be used on this item.'");
   for (const g of groups.value) {
     out.push(`${g.label} ${g.slot.used}/${g.slot.max}:`);
@@ -570,10 +575,8 @@ watch(
 );
 
 const chanceOf = (family: CombinedFamily, from: Chances | null | undefined = chances.value) => from?.families.get(familyKey(family));
-const chanceLabel = (family: CombinedFamily, from?: Chances | null) => {
-  const c = chanceOf(family, from);
-  return c?.chance === undefined ? "?" : (c.partial ? "≥ " : "") + formatChance(c.chance);
-};
+const chanceLabel = (family: CombinedFamily, from?: Chances | null) =>
+  chanceText(chanceOf(family, from), !!possible.value && weightsDated(possible.value.baseName, data));
 const chanceTitle = computed(() => {
   if (!chances.value && !chancesBy.value) return "";
   const lines = [
@@ -585,6 +588,8 @@ const chanceTitle = computed(() => {
     lines.push(t("Side with room: chance with an Exalted Orb. Full side: chance with a Chaos Orb (it removes a mod first)."));
   if (possible.value && weightsEstimated(possible.value.baseName, data))
     lines.push(t("poe2db has no weights for this item class: estimated from the same mods on other items."));
+  if (possible.value && weightsDated(possible.value.baseName, data))
+    lines.push(t("Approximate: some of these weights are from before the last game patch. Where GGG's notes give the change, it is applied."));
   const incomplete = chances.value ? chances.value.incomplete : chancesBy.value!.some((c) => c.chances?.incomplete);
   if (incomplete) lines.push(t("Some modifiers have no known weight (?): the other chances are a little too high."));
   return lines.join("\n");
@@ -634,43 +639,18 @@ const defenceType = computed(() => {
   const tags = data.bases[baseName.value]?.tags ?? [];
   const tag = tags.find((t) => /^(str|dex|int)(_(str|dex|int))*_(armour|shield)$/.test(t));
   if (!tag) return undefined;
-  return tag.split("_").slice(0, -1).map((a) => DEFENCES[a]).join(" / ");
+  return tag.split("_").slice(0, -1).map((a) => t(DEFENCES[a]!)).join(" / ");
 });
 
 /** Hover text listing every tier of a mod family. */
 const tiersTooltip = (tiers: ModTier[] | undefined, currentTier?: number) => sharedTiersTooltip(props.item, tiers, currentTier);
 
-function formatBaseProps(p: BaseProps): string {
-  const parts: string[] = [];
-  if (p.armour) parts.push(`${p.armour} Armour`);
-  if (p.evasion) parts.push(`${p.evasion} Evasion`);
-  if (p.energyShield) parts.push(`${p.energyShield} ES`);
-  if (p.physical) parts.push(`${p.physical[0]}-${p.physical[1]} Phys`);
-  if (p.attacksPerSecond) parts.push(`${p.attacksPerSecond} APS`);
-  if (p.critChance) parts.push(`${p.critChance}% Crit`);
-  return parts.join(", ");
-}
-
 /** Hover text listing the bases of the same kind, by level. */
-const baseTooltip = computed(() => {
-  const list = baseTiers(baseName.value, data);
-  if (list.length === 0) return "";
-  const lines = list.map(({ name, base }) => {
-    const mark = name === baseName.value ? `  ${t("◀ this item")}` : "";
-    const p = base.props;
-    const stats = [formatBaseProps(p), p.physical && p.attacksPerSecond ? `${formatDps(((p.physical[0] + p.physical[1]) / 2) * p.attacksPerSecond)} ${t("DPS")}` : ""]
-      .filter(Boolean)
-      .join(", ");
-    const line = `Lv ${base.level}  ${baseLabel(name)}${stats ? `:  ${stats}` : ""}${mark}`;
-    return name === baseName.value ? TOOLTIP_HIGHLIGHT + line : line;
-  });
-  return [t("{n} bases of this type (base values, before quality and mods)", { n: list.length }), ...lines].join("\n");
-});
+const baseTooltip = computed(() => basesTooltip(props.item, data));
 
 const tierRange = (family: ModFamily) => tierSpan(family.tiers);
 
 const dps = computed(() => weaponDps(props.item));
-const formatDps = (n: number) => (n >= 10 ? Math.round(n).toString() : n.toFixed(1));
 const dpsTitle = computed(() =>
   t("Damage per second of the weapon alone, from the damage and attack speed shown in game (quality and the weapon's own mods included)."),
 );
@@ -708,8 +688,7 @@ onUnmounted(() => headObserver.disconnect());
     <p class="meta">
       <span v-if="item.rarity === 'Magic' && baseName !== item.baseType">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
       <span v-else-if="item.baseLabel && item.rarity === 'Magic'">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
-      {{ item.language === "fr" || language === "fr" ? (item.itemClassLabel ?? item.itemClass) : item.itemClass
-      }}<span v-if="defenceType"> ({{ defenceType }})</span> · {{ t(item.rarity) }}
+      {{ item.itemClassLabel ?? item.itemClass }}<span v-if="defenceType"> ({{ defenceType }})</span> · {{ t(item.rarity) }}
       <span v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</span>
       <span v-if="item.corrupted" class="warn"> · {{ t("Corrupted") }}</span>
       <span v-if="item.unidentified" class="warn">
@@ -762,32 +741,14 @@ onUnmounted(() => headObserver.disconnect());
       <span v-if="!anySaved && !noGearSaved" class="manual">{{ t(MANUAL) }}</span>
     </div>
     </div>
-    <div v-if="comparing && mine" class="pane compare">
-      <p class="compare-head">
-        <span>{{ t("This item") }}</span>
-        <span>{{ t("Mine: {name}", { name: mine.name || mine.baseType }) }}</span>
-      </p>
-      <p v-if="score && mineScore" class="compare-row score-row">
-        <span class="label">{{ t("Gear score") }}</span>
-        <b>{{ score.total }}</b><b>{{ mineScore.total }}</b>
-        <span class="diff" :class="{ up: score.total > mineScore.total, down: score.total < mineScore.total }">{{ signed(Math.round((score.total - mineScore.total) * 10) / 10) }}</span>
-      </p>
-      <p v-for="r in compareRows" :key="r.id" class="compare-row" :class="{ part: r.part }">
-        <span class="label">{{ t(r.label) }}</span>
-        <span>{{ r.here }}</span><span>{{ r.mine }}</span>
-        <span class="diff" :class="{ up: r.diff > 0, down: r.diff < 0 }">{{ signed(r.diff) }}</span>
-      </p>
-      <section v-for="group in effectGroups" :key="group.kind" class="effect-group" :class="group.kind">
-        <h4>{{ t(group.title) }}</h4>
-        <p v-for="(r, i) in group.rows" :key="i" class="effect-line">
-          <span>{{ group.kind === 'added' ? '+ ' : group.kind === 'removed' ? '− ' : '' }}{{ r.line }}</span>
-          <span v-if="r.kind === 'changed'" class="effect-change"> — {{ r.diff }} {{ t("(was {value})", { value: r.mine }) }}</span>
-        </p>
-      </section>
+    <ItemCompare
+      v-if="comparing && mine" class="pane" :here="t('This item')" :mine="t('Mine: {name}', { name: mine.name || mine.baseType })"
+      :scores="score && mineScore ? { here: score.total, mine: mineScore.total } : undefined" :rows="compareRows" :effects="effectRows"
+    >
       <p v-if="effectRows.length" class="manual">{{ t("Changes show This item − Mine, not whether an effect is better. No character DPS or recovery is inferred.") }}</p>
       <p v-if="!compareRows.length && !effectRows.length && !mineScore" class="effect">{{ t("Nothing to compare on these two items.") }}</p>
       <p class="manual">{{ t(MANUAL) }}</p>
-    </div>
+    </ItemCompare>
     <p v-if="dps && !hidden.includes('dps')" class="pane dps" :title="dpsTitle">
       <span class="dps-total">{{ t("DPS") }} {{ formatDps(dps.total) }}</span>
       <span v-if="dps.physical"> · {{ t("Physical") }} <b class="phys">{{ formatDps(dps.physical) }}</b></span>
@@ -868,12 +829,22 @@ onUnmounted(() => headObserver.disconnect());
 
     <UtilityCrafts v-if="props.currencyBar && !relic" :item="item" :item-class="itemClass" :base-name="possible?.baseName" :units="props.priceUnits" />
 
+    <div v-for="g in extras" :key="g.kind" class="group extra-mods" data-role="implicit">
+      <h3 class="tab-label">{{ t(g.title) }}</h3>
+      <ul class="current">
+        <li v-for="(line, i) in g.lines" :key="i" class="glass-row">
+          <span class="mod-lines"><span><GameTerms :text="line.text" /></span></span>
+          <span v-if="line.augment" class="augment">{{ gameName(line.augment) }}</span>
+        </li>
+      </ul>
+    </div>
+
     <!-- A unique has no prefixes or suffixes to craft: its own modifiers instead. -->
     <div v-if="uniqueMods.length" class="group unique-mods" data-role="defence">
       <h3 class="tab-label">{{ t("Unique modifiers") }}</h3>
       <ul class="current">
         <li v-for="(mod, i) in uniqueMods" :key="i" class="glass-row" :data-role="mod.kind === 'implicit' ? 'implicit' : 'defence'" :class="{ implicit: mod.kind === 'implicit' }">
-          <span class="mod-lines"><span v-for="line in mod.lines" :key="line"><GameTerms :text="line.replace(/\s+[—-]\s+(Unscalable Value|Valeur non modifiable)$/i, '')" /></span></span>
+          <span class="mod-lines"><span v-for="line in mod.lines" :key="line"><GameTerms :text="line" /></span></span>
         </li>
       </ul>
     </div>
@@ -986,11 +957,12 @@ onUnmounted(() => headObserver.disconnect());
     </template>
     <template v-if="essences.length && !hidden.includes('essences')">
       <h3 class="tab-label" data-role="plain">{{ t("Guaranteed modifiers ({n})", { n: essences.length }) }}</h3>
-      <ul class="possible">
+      <ul class="possible guaranteed">
         <li v-for="e in essences" :key="e.name + e.text" :title="gameName(e.name)">
           <img class="essence-icon" :src="e.icon" alt="" />
           <span class="essence-name">{{ essenceLabel(e.name) }}</span>
-          <span v-if="props.priceUnits?.length" class="price">{{ guaranteedCost(e) ? t("Total: {price}", { price: guaranteedCost(e) }) : t("Total unavailable: one or more prices are missing.") }}</span>
+          <span v-if="props.priceUnits?.length && guaranteedCost(e)" class="price">{{ t("Total: {price}", { price: guaranteedCost(e) }) }}</span>
+          <span v-else-if="props.priceUnits?.length" class="price unknown" :title="t('Total unavailable: one or more prices are missing.')">{{ t("price unknown") }}</span>
           <span class="range">{{ t(e.kind ?? "special") }}</span>
           <span class="mod-lines">{{ modText(e.text) }}</span>
         </li>
@@ -1016,7 +988,7 @@ onUnmounted(() => headObserver.disconnect());
       :title="`${t(gameName(c.name))}\n${t(c.effect)}${currencyErrors[c.id] ? `\n\n${t(currencyErrors[c.id]!)}` : ''}`"
       @click="toggle(c.id)"
     >
-      <img :src="iconOf(c.id)" :alt="gameName(c.name)" />
+      <img :src="iconOf(c.id)" :alt="t(gameName(c.name))" />
     </button>
     </div>
   </aside>
@@ -1080,28 +1052,11 @@ p.grades { gap: 0.1em 0.8em; font-weight: 700; font-size: 0.93em; }
 .my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; }
 .my-gear button { font-size: calc(var(--u) * 0.87); padding: 0.15em 0.6em; }
 .my-gear .no-gear { flex-basis: 100%; color: var(--warn); font-size: 0.87em; }
-.my-gear .manual, .compare .manual { flex-basis: 100%; color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; }
+.my-gear .manual { flex-basis: 100%; color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; }
 .my-gear .saved-here { color: var(--good); font-weight: 600; }
 .my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3em; align-items: center; }
 .my-gear .slot-pick .label { color: var(--text2); font-size: 0.93em; }
 .my-gear .slot-pick .replaces { font-weight: 400; }
-
-.compare { font-size: calc(var(--u) * 0.93); }
-.compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; padding: 0.08em 0; }
-.compare-head { grid-template-columns: 1fr 1fr; font-weight: 700; }
-.compare-row + .compare-row { border-top: 1px solid var(--line); }
-.compare-row span:not(.label), .compare-row b { text-align: right; overflow-wrap: anywhere; }
-.compare-row.part { font-size: 0.93em; }
-.compare-row.part .label { margin-left: 0.4em; padding-left: 0.8em; border-left: 2px solid var(--line2); }
-.compare .label { overflow-wrap: anywhere; color: var(--text2); }
-.compare .diff { color: var(--muted); font-weight: 700; }
-.compare .diff.up, .effect-group.added { color: var(--good); }
-.compare .diff.down, .effect-group.removed { color: var(--bad); }
-.effect-group { margin-top: 0.4em; border-top: 1px solid var(--line); padding-top: 0.3em; }
-.effect-group h4 { color: inherit; font-size: 1em; }
-.effect-group.changed { color: var(--text2); }
-.compare .effect-line { white-space: pre-line; overflow-wrap: break-word; margin: 0.2em 0; }
-.effect-change { color: var(--accent); }
 
 .dps { color: var(--text2); }
 .dps-total { color: var(--text); font-weight: 800; }
@@ -1119,7 +1074,10 @@ p.grades { gap: 0.1em 0.8em; font-weight: 700; font-size: 0.93em; }
 .current li { display: flex; align-items: center; gap: 0.5em; margin-top: 0.15em; padding: 0.08em 0.7em 0.08em 0.4em; line-height: 1.2; }
 .mod-lines { display: flex; flex-direction: column; }
 .current .mod-lines { color: var(--current-mods); }
-.unique-mods .mod-lines { padding: 0.15em 0.3em; }
+.unique-mods .mod-lines, .extra-mods .mod-lines { padding: 0.15em 0.3em; }
+/* The rune a line comes from; under the line when both don't fit. */
+.extra-mods .current li { flex-wrap: wrap; gap: 0 0.8em; }
+.augment { margin-left: auto; padding: 0 0.3em; color: var(--text2); font-size: calc(var(--u) * 0.87); font-weight: 600; }
 .of { font-weight: 400; font-size: 0.86em; }
 .current .tier { min-width: 3.3em; height: 1.75em; }
 .current .tier.t1 { min-width: 3em; height: 1.45em; }
@@ -1174,6 +1132,11 @@ p.grades { gap: 0.1em 0.8em; font-weight: 700; font-size: 0.93em; }
 .by-chance .chance { min-width: 0; flex: 1; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
 .essence-name { color: var(--muted); font-size: 0.87em; min-width: 8.5em; padding-top: 0.08em; }
+/* Name, price, side, then the modifier: under them when too little room is left beside them. */
+.guaranteed li { flex-wrap: wrap; column-gap: 0.5em; row-gap: 0; }
+.guaranteed li + li { margin-top: 0.2em; }
+.guaranteed .mod-lines { flex: 1 1 13em; min-width: 0; }
+.guaranteed .price.unknown { color: var(--muted); font-weight: 400; }
 .source { color: var(--muted); font-size: calc(var(--u) * 0.8); line-height: 1.25; padding: 0.1em 0.9em 0.2em; }
 .source button.link { font-size: 1em; font-weight: 400; color: inherit; text-decoration-style: dotted; }
 </style>

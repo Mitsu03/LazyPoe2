@@ -26,7 +26,9 @@ export default defineConfig(() => ({
   // 1. prevent Vite from obscuring rust errors
   clearScreen: false,
   // The bundled mod data (~900 KB) is loaded locally by the desktop app: no need to split it.
-  build: { chunkSizeWarningLimit: 1500 },
+  // chrome109: the last WebView2 of some computers. The compiler rewrites the syntax it can for it;
+  // what it can't is kept out by old-engine.test.ts.
+  build: { chunkSizeWarningLimit: 1500, target: "chrome109" },
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
     port: 1420,

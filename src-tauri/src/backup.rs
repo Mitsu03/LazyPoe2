@@ -4,6 +4,8 @@
 //! The trade-site login never goes in a file, whatever the user asks for, nor does "travel to
 //! hideout is on": it is turned on through its warning only. A file of LazyPoe2 0.3.34 or before may
 //! hold a login: it is ignored.
+//! The user's own chat commands are exported with the settings, but arrive turned off: a file from
+//! someone else sends nothing in the game before the user has looked at them.
 
 use std::sync::Mutex;
 
@@ -41,6 +43,8 @@ pub struct ImportSummary {
     pub account: bool,
     /// Saved crafts and trades in the file.
     pub saved: usize,
+    /// The user's own chat commands in the file: they arrive turned off.
+    pub commands: usize,
 }
 
 /// The file picked, waiting for the user's "Apply".
@@ -79,6 +83,7 @@ fn exported_settings(settings: &Settings) -> Result<serde_json::Value, String> {
     object.remove("notepad");
     object.remove("noteDetails");
     object.remove("travelAccepted");
+    object.remove("tradeLogin");
     Ok(value)
 }
 
@@ -101,9 +106,14 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     let value = backup.settings.clone().ok_or("This file holds no settings.")?;
     let mut next: Settings = serde_json::from_value(value).map_err(|_| "This file's settings can't be read.".to_string())?;
     next.migrate_keys();
+    next.migrate_rarity();
+    next.custom_commands.truncate(crate::chat_command::MAX_COMMANDS);
+    next.custom_commands.iter_mut().for_each(|c| c.enabled = false);
+    next.number_commands();
     next.notepad = current.notepad.clone();
     next.note_details = current.note_details.clone();
     next.travel_accepted = current.travel_accepted;
+    next.trade_login = current.trade_login;
     next.last_update_check = current.last_update_check;
     next.last_seen_version = current.last_seen_version.clone();
     // Left out of the file: keep this computer's own.
@@ -136,9 +146,12 @@ fn saved_to_apply(backup: &Backup) -> Vec<serde_json::Value> {
 
 /// Preview of what applying `backup` over `current` would change.
 pub fn summarize(current: &Settings, backup: &Backup) -> Result<ImportSummary, String> {
-    let profiles = match backup.kind.as_str() {
-        "profiles" => backup.profiles.clone().unwrap_or_default(),
-        _ => merged(current, backup)?.map_check.profiles,
+    let (profiles, commands) = match backup.kind.as_str() {
+        "profiles" => (backup.profiles.clone().unwrap_or_default(), 0),
+        _ => {
+            let next = merged(current, backup)?;
+            (next.map_check.profiles, next.custom_commands.len())
+        }
     };
     let account = backup.kind == "all"
         && backup
@@ -153,6 +166,7 @@ pub fn summarize(current: &Settings, backup: &Backup) -> Result<ImportSummary, S
         profiles: profiles.into_iter().map(|p| p.name).collect(),
         account,
         saved: saved_to_apply(backup).len(),
+        commands,
     })
 }
 
@@ -238,6 +252,19 @@ mod tests {
     }
 
     #[test]
+    fn an_older_file_gets_the_new_rarity_filter_and_a_newer_one_keeps_its_choice() {
+        for (settings, expected) in [
+            (serde_json::json!({"trade": {"rarityFilter": "none"}}), "normal-magic"),
+            (serde_json::json!({"trade": {"rarityFilter": "item"}}), "item"),
+            (serde_json::json!({"trade": {"rarityFilter": "none"}, "rarityMigrated": true}), "none"),
+        ] {
+            let backup = Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(settings), ..Default::default() };
+            let next = merged(&Settings::default(), &backup).unwrap();
+            assert_eq!((next.trade.rarity_filter.as_str(), next.rarity_migrated), (expected, true));
+        }
+    }
+
+    #[test]
     fn exports_leave_out_note_titles_and_content() {
         let note = crate::note_overlay::NoteDetails { title: "Secret route".into(), show_title: true, ..Default::default() };
         let settings = Settings { notepad: vec!["private text".into()], note_details: vec![note], ..Default::default() };
@@ -307,15 +334,40 @@ mod tests {
         assert!(!direct_summary.account);
     }
 
+    /// Exported as they are; imported, they wait for the user to turn them on.
+    #[test]
+    fn own_chat_commands_arrive_turned_off() {
+        use crate::settings::{Binding, ChatCommand};
+        let f7 = Binding { code: "F7".into(), vk: 0x76, modifiers: Vec::new(), label: "F7".into() };
+        let command = ChatCommand { id: 3, text: "/kills".into(), enabled: true, key: f7, ..Default::default() };
+        let theirs = Settings { chat_commands: true, custom_commands: vec![command.clone(), command.clone()], ..Default::default() };
+        let exported = exported_settings(&theirs).unwrap();
+        assert_eq!(exported["customCommands"][0]["text"], "/kills");
+        assert_eq!(exported["customCommands"][0]["enabled"], true);
+        let backup = Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(exported), ..Default::default() };
+        assert_eq!(summarize(&Settings::default(), &backup).unwrap().commands, 2);
+        let next = merged(&Settings::default(), &backup).unwrap();
+        assert!(next.chat_commands); // its own rule, unchanged
+        assert_eq!(next.custom_commands[0], ChatCommand { enabled: false, ..command });
+        assert!(next.custom_commands.iter().all(|c| !c.enabled && crate::chat_command::own(&next.custom_commands, c.id).is_none()));
+        assert_ne!(next.custom_commands[0].id, next.custom_commands[1].id);
+        // Only the profiles: the commands here stay as they are.
+        let profiles = Backup { kind: "profiles".into(), ..backup };
+        assert_eq!(merged(&theirs, &profiles).unwrap().custom_commands, theirs.custom_commands);
+        assert_eq!(summarize(&theirs, &profiles).unwrap().commands, 0);
+    }
+
     /// Neither exported, nor turned on or off by a file.
     #[test]
     fn travel_to_hideout_never_goes_through_a_backup() {
-        let on = Settings { travel_accepted: 1, ..Default::default() };
-        assert!(!exported_settings(&on).unwrap().to_string().contains("travel"));
+        let on = Settings { travel_accepted: 1, trade_login: 1, ..Default::default() };
+        let exported = exported_settings(&on).unwrap().to_string();
+        assert!(!exported.contains("travel") && !exported.contains("tradeLogin"));
         let file = |settings: serde_json::Value| Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(settings), ..Default::default() };
-        let forged = file(serde_json::json!({ "travelAccepted": 1 }));
-        assert_eq!(merged(&Settings::default(), &forged).unwrap().travel_accepted, 0);
-        assert_eq!(merged(&on, &file(exported_settings(&Settings::default()).unwrap())).unwrap().travel_accepted, 1);
+        let forged = file(serde_json::json!({ "travelAccepted": 1, "tradeLogin": 1 }));
+        let both = |s: Settings| (s.travel_accepted, s.trade_login);
+        assert_eq!(both(merged(&Settings::default(), &forged).unwrap()), (0, 0));
+        assert_eq!(both(merged(&on, &file(exported_settings(&Settings::default()).unwrap())).unwrap()), (1, 1));
     }
 
     /// A full backup of 0.3.34, with the trade-site login of that time and the chat command.

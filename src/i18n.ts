@@ -1,20 +1,31 @@
-// Interface language: English (default), French or Spanish. Texts are written in English in the code;
-// t() gives their French (FR below) or Spanish (i18n-es.ts) version, and the English one when it is missing. Templates use {name} for values; texts built in code (currency
+// Interface language: English (default), French, Spanish, Russian, Korean or Traditional Chinese. Texts are written in
+// English in the code; t() gives their version in DICTIONARIES (French: FR below; a file each for the others), and the
+// English one when it is missing. Templates use {name} for values; texts built in code (currency
 // notes…) are matched against the templates, sentence by sentence.
+// To add a language: LANGUAGES here, its dictionary, its flag (LanguageFlag.vue) and game-words.ts.
 
 import { ref } from "vue";
 import { modData } from "./mod-data";
-import { frenchModText } from "./item/french";
+import { frenchModText, localData, type LocalData } from "./item/french";
+import { localInstilled } from "./item/instilling";
 import { ES } from "./i18n-es";
+import { RU } from "./i18n-ru";
+import { KO } from "./i18n-ko";
+import { ZH_HANT } from "./i18n-zh-Hant";
 
-export type Language = "en" | "fr" | "es";
+/** Each language of the interface, by its own name, in the order of the language menu. */
+export const LANGUAGES = { en: "English", fr: "Français", es: "Español", ru: "Русский", ko: "한국어", "zh-Hant": "繁體中文" } as const;
+export type Language = keyof typeof LANGUAGES;
 export type LanguageSetting = "auto" | Language;
+/** Translated by AI, in languages the developer doesn't speak: marked Beta where they are chosen (BetaLanguageNote.vue). */
+export const BETA_LANGUAGES: readonly Language[] = ["es", "ru", "ko", "zh-Hant"];
+export const isBetaLanguage = (code: Language) => BETA_LANGUAGES.includes(code);
 
 export const language = ref<Language>("en");
 
-/** "auto" never picks Spanish yet: a Spanish speaker has to proofread it first. */
+/** "auto" never picks Spanish, Russian, Korean nor Traditional Chinese yet: a native speaker has to proofread them first. */
 export function applyLanguage(setting: LanguageSetting | undefined) {
-  language.value = setting === "en" || setting === "fr" || setting === "es" ? setting : navigator.language.startsWith("fr") ? "fr" : "en";
+  language.value = setting && setting !== "auto" && setting in LANGUAGES ? setting : navigator.language.startsWith("fr") ? "fr" : "en";
   document.documentElement.lang = language.value;
 }
 
@@ -67,7 +78,9 @@ const FR: Record<string, string> = {
   "Minimal": "Minimal",
   "Amethyst and gold": "Améthyste et or",
   "Stained glass": "Vitrail",
-  "Choose Stained glass (default), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved.": "Choisissez Vitrail (par défaut), Améthyste et or, ou Minimal dans Options > Langue et fenêtre. Le thème est gardé pour toutes les fenêtres ; le style des notes à l'écran et les couleurs que vous avez choisies sont conservés.",
+  "Slate and gold": "Ardoise et or",
+  "Choose Stained glass (default), Slate and gold (sober: dark stone, thin gold lines), Amethyst and gold, or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and the colours you chose are preserved.": "Choisissez Vitrail (par défaut), Ardoise et or (sobre : pierre sombre, fins liserés or), Améthyste et or, ou Minimal dans Options > Langue et fenêtre. Le thème est gardé pour toutes les fenêtres ; le style des notes à l'écran et les couleurs que vous avez choisies sont conservés.",
+  "Choose English, French, Spanish, Russian, Korean or Traditional Chinese in Options > Language and window. An item copied from a game in one of these languages is read whatever the interface language. Spanish, Russian, Korean and Traditional Chinese are in beta: translated by AI, in languages the developer doesn't speak. Mistakes are likely and some names can stay in English: please report them on GitHub or Discord, with the buttons under the language.": "Choisissez anglais, français, espagnol, russe, coréen ou chinois traditionnel dans Options > Langue et fenêtre. Un objet copié depuis un jeu dans l'une de ces langues est lu quelle que soit la langue de l'interface. L'espagnol, le russe, le coréen et le chinois traditionnel sont en bêta : traduits par une IA, dans des langues que le développeur ne parle pas. Des erreurs sont probables et certains noms peuvent rester en anglais : merci de les signaler sur GitHub ou Discord, avec les boutons sous la langue.",
   "Save, edit, delete and copy texts or regex rules exactly. Stored locally on this device.": "Sauvegardez, modifiez, supprimez et copiez exactement vos textes ou règles regex. Stockage local sur cet appareil.",
   "Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.": "Ouvrez le Bloc-notes depuis la fenêtre principale ou configurez son raccourci dans Options → Raccourcis ; aucune touche par défaut.",
   "Write text and choose Save text. Edit text updates an entry; Delete removes it. Saved entries persist locally on this device.": "Saisissez un texte puis choisissez Sauvegarder le texte. Modifier le texte met à jour une entrée ; Supprimer la retire. Les entrées restent sauvegardées localement sur cet appareil.",
@@ -111,10 +124,10 @@ const FR: Record<string, string> = {
   "Screen read": "Lecture d'écran",
   "Go to hideout": "Aller au hideout",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.": "Survolez un objet en jeu et appuyez : tiers de ses modificateurs, ce que chaque monnaie peut encore ajouter (cliquez-en une dans la barre), vos règles de tiers en couleur.",
-  "The item's price on the trade site, with its search editable in the overlay.": "Le prix de l'objet sur le site de trade, avec sa recherche modifiable dans l'overlay.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "Le prix de l'objet sur le site d'échange, avec sa recherche modifiable dans l'overlay. Pour un objet normal ou magique, le niveau d'objet est coché au départ, ainsi que ce qui rend la base exceptionnelle : une qualité au-dessus de 20 % ou une châsse en plus. Un unique non identifié montre aussi les uniques possibles, chacun avec un bouton pour son prix. Cliquez sur une ligne d'une annonce ouverte avec l'œil pour trier les annonces selon elle, de la plus haute valeur à la plus basse ou l'inverse.",
   "Opens the item's search on the trade site, in your browser.": "Ouvre la recherche de l'objet sur le site de trade, dans votre navigateur.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.": "Une pierre de passage ou une tablette copiée avec la vérif. des mods : marquez ses modificateurs bloquants, dangereux ou voulus pour votre build.",
-  "On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Au Well of Souls, le tier de chaque option. Expérimental : lit l'écran (OCR de Windows) et peut rater ou mal lire une ligne.",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Dans votre onglet Currency, la valeur de chaque pile. Au Well of Souls, le tier de chaque option. Expérimental : lit l'écran (OCR de Windows) et peut rater ou mal lire une ligne.",
   "Types /hideout in the game chat.": "Tape /hideout dans le chat du jeu.",
   "Set a key in the Options": "Choisissez une touche dans les Options",
   "Experimental OCR: a line may be missed or misread": "OCR expérimental : une ligne peut être ratée ou mal lue",
@@ -126,7 +139,7 @@ const FR: Record<string, string> = {
   "Build profiles and backup": "Profils de build et sauvegarde",
   "Screen read (experimental)": "Lecture d'écran (expérimentale)",
   "The overlay": "L'overlay",
-  "In game, hover an item and press {key}: the overlay shows its prefixes and suffixes with their tiers, and every modifier that can still roll.": "En jeu, survolez un objet et appuyez sur {key} : l'overlay montre ses préfixes et suffixes avec leurs tiers, et chaque modificateur qui peut encore apparaître.",
+  "In game, hover an item and press {key}: the overlay shows its prefixes and suffixes with their tiers, its implicits, enchantments, runes and granted skills, and every modifier that can still roll.": "En jeu, survolez un objet et appuyez sur {key} : l'overlay montre ses préfixes et suffixes avec leurs tiers, ses implicites, enchantements, runes et compétences conférées, et chaque modificateur qui peut encore apparaître.",
   "Click a currency in the bar on the right (Exalted, Chaos, essences, Abyssal bones…) to see what it can add or remove. Some have versions (Greater, Perfect) and omens.": "Cliquez une monnaie dans la barre de droite (Exalted, Chaos, essences, os abyssaux…) pour voir ce qu'elle peut ajouter ou retirer. Certaines ont des versions (Greater, Perfect) et des omens.",
   "Your tier rules colour the modifiers: click a modifier to mark its tiers ★ good, ⚠ fair or ⛔ low, for every item or only this item type.": "Vos règles de tiers colorent les modificateurs : cliquez sur un modificateur pour marquer ses tiers ★ bons, ⚠ moyens ou ⛔ faibles, pour tous les objets ou seulement ce type d'objet.",
   "In the mod check, click the Reforging icon in the currency bar: only the materials your item can use show.": "Dans la vérif. des mods, cliquez l'icône Reforgeage de la barre des monnaies : seuls les matériaux utilisables sur votre objet s'affichent.",
@@ -140,8 +153,10 @@ const FR: Record<string, string> = {
   "Options → Build profiles: one profile per character, each with its own map marks and tier rules.": "Options → Profils de build : un profil par personnage, chacun avec ses marques de cartes et ses règles de tiers.",
   "Options → Backup: export your settings, or only your profiles to share them with a friend. Your account name and supporter code are left out unless you choose otherwise.": "Options → Sauvegarde : exportez vos réglages, ou seulement vos profils pour les partager avec un ami. Votre nom de compte et votre code de soutien sont retirés, sauf si vous choisissez le contraire.",
   "Runeshape tome: open it and press {key}: each reward's price shows beside its line. The prices go as soon as you press a key, click or scroll, and after 10 seconds at most. Press {key} again to read the page again.": "Tome Runeshape : ouvrez-le et appuyez sur {key} : le prix de chaque récompense s'affiche à côté de sa ligne. Les prix disparaissent dès que vous appuyez sur une touche, cliquez ou faites défiler, et au plus tard après 10 secondes. Appuyez de nouveau sur {key} pour relire la page.",
+  "Currency tab: open it and press {key}: the price of each stack shows in its cell, the tab's total above, for the tab's own slots (not the free ones at the bottom). “?” is an amount that can't be read for certain, “–” a currency without a price: neither is in the total.": "Onglet de devises : ouvrez-le et appuyez sur {key} : le prix de chaque pile s'affiche dans sa case, le total de l'onglet au-dessus, pour les emplacements propres à l'onglet (pas les emplacements libres du bas). « ? » est une quantité qui ne se lit pas avec certitude, « – » une devise sans prix : ni l'une ni l'autre ne compte dans le total.",
   "Well of Souls: hover the item so that its name shows, then press {key}: each option's tier shows. If the item isn't recognised, hover it and press {mod}, then press {key} again.": "Puits des âmes : survolez l'objet pour que son nom s'affiche, puis appuyez sur {key} : le tier de chaque option s'affiche. Si l'objet n'est pas reconnu, survolez-le et appuyez sur {mod}, puis de nouveau sur {key}.",
   "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.": "Elle lit l'écran avec l'OCR de Windows, seulement quand vous appuyez sur la touche : une ligne peut parfois être ratée ou mal lue.",
+  "The game can be in English, French or Spanish. A line that could be two modifiers, or a name that isn't certain, gets no tier or price.": "Le jeu peut être en anglais, en français ou en espagnol. Une ligne qui pourrait être deux modificateurs, ou un nom incertain, n'a ni tier ni prix.",
   "Press {key}: /hideout is typed in the game chat.": "Appuyez sur {key} : /hideout est tapé dans le chat du jeu.",
   "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.": "Il se ferme quand vous cliquez à côté, éloignez la souris (maintenez {keep} pour le garder), appuyez sur {close} ou quittez le jeu.",
   "The pin keeps it open: then move it and resize it from its edges.": "L'épingle le garde ouvert : déplacez-le et redimensionnez-le alors par ses bords.",
@@ -204,6 +219,16 @@ const FR: Record<string, string> = {
   "Ring 1": "anneau 1",
   "Ring 2": "anneau 2",
   "Ring 3": "anneau 3",
+  "Open a listing's item with the eye, then “Compare with my item”: what you gain, lose or change by taking it instead of the item you copied. Nothing more is sent to the trade site.": "Ouvrez l'objet d'une annonce avec l'œil, puis « Comparer avec mon objet » : ce que vous gagnez, perdez ou changez en le prenant à la place de l'objet copié. Rien de plus n'est envoyé au site de commerce.",
+  "Compare with my item": "Comparer avec mon objet",
+  "Compare this listing with the item you copied: what you gain and lose by taking it.": "Comparer cette annonce avec l'objet que vous avez copié : ce que vous gagnez et perdez en la prenant.",
+  "This listing": "Cette annonce",
+  "Your item: {name}": "Votre objet : {name}",
+  "No difference between these two items.": "Aucune différence entre ces deux objets.",
+  "Not compared: lines of your item LazyPoe2 doesn't recognise. A gain above can be one of them.": "Non comparé : des lignes de votre objet que LazyPoe2 ne reconnaît pas. Un gain ci-dessus peut être l'une d'elles.",
+  "The difference is this listing − your item. Defences and DPS are those at 20% quality while the item can still be improved. Nothing here says which one is better for your character.": "La différence est cette annonce − votre objet. Les défenses et le DPS sont ceux à 20 % de qualité tant que l'objet peut encore être amélioré. Rien ici ne dit lequel est le meilleur pour votre personnage.",
+  "Critical Hit Chance": "Chances de coup critique",
+  "Block Chance": "Chances de blocage",
   "Compare with my gear ({slot})": "Comparer avec mon équipement ({slot})",
   "Replace my gear ({slot})": "Remplacer mon équipement ({slot})",
   "This is my gear ({slot})": "C'est mon équipement ({slot})",
@@ -278,6 +303,10 @@ const FR: Record<string, string> = {
   "Any rarity (no filter)": "Toutes raretés (pas de filtre)",
   "Only items of this rarity, as on the trade site": "Seulement les objets de cette rareté, comme sur le site de trade",
   "Rarity searched at first (it can be changed in the price check)": "Rareté recherchée au départ (modifiable dans la recherche de prix)",
+  "Normal items as Normal, magic items as Magic; rare items: no rarity filter":
+    "Objets normaux en Normal, objets magiques en Magique ; objets rares : pas de filtre de rareté",
+  "Normal (white) and magic (blue) items are searched among items of the same rarity; rare ones whatever the rarity. Change it in the Rarity list, or in Options → Price check.":
+    "Les objets normaux (blancs) et magiques (bleus) sont recherchés parmi les objets de la même rareté ; les rares, quelle que soit la rareté. Changez-le dans la liste Rareté, ou dans Options → Prix.",
   "No rarity filter: magic and rare items alike": "Pas de filtre de rareté : objets magiques et rares confondus",
   "The item's own rarity (a magic item: magic items only)": "La rareté de l'objet (un objet magique : seulement les objets magiques)",
   "no price": "pas de prix",
@@ -405,6 +434,7 @@ const FR: Record<string, string> = {
   "Chance to be fractured: {chance}": "Chance d'être fissuré : {chance}",
   "Chance when each picked currency adds one modifier (experimental, from poe2db's weights).":
     "Probabilité quand chaque currency cochée ajoute un modificateur (expérimental, d'après les poids de poe2db).",
+  "Approximate: some of these weights are from before the last game patch. Where GGG's notes give the change, it is applied.": "Approximatif : certains de ces poids datent d'avant le dernier patch du jeu. Quand les notes de GGG donnent le changement, il est appliqué.",
   "Some modifiers have no known weight (?): the other chances are a little too high.":
     "Certains modificateurs n'ont pas de poids connu (?) : les autres probabilités sont un peu trop hautes.",
   "Tier odds within this mod:": "Chances de chaque tier pour ce mod :",
@@ -531,6 +561,22 @@ const FR: Record<string, string> = {
   "Search on the trade site": "Chercher sur le site d'échange",
   "Price check": "Prix (site d'échange)",
   "Chat commands": "Commandes de chat",
+  "Best": "Meilleur",
+  "Worst": "Pire",
+  "Sell or buy with which currency?": "Vendre ou acheter avec quelle monnaie ?",
+  "Price of one": "Prix à l'unité",
+  "Exact rate": "Taux exact",
+  "Rounded": "Arrondi",
+  "{n}× for 1 {unit}": "{n}× pour 1 {unit}",
+  "Same price": "Même prix",
+  "Only whole currency can be traded: best and worst go by the rounded prices. To sell, best pays you the most; to buy, best costs you the least.": "On n'échange que des monnaies entières : le meilleur et le pire suivent les prix arrondis. Pour vendre, le meilleur vous rapporte le plus ; pour acheter, il vous coûte le moins.",
+  "The exact rates are almost the same: the difference comes mostly from rounding.": "Les taux exacts sont presque les mêmes : l'écart vient surtout de l'arrondi.",
+  "To sell": "Pour vendre",
+  "To buy": "Pour acheter",
+  "Too few trades": "Trop peu d'échanges",
+  "Too few trades to say which currency is best.": "Trop peu d'échanges pour dire quelle monnaie est la meilleure.",
+  "Rates from poe.ninja. The game's exchange can differ.": "Taux de poe.ninja. La bourse du jeu peut différer.",
+  "Which currency to sell or buy it with: the real rates of poe.ninja in Divine, Exalted and Chaos Orbs, and next to each the nearest whole number, since only whole currency can be traded (\"11× for 1 c\": 11 of the item for one Chaos Orb). Green and red go by the rounded prices, for one and for the stack you copied. To sell, green pays you the most and red the least; to buy, green costs you the least. No colour when the rounded prices are the same or when too little is traded. A price that rounding changes by more than 5% is shown but not compared (one Orb of Alchemy at 1.5 ex, rounded to 2): look at the stack, or copy a larger one.": "Avec quelle monnaie le vendre ou l'acheter : les vrais taux de poe.ninja en orbes divins, exaltés et du chaos, et à côté de chacun le nombre entier le plus proche, car on n'échange que des monnaies entières (« 11× pour 1 c » : 11 de cet objet pour un orbe du chaos). Le vert et le rouge suivent les prix arrondis, pour un objet et pour la pile copiée. Pour vendre, le vert rapporte le plus et le rouge le moins ; pour acheter, le vert coûte le moins. Pas de couleur quand les prix arrondis sont égaux ou quand il y a trop peu d'échanges. Un prix que l'arrondi change de plus de 5 % est affiché mais pas comparé (un orbe d'alchimie à 1,5 ex, arrondi à 2) : regardez la pile, ou copiez-en une plus grande.",
   "Last 7 days": "7 derniers jours",
   "Volume an hour": "Volume par heure",
   "{n} sellers on the exchange": "{n} vendeurs sur l'échange",
@@ -538,7 +584,7 @@ const FR: Record<string, string> = {
   "In stock": "En stock",
   "Search again": "Chercher à nouveau",
   "A unique's lines ticked at first": "Lignes d'un unique cochées au départ",
-  "Those whose value was rolled, e.g. 295(200-300)% increased Armour (the others are the same on every copy)": "Celles dont la valeur est tirée au hasard, par ex. 295(200-300)% d'armure augmentée (les autres sont les mêmes sur chaque exemplaire)",
+  "Those that were rolled: a value, e.g. 295(200-300)% increased Armour, or a choice, e.g. Grants Lesser Molten Affinity (the others are the same on every copy)": "Celles qui sont tirées au hasard : une valeur, par ex. 295(200-300)% d'armure augmentée, ou un choix, par ex. Grants Lesser Molten Affinity (les autres sont les mêmes sur chaque exemplaire)",
   "All of them": "Toutes",
   "None: searched by its name only": "Aucune : cherché par son nom seulement",
   "Granted skills": "Compétences conférées",
@@ -618,24 +664,35 @@ const FR: Record<string, string> = {
   "Turned on": "Activé",
   "Turned off": "Désactivé",
   "Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.": "Ajoute un bouton maison à côté des offres : un clic emmène votre personnage au repaire du vendeur. Désactivé tant que vous ne l'activez pas.",
-  "It needs your login to the Path of Exile website (POESESSID). Anyone who has it is logged in as you: never share it, never post it.": "Il nécessite votre connexion au site de Path of Exile (POESESSID). Quiconque l'a est connecté à votre place : ne la partagez jamais, ne la publiez jamais.",
   "Turn on": "Activer",
-  "Turn off and delete my login": "Désactiver et supprimer ma connexion",
   "Sign out": "Se déconnecter",
   "Trade-site login": "Connexion au site d'échange",
+  "With your login saved, your price checks and searches go to www.pathofexile.com with your account. The site then allows more of them, not faster ones: up to 60 in 5 minutes instead of 30, still 15 a minute (measured on 27 December 2026; GGG can change this).": "Une fois votre connexion enregistrée, vos vérifications de prix et vos recherches partent vers www.pathofexile.com avec votre compte. Le site en permet alors davantage, pas de plus rapides : jusqu'à 60 en 5 minutes au lieu de 30, toujours 15 par minute (mesuré le 27 décembre 2026 ; GGG peut changer cela).",
+  "At your own risk: GGG has not documented these searches, nor this use of your login, for other apps, and the site can link them to your account. Sign out to search without an account.": "À vos risques : GGG n'a documenté ni ces recherches, ni cet usage de votre connexion pour les autres applications, et le site peut les relier à votre compte. Déconnectez-vous pour chercher sans compte.",
+  "Your login is the POESESSID of the Path of Exile website. It gives access to your account: anyone who has it is logged in as you. Never share it, never post it.": "Votre connexion est le POESESSID du site de Path of Exile. Il donne accès à votre compte : quiconque l'a est connecté à votre place. Ne le partagez jamais, ne le publiez jamais.",
+  "It also needs your trade-site login, above.": "Il lui faut aussi votre connexion au site d'échange, ci-dessus.",
+  "It is sent only to www.pathofexile.com, over HTTPS: with each of your price checks and searches and the offers they ask for, and with a travel if you turned that on. The site only gives the travel ticket to a logged-in account.": "Elle n'est envoyée qu'à www.pathofexile.com, en HTTPS : avec chacune de vos vérifications de prix et de vos recherches et avec les offres qu'elles demandent, et avec un voyage si vous l'avez activé. Le site ne donne le ticket de voyage qu'à un compte connecté.",
+  "“Sign out” deletes it from this PC and turns travel off. “Turn off” only stops the travel: the login stays, for your searches.": "« Se déconnecter » la supprime de ce PC et désactive le voyage. « Désactiver » arrête seulement le voyage : la connexion reste, pour vos recherches.",
+  "Turn off": "Désactiver",
+  "Travel to hideout is off. A saved login stays, for your searches.": "Le voyage au repaire est désactivé. Une connexion enregistrée reste, pour vos recherches.",
+  "Travel to hideout is on.": "Le voyage au repaire est activé.",
+  "Paste it here and click Save. Your next search goes with your account.": "Collez-la ici et cliquez sur Enregistrer. Votre prochaine recherche part avec votre compte.",
+  "Login deleted from this PC. Travel to hideout is off.": "Connexion supprimée de ce PC. Le voyage au repaire est désactivé.",
+  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Save your trade-site login there, then tick the box and turn travel on.": "Désactivé par défaut, et à vos risques : lisez l'avertissement et « Plus d'informations à ce sujet » dans Options → Prix. Enregistrez-y votre connexion au site d'échange, puis cochez la case et activez le voyage.",
+  "Turn off, in the same place, removes the buttons and keeps your login for your searches. Sign out deletes the login and turns travel off.": "Désactiver, au même endroit, retire les boutons et garde votre connexion pour vos recherches. Se déconnecter supprime la connexion et désactive le voyage.",
+  "Optional: save your trade-site login in Options → Price check, and your price checks and searches go with your account. Travel to a seller's hideout is a separate choice, off by default.": "Facultatif : enregistrez votre connexion au site d'échange dans Options → Prix, et vos vérifications de prix et vos recherches partent avec votre compte. Le voyage au repaire d'un vendeur est un choix à part, désactivé par défaut.",
+  "When the site recognises the account, it allows more searches, not faster ones: up to 60 in 5 minutes instead of 30, but still 15 a minute (measured on 27 December 2026). This isn't guaranteed: GGG can change these limits, and you may still have to wait.": "Quand le site reconnaît le compte, il laisse faire plus de recherches, pas de plus rapides : jusqu'à 60 en 5 minutes au lieu de 30, mais toujours 15 par minute (mesuré le 27 décembre 2026). Ce n'est pas garanti : GGG peut changer ces limites, et il faudra parfois encore attendre.",
+  "At your own risk: GGG hasn't documented this use of the login for other apps. It gives access to your account: never share it. Sign out deletes it from this PC, and searches go without an account.": "À vos risques : GGG n'a pas documenté cet usage de la connexion pour les autres applications. Elle donne accès à votre compte : ne la partagez jamais. Se déconnecter la supprime de ce PC, et les recherches partent sans compte.",
+  "Optional, off by default, at your own risk: a house button next to the offers. It needs your trade-site login, saved in Options → Price check; turning travel off keeps that login for your searches. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "Facultatif, désactivé par défaut, à vos risques : un bouton maison à côté des offres. Il nécessite votre connexion au site d'échange, enregistrée dans Options → Prix ; désactiver le voyage garde cette connexion pour vos recherches. GGG ne l'a pas documenté pour les autres applications, et votre compte pourrait être sanctionné. Lisez Options → Prix avant de l'activer.",
   "Where do I find it?": "Où la trouver ?",
   "In your browser, open pathofexile.com and log in.": "Dans votre navigateur, ouvrez pathofexile.com et connectez-vous.",
   "Press F12 to open the developer tools.": "Appuyez sur F12 pour ouvrir les outils de développement.",
   "Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.": "Chrome, Edge, Opera, Brave : onglet Application → Cookies → https://www.pathofexile.com. Firefox : onglet Stockage → Cookies → https://www.pathofexile.com.",
   "Find the line named POESESSID and copy its value (32 letters and digits).": "Trouvez la ligne nommée POESESSID et copiez sa valeur (32 lettres et chiffres).",
-  "Paste it here and click Save. The house buttons work from your next search.": "Collez-la ici et cliquez sur Enregistrer. Les boutons maison fonctionnent dès votre prochaine recherche.",
   "Logging out of the website makes this login stop working.": "Se déconnecter du site rend cette connexion inutilisable.",
   "Travel to hideout is on. It also needs your login, above.": "Le voyage au repaire est activé. Il lui faut aussi votre connexion, ci-dessus.",
-  "Travel to hideout is off, and your login is deleted from this PC.": "Le voyage au repaire est désactivé, et votre connexion est supprimée de ce PC.",
   "Login saved on this PC.": "Connexion enregistrée sur ce PC.",
-  "Login deleted from this PC.": "Connexion supprimée de ce PC.",
   "Tick the box first.": "Cochez d'abord la case.",
-  "Turn it on first.": "Activez-le d'abord.",
   "This doesn't look like a POESESSID (32 letters and digits).": "Ceci ne ressemble pas à un POESESSID (32 lettres et chiffres).",
   "Windows could not encrypt it.": "Windows n'a pas pu la chiffrer.",
   "⚠ Use at your own risk. This button uses a part of the Path of Exile website that GGG has not documented for other apps. GGG's rules forbid reverse-engineering those parts and say that breaking the rules can get the accounts of the developer and of the users closed. LazyPoe2 can't protect you from that and can't be held responsible.": "⚠ À vos risques. Ce bouton utilise une partie du site de Path of Exile que GGG n'a pas documentée pour les autres applications. Les règles de GGG interdisent la rétro-ingénierie de ces parties, et disent que les enfreindre peut faire fermer les comptes du développeur et des utilisateurs. LazyPoe2 ne peut pas vous en protéger et ne peut pas en être tenu responsable.",
@@ -670,15 +727,30 @@ const FR: Record<string, string> = {
   "Leave it off, and use the button on the official trade site.": "Laissez-le désactivé, et utilisez le bouton du site d'échange officiel.",
   "What LazyPoe2 does with your login": "Ce que LazyPoe2 fait de votre connexion",
   "It is encrypted on this PC: only your Windows account can read it.": "Elle est chiffrée sur ce PC : seul votre compte Windows peut la lire.",
-  "It is sent only to www.pathofexile.com, over HTTPS: when you travel and, while this is on, with the offers of your price checks and searches, because the site only gives the travel ticket to a logged-in account.": "Elle n'est envoyée qu'à www.pathofexile.com, en HTTPS : quand vous voyagez et, tant que ceci est activé, quand vos vérifications de prix et vos recherches demandent les offres, car le site ne donne le ticket de voyage qu'à un compte connecté.",
+  "The trade site limits searches: try again in {min} min {secs} s.":
+    "Le site d'échange limite les recherches : réessayez dans {min} min {secs} s.",
+  "The wait asked by the trade site is over: you can search again.":
+    "L'attente demandée par le site d'échange est terminée : vous pouvez relancer la recherche.",
+  "Same search as {age} ago: result reused, nothing sent.":
+    "Même recherche qu'il y a {age} : résultat réutilisé, rien n'a été envoyé.",
+  "Searched {age} ago.":
+    "Recherche faite il y a {age}.",
+  "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
+    "Renvoie cette recherche au site d'échange, pour les offres actuelles. Elle compte dans la limite du site.",
+  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
+    "Connexion non reconnue ou expirée : les recherches partent sans votre compte. Enregistrez-en une nouvelle dans Options → Prix.",
+  "Searches: with your account.":
+    "Recherches : avec votre compte.",
+  "Searches: with your account, recognised by the trade site.":
+    "Recherches : avec votre compte, reconnu par le site d'échange.",
+  "Searches: without an account.":
+    "Recherches : sans compte.",
+  "The same search asked again shortly after shows the same result, with its age, and sends nothing: Refresh asks the trade site again. When the site asks to wait, the seconds left are shown.":
+    "La même recherche refaite peu après montre le même résultat, avec son âge, et n'envoie rien : Actualiser interroge de nouveau le site d'échange. Quand le site demande d'attendre, les secondes restantes sont affichées.",
   "It is never written in the logs, the exported files or the diagnostic info.": "Elle n'est jamais écrite dans les journaux, les fichiers exportés ni les infos de diagnostic.",
-  "“Turn off” and “Sign out” delete it from this PC.": "« Désactiver » et « Se déconnecter » la suppriment de ce PC.",
   "Official pages read on 23 December 2026: they may have changed since.": "Pages officielles lues le 23 décembre 2026 : elles ont pu changer depuis.",
-  "Optional, off by default, at your own risk: a house button next to the offers. GGG hasn't documented it for other apps, and your account could be sanctioned. Read Options → Price check before turning it on.": "Facultatif, désactivé par défaut, à vos risques : un bouton maison à côté des offres. GGG ne l'a pas documenté pour les autres applications, et votre compte pourrait être sanctionné. Lisez Options → Prix avant de l'activer.",
-  "Off by default, and at your own risk: read the warning and More information about this in Options → Price check. Tick the box, turn it on, then save your trade-site login.": "Désactivé par défaut, et à vos risques : lisez l'avertissement et « Plus d'informations à ce sujet » dans Options → Prix. Cochez la case, activez-le, puis enregistrez votre connexion au site d'échange.",
   "A house button then shows next to the Instant Buyout offers and the exchange's sellers. One click sends one travel request; none is sent without your click.": "Un bouton maison apparaît alors à côté des offres en achat immédiat et des vendeurs de l'échange. Un clic envoie une demande de voyage ; aucune ne part sans votre clic.",
   "When the trade site refuses or asks to wait, LazyPoe2 says so and doesn't try again by itself.": "Quand le site d'échange refuse ou demande d'attendre, LazyPoe2 le dit et ne réessaie pas tout seul.",
-  "Turn off, in the same place, removes the buttons and deletes your login from this PC.": "Désactiver, au même endroit, retire les boutons et supprime votre connexion de ce PC.",
   "The file also holds an account name.": "Le fichier contient aussi un nom de compte.",
   "Your account name and supporter code stay as they are.": "Votre nom de compte et votre code de soutien restent inchangés.",
   "Add them": "Les ajouter",
@@ -865,8 +937,8 @@ const FR: Record<string, string> = {
   "Go to hideout (/hideout)": "Aller au repaire (/hideout)",
   "Types /hideout in the game's chat and sends it. If Exiled Exchange also sends /hideout with this key, keep only one of them.":
     "Écrit /hideout dans le chat du jeu et l'envoie. Si Exiled Exchange envoie aussi /hideout avec cette touche, n'en gardez qu'un.",
-  "One key press or one click sends one command, once: LazyPoe2 opens the game's chat, pastes the command and sends it.": "Un appui de touche ou un clic envoie une seule commande, une seule fois : LazyPoe2 ouvre le chat du jeu, colle la commande et l'envoie.",
-  "Both are off by default, each with its own switch.": "Les deux sont désactivées par défaut, chacune avec sa propre case.",
+  "One key press or one click sends one command or one message, once: LazyPoe2 opens the game's chat, pastes the text and sends it.": "Un appui de touche ou un clic envoie une seule commande ou un seul message, une seule fois : LazyPoe2 ouvre le chat du jeu, colle le texte et l'envoie.",
+  "Nothing is on by default, and each one has its own switch.": "Rien n'est activé par défaut, et chacun a sa propre case.",
   "Turn on the /hideout shortcut": "Activer le raccourci /hideout",
   "Used by every check: the currency prices and the price check.": "Utilisée par tous les checks : le prix des currencies et le price check.",
   '{key} is Windows\' own "{action}" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.':
@@ -1159,6 +1231,7 @@ const FR: Record<string, string> = {
   "The game is {height} px high: only heights from 1080 to 2880 are supported.": "Le jeu fait {height} px de haut : seules les hauteurs de 1080 à 2880 sont prises en charge.",
   "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.": "La fenêtre du jeu peut faire de 1080 à 2880 px de haut, 4K et ultralarge compris. Une quantité qui ne se lit pas avec certitude, souvent sur une image claire, est affichée comme illisible et laissée hors du total. Sauf en 1080 et 1440, les emplacements vides sont aussi affichés comme illisibles.",
   "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.": "La lecture à cette taille ({size}) est nouvelle et encore en test : comparez les quantités avec le jeu. Les compteurs illisibles ne sont pas dans le total, qui peut donc être trop bas. « Illisible » (« Inconnu » dans la liste) n'est pas une quantité fausse.",
+  "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.": "Le patch 1.0.1 a changé l'apparence de l'onglet de devises du jeu. La lecture de LazyPoe2 y a été vérifiée dans une fenêtre de 1440 px de haut, pas encore en 1080 : comparez les quantités avec le jeu. Certains emplacements vides sont affichés comme illisibles.",
   "Is a count wrong? Report it on Discord with two screenshots: the full game screen with the Currency tab open (PNG, not resized or cropped), and LazyPoe2's result showing the error. Also give your screen resolution and whether HDR is on. Hide the names, not the numbers.": "Une quantité est fausse ? Signalez-la sur Discord avec deux captures : l'écran du jeu en entier avec l'onglet de devises ouvert (PNG, ni redimensionné ni recadré), et le résultat de LazyPoe2 qui montre l'erreur. Donnez aussi la résolution de votre écran et dites si le HDR est activé. Cachez les noms, pas les nombres.",
   "You take the screenshots: LazyPoe2 sends and saves none.": "C'est vous qui faites les captures : LazyPoe2 n'en envoie et n'en enregistre aucune.",
   "Nothing to capture.": "Rien à capturer.",
@@ -1177,6 +1250,14 @@ const FR: Record<string, string> = {
   "Clipboard is busy": "le presse-papiers est occupé",
   "Could not write the chat command to the clipboard": "impossible d'écrire la commande dans le presse-papiers",
   "Turn on the Send /played button in Wealth": "Activer le bouton Envoyer /played de Richesse",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same base.": "Les modificateurs de cet objet sont cachés : ces prix sont ceux d'objets non identifiés de la même base.",
+  "This item's modifiers are hidden: these are the prices of unidentified items of the same type, whatever their base.": "Les modificateurs de cet objet sont cachés : ces prix sont ceux d'objets non identifiés du même type, quelle que soit leur base.",
+  "Several uniques can share this base: the one you get may be worth much more, or much less.": "Plusieurs uniques peuvent partager cette base : celui que vous obtiendrez peut valoir beaucoup plus, ou beaucoup moins.",
+  "No unidentified item like this one is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "Aucun objet non identifié comme celui-ci n'est en vente avec ces filtres. Retirez un filtre, ou choisissez un autre type d'annonce dans Options → Prix.",
+  "Unidentified tier minimum": "Palier non identifié minimum",
+  "Unidentified items show a tier: only those of this tier or higher.": "Les objets non identifiés affichent un palier : seulement ceux de ce palier ou plus.",
+  "An unidentified item is searched by what is known of it: its base, its rarity and Identified: No. Its modifiers stay hidden, so the prices are those of other unidentified items. A magic one is also searched from its item level. For the others you can tick it, and the tier when one shows.": "Un objet non identifié est cherché avec ce que l'on sait de lui : sa base, sa rareté et Identifié : Non. Ses modificateurs restent cachés, les prix sont donc ceux d'autres objets non identifiés. Un objet magique est aussi cherché à partir de son niveau d'objet. Pour les autres, vous pouvez le cocher, ainsi que le palier s'il est affiché.",
+  "From an item, a ticked modifier has the price check's slider: it sets the lowest value, over the tier's range. For a filter on the left, click the item's value beside its name first. Moving a slider searches nothing; min and max still take any value.": "À partir d'un objet, un modificateur coché a le curseur du contrôle de prix : il règle la valeur la plus basse, sur la plage du tier. Pour un filtre de gauche, cliquez d'abord sur la valeur de l'objet, à côté de son nom. Bouger un curseur ne lance aucune recherche ; min et max acceptent toujours n'importe quelle valeur.",
   "Item level minimum": "Niveau d'objet minimum",
   "For crafting bases, enable Item level minimum to exclude lower-level items.": "Pour les bases d'artisanat, activez Niveau d'objet minimum pour exclure les objets de niveau inférieur.",
   "Enter a whole item level from 1 to 100; no item level filter is applied.": "Entrez un niveau d'objet entier de 1 à 100 ; aucun filtre de niveau n'est appliqué.",
@@ -1191,9 +1272,16 @@ const FR: Record<string, string> = {
   // ---- Wealth's tables
   "Sort by this column": "Trier selon cette colonne",
   // ---- Language menu
-  "The names of items, currencies and modifiers stay in English for now.": "Les noms des objets, des currencies et des modificateurs restent en anglais pour le moment.",
+  "Copies the hovered item and opens every filter of the trade site, filled from it; with no item under the cursor, an empty search. Nothing is searched until you press Search. Not set by default: the button in the price check does the same.": "Copie l'objet survolé et ouvre tous les filtres du site de commerce, remplis d'après lui ; sans objet sous le curseur, une recherche vide. Rien n'est cherché avant d'appuyer sur Rechercher. Aucune touche par défaut : le bouton de la recherche de prix fait la même chose.",
+  "Beta: translated by AI. The developer doesn't speak this language, so mistakes are likely. Please report them!": "Bêta : traduit par une IA. Le développeur ne parle pas cette langue : des erreurs sont probables. Merci de les signaler !",
+  "Report on GitHub": "Signaler sur GitHub",
+  "Report on Discord": "Signaler sur Discord",
+  "With the game in Russian, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.": "Avec le jeu en russe, LazyPoe2 ne sait pas encore lire les textes à l'écran (Puits des âmes, tome de Runeshape) ni le temps donné par /played. Les compteurs de l'onglet de devises ne dépendent pas de la langue.",
+  "With the game in Korean, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.": "Avec le jeu en coréen, LazyPoe2 ne sait pas encore lire les textes à l'écran (Puits des âmes, tome de Runeshape) ni le temps donné par /played. Les compteurs de l'onglet de devises ne dépendent pas de la langue.",
+  "With the game in Traditional Chinese, LazyPoe2 can't read the texts on screen yet (Well of Souls, Runeshape tome), nor the time given by /played. The Currency tab's counters don't depend on the language.": "Avec le jeu en chinois traditionnel, LazyPoe2 ne sait pas encore lire les textes à l'écran (Puits des âmes, tome de Runeshape) ni le temps donné par /played. Les compteurs de l'onglet de devises ne dépendent pas de la langue.",
   // ---- Simulated crafting, screen reading and filtered results
   "Named Skill/Support rewards may have no poe.ninja economy quote. Their level, quality and sockets affect trade prices. Copy the obtained gem and use Price check for a matching trade search; no trade searches are sent automatically for OCR reward rows.": "Les gemmes de compétence ou de soutien nommées peuvent ne pas avoir de prix sur poe.ninja. Leur niveau, leur qualité et leurs châsses influencent leur prix. Copiez la gemme obtenue et utilisez Prix (site d'échange) pour une recherche correspondante ; aucune recherche n'est envoyée automatiquement pour les récompenses lues par OCR.",
+  "On the game's Currency tab: the price of each stack in its cell, and the total.": "Sur l'onglet de devises du jeu : le prix de chaque pile dans sa case, et le total.",
   "Each screen read needs its own key press. The labels hide as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Press the shortcut again to read the page again.": "Chaque lecture d'écran demande son propre appui sur la touche. Les étiquettes disparaissent dès que vous appuyez sur une touche, cliquez ou faites défiler, quand vous quittez le jeu, et au plus tard après 10 secondes. Appuyez de nouveau sur le raccourci pour relire la page.",
   "{n} fetched listings had no usable price and were omitted.": "{n} annonces récupérées n'avaient pas de prix utilisable et ont été omises.",
   "{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.": "{shown} affichées · {hidden} exclues par leur currency · {fetched} récupérées. Total filtré du marché non disponible ; les résultats, limités, peuvent être partiels.",
@@ -1627,12 +1715,17 @@ const FR: Record<string, string> = {
   "No verified recipe for this item uses this material.": "Aucune recette vérifiée pour cet objet n'utilise ce matériau.",
   "None of the methods this omen changes can be used on the item as it is now.": "Aucune des méthodes que ce présage modifie ne peut être utilisée sur l'objet dans son état actuel.",
   "None yet: pick a method, then the result you got or want.": "Aucune pour l'instant : choisissez une méthode, puis le résultat obtenu ou voulu.",
+  "New: no rules known yet": "Nouveau : règles pas encore connues",
   "Not used on an item: access, progress and encounters": "Ne s'utilise pas sur un objet : accès, progression et rencontres",
   "Nothing matches this search.": "Rien ne correspond à cette recherche.",
   "Omen of Putrefaction: how many Unrevealed modifiers it leaves isn't known, so the simulated item can't continue from it.": "Présage de Putréfaction : on ne sait pas combien de modificateurs non révélés il laisse, l'objet simulé ne peut donc pas continuer à partir de lui.",
   "Omens": "Présages",
   "Omens that change it": "Présages qui la modifient",
   "Only a suffix can take a Bloodmark.": "Seul un suffixe peut recevoir un Bloodmark.",
+  "Hidden: {n}. They don't work on this item as it is now, or are only for information. Untick “Only what works on this item” to see them.":
+    "Masquées : {n}. Elles ne marchent pas sur cet objet tel qu'il est, ou sont là pour information. Décochez « Seulement ce qui marche sur cet objet » pour les voir.",
+  "At first, only the methods that work on the item as it is now are listed. Untick “Only what works on this item” to see the others, each with the reason.":
+    "Au départ, seules les méthodes qui marchent sur l'objet tel qu'il est sont listées. Décochez « Seulement ce qui marche sur cet objet » pour voir les autres, chacune avec la raison.",
   "Only what works on this item": "Seulement ce qui marche sur cet objet",
   "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.": "Ouvrez une famille ou cherchez une méthode. ✓ marche sur l'objet dans son état actuel, ? dépend de quelque chose que la copie ne dit pas, ✗ ne marche pas et dit pourquoi.",
   "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.": "Ouvrez-le avec le bouton marteau d'un objet, avec le bouton Artisanat avancé de son price check, ou avec son propre raccourci : il n'en a pas tant que vous n'en choisissez pas un dans Options → Raccourcis.",
@@ -1653,6 +1746,7 @@ const FR: Record<string, string> = {
   "Removes one of the {n} modifiers outlined on the item: removing another one leaves no valid result. The chances in this case aren't established, so none is shown.": "Retire l'un des {n} modificateurs encadrés sur l'objet : en retirer un autre ne laisse aucun résultat valide. Les chances dans ce cas ne sont pas établies, aucune n'est donc affichée.",
   "Removes the modifier outlined on the item: removing another one leaves no valid result.": "Retire le modificateur encadré sur l'objet : en retirer un autre ne laisse aucun résultat valide.",
   "Rerolled": "Relancé",
+  "A patch changed the range of a modifier since this item was copied: the new range is shown.": "Un patch a changé la fourchette d'un modificateur depuis que cet objet a été copié : la nouvelle fourchette est affichée.",
   "Rerolled values are shown as their range: the new values can't be known.": "Les valeurs relancées sont affichées sous forme de fourchette : les nouvelles valeurs ne peuvent pas être connues.",
   "Reset to the copied item": "Revenir à l'objet copié",
   "Revealed: {mod}": "Révélé : {mod}",
@@ -1742,7 +1836,7 @@ const FR: Record<string, string> = {
   "What the steps added or changed on the simulated item is lit, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.": "Ce que les étapes ont ajouté ou changé sur l'objet simulé est éclairé, avec une étiquette : Ajouté, Amélioré, Relancé… Les modificateurs de l'objet copié gardent leur couleur.",
   "Some results are yours to enter, and say so: which socketed augment is replaced, what a Vaal Orb did that LazyPoe2's data doesn't have, the tier a resistance Flux gave.": "Certains résultats sont à saisir par vous, et c'est indiqué : quelle augmentation enchâssée est remplacée, ce qu'un Orbe vaal a fait et que les données de LazyPoe2 n'ont pas, le tier donné par un Flux de résistance.",
   "After a quality change, Armour, Evasion Rating, Energy Shield and physical damage are recalculated, as long as no modifier changed before it.": "Après un changement de qualité, l'Armure, l'Évasion, le Bouclier d'énergie et les dégâts physiques sont recalculés, tant qu'aucun modificateur n'a changé avant.",
-  "The item's sockets have their own rows too, unticked at first. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't.": "Les châsses de l'objet ont aussi leurs lignes, décochées au départ. La copie ne dit pas si l'une contient une augmentation liée à sa châsse : le total les compte, pas les Châsses Augmentables.",
+  "The item's sockets have their own rows too. The copy doesn't say if one holds a Socket-Bound augment: the total counts those, Augmentable Sockets doesn't. Both start unticked, except Augmentable Sockets on an exceptional base.": "Les châsses de l'objet ont aussi leurs lignes. La copie ne dit pas si l'une contient une augmentation liée à sa châsse : le total les compte, pas les Châsses Augmentables. Les deux sont décochées au départ, sauf Châsses Augmentables sur une base exceptionnelle.",
   "When a poe.ninja category doesn't answer, the others still show. Options → Prices names the missing ones, asked for again later: an item without a price isn't worth zero.": "Quand une catégorie de poe.ninja ne répond pas, les autres s'affichent quand même. Options → Prix nomme celles qui manquent, redemandées plus tard : un objet sans prix ne vaut pas zéro.",
   "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.": "Quand une méthode retire ou change un modificateur, cliquez sur ce modificateur sur l'objet pour le marquer, puis choisissez le résultat qui prend sa place. Cliquez de nouveau pour enlever la marque.",
   "Whether an upgraded modifier also becomes Fractured isn't established: the next steps assume it doesn't.": "On ne sait pas si un modificateur amélioré devient aussi fracturé : les étapes suivantes supposent que non.",
@@ -2098,9 +2192,76 @@ const FR: Record<string, string> = {
   "{name} is no longer in the trade site's item names: the search may be refused or find nothing.": "{name} n'est plus dans les noms d'objets du site d'échange : la recherche peut être refusée ou ne rien trouver.",
   "{n} modifiers of the item can't be read: they are left out.": "{n} modificateur(s) de l'objet illisible(s), laissé(s) de côté.",
   "{n} modifiers or groups can't be read: they are left out.": "{n} modificateur(s) ou groupe(s) illisible(s), laissé(s) de côté.",
+  "Uniques it can be": "Uniques possibles",
+  "The uniques the trade site lists on this base ({date}). LazyPoe2 can't tell which one it is, nor how likely each one is, and the list may be incomplete.": "Les uniques que le site d'échange liste sur cette base ({date}). LazyPoe2 ne peut pas dire lequel c'est, ni quelles sont les chances de chacun, et la liste peut être incomplète.",
+  "An old version, marked legacy by the trade site": "Une ancienne version, marquée « legacy » par le site d'échange",
+  "legacy": "ancienne version",
+  "Searches the trade site for identified copies of {name}. It counts towards the site's limit.": "Cherche sur le site d'échange des exemplaires identifiés de {name}. Cela compte dans la limite du site.",
+  "Shown": "Affiché",
+  "Prices of identified copies of {name}: your item may be another unique.": "Prix d'exemplaires identifiés de {name} : votre objet est peut-être un autre unique.",
+  "Back to the unidentified item": "Retour à l'objet non identifié",
+  "{name}, identified copies": "{name}, exemplaires identifiés",
+  "Unidentified items of this base": "Objets non identifiés de cette base",
+  "No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.": "Aucun exemplaire identifié de cet unique n'est en vente avec ces filtres. Retirez un filtre, ou choisissez un autre type d'annonce dans Options → Prix.",
+  "An unidentified unique: the uniques the trade site lists on its base are shown. Press Price next to one to search identified copies of it; nothing is searched before you press. LazyPoe2 can't tell which one your item is, and the list may be incomplete. “Back to the unidentified item” shows its own prices again.": "Un unique non identifié : les uniques que le site d'échange liste sur sa base sont affichés. Cliquez sur Prix à côté de l'un d'eux pour en chercher des exemplaires identifiés ; rien n'est cherché avant votre clic. LazyPoe2 ne peut pas dire lequel est votre objet, et la liste peut être incomplète. « Retour à l'objet non identifié » réaffiche ses propres prix.",
+  "Rounded too much": "Arrondi trop fort",
+  "Rounding changes a price by more than 5%: see the stack below.": "L'arrondi change un prix de plus de 5 % : voyez la pile ci-dessous.",
+  "Rounding changes a price by more than 5%: copy a larger stack to compare it.": "L'arrondi change un prix de plus de 5 % : copiez une plus grande pile pour le comparer.",
+  "Sorted by {stat}, highest first: not by price, so the first listings are not the cheapest.": "Trié selon {stat}, de la plus haute valeur à la plus basse : pas par prix, les premières annonces ne sont donc pas les moins chères.",
+  "Sorted by {stat}, lowest first: not by price, so the first listings are not the cheapest.": "Trié selon {stat}, de la plus basse valeur à la plus haute : pas par prix, les premières annonces ne sont donc pas les moins chères.",
+  "Lists them by price again, cheapest first. Searches the trade site again, unless that order was answered in the last 2 minutes.": "Les affiche de nouveau par prix, les moins chères d'abord. Relance une recherche sur le site d'échange, sauf si cet ordre a été reçu depuis moins de 2 minutes.",
+  "Back to price order": "Revenir au tri par prix",
+  "Highest first. Click: lowest first.": "Les plus hautes d'abord. Clic : les plus basses d'abord.",
+  "Lowest first. Click: back to price order.": "Les plus basses d'abord. Clic : revenir au tri par prix.",
+  "Click: highest first.": "Clic : les plus hautes d'abord.",
+  "Each click searches the trade site again, unless the same order was answered in the last 2 minutes.": "Chaque clic relance une recherche sur le site d'échange, sauf si le même ordre a été reçu depuis moins de 2 minutes.",
+  "Physical DPS at 20% quality": "DPS physique à 20 % de qualité",
+  "Evasion Rating at 20% quality": "Évasion à 20 % de qualité",
+  "Energy Shield at 20% quality": "Bouclier d'énergie à 20 % de qualité",
+  "On a listing opened with the eye, click a modifier, or its damage, critical hit chance, attacks per second, evasion or energy shield line: the listings are searched again, highest value first. Click again for the lowest first, a third time for the price order; an arrow marks the line sorted. While they aren't sorted by price, a note says the first listings aren't the cheapest. A line without a value (“No Physical Damage”) can't be clicked. Physical DPS, evasion and energy shield are sorted at 20% quality, as the trade site counts them. An order clicked again within 2 minutes sends nothing. Advanced Trading does the same, and its Sort by list follows.": "Sur une annonce ouverte avec l'œil, cliquez sur un modificateur, ou sur sa ligne de dégâts, de chances de coup critique, d'attaques par seconde, d'évasion ou de bouclier d'énergie : les annonces sont cherchées de nouveau, la plus haute valeur d'abord. Cliquez encore pour la plus basse d'abord, une troisième fois pour le tri par prix ; une flèche marque la ligne triée. Tant qu'elles ne sont pas triées par prix, une note dit que les premières annonces ne sont pas les moins chères. Une ligne sans valeur (« Aucun dégât physique ») ne se clique pas. Le DPS physique, l'évasion et le bouclier d'énergie sont triés à 20 % de qualité, comme le site d'échange les compte. Un ordre recliqué dans les 2 minutes n'envoie rien. L'échange avancé fait de même, et sa liste « Trier par » suit.",
+  "Does nothing yet: choose a key or a mouse button.": "Ne fait rien pour l'instant : choisissez une touche ou un bouton de souris.",
+  "While the game is in front, it no longer receives {key}, even when you type in its chat. Add Ctrl or Alt to avoid that.": "Quand le jeu est au premier plan, il ne reçoit plus {key}, même quand vous écrivez dans son chat. Ajoutez Ctrl ou Alt pour l'éviter.",
+  "On": "Oui",
+  "They are exported with your settings, as you typed them. Imported, they arrive turned off: read each one before turning it on.": "Ils sont exportés avec vos réglages, tels que vous les avez écrits. Importés, ils arrivent désactivés : lisez-les un par un avant de les activer.",
+  "One command or message, on one line: type it again.": "Une seule commande ou un seul message, sur une seule ligne : écrivez-le à nouveau.",
+  "Does nothing yet: type a command or a message.": "Ne fait rien pour l'instant : écrivez une commande ou un message.",
+  "Does nothing: a command has its name right after /, such as /kills.": "Ne fait rien : le nom d'une commande suit directement le /, comme /kills.",
+  "Does nothing: a command or a message has {n} characters at most.": "Ne fait rien : une commande ou un message a {n} caractères au maximum.",
+  "A public message: everyone in that chat can read it.": "Un message public : tout le monde dans ce chat peut le lire.",
+  "A message, not a command: it goes to the channel open in the game's chat, where everyone may read it.": "Un message, pas une commande : il part dans le canal ouvert dans le chat du jeu, où tout le monde peut peut-être le lire.",
+  "{key} can't send a command or a message: LazyPoe2 presses it itself to send them. Pick another key.": "{key} ne peut pas envoyer une commande ou un message : LazyPoe2 appuie lui-même dessus pour les envoyer. Choisissez une autre touche.",
+  "One key press sends one command or message: paste a single line.": "Un appui envoie une seule commande ou un seul message : collez une seule ligne.",
+  "Your own commands and messages": "Vos commandes et messages",
+  "Type a command of the game's chat, such as /kills, or a message, such as thanks, and give it a key or a mouse button. One press sends it once, only while the game is in front; holding the key doesn't repeat it. LazyPoe2 doesn't check that the game knows the command.": "Écrivez une commande du chat du jeu, comme /kills, ou un message, comme merci, et donnez-lui une touche ou un bouton de souris. Un appui l'envoie une seule fois, seulement quand le jeu est au premier plan ; garder la touche enfoncée ne le répète pas. LazyPoe2 ne vérifie pas que le jeu connaît la commande.",
+  "A message goes to the channel open in the game's chat, and everyone there may read it. To choose the channel, start it with % for your party, & for your guild, # for global chat, $ for trade chat, or @ and a character's name for a whisper.": "Un message part dans le canal ouvert dans le chat du jeu, et tout le monde peut peut-être l'y lire. Pour choisir le canal, commencez par % pour votre groupe, & pour votre guilde, # pour le chat global, $ pour le chat d'échange, ou @ et le nom d'un personnage pour un message privé.",
+  "Add a command or message": "Ajouter une commande ou un message",
+  "{n} commands and messages at most: delete one to add another.": "{n} commandes et messages au maximum : supprimez-en un pour en ajouter un autre.",
+  "Could not save your commands and messages. Try again.": "Impossible d'enregistrer vos commandes et messages. Réessayez.",
+  "Exported with your settings, as you typed them. Imported ones arrive turned off: read each one before turning it on.": "Exportés avec vos réglages, tels que vous les avez écrits. Importés, ils arrivent désactivés : lisez-les un par un avant de les activer.",
+  "/kills or thanks": "/kills ou merci",
+  "Command or message": "Commande ou message",
+  "Delete this command or message?": "Supprimer cette commande ou ce message ?",
+  "Your own chat commands and messages are in it as you typed them, player names included.": "Vos commandes et messages de chat y sont tels que vous les avez écrits, noms de joueurs compris.",
+  "Chat commands and messages in the file: {n}. They arrive turned off: read each one in Options → Chat commands before turning it on.": "Commandes et messages de chat dans le fichier : {n}. Ils arrivent désactivés : lisez-les un par un dans Options → Commandes de chat avant de les activer.",
+  "Your own chat commands and messages": "Vos commandes et messages de chat",
+  "Optional: in Options → Chat commands, give a command such as /kills, or a message such as thanks, a key or a mouse button. One press sends it once, only while the game is in front. A message can be public.": "Facultatif : dans Options → Commandes de chat, donnez une touche ou un bouton de souris à une commande, comme /kills, ou à un message, comme merci. Un appui l'envoie une seule fois, seulement quand le jeu est au premier plan. Un message peut être public.",
+  "Options → Chat commands → Add a command or message: type it as in the game, then choose its main key, and an alternate one if you like (mouse buttons work too). A command starts with /; anything else is a message.": "Options → Commandes de chat → Ajouter une commande ou un message : écrivez-le comme dans le jeu, puis choisissez sa touche principale, et une autre si vous le voulez (les boutons de souris marchent aussi). Une commande commence par / ; tout le reste est un message.",
+  "One press sends one command or message, once, and only while the game is in front: several on one key, or one repeated while the key is held, aren't possible.": "Un appui envoie une seule commande ou un seul message, une seule fois, et seulement quand le jeu est au premier plan : plusieurs sur une touche, ou une répétition tant que la touche est enfoncée, ne sont pas possibles.",
+  "Without a key, or with a text that can't be sent, it does nothing, and a line under it says why. On and Off keep its text and its keys.": "Sans touche, ou avec un texte qui ne peut pas être envoyé, rien ne part, et une ligne en dessous dit pourquoi. Oui et Non gardent le texte et les touches.",
+  "Your own command or message": "Votre commande ou message",
+  "another chat command or message is being sent": "une autre commande ou un autre message de chat est en cours d'envoi",
+  "Quality and sockets": "Qualité et châsses",
+  "exceptional": "exceptionnel",
+  "Above {n}%, the usual maximum for this item.": "Au-dessus de {n} %, le maximum habituel pour cet objet.",
+  "This type of item usually has {n} at most.": "Ce type d'objet en a d'habitude {n} au maximum.",
+  "It may come from the corruption.": "Cela peut venir de la corruption.",
+  "No listing passes all of these filters together. Untick or lower one above, then press Search prices.": "Aucune annonce ne passe tous ces filtres à la fois. Ci-dessus, décochez-en un ou baissez-le, puis cliquez sur Chercher les prix.",
+  "A normal or magic item you can still craft is searched from its own item level, which decides the modifiers it can get. If it is exceptional (quality above the usual 20%, or more sockets than its type usually has), that quality or number of sockets is ticked too. Untick or change any of them.": "Un objet normal ou magique que vous pouvez encore fabriquer est cherché à partir de son propre niveau d'objet, qui décide des modificateurs possibles. S'il est exceptionnel (qualité au-dessus des 20 % habituels, ou plus de châsses que d'habitude pour son type), cette qualité ou ce nombre de châsses est coché aussi. Décochez-les ou changez-les comme vous voulez.",
+  "Rare, unique, corrupted, mirrored and sanctified items: what is exceptional is marked, not ticked.": "Objets rares, uniques, corrompus, reflétés et sanctifiés : ce qui est exceptionnel est signalé, pas coché.",
+  "When nothing is listed, the filters the search used are shown: untick or lower one, then press Search prices. LazyPoe2 doesn't send another search by itself.": "Quand il n'y a aucune annonce, les filtres utilisés par la recherche sont affichés : décochez-en un ou baissez-le, puis cliquez sur Chercher les prix. LazyPoe2 n'envoie pas d'autre recherche de lui-même.",
 };
 
-const DICTIONARIES: Record<Exclude<Language, "en">, Record<string, string>> = { fr: FR, es: ES };
+const DICTIONARIES: Record<Exclude<Language, "en">, Record<string, string>> = { fr: FR, es: ES, ru: RU, ko: KO, "zh-Hant": ZH_HANT };
 
 /**
  * Templates with values, as regular expressions (built once): both dictionaries have the same keys.
@@ -2126,8 +2287,24 @@ const TEMPLATES = Object.keys(FR)
     return { key: k, names, re: new RegExp(`^${source}$`) };
   });
 
+const PLURAL = /\{(\w+)\|([^{}|]*)\|([^{}|]*)\|([^{}|]*)\}/g;
+/**
+ * The word agreeing with a number, for languages with three forms: "{n|день|дня|дней}" gives the one for
+ * 1, 21…, for 2 to 4, 22…, and for 5, 11, 20…. With a fraction, the second one ("1,5 дня").
+ */
+function pluralForm(value: string | number | undefined, one: string, few: string, many: string): string {
+  const text = String(value ?? "").replace(/[\s\u00a0\u202f]/g, "").replace(",", ".");
+  const n = Math.abs(Number(text));
+  if (!text || !Number.isFinite(n)) return many;
+  if (!Number.isInteger(n)) return few;
+  const [ten, hundred] = [n % 10, n % 100];
+  if (ten === 1 && hundred !== 11) return one;
+  return ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14) ? few : many;
+}
 const fill = (text: string, vars: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
+  text
+    .replace(PLURAL, (_, name, one, few, many) => pluralForm(vars[name], one, few, many))
+    .replace(/\{(\w+)\}/g, (_, name) => String(vars[name] ?? `{${name}}`));
 
 /** Translation of one sentence built in code, found through the templates; values are translated too. */
 function matchSentence(sentence: string, texts: Record<string, string>): string | undefined {
@@ -2154,14 +2331,81 @@ export function t(english: string, vars?: Record<string, string | number>): stri
   if (whole) return whole;
   const sentences = english.split(/(?<=[.!?])\s+/);
   if (sentences.length < 2) return english;
-  return sentences.map((s) => matchSentence(s, texts) ?? s).join(" ");
+  return sentences.map((s) => matchSentence(s, texts) ?? s).join(language.value === "zh-Hant" ? "" : " "); // No space after a full-width "。".
 }
 
 /** Game name (currency, omen, essence, bone) in the current interface language. */
-export const gameName = (english: string) => (language.value === "en" ? english : ((language.value === "es" ? modData.es : modData.fr)?.names[english] ?? english));
+export function gameName(english: string): string {
+  const local = localData(modData, language.value);
+  return local?.names[english] ?? uniqueNames(local).get(english) ?? english;
+}
+const UNIQUES = new WeakMap<object, Map<string, string>>();
+/** The unique items' names, English to local. */
+function uniqueNames(local: LocalData | undefined): Map<string, string> {
+  if (!local?.uniques) return NO_NAMES;
+  let names = UNIQUES.get(local);
+  if (!names) UNIQUES.set(local, (names = new Map(Object.entries(local.uniques).map(([name, english]) => [english, name]))));
+  return names;
+}
+const NO_NAMES = new Map<string, string>();
 
-/** Mod text in the current interface language. */
-export const modText = (english: string) => (language.value === "en" ? english : frenchModText(english, language.value === "es" ? modData.es : modData.fr));
-/** Mod text in the copied item language (French or Spanish), else in the interface language. */
+/**
+ * Units and short names written beside a number, where a language has its own; as in English elsewhere.
+ * Apart from the dictionaries: texts this short would also match parts of the sentences built in code.
+ */
+const SHORT: Partial<Record<Language, Record<string, string>>> = {
+  ru: {
+    s: "с", min: "мин", h: "ч", d: "д", div: "бож.", Phys: "физ.", APS: "атак/с", Crit: "крит.", Armour: "броня", Evasion: "уклонение", ES: "энергощит",
+    Divine: "бож.", Exalted: "возв.", Chaos: "хаос", Annul: "отмены", Regal: "царей", Alch: "алх.", Aug: "усил.", Transmute: "превр.", Vaal: "ваал",
+    Mirror: "зеркало", Chance: "удачи", "Greater Exalted": "больш. возв.", "Perfect Exalted": "сов. возв.", "Greater Chaos": "больш. хаос", "Perfect Chaos": "сов. хаос",
+  },
+  ko: {
+    s: "초", min: "분", h: "시간", d: "일", div: "신성", Phys: "물리", APS: "초당 공격", Crit: "치명타", Armour: "방어도", Evasion: "회피", ES: "보호막",
+    Divine: "신성", Exalted: "엑잘", Chaos: "카오스", Annul: "소멸", Regal: "제왕", Alch: "연금", Aug: "확장", Transmute: "진화", Vaal: "바알",
+    Mirror: "거울", Chance: "기회", "Greater Exalted": "상위 엑잘", "Perfect Exalted": "완벽 엑잘", "Greater Chaos": "상위 카오스", "Perfect Chaos": "완벽 카오스",
+  },
+  "zh-Hant": {
+    s: "秒", min: "分", h: "小時", d: "天", div: "神聖", Phys: "物理", APS: "每秒攻擊", Crit: "暴擊", Armour: "護甲", Evasion: "閃避", ES: "能量護盾",
+    Divine: "神聖", Exalted: "崇高", Chaos: "混沌", Annul: "無效", Regal: "富豪", Alch: "點金", Aug: "增幅", Transmute: "蛻變", Vaal: "瓦爾",
+    Mirror: "魔鏡", Chance: "機會", "Greater Exalted": "高階崇高", "Perfect Exalted": "完美崇高", "Greater Chaos": "高階混沌", "Perfect Chaos": "完美混沌",
+  },
+};
+export const short = (text: string) => SHORT[language.value]?.[text] ?? text;
+
+/** Item class ("Body Armours") in the current interface language, in English where the data has no name for it. */
+export const className = (english: string) => {
+  const classes = localData(modData, language.value)?.classes;
+  if (!classes) return english;
+  return Object.keys(classes).find((local) => classes[local] === english) ?? t(english);
+};
+
+/** Mod text in the current interface language; the parts of a hybrid ("… / …") one by one. */
+export const modText = (english: string) => {
+  const local = localData(modData, language.value);
+  const whole = frenchModText(english, local);
+  return whole === english ? english.split(" / ").map((part) => frenchModText(part, local)).join(" / ") : whole;
+};
+const LOCAL_MARK: Partial<Record<Language, string>> = { ko: "(특정)", "zh-Hant": " (部分)" };
+/**
+ * The trade site's own names and modifiers in the interface language, for the languages whose data has them
+ * all (a file in data/local); undefined for the others, which keep the site's English texts.
+ */
+export function tradeTexts(): { language: string; text: (english: string) => string } | undefined {
+  const local = localData(modData, language.value);
+  if (!local?.uniques) return undefined;
+  return {
+    language: language.value,
+    text: (english) => {
+      const name = local.pseudo?.[english] ?? gameName(english);
+      if (name !== english) return name;
+      // The Korean and Chinese sites mark a modifier of the item itself as the English one does.
+      const mark = LOCAL_MARK[language.value];
+      const bare = mark && english.endsWith(" (Local)") ? english.slice(0, -8) : english;
+      const text = modText(bare);
+      return text === bare ? localInstilled(english, language.value) ?? english : bare === english ? text : text + mark;
+    },
+  };
+}
+/** Mod text in the copied item's language when it isn't English, else in the interface language. */
 export const itemModText = (english: string, itemLanguage?: string) =>
-  itemLanguage === "es" ? frenchModText(english, modData.es) : itemLanguage === "fr" ? frenchModText(english, modData.fr) : modText(english);
+  frenchModText(english, localData(modData, itemLanguage) ?? localData(modData, language.value));

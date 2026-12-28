@@ -1,6 +1,8 @@
 <!-- Lucide icons: ISC / Feather MIT; see public/lucide-LICENSE.txt. -->
 <script setup lang="ts">
 import AppIcon from "../components/AppIcon.vue";
+import { glassOf, tintOf } from "../see-through";
+import { useHiddenBeneath } from "../hidden-beneath";
 import { OverlayLifetime } from "../overlay-lifetime";
 import { OverlayKeyboard } from "../overlay-keyboard";
 import { WindowDrag } from "../window-drag";
@@ -20,11 +22,15 @@ import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
 import { profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
-import { inList, matchNames, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
+import { readCurrency } from "../wealth/reader";
+import { shortPrice, stashLabels, type Stash } from "../wealth/stash-labels";
+import { inList, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
 import { inTooltip, wellNotes } from "../item/screen-base";
 import { hasModPool, readTiers, screenItem } from "../item/screen-families";
+import { matchPriced } from "../item/screen-language";
 import { screenMessage } from "../screen-message";
 import MarketView from "../components/MarketView.vue";
+import UpstreamOverlayNotice from "../components/UpstreamOverlayNotice.vue";
 import { exchangeUrl, marketName } from "../item/market";
 import type { ParsedItem } from "../item/parser";
 import { canPriceCheck } from "../item/gem-trade";
@@ -91,8 +97,11 @@ const panel = ref<HTMLElement | null>(null);
 const settings = ref<Settings | null>(null);
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
-// The panes let the game show through as much as the user chose (theme.css: --lead, --pane…).
-watch(() => settings.value?.overlay.opacity ?? 0.95, (opacity) => document.documentElement.style.setProperty("--glass", `${Math.round(opacity * 100)}%`), { immediate: true });
+// Every background lets the game show through as much as the user chose (theme.css: --glass).
+const glass = computed(() => glassOf(settings.value?.overlay.opacity));
+watch(glass, (value) => document.documentElement.style.setProperty("--glass", String(value)), { immediate: true });
+const seeThrough = computed(() => glass.value < 1);
+useHiddenBeneath(panel, seeThrough);
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
 const columns = ref(1);
 const pinned = ref(false);
@@ -178,7 +187,7 @@ const panelStyle = computed(() => ({
   width: detached.value ? "100vw" : `${contentWidth() * zoom.value}px`,
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
-  ...(frameAt("title") ? { "--head-tint": frameAt("title") } : {}),
+  ...tintOf(frameAt("title")),
   ...(frameAt("border") ? { "--frame": frameAt("border") } : {}),
 }));
 
@@ -467,6 +476,12 @@ onMounted(async () => {
   );
   unlisteners.push(await listen("ocr-cancelled", () => { ocrRevision++; screenRead.value = null; }));
   unlisteners.push(
+    // The image of a screen read, before its text: is the game's Currency tab on it?
+    await listen<{ session: number; window: string; stash: Stash }>("screen-stash", ({ payload }) => {
+      if (forMe(payload.window)) stashRead = { session: payload.session, shown: showStashLabels(payload.stash, payload.session) };
+    }),
+  );
+  unlisteners.push(
     await listen<{ lines: ScreenLine[]; error: string | null; window: string; auto: boolean; session: number }>("screen-read", async ({ payload }) => {
       if (!forMe(payload.window)) return;
       const revision = ocrRevision;
@@ -475,6 +490,9 @@ onMounted(async () => {
         if (!(await showPriceLabels(payload.lines, true, payload.session)) && !(await showTierLabels(payload.lines, payload.session))) invoke("hide_labels").catch(() => {});
         return;
       }
+      // The game's Currency tab: its prices are already there, or about to be.
+      if (stashRead?.session === payload.session && (await stashRead.shown)) return;
+      if (revision !== ocrRevision) return;
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
       // over the game, instead of this panel.
       if (await showPriceLabels(payload.lines, false, payload.session)) return;
@@ -551,6 +569,36 @@ onUnmounted(() => {
   window.removeEventListener("resize", onResize);
   window.removeEventListener("tooltip-space", onTooltipSpace);
 });
+/** The last screen read whose image was looked at for the Currency tab. */
+let stashRead: { session: number; shown: Promise<boolean> } | undefined;
+/**
+ * The Currency tab, from the image of the same screen read: a price in each stack's cell, the total
+ * above. False when that tab isn't on screen, or without prices: the read goes on as for anything else.
+ */
+async function showStashLabels(stash: Stash, session: number): Promise<boolean> {
+  const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
+  try {
+    const data = new Uint8Array(await invoke<ArrayBuffer>("screen_read_stash", { session }));
+    const quote = prices.snapshot;
+    if (!quote || !units.length) return false;
+    const rows = readCurrency({ width: stash.width, height: stash.height, data, game: stash.game });
+    const { labels, total, unreadable, unpriced } = stashLabels(rows, stash, quote, units, !!settings.value?.screenReadBest);
+    if (!labels.length) return false;
+    const left = [unreadable && t("{n} unreadable", { n: unreadable }), unpriced && t("{n} without a price", { n: unpriced })].filter(Boolean).join(", ");
+    const { size } = rows[0]!;
+    const x = Math.min(...rows.map((r) => r.x)) + stash.x, y = Math.min(...rows.map((r) => r.y)) + stash.y;
+    const height = Math.round(size / 4);
+    const above = (text: string, line: number, muted: boolean) => labels.push({ x, y: Math.round(y - line * size * 0.36), height, text, muted });
+    above([t("Total: {price}", { price: shortPrice(total, units, quote.units) || "?" }), left].filter(Boolean).join(" · "), 1, false);
+    above(t("Experimental OCR: a line may be missed or misread"), 2, true);
+    // A rejected label session must never fall back to reopening the OCR panel.
+    await invoke("show_labels", { session, labels, names: [] }).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Price labels beside the priced items a screen read found, over the game (labels window).
  * False when there's none: the screen read panel shows the modifiers instead.
@@ -562,7 +610,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
   const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
   const values = prices.snapshot?.values;
   if (!values || !units.length) return false;
-  const matched = matchNames(lines, Object.keys(values));
+  const matched = matchPriced(lines, Object.keys(values), modData);
   const rewards = unpricedRewards(lines, matched);
   if (!matched.length && !rewards.length) return false;
   // The list's lines only: not a name read elsewhere on screen (the minimap…).
@@ -735,7 +783,7 @@ async function searchTrade() {
   <div
     ref="panel"
     class="panel"
-    :class="{ pinned, detached, dragging }"
+    :class="{ pinned, detached, dragging, 'see-through': seeThrough }"
     :style="panelStyle"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
@@ -882,6 +930,7 @@ async function searchTrade() {
       @open-option="openOptions"
       @layout="onLayout"
     />
+    <UpstreamOverlayNotice @layout="onLayout" />
     <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->
     <footer v-if="!supporter" class="donate">
       <button :title="t('LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.')" @click="openUrl(DONATE_URL)">
@@ -907,9 +956,12 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .panel {
   box-sizing: border-box; position: relative; min-height: 2.9em; max-height: 100vh; overflow-y: auto; user-select: none;
   padding: 0.4em; background: var(--lead); border: 1px solid var(--frame, var(--edge)); border-radius: 16px; line-height: 1.3;
-  /* Nearly opaque behind what stays in place, so what scrolls under it doesn't show through. */
-  --cover: color-mix(in srgb, var(--lead-solid) max(var(--glass), 97%), transparent);
+  /* Behind what stays in place, over the panel's own padding. */
+  --cover: var(--lead);
 }
+/* Letters keep a dark edge, stronger as the backgrounds fade: they stay readable over a bright scene. */
+.panel.see-through { text-shadow: 0 0 2px var(--edge-ink), 0 0 3px var(--edge-ink), 0 1px 2px var(--edge-ink); }
+.panel.see-through :deep(:is(button:is(.on, .active, .primary, .apply, .refresh, .accent), .tier.t1, .tier.t2, .badge, .count, .change, .fractured-badge, td.score)) { text-shadow: none; }
 /* The item's colour around the window (Options → Item check): twice as thick as the plain edge. */
 .panel[style*="--frame"] { box-shadow: inset 0 0 0 2px var(--frame); }
 .panel.detached { max-height: none; }
@@ -936,7 +988,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 }
 /* "Support LazyPoe2", kept at the bottom edge (sticky offsets count from inside the panel's padding). */
 .donate { position: sticky; bottom: 0; z-index: 2; margin-top: 0.25em; border-radius: 5px 5px 12px 12px; box-shadow: 0 0.4em 0 0.3em var(--cover); }
-.donate button { width: 100%; text-align: left; font-size: calc(var(--u) * 0.86); font-weight: 400; padding: 0.35em 1em; border-radius: 5px 5px 12px 12px; background: var(--pane-solid); }
+.donate button { width: 100%; text-align: left; font-size: calc(var(--u) * 0.86); font-weight: 400; padding: 0.35em 1em; border-radius: 5px 5px 12px 12px; background: var(--pane); }
 .donate .heart { color: var(--heart); }
 /* The currency icons stay where they are while the content scrolls, under the item's name.
    Too tall for the window: they scroll on their own. */
@@ -944,6 +996,8 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   position: sticky; top: calc(var(--head-h) + 0.3em); z-index: 1; align-self: flex-start;
   max-height: calc(100vh - var(--head-h) - 3.4em); overflow-y: auto; scrollbar-width: none;
 }
+/* The same before Chromium 121. */
+.panel :deep(.currency-bar)::-webkit-scrollbar { display: none; }
 /* The item's name and base stay at the top too, over what scrolls under them (its shadow hides the
    strip of the panel's padding above and beside it). */
 .panel :deep(.item-head) {

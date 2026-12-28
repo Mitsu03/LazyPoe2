@@ -1,5 +1,5 @@
 // Renders a LazyPoe2 view for a screenshot, with a fake Tauri backend.
-// URL: /scripts/screenshots/index.html?view=overlay|main&item=<fixture>&lang=en|fr|es&pick=exalted,chaos&options=1
+// URL: /scripts/screenshots/index.html?view=overlay|main&item=<fixture>&lang=en|fr|es|ru&pick=exalted,chaos&options=1
 // Captured by scripts/screenshots.ps1.
 
 import { createApp, nextTick } from "vue";
@@ -9,11 +9,15 @@ import App from "../../src/App.vue";
 import LabelsView from "../../src/views/LabelsView.vue";
 import { applyChanges } from "../../src/settings";
 import { WINDOW_ANSWERS } from "./window-answers";
+import currencyLayout from "../../src/wealth/currency-layout.json";
 
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
-const fixtures = import.meta.glob("../../src/item/fixtures/*.txt", { query: "?raw", import: "default", eager: true });
+const fixtures = import.meta.glob("../../src/item/fixtures/**/*.txt", { query: "?raw", import: "default", eager: true });
 const EMOTIONS = ["Diluted Liquid Greed", "Diluted Liquid Guilt", "Diluted Liquid Ire", "Liquid Despair", "Liquid Disgust", "Liquid Envy", "Liquid Paranoia", "Concentrated Liquid Fear", "Concentrated Liquid Isolation", "Concentrated Liquid Suffering"];
+/** With &stash=: a price for most of the Currency tab, the Perfect Jeweller's Orb without one. */
+const stashNames = new URLSearchParams(location.search).has("stash") ? Object.values(currencyLayout.slots).filter((name) => !/^(Divine|Exalted|Chaos|Greater Chaos|Regal|Perfect Jeweller's) Orb$|Annulment|Alchemy/.test(name)) : [];
+let stashPixels: ArrayBuffer | undefined;
 /** Items no fixture shows: written for the demo, not copied from the game. */
 const MADE: Record<string, string> = {
   "made-jewel": `Item Class: Jewels
@@ -27,6 +31,74 @@ Item Level: 80
 12(6-16)% increased Damage with Bows
 { Suffix Modifier "of Haste" (Tier: 1) — Attack, Speed }
 3(2-4)% increased Attack Speed`,
+  "made-unidentified-unique": `Item Class: Jewels
+Rarity: Unique
+Diamond
+--------
+Item Level: 82
+--------
+Unidentified`,
+  "made-unidentified-rare": `Item Class: Gloves
+Rarity: Rare
+Engraved Bracers
+--------
+Evasion Rating: 139
+--------
+Requires: Level 76, 76 Dex
+--------
+Item Level: 79
+--------
+Unidentified (Tier 2)`,
+  "made-alchemy": `Item Class: Stackable Currency
+Rarity: Currency
+Orb of Alchemy
+--------
+Stack Size: 14/20
+--------
+Upgrades a Normal item to a Rare item with 4 modifiers
+--------
+Right click this item then left click a normal item to apply it.
+`,
+  "made-divine": `Item Class: Stackable Currency
+Rarity: Currency
+Divine Orb
+--------
+Stack Size: 1/10
+--------
+Randomises the numeric values of modifiers on an item
+`,
+  "made-divines": `Item Class: Stackable Currency
+Rarity: Currency
+Divine Orb
+--------
+Stack Size: 11/10
+--------
+Randomises the numeric values of modifiers on an item
+`,
+  "made-oro": `Item Class: Two Hand Swords
+Rarity: Unique
+Oro's Sacrifice
+Twilight Longsword
+--------
+Quality: +20% (augmented)
+Fire Damage: 256-406 (augmented)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.42 (augmented)
+--------
+Requires: Level 70, 85 Str, 85 Dex
+--------
+Item Level: 80
+--------
+{ Unique Modifier — Damage, Elemental, Fire, Attack }
+Adds 256(234-268) to 406(332-410) Fire Damage
+{ Unique Modifier — Attack, Speed }
+18(14-22)% increased Attack Speed
+{ Unique Modifier — Damage, Elemental, Fire }
+Gain 12% of Damage as Extra Fire Damage
+{ Unique Modifier }
+Gain 1 Frenzy Charge every 1 second
+--------
+Corrupted`,
   "made-dagger": `Item Class: Daggers
 Rarity: Rare
 Viper Stinger
@@ -132,6 +204,7 @@ const settings = {
   theme: params.get("theme") ?? "glass",
   themeMigrated: true,
   glassMigrated: true,
+  rarityMigrated: true,
   language: params.get("lang") ?? "en",
   showChances: true,
   // &marks=1: a few waystone mods marked, and a second profile.
@@ -196,10 +269,22 @@ const settings = {
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   currencyMulti: params.get("multi") === "1",
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "none" },
+  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "normal-magic" },
   chatCommands: params.get("chat") === "1",
   travelAccepted: 0,
+  tradeLogin: 0,
   playedCommand: params.get("played") === "1",
+  // &own=1: chat commands of the user's own, ready, off and incomplete (&own=20: the most there can be).
+  customCommands: Array.from({ length: params.get("own") === "1" ? 4 : Number(params.get("own") ?? 0) }, (_, i) => {
+    const none = { code: "", vk: 0, modifiers: [], label: "Not set" };
+    const key = (n: number) => ({ code: `F${n}`, vk: 0x6f + n, modifiers: [], label: `F${n}` });
+    return [
+      { id: 1, text: "/kills", enabled: true, key: key(6), altKey: { code: "MouseBack", vk: 5, modifiers: ["Ctrl"], label: "Ctrl + Mouse back" } },
+      { id: 2, text: "/exit", enabled: false, key: key(7), altKey: none },
+      { id: 3, text: "thanks", enabled: true, key: key(8), altKey: none },
+      { id: 4, text: "/passives", enabled: true, key: { code: "KeyK", vk: 0x4b, modifiers: [], label: "K" }, altKey: key(5) },
+    ][i] ?? { id: i + 1, text: "", enabled: true, key: none, altKey: none };
+  }),
   altShortcuts: Object.fromEntries(
     ["modCheck", "modCheckSticky", "screenRead", "tradeSearch", "tradeSite", "compare", "hideout", "keepOpen", "closeOverlay", "showWindow", "notepad", "advancedCrafting", "advancedTrading"].map((k) => [
       k,
@@ -222,7 +307,7 @@ mockWindows(view === "overlay" ? "overlay" : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
-let travel = { on: !!params.get("travel"), login: params.get("travel") === "login" };
+let travel = { on: ["on", "login"].includes(params.get("travel") ?? ""), login: ["login", "saved"].includes(params.get("travel") ?? ""), state: params.get("login") ?? "unknown" };
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -230,7 +315,9 @@ mockIPC(
         return settings;
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
-        return Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+        Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+        void emit("settings-changed", structuredClone(settings));
+        return structuredClone(settings);
       case "saved_list":
         return { entries: saved.filter((e) => e.kind === (args as { kind: string }).kind).map(({ data: _data, ...e }) => e), unreadable: 0, source: "saved" };
       case "saved_get":
@@ -260,11 +347,12 @@ mockIPC(
         // Prices in divines (sample values).
         return {
           items: [
-            { id: "divine", name: "Divine Orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
+            { id: "divine", name: "Divine Orb", detailsId: "divine-orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
             { id: "greater-chaos", name: "Greater Chaos Orb" }, { id: "annul", name: "Orb of Annulment" },
-            { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy" },
+            { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy", detailsId: "orb-of-alchemy" },
             // The Potent ones without a price, on purpose.
             ...EMOTIONS.map((name) => ({ id: name, name })),
+            ...stashNames.map((name) => ({ id: name, name })),
           ],
           lines: [
             { id: "divine", primaryValue: 1, volumePrimaryValue: 4.8, sparkline: { totalChange: 12.4, data: [0, 1.5, 3, 2.2, 6, 9.1, 12.4] } },
@@ -272,20 +360,38 @@ mockIPC(
             { id: "greater-chaos", primaryValue: 0.21 }, { id: "annul", primaryValue: 0.12 },
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
             ...EMOTIONS.map((id, i) => ({ id, primaryValue: 0.002 * (i + 1) ** 2 })),
+            ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),
           ],
         };
-      // &travel=on|login: turned on, without or with a (made up) login.
+      // poe.ninja's answer of 27 December 2026. &pairs=same|few|none: the same once rounded, hardly traded, no answer.
+      case "price_details": {
+        const kind = params.get("pairs");
+        if (kind === "none") throw new Error("no answer");
+        const volume = kind === "few" ? 0.004 : 1;
+        return {
+          core: { primary: "divine", rates: kind === "same" ? { exalted: 500, chaos: 25 } : { exalted: 376.8, chaos: 25.13 } },
+          pairs: (args as { id: string }).id === "divine-orb" ? [
+            { id: "exalted", rate: 376.8, volumePrimaryValue: 13796 * volume },
+            { id: "chaos", rate: 25.1, volumePrimaryValue: 9210 * volume },
+          ] : [
+            { id: "divine", rate: kind === "same" ? 0.004 : 0.004003, volumePrimaryValue: 442.8 * volume },
+            { id: "exalted", rate: kind === "same" ? 2 : 1.5, volumePrimaryValue: kind === "thin" ? 4 : 142.3 * volume },
+            { id: "chaos", rate: kind === "same" ? 0.1 : 0.08829, volumePrimaryValue: 428.2 * volume },
+          ],
+        };
+      }
+      // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused.
       case "travel_status":
         return travel;
       case "travel_turn_on":
-        travel = { on: true, login: false };
+        travel = { ...travel, on: true };
         return travel;
       case "travel_turn_off":
-        travel = { on: false, login: false };
+        travel = { ...travel, on: false };
         return travel;
       case "travel_sign_in":
       case "travel_sign_out":
-        travel = { on: true, login: cmd === "travel_sign_in" };
+        travel = { on: cmd === "travel_sign_in" && travel.on, login: cmd === "travel_sign_in", state: "unknown" };
         return travel;
       case "trade_travel":
         // &refuse=…: the error of the app.
@@ -310,6 +416,11 @@ mockIPC(
           ),
         };
       case "trade_search":
+        // &wait=…: the trade site asks to wait. &age=…: the same search, reused (Refresh sends it).
+        if (params.get("wait")) throw `wait:${params.get("wait")}`;
+        // &none=1: nothing listed.
+        if (params.get("none")) return { id: "demo", total: 0, result: [] };
+        if (params.get("age") && !(args as { fresh: boolean }).fresh) return { id: "demo", total: 1234, result: Array.from({ length: 30 }, (_, i) => `l${i}`), age: Number(params.get("age")) };
         return { id: "demo", total: 1234, result: Array.from({ length: 30 }, (_, i) => `l${i}`) };
       case "trade_fetch":
         return (args as { ids: string[] }).ids.map((id, i) => ({
@@ -325,18 +436,22 @@ mockIPC(
             ilvl: 80,
             name: ["Eagle Core", "Storm Bolt", "Dread Thirst"][i % 3],
             typeLine: "Siege Crossbow",
+            baseType: "Siege Crossbow",
+            rarity: "Rare",
             properties: [
               { name: "[Crossbow]", values: [] },
               { name: "[Quality]", values: [["+20%", 1]] },
               { name: "[Physical] Damage", values: [["48-191", 1]] },
+              { name: "[Critical|Critical Hit] Chance", values: [["5.00%", 0]] },
               { name: "Attacks per Second", values: [["1.65", 0]] },
             ],
+            extended: { pdps: 210 - 4 * i, edps: 0 },
             implicitMods: ["Grenade Skills have +1 Cooldown Use"],
             explicitMods: [
-              { description: "Adds 18 to 31 [Physical] Damage", mods: [{ tier: "P3" }] },
-              { description: "Leeches 5.49% of [Physical] Damage as Mana", mods: [{ tier: "S4" }] },
-              { description: "Gain 35 Mana per enemy killed", mods: [{ tier: "S2" }] },
-              { description: "+30% to [Fire] Resistance", mods: [{ tier: `S${(i % 6) + 1}` }] },
+              { description: `Adds ${18 + (9 - i)} to ${31 + 2 * (9 - i)} [Physical] Damage`, hash: "stat.explicit.stat_1940865751", mods: [{ tier: "P3" }] },
+              { description: "Leeches 5.49% of [Physical] Damage as Mana", hash: "stat.explicit.stat_669069897", mods: [{ tier: "S4" }] },
+              { description: "Gain 35 Mana per enemy killed", hash: "stat.explicit.stat_1368271171", mods: [{ tier: "S2" }] },
+              { description: "+30% to [Fire] Resistance", hash: "stat.explicit.stat_3372524247", mods: [{ tier: `S${(i % 6) + 1}` }] },
             ],
           },
         }));
@@ -346,12 +461,15 @@ mockIPC(
           text: params.get("note") ?? "poison nodes",
           details: { mode: "text", lines: [], title: "", showTitle: false, appearance: { pinned: true, font: "sans-serif", size: 20, color: "#e8e2d0", background: 0.8, x: 100, y: 200, width: 320, height: 180 } },
           unlocked: params.get("locked") !== "1",
+          language: settings.language,
         };
       case "move_note":
       case "resize_note":
       case "edit_note":
         ((window as unknown as { noteCalls?: unknown[] }).noteCalls ??= []).push({ cmd, ...(args as object) });
         return null;
+      case "screen_read_stash":
+        return stashPixels;
       case "show_labels":
         return emit("labels", args);
       case "overlay_max_height":
@@ -406,6 +524,25 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     else await emit("item-copy", { status: "copied", text: itemText, trade: (params.get("trade") as "panel" | null) ?? undefined });
     await wait(200);
     if (view === "overlay") (document.querySelector(".currency-toggle") as HTMLElement | null)?.click();
+  }
+  // &stash=<image of your own, in private/>: a screen read of the game's Currency tab, over that image
+  // (its left part, the whole height of the game window).
+  if (params.get("stash")) {
+    const picture = new Image();
+    picture.src = params.get("stash")!;
+    await picture.decode();
+    const { naturalWidth, naturalHeight } = picture;
+    const width = Math.min(naturalWidth, Math.floor(naturalHeight * 0.65)), height = Math.floor(naturalHeight * 0.75);
+    const canvas = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d")!;
+    canvas.drawImage(picture, 0, 0);
+    const { data } = canvas.getImageData(0, 0, width, height);
+    for (let i = 0; i < data.length; i += 4) [data[i], data[i + 2]] = [data[i + 2]!, data[i]!];
+    stashPixels = data.buffer;
+    document.body.replaceChildren(Object.assign(picture, { style: `position:absolute;left:0;top:0;width:${naturalWidth / devicePixelRatio}px` }));
+    createApp(LabelsView).mount(document.body.appendChild(document.createElement("div")));
+    await wait(200);
+    await emit("screen-stash", { session: 1, window: "overlay", stash: { width, height, x: 0, y: 0, game: { width: Math.round((naturalHeight * 16) / 9), height: naturalHeight } } });
+    await emit("screen-read", { lines: [], error: null, window: "overlay", auto: false, session: 1 });
   }
   // &screen=well|options|none: a screen read at the Well of Souls (Cavalry Boots), its labels over
   // the page: with the item's tooltip, with the options only (item=none: not recognised), with

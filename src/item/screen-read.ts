@@ -11,11 +11,15 @@ export interface ScreenLine {
   y: number;
   width: number;
   height: number;
+  /** What the game shows, when `text` is its English version (screen-language.ts). */
+  shown?: string;
 }
 
 export interface ScreenMatch {
   /** The text as read (its lines joined). */
   text: string;
+  /** The game's own text, when it isn't in English. */
+  shown?: string;
   family: ModFamily;
   /** The tier the values read fall in; undefined when they fit none (a number misread). */
   tier?: ModTier;
@@ -34,7 +38,7 @@ export interface ScreenMatch {
 
 /** Numbers, with a "(min-max)" range or a "min-max" pair after them taken as part of them. */
 const NUMBER = /[+-]?\d+(?:[.,]\d+)?/g;
-const VALUE_GROUP = /[+-]?\(?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\)?/g;
+export const VALUE_GROUP = /[+-]?\(?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\)?/g;
 
 /** "(110-134)% increased Physical Damage" → "#% increased physical damage". */
 export function skeleton(text: string): string {
@@ -48,7 +52,7 @@ export function skeleton(text: string): string {
 }
 
 /** OCR slips in words: digits read for letters ("lncreased", "Physlcal", "0f"). */
-function cleanOcr(text: string): string {
+export function cleanOcr(text: string): string {
   return text
     .replace(/[|]/g, "l")
     .replace(/(?<=[A-Za-z])[0](?=[A-Za-z])|(?<=\b)0(?=[a-z])/g, "o")
@@ -159,7 +163,8 @@ export function matchScreen(lines: ScreenLine[], families: ModFamily[]): ScreenM
     const x = Math.min(...parts.map((p) => p.line.x));
     const right = Math.max(...parts.map((p) => p.line.x + p.line.width));
     const box = { x, y: parts[0].line.y, width: right - x, height: parts[0].line.height };
-    found.push({ text, family: best.family, score: best.score, ...box, ...tierOf(best.family, values(text)) });
+    const shown = parts.some((p) => p.line.shown) ? { shown: parts.map((p) => p.line.shown ?? p.text).join("\n") } : {};
+    found.push({ text, ...shown, family: best.family, score: best.score, ...box, ...tierOf(best.family, values(text)) });
   }
   return found;
 }

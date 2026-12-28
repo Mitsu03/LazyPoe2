@@ -6,6 +6,7 @@
 import { parseItem, type ParsedItem } from "./parser";
 import { desecratedMods, findBaseName, possibleMods, type ModData, type ModFamily } from "./possible-mods";
 import { poolKey, readBase } from "./screen-base";
+import { englishLines, screenLanguage, type ScreenLanguage } from "./screen-language";
 import { matchScreen, skeleton, tierOf, values, type ScreenLine, type ScreenMatch } from "./screen-read";
 
 /** The item the tiers are for. */
@@ -124,10 +125,13 @@ function commonTier(match: ScreenMatch, data: ModData): TierMatch {
   };
 }
 
-/** The modifiers read on screen with their tiers, and the item these are for. */
-export function readTiers(checked: ParsedItem | null, lines: ScreenLine[], data: ModData): { target: ScreenTarget; matches: TierMatch[] } {
+/** The modifiers read on screen with their tiers, the item these are for and the game's language. */
+export function readTiers(checked: ParsedItem | null, lines: ScreenLine[], data: ModData): { target: ScreenTarget; matches: TierMatch[]; language: ScreenLanguage } {
   const target = screenTarget(checked, lines, data);
-  const found = matchScreen(lines, targetFamilies(target, data));
+  const families = targetFamilies(target, data);
+  const language = screenLanguage(lines, data);
+  const read = language === "en" ? lines : englishLines(lines, language, data, families);
+  const found = matchScreen(read, families);
   const matches = found.map((m): TierMatch => (target.base ? { ...m, of: m.family.allTiers.length || m.family.tiers.length } : commonTier(m, data)));
-  return { target, matches };
+  return { target, matches, language };
 }

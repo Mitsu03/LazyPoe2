@@ -1,0 +1,8 @@
+Item Class: Stackable Currency
+Rarity: Currency
+Exalted Orb
+--------
+Stack Size: 20/20
+--------
+Augments a Rare item with a new random modifier
+--------

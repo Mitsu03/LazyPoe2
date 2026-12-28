@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { language, t, type Language } from "../i18n";
-import { languageSwitched } from "../spanish-note";
-defineProps<{ compact?: boolean }>();
+import { isBetaLanguage, language, LANGUAGES, t, type Language } from "../i18n";
+import LanguageFlag from "./LanguageFlag.vue";
+import BetaLanguageNote from "./BetaLanguageNote.vue";
+import { languageSwitched, spanishNoteOpen } from "../spanish-note";
+// compact: the title bar's, whose menu shows the note about a language in beta. In the options, it is on the page.
+const props = defineProps<{ compact?: boolean }>();
 const chosen = ref<Settings['language']>('auto');
 const open = ref(false);
 const busy = ref(false);
@@ -12,12 +15,24 @@ const failed = ref(false);
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
 const flags = ref<HTMLButtonElement[]>([]);
-const names = { en: 'English', fr: 'Français', es: 'Español' };
-const languages: Language[] = ['en', 'fr', 'es'];
+const languages = Object.keys(LANGUAGES) as Language[];
+const menu = ref<HTMLElement>();
+/** How far the menu moves left to stay in a narrow window, in pixels. */
+const shift = ref(0);
+watch([open, language], async () => {
+  shift.value = 0;
+  await nextTick();
+  if (menu.value) shift.value = Math.max(0, Math.ceil(menu.value.getBoundingClientRect().right + 8 - window.innerWidth));
+}, { flush: "post" });
 let unlisten: UnlistenFn | undefined;
 let disposed = false;
 function close(focus = false) { open.value = false; if (focus) trigger.value?.focus(); }
-function outside(event: PointerEvent) { if (!root.value?.contains(event.target as Node)) close(); }
+/** Something else was clicked or reached: not while the note about Spanish is over the window. */
+function left(target: EventTarget | null) { if (!spanishNoteOpen.value && !root.value?.contains(target as Node)) close(); }
+const outside = (event: PointerEvent) => left(event.target);
+/** No other element has the focus: a click on the note's text, not a way out. The window itself: inactive. */
+const focusLeft = (event: FocusEvent) => { if (event.relatedTarget) left(event.relatedTarget); };
+const inactive = () => left(null);
 async function toggle() { open.value = !open.value; if (open.value) { await nextTick(); flags.value[0]?.focus(); } }
 function navigate(event: KeyboardEvent) {
   if (event.key === 'Escape') { event.preventDefault(); close(true); }
@@ -31,11 +46,12 @@ function navigate(event: KeyboardEvent) {
 }
 onMounted(async () => {
   document.addEventListener('pointerdown', outside);
+  window.addEventListener('blur', inactive);
   chosen.value = (await getSettings()).language;
   const release = await listen<Settings>('settings-changed', ({payload}) => { chosen.value = payload.language; });
   if (disposed) release(); else unlisten = release;
 });
-onUnmounted(() => { disposed = true; unlisten?.(); document.removeEventListener('pointerdown', outside); });
+onUnmounted(() => { disposed = true; unlisten?.(); document.removeEventListener('pointerdown', outside); window.removeEventListener('blur', inactive); });
 async function change(value: Language) {
   if (busy.value) return;
   busy.value = true; failed.value = false;
@@ -44,20 +60,27 @@ async function change(value: Language) {
     const updated = await saveSettings({language: value});
     chosen.value = updated.language;
     languageSwitched(before, updated.language);
-    close(true);
+    // The menu stays open on the note: what the user just chose is in beta.
+    if (props.compact && isBetaLanguage(value)) trigger.value?.focus();
+    else close(true);
   } catch { failed.value = true; }
   finally { busy.value = false; }
 }
 </script>
 <template>
-  <div ref="root" class="language-picker" :class="{compact}" @keydown="navigate" @focusout="event => { if (!root?.contains(event.relatedTarget as Node)) close(); }">
-    <button ref="trigger" type="button" class="flag" :aria-label="t('Language') + ': ' + names[language]" aria-haspopup="true" :aria-expanded="open" @click="toggle">
-      <svg aria-hidden="true" viewBox="0 0 30 20"><template v-if="language === 'fr'"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#2449a4" d="M0 0h10v20H0z"/><path fill="#da2938" d="M20 0h10v20H20z"/></template><template v-else-if="language === 'es'"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></template><template v-else><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b22234" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#3c3b6e" d="M0 0h13v10.77H0z"/><path fill="#fff" d="m2 2 .4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM6 2l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM10 2l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM4 6l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM8 6l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1z"/></template></svg>
+  <div ref="root" class="language-picker" :class="{compact}" @keydown="navigate" @focusout="focusLeft">
+    <button ref="trigger" type="button" class="flag" :aria-label="t('Language') + ': ' + LANGUAGES[language]" aria-haspopup="true" :aria-expanded="open" @click="toggle">
+      <LanguageFlag :code="language" />
     </button>
-    <div v-if="open" class="flags" :aria-label="t('Language')">
-      <button v-for="(code, index) in languages.filter(code => code !== language)" :key="code" :ref="el => { if (el) flags[index] = el as HTMLButtonElement; }" type="button" class="flag" :disabled="busy" :aria-label="names[code]" @click="change(code)">
-        <svg aria-hidden="true" viewBox="0 0 30 20"><template v-if="code === 'fr'"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#2449a4" d="M0 0h10v20H0z"/><path fill="#da2938" d="M20 0h10v20H20z"/></template><template v-else-if="code === 'es'"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></template><template v-else><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b22234" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#3c3b6e" d="M0 0h13v10.77H0z"/><path fill="#fff" d="M2 2h1v1H2zM6 2h1v1H6zM10 2h1v1h-1zM4 5h1v1H4zM8 5h1v1H8zM2 8h1v1H2zM6 8h1v1H6zM10 8h1v1h-1z"/></template></svg>
-      </button>
+    <span v-if="!compact && isBetaLanguage(language)" class="badge">{{ t("beta") }}</span>
+    <div v-if="open" ref="menu" class="menu" :style="{ left: -shift + 'px' }" :aria-label="t('Language')">
+      <div class="flags">
+        <button v-for="(code, index) in languages.filter(code => code !== language)" :key="code" :ref="el => { if (el) flags[index] = el as HTMLButtonElement; }" type="button" class="flag" :disabled="busy" :aria-label="LANGUAGES[code]" :title="LANGUAGES[code]" @click="change(code)">
+          <LanguageFlag :code="code" />
+          <span v-if="isBetaLanguage(code)" class="badge">{{ t("beta") }}</span>
+        </button>
+      </div>
+      <BetaLanguageNote v-if="compact" />
     </div>
     <span v-if="failed" class="error" role="alert">!</span>
   </div>
@@ -65,7 +88,10 @@ async function change(value: Language) {
 <style scoped>
 .language-picker { position: relative; display: inline-flex; align-items: center; }
 .flag { display: flex; padding: 0.3em; background: transparent; }
-svg { display: block; width: 24px; height: 16px; border-radius: 2px; }
-.flags { position: absolute; top: 100%; left: 0; z-index: 100; display: flex; gap: 0.3em; padding: 0.35em; background: var(--raised); border: 1px solid var(--line2); border-radius: 9px; }
+.menu { position: absolute; top: 100%; z-index: 100; width: max-content; padding: 0.35em; background: var(--raised); border: 1px solid var(--line2); border-radius: 9px; }
+.flags { display: flex; align-items: flex-start; gap: 0.3em; }
+.flags .flag { flex-direction: column; align-items: center; gap: 0.25em; }
+.badge::first-letter { text-transform: uppercase; }
+.menu .beta-language { width: 24em; margin-top: 0.35em; }
 .error { color: var(--bad); font-weight: 800; }
 </style>

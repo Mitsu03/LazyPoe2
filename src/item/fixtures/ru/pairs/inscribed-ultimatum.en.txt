@@ -1,0 +1,10 @@
+Item Class: Inscribed Ultimatum
+Rarity: Currency
+Inscribed Ultimatum
+--------
+Number of Trials: 80
+: 10
+--------
+Item Level: 80
+--------
+--------

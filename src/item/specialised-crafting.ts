@@ -1,9 +1,10 @@
+import { everyWord, firstMatch } from "./game-words";
 import type { ParsedItem } from "./parser";
 export const SPECIALISED_CURRENCIES=["Blazing Flux","Chilling Flux","Crackling Flux","Void Flux","Architect's Orb","Crystallised Corruption","Core Destabiliser","Vaal Cultivation Orb","Vaal Siphoner","Yaomac's Orb of Sacrifice","Kopec's Orb of Sacrifice","Kamasa's Orb of Sacrifice","Yugul's Orb of Sacrifice","Mirror of Kalandra","Hinekora's Lock","Orb of Extraction"];
 /** The resistance each Flux gives. */
 export const RESISTANCE_FLUXES:Record<string,"Fire"|"Cold"|"Lightning"|"Chaos">={"Blazing Flux":"Fire","Chilling Flux":"Cold","Crackling Flux":"Lightning","Void Flux":"Chaos"};
-/** The simple resistance lines, in the official texts of the three languages. */
-const RESISTANCE_LINES:[string,RegExp][]=[["Fire",/^(?:to Fire Resistance|à la R[ée]sistance au feu|a la resistencia al fuego)$/i],["Cold",/^(?:to Cold Resistance|à la R[ée]sistance au froid|a la resistencia al hielo)$/i],["Lightning",/^(?:to Lightning Resistance|à la R[ée]sistance à la foudre|a la resistencia al rayo)$/i]];
+/** The simple resistance lines, in the official texts of the game's languages. */
+const RESISTANCE_LINES:[string,RegExp[]][]=[["Fire",everyWord(w=>w.resistances.fire)],["Cold",everyWord(w=>w.resistances.cold)],["Lightning",everyWord(w=>w.resistances.lightning)]];
 export interface SpecialResult { eligible:boolean|null;effect:string;limit:string;mayDestroy?:boolean;nextMirrored?:boolean;pendingKills?:boolean;foreseen?:boolean;removesOneModifier?:boolean;destroysInput?:boolean }
 const armour=["Body Armour","Helmet","Gloves","Boots","TowerShield","Targe","CrestShield","Buckler","Focus"];
 const weapons=["One Hand Sword","Two Hand Sword","One Hand Axe","Two Hand Axe","One Hand Mace","Two Hand Mace","Claw","Dagger","Spear","Flail","Warstaff","Talisman","Bow","Crossbow","TrapTool","Wand","Staff","Sceptre"];
@@ -18,8 +19,8 @@ export function specialisedPreview(item:ParsedItem,cls:string|undefined,name:str
   const target=RESISTANCE_FLUXES[name];
   const branches=item.mods.flatMap((mod,index)=>{
    if(!["prefix","suffix"].includes(mod.kind)||mod.qualifier?.includes("Fractured")||mod.lines.length!==1)return [];
-   const text=/^\+\(?\d+(?:-\d+\))?(?:\([^)]*\))? ?% (.+)$/.exec(mod.lines[0])?.[1];
-   const found=text && RESISTANCE_LINES.find(([,re])=>re.test(text))?.[0];
+   const text=/^\+\(?\d+(?:-\d+\))?(?:\([^)]*\))? ?% ?(.+)$/.exec(mod.lines[0])?.[1] ?? mod.lines[0]; // Korean writes the number last.
+   const found=text && RESISTANCE_LINES.find(([,all])=>firstMatch(all,text))?.[0];
    return found && found!==target ? [`Modifier ${index+1}: ${found} Resistance → equivalent ${target} Resistance`] : [];
   });
   if(!branches.length)return {eligible:null,effect:`Transforms an eligible resistance modifier to ${target} Resistance.`,limit:"No simple eligible explicit elemental-resistance modifier was recognised. Hybrid and special modifiers are not inferred from matching words."};
