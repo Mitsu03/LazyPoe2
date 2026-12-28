@@ -1,73 +1,67 @@
-# Price check of exceptional crafting bases
+# Uniques: Affinities and other random lines can be searched
 
-## LazyPoe2 0.3.51 — English
+## LazyPoe2 0.3.52 — English
 
 > ⚠ **Spanish, Russian, Korean and Traditional Chinese — Beta: translated by AI. The developer doesn't speak these languages, so mistakes are likely. Please report them!**
 > Report a mistake: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Price check of a normal or magic item you can still craft: its item level is now ticked at first, with the item’s own level as the minimum. This goes for weapons, armour, jewellery, quivers, flasks, charms and relics.
-- An exceptional base (quality above the usual maximum, or more sockets than its type usually has) has that ticked too, and is marked “exceptional”. Rare, unique, corrupted, mirrored and sanctified items only get the mark.
-- When nothing is listed, the price check shows the filters it searched with and suggests unticking or lowering one. It doesn’t send another search by itself.
-- Thank you to the player from the community who suggested it!
+- Fixed: the price check now knows the “Grants … Affinity” lines of Pale Sovereign's Demand. They are ticked at first and searched the way the trade site expects: all 97 Affinities it lists, alone or together.
+- The same goes for the other lines drawn from a list: keystones, “Passives in Radius of …”, “Legacy of …”, ring sizes and “Allocates …”. The value of “+# to Level of all … Skills” is searched too.
+- The mod check, the comparisons and Advanced Trading read these lines too.
 
 Windows Defender may flag unsigned installers. No blanket false-positive guarantee is made; verify the downloaded file and detection before deciding to run it. Updater signing is separate from Windows Authenticode.
 
-## LazyPoe2 0.3.51 — 🇫🇷 Français
+## LazyPoe2 0.3.52 — 🇫🇷 Français
 
-**Le prix des bases d’artisanat exceptionnelles**
+**Uniques : les Affinités et autres lignes tirées au hasard peuvent être cherchées**
 
 > ⚠ **Espagnol, russe, coréen et chinois traditionnel — Bêta : traduit par une IA. Le développeur ne parle pas ces langues : des erreurs sont probables. Merci de les signaler !**
 > Signaler une erreur : [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Prix d’un objet normal ou magique que vous pouvez encore fabriquer : son niveau d’objet est maintenant coché au départ, avec celui de l’objet comme minimum. Cela vaut pour les armes, armures, bijoux, carquois, flacons, charmes et reliques.
-- Une base exceptionnelle (qualité au-dessus du maximum habituel, ou plus de châsses que d’habitude pour son type) a aussi ce filtre coché, avec la mention « exceptionnel ». Les objets rares, uniques, corrompus, reflétés et sanctifiés ont seulement la mention.
-- Quand il n’y a aucune annonce, la recherche de prix affiche les filtres utilisés et conseille d’en décocher ou d’en baisser un. Elle n’envoie pas d’autre recherche d’elle-même.
-- Merci au membre de la communauté qui en a eu l’idée !
+- Corrigé : la recherche de prix reconnaît maintenant les lignes « Grants … Affinity » du Pale Sovereign's Demand. Elles sont cochées au départ et cherchées comme le site d’échange l’attend : les 97 Affinités de sa liste, seules ou ensemble.
+- Même correction pour les autres lignes tirées d’une liste : keystones, « Passives in Radius of … », « Legacy of … », tailles d’anneau et « Allocates … ». La valeur de « +# to Level of all … Skills » est cherchée aussi.
+- L’analyse des mods, les comparaisons et l’Échange avancé lisent aussi ces lignes.
 
-## LazyPoe2 0.3.51 — Español
+## LazyPoe2 0.3.52 — Español
 
-**Precio de las bases de fabricación excepcionales**
+**Únicos: ya se pueden buscar las Afinidades y otras líneas al azar**
 
 > ⚠ **Beta: traducido por IA. El desarrollador no habla este idioma, así que es probable que haya errores. ¡Por favor, avísele de ellos!**
 > Informar de un error: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Consulta de precio de un objeto normal o mágico que todavía puede fabricar: su nivel de objeto ahora está marcado al inicio, con el del propio objeto como mínimo. Se aplica a armas, armaduras, joyas, carcajes, frascos, viales y reliquias.
-- Una base excepcional (calidad por encima del máximo habitual, o más engarces de los que suele tener su tipo) también tiene ese filtro marcado, con la indicación «excepcional». Los objetos raros, únicos, corruptos, reflejados y santificados solo llevan la indicación.
-- Cuando no hay ningún anuncio, la consulta de precio muestra los filtros que usó y aconseja desmarcar o bajar uno. No envía otra búsqueda por su cuenta.
-- ¡Gracias a la persona de la comunidad que lo sugirió!
+- Corregido: la consulta de precio ya reconoce las líneas «Grants … Affinity» de Pale Sovereign's Demand. Están marcadas al inicio y se buscan como lo espera el sitio de comercio: las 97 Afinidades de su lista, solas o juntas.
+- Lo mismo vale para las demás líneas sacadas de una lista: keystones, «Passives in Radius of …», «Legacy of …», tamaños de anillo y «Allocates …». También se busca el valor de «+# to Level of all … Skills».
+- La revisión de mods, las comparaciones y el Comercio avanzado también leen estas líneas.
 
-## LazyPoe2 0.3.51 — Русский
+## LazyPoe2 0.3.52 — Русский
 
-**Цена исключительных основ для крафта**
+**Уникальные предметы: поиск по Affinity и другим случайным строкам**
 
 > ⚠ **Бета: переведено ИИ. Разработчик не говорит на этом языке, поэтому ошибки вероятны. Пожалуйста, сообщайте о них!**
 > Сообщить об ошибке: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- Проверка цены обычного или волшебного предмета, который ещё можно крафтить: уровень предмета теперь отмечен сразу, а минимум равен уровню самого предмета. Это касается оружия, брони, бижутерии, колчанов, флаконов, оберегов и реликвий.
-- У исключительной основы (качество выше обычного максимума или больше гнёзд, чем обычно у этого типа) этот фильтр тоже отмечен, и рядом стоит пометка «исключительное». У редких, уникальных, осквернённых, отражённых и освящённых предметов есть только пометка.
-- Когда предложений нет, проверка цены показывает использованные фильтры и советует снять или уменьшить один из них. Сама она другой поиск не отправляет.
-- Спасибо игроку из сообщества, который это предложил!
+- Исправлено: проверка цены теперь распознаёт строки «Дарует … Affinity» на Pale Sovereign's Demand. Они отмечены сразу, и поиск отправляется в том виде, которого ждёт сайт торговли: все 97 Affinity из его списка, по одной или вместе.
+- То же касается других строк, выбираемых из списка: ключевые умения (keystones), «Passives in Radius of …», «Legacy of …», размеры кольца и «Allocates …». Значение «+# to Level of all … Skills» тоже учитывается в поиске.
+- Проверка свойств, сравнения и расширенная торговля тоже распознают эти строки.
 
-## LazyPoe2 0.3.51 — 한국어
+## LazyPoe2 0.3.52 — 한국어
 
-**특출난 제작용 베이스의 가격 확인**
+**고유 아이템: 친화력 등 무작위로 정해지는 줄 검색 가능**
 
 > ⚠ **베타: AI가 번역했습니다. 개발자는 이 언어를 할 줄 모르므로 오류가 있을 가능성이 높습니다. 오류를 발견하면 꼭 알려 주세요!**
 > 오류 신고: [GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 아직 제작할 수 있는 일반 또는 마법 아이템의 가격 확인: 이제 아이템 레벨이 처음부터 선택되며, 그 아이템의 레벨이 최솟값이 됩니다. 무기, 방어구, 장신구, 화살통, 플라스크, 호신부, 유물에 적용됩니다.
-- 특출난 베이스(퀄리티가 일반적인 최대치보다 높거나 홈이 그 유형의 보통 개수보다 많은 아이템)는 해당 필터도 선택되고 "특출남" 표시가 붙습니다. 희귀, 고유, 타락, 복제, 축성 아이템에는 표시만 붙습니다.
-- 매물이 없으면 가격 확인에 사용한 필터를 보여 주고, 하나를 선택 해제하거나 낮추도록 안내합니다. 스스로 다른 검색을 보내지는 않습니다.
-- 이 아이디어를 제안해 주신 커뮤니티 플레이어분께 감사드립니다!
+- 수정: 이제 가격 확인이 Pale Sovereign's Demand의 “… 친화력 부여” 줄을 인식합니다. 처음부터 선택되며 거래소가 요구하는 형식으로 검색합니다. 거래소 목록에 있는 친화력 97개 모두, 하나만 또는 함께 검색할 수 있습니다.
+- 목록에서 정해지는 다른 줄도 마찬가지입니다: 키스톤, “Passives in Radius of …”, “Legacy of …”, 고리 크기, “Allocates …”. “+# to Level of all … Skills”의 수치도 함께 검색합니다.
+- 속성 확인, 비교, 고급 거래에서도 이 줄들을 인식합니다.
 
-## LazyPoe2 0.3.51 — 繁體中文
+## LazyPoe2 0.3.52 — 繁體中文
 
-**卓越製作基底的查價**
+**傳奇物品：親和與其他隨機選項的詞綴可以搜尋了**
 
 > ⚠ **測試版：由 AI 翻譯。開發者不會說這種語言，因此很可能有錯誤。發現錯誤請回報！**
 > 回報錯誤：[GitHub](https://github.com/andyanthoine/LazyPoe2/issues/new/choose) · [Discord](https://discord.gg/97XVhFRtr5)
 
-- 查詢仍可製作的普通或魔法物品價格時，現在會預先勾選物品等級，並以該物品自身的等級為下限。適用於武器、護甲、飾品、箭袋、藥劑、護符與聖物。
-- 卓越基底（品質高於一般上限，或插槽多於此類物品的一般數量）也會勾選該項篩選，並標示「卓越」。稀有、傳奇、已汙染、已複製與聖化物品只會顯示標示。
-- 沒有任何刊登時，查價會顯示所用的篩選條件，並建議取消勾選或調低其中一項。它不會自行再送出搜尋。
-- 感謝社群中提出這個構想的玩家！
+- 已修正：查價現在能辨識 Pale Sovereign's Demand 的「賦予…親和」詞綴。它們會預先勾選，並以交易網站要求的格式搜尋：網站列出的 97 種親和全部支援，單獨或一起搜尋皆可。
+- 其他從清單中抽出的詞綴也一併修正：核心天賦（keystones）、「Passives in Radius of …」、「Legacy of …」、環的大小以及「Allocates …」。「+# to Level of all … Skills」的數值現在也會納入搜尋。
+- 詞綴檢查、比較與進階交易也能辨識這些詞綴。
