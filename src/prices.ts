@@ -305,6 +305,14 @@ export function refreshPrices(settings: Settings["prices"] | undefined, force = 
   return loading;
 }
 
+/** The gem poe.ninja has a price for, in the league searched: Lineage Support Gems only. Another
+ *  gem can have the name of a rune ("Concussive Runes"), whose price isn't its own. */
+export function quotedGem(item: { gem?: unknown; baseType: string }, league: string): string | undefined {
+  const s = prices.snapshot;
+  if (!item.gem || !s || s.league !== league || !(s.values[item.baseType]! > 0)) return undefined;
+  return s.pages?.[item.baseType]?.startsWith(`${CATEGORY_PAGES.LineageSupportGems}/`) ? item.baseType : undefined;
+}
+
 /** The item's page on poe.ninja, in the prices' league (undefined: no known page). */
 export function ninjaUrl(name: string): string | undefined {
   const s = prices.snapshot;

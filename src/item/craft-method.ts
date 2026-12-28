@@ -4,10 +4,10 @@
 // the item alone says where the craft is, so an item already begun works too. No crafting rule is
 // written here: what a method can do, and its chances, come from the crafting engine (methodStatus).
 
-import { craftContext, craftMethods, familiesClash, methodStatus, type CraftContext } from "./craft-catalogue";
+import { craftContext, craftMethods, familiesClash, methodStatus, type CraftContext, type MethodStatus } from "./craft-catalogue";
 import {
-  acceptedTiers, atHighest, GOAL_SLOTS, goalChoices, goalProblems, orbLevel, readMods, said, SLOT_LABELS, tierInReach, wantedFamily,
-  type GoalSlot, type MethodGoal, type Said,
+  acceptedTiers, atHighest, GOAL_SLOTS, goalChoices, goalProblems, orbLevel, readMods, said, SLOT_LABELS, tierInReach, UNREAD, wantedFamily, withEssenceMods,
+  type GoalSlot, type MethodGoal, type Said, type WantedMod,
 } from "./craft-method-goal";
 import { boneFor, type CurrencyOutcome } from "./currency";
 import { isDesecrated, isFractured, isUnrevealed, maxAffixes, type ParsedItem } from "./parser";
@@ -17,15 +17,20 @@ import { currentRanges, type AffixKind, type ModData } from "./possible-mods";
 const say = (text: string) => text;
 const names = (slots: GoalSlot[]) => slots.map((s) => SLOT_LABELS[s]).join(", ");
 
-export interface PlanAction {
+/** An advice; `Slot`: what names a wanted modifier (Method 1: its slot in the goal). */
+export interface PlanAction<Slot = GoalSlot> {
   /** The method of Advanced Crafting to open, and the omens to turn on. */
   method: string;
   omens: string[];
   note?: Said;
   /** Wanted modifiers it can remove, out of how many; `chance`: of losing one, when the engine knows it. */
-  risk?: { slots: GoalSlot[]; of: number; chance?: number };
+  risk?: { slots: Slot[]; of: number; chance?: number };
   /** The game's rule isn't established. */
   unconfirmed?: Said;
+  /** How many of the material, when it isn't one. */
+  count?: number;
+  /** Only the reveal at the Well of Souls: the bone named isn't used. */
+  reveal?: boolean;
 }
 export interface MethodPlan {
   /** guide: something to do. done: the goal is reached. restart: this item can't get there. stuck: no advice. */
@@ -58,48 +63,59 @@ const LIGHT_FAILED = say("It can't remove another modifier. Check first that the
 const LOST_ONE = say("If a wanted modifier goes, the plan looks for it again. If it is BIG MOD 2, the craft goes back to step 7.");
 const FINAL_FREE = say("A free slot for FINAL MOD, and every other modifier untouched.");
 const LOCK_RESULT = say("FINAL MOD if it is offered. Otherwise the highest level T1 modifier you don't want: it is the lock.");
+const UNWANTED = say("The Fractured modifier isn't one you want, or its tier is too low.");
 const BIG_FIRST = say("BIG MOD 1 comes first: it is the one to fracture.");
 
 const LORD_OMENS: Record<string, string> = { Ulaman: "Omen of the Sovereign", Amanamu: "Omen of the Liege", Kurgal: "Omen of the Blackblooded" };
 /** The grades of an orb, best first. */
-const graded = (name: string) => [`Perfect ${name}`, `Greater ${name}`, name];
-const EXALTED = graded("Exalted Orb");
-const ANNUL = "Orb of Annulment";
-const LIGHT = "Omen of Light";
+export const graded = (name: string) => [`Perfect ${name}`, `Greater ${name}`, name];
+export const EXALTED = graded("Exalted Orb");
+export const ANNUL = "Orb of Annulment";
+export const LIGHT = "Omen of Light";
 const WHITTLING = "Omen of Whittling";
-const sideOmen = (kind: AffixKind, what: string) => `Omen of ${kind === "prefix" ? "Sinistral" : "Dextral"} ${what}`;
+export const sideOmen = (kind: AffixKind, what: string) => `Omen of ${kind === "prefix" ? "Sinistral" : "Dextral"} ${what}`;
 
-export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): MethodPlan {
-  const plan = (state: MethodPlan["state"], step: number, more: Partial<MethodPlan> = {}): MethodPlan => ({ state, step, got: {}, others: [], why: [], ...more });
-  const problems = goalProblems(goal, item, data);
-  if (problems.length) return plan("stuck", 1, { why: problems });
-  const choices = goalChoices(item, data)!;
+/** What the crafting engine says of a method, on the item or on another state of it. */
+export function craftEngine(data: ModData) {
   const methods = new Map(craftMethods(data).map((m) => [m.name, m]));
-
-  // --- What the engine says of a method, on the item or on the item without one modifier.
   const contexts = new Map<ParsedItem, CraftContext>();
   function contextOf(on: ParsedItem): CraftContext {
     let ctx = contexts.get(on);
     if (!ctx) contexts.set(on, (ctx = craftContext(on, data)));
     return ctx;
   }
-  function outcomeOf(on: ParsedItem, name: string, omens: string[] = []): CurrencyOutcome | undefined {
+  function statusOf(on: ParsedItem, name: string, omens: string[] = []): MethodStatus | undefined {
     const method = methods.get(name);
     if (!method) return undefined;
     const ctx = contextOf(on);
-    const status = methodStatus(method, { ...ctx, currency: { ...ctx.currency, omens } });
-    return status.state === "yes" ? status.outcome : undefined;
+    return methodStatus(method, { ...ctx, currency: { ...ctx.currency, omens } });
   }
+  function outcomeOf(on: ParsedItem, name: string, omens: string[] = []): CurrencyOutcome | undefined {
+    const status = statusOf(on, name, omens);
+    return status?.state === "yes" ? status.outcome : undefined;
+  }
+  return { contextOf, statusOf, outcomeOf };
+}
+/** Whether an outcome can add a modifier, at a tier accepted. */
+export const outcomeGives = (outcome: CurrencyOutcome | undefined, wanted: WantedMod) =>
+  !!(wanted.kind === "prefix" ? outcome?.prefixes : outcome?.suffixes)?.some((f) => f.type === wanted.type && f.tiers.some((x) => x.tier <= wanted.tier));
+
+export function planMethod(copied: ParsedItem, goal: MethodGoal, data: ModData): MethodPlan {
+  const item = withEssenceMods(copied, data);
+  const plan = (state: MethodPlan["state"], step: number, more: Partial<MethodPlan> = {}): MethodPlan => ({ state, step, got: {}, others: [], why: [], ...more });
+  const problems = goalProblems(goal, item, data);
+  if (problems.some((p) => !p.fixed)) return plan("stuck", 1, { why: problems });
+  const choices = goalChoices(item, data)!;
+
+  // --- What the engine says of a method, on the item or on the item without one modifier.
+  const { contextOf, outcomeOf } = craftEngine(data);
   const fewer = new Map<number, ParsedItem>();
   function without(index: number): ParsedItem {
     let left = fewer.get(index);
     if (!left) fewer.set(index, (left = { ...item, mods: item.mods.filter((_, i) => i !== index) }));
     return left;
   }
-  const gives = (outcome: CurrencyOutcome | undefined, slot: GoalSlot) => {
-    const wanted = goal[slot]!;
-    return !!(wanted.kind === "prefix" ? outcome?.prefixes : outcome?.suffixes)?.some((f) => f.type === wanted.type && f.tiers.some((x) => x.tier <= wanted.tier));
-  };
+  const gives = (outcome: CurrencyOutcome | undefined, slot: GoalSlot) => outcomeGives(outcome, goal[slot]!);
   /** The highest grade that can give the most of these modifiers; undefined when none gives any. */
   function best(list: string[], slots: GoalSlot[], omens: string[] = [], on: ParsedItem[] = [item]): string | undefined {
     const scores = list.map((name) => slots.filter((s) => on.some((x) => gives(outcomeOf(x, name, omens), s))).length);
@@ -123,8 +139,12 @@ export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): M
   const slotAt = (index: number) => chosen.find((s) => got[s] === index);
   const slotsAt = (indexes: number[]) => indexes.flatMap((i) => slotAt(i) ?? []);
   const unmet = chosen.filter((s) => got[s] === undefined);
+  /** LazyPoe2 can't tell whether they are one of those missing: never said to be wanted or not. */
+  const unread = mods.filter((m) => slotAt(m.index) === undefined && !isUnrevealed(item.mods[m.index]!)
+    && unmet.some((s) => goal[s]!.kind === m.kind && (!m.family || (m.family === goal[s]!.type && m.tier === undefined && !item.mods[m.index]!.name)))).map((m) => m.index);
+  const doubts = unread.length ? [said(UNREAD, { n: unread.length })] : [];
   /** Neither wanted nor Fractured. */
-  const junk = mods.map((m) => m.index).filter((i) => !slotAt(i) && !isFractured(item.mods[i]!));
+  const junk = mods.map((m) => m.index).filter((i) => !slotAt(i) && !unread.includes(i) && !isFractured(item.mods[i]!));
   const fractured = mods.map((m) => m.index).filter((i) => isFractured(item.mods[i]!));
   const unrevealed = junk.some((i) => isUnrevealed(item.mods[i]!));
   const desecrated = junk.find((i) => isDesecrated(item.mods[i]!) && !isUnrevealed(item.mods[i]!));
@@ -136,8 +156,8 @@ export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): M
     const chance = outcome?.removeChance;
     return { method, omens, ...(slots.length ? { risk: { slots, of: outcome!.removable!.length, chance: chance === undefined ? undefined : Math.min(1, chance * slots.length) } } : {}), ...more };
   }
-  const guide = (step: number, action: PlanAction, more: Partial<MethodPlan>): MethodPlan => plan("guide", step, { got, action, ...more });
-  const stuck = (step: number): MethodPlan => plan("stuck", step, { got, why: [said(say("Method 1 has no safe advice for the item as it is now. Go on by hand below: the plan follows as soon as the item changes."))] });
+  const guide = (step: number, action: PlanAction, more: Partial<MethodPlan>): MethodPlan => plan("guide", step, { got, action, ...more, why: [...doubts, ...(more.why ?? [])] });
+  const stuck = (step: number): MethodPlan => plan("stuck", step, { got, why: [...doubts, said(say("Method 1 has no safe advice for the item as it is now. Go on by hand below: the plan follows as soon as the item changes."))] });
   const hasLight = !!outcomeOf(item, ANNUL, [LIGHT]);
   /** The one removal that can't cost anything else. */
   const light = (step: number, why: Said[], expected: Said) => guide(step, act(ANNUL, [LIGHT]), { why, expected, failed: said(LIGHT_FAILED) });
@@ -148,6 +168,11 @@ export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): M
     if (junk.length) why.push(said(say("Other modifiers are left on the item. They aren't part of your goal, and removing one at random could cost a wanted one.")));
     return plan("done", 12, { got, why, others: desecrated !== undefined && hasLight ? [act(ANNUL, [LIGHT], { note: said(say("Optional: removes the Desecrated modifier left, and nothing else.")) })] : [] });
   }
+
+  const lost = fractured.filter((i) => !slotAt(i));
+  const restart = (why: Said): MethodPlan => plan("restart", 1, { got, why: [why, said(say("A Fractured modifier can't be removed: start again with another base."))] });
+  if (problems.length) return restart(said(UNWANTED));
+  if (lost.some((i) => unread.includes(i))) return stuck(1);
 
   /** Before the fracture only: a Divine Orb leaves Fractured values. */
   function divine(): PlanAction | undefined {
@@ -303,8 +328,6 @@ export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): M
   }
 
   const missing = unmet.filter((s) => s !== "final");
-  const lost = fractured.filter((i) => !slotAt(i));
-  const restart = (why: Said): MethodPlan => plan("restart", 1, { got, why: [why, said(say("A Fractured modifier can't be removed: start again with another base."))] });
 
   // --- Step 11: only FINAL MOD is missing.
   if (!missing.length) {
@@ -326,7 +349,7 @@ export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): M
     });
   }
 
-  if (lost.length) return restart(said(say("The Fractured modifier isn't one you want, or its tier is too low.")));
+  if (lost.length) return restart(said(UNWANTED));
 
   // --- Steps 2, 3 and 5: nothing is Fractured yet.
   if (!fractured.length) {
@@ -379,7 +402,7 @@ export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): M
   const pivots = missing.filter((s) => s === "big1" || s === "big2");
   if (pivots.length) {
     const kept = chosen.filter((s) => got[s] !== undefined && !fractured.includes(got[s]!));
-    if (junk.length && !kept.length) {
+    if (junk.length && !kept.length && !unread.length) {
       const chaos = best(EXALTED, pivots, [], junk.map(without))?.replace("Exalted", "Chaos");
       const many = junk.length > 1;
       return guide(many ? 6 : 7, act(ANNUL), {
@@ -391,7 +414,7 @@ export function planMethod(item: ParsedItem, goal: MethodGoal, data: ModData): M
         failed: said(say("Nothing you want can be removed here.")),
       });
     }
-    return seek(pivots, 7, [...anchor, kept.length
+    return seek(pivots, 7, unread.length && !kept.length ? anchor : [...anchor, kept.length
       ? said(say("Already on the item: {slots}. The plan avoids emptying the item, which could remove it."), { slots: names(kept) })
       : said(say("The second BIG MOD comes before the others, while nothing else can be lost."))]);
   }

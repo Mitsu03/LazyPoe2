@@ -4,7 +4,9 @@ import { type Component } from "vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
 import { click, createViewApp, enter, ViewNode } from "./view-nodes";
 import { language } from "../i18n";
+import { keepGoal } from "../item/craft-method-goal";
 import { parseItem } from "../item/parser";
+import { modData } from "../mod-data";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 
 vi.hoisted(() => {
@@ -65,4 +67,47 @@ it("guides from the goal chosen, opens the step with its omens, and follows the 
     again.close();
   }
   language.value = "en";
+});
+
+it("offers only what keeps the goal possible, says why, and lets every slot be changed or emptied", async () => {
+  const { root, problems, close } = open(rareGloves.replace('{ Prefix Modifier "Unreal"', '{ Fractured Prefix Modifier "Unreal"'));
+  // The goal of the test before is kept: it is the same item.
+  await click(root.all("div", "guide")[0]!.all("button").find((b) => b.text === "Forget it")!);
+  const option = (slot: number, value: string) => family(root, slot).all("option").find((o) => o.props.value === value)!;
+  const FIRE = "suffix:FireResistance", COLD = "suffix:ColdResistance", ES = "prefix:LocalEvasionAndEnergyShield";
+  expect(option(1, FIRE).props.disabled).toBe(false);
+  await enter(family(root, 0), FIRE);
+  expect([option(0, FIRE).props.disabled, option(1, FIRE).props.disabled]).toEqual([false, true]);
+  expect(option(1, FIRE).text).toContain("— Already BIG MOD 1");
+  // Another choice, then none: the other lists are free again at once.
+  await enter(family(root, 0), COLD);
+  expect([option(1, FIRE).props.disabled, option(1, COLD).props.disabled]).toEqual([false, true]);
+  await enter(family(root, 0), "");
+  expect([family(root, 0).props.value, option(1, COLD).props.disabled]).toEqual(["", false]);
+  // The Fractured modifier is T2 here: T1 alone can't be asked for.
+  await enter(family(root, 0), ES);
+  const tiers = root.all("div", "slot")[0]!.all("select", "worst")[0]!;
+  expect([tiers.props.value, tiers.all("option")[0]!.props.disabled]).toEqual(["2", true]);
+  expect(tiers.all("option")[0]!.text).toContain("Fractured one is T2");
+  expect(problems).toEqual([]);
+  close();
+});
+
+it("shows a kept goal its item can't have any more at the slot concerned, to be corrected", async () => {
+  const item = parseItem(rareGloves)!;
+  keepGoal(item, { big1: { kind: "prefix", type: "LocalPhysicalDamagePercent", tier: 1 }, big2: { kind: "suffix", type: "FireResistance", tier: 5 }, nice3: { kind: "suffix", type: "FireResistance", tier: 5 } }, modData);
+  const root = new ViewNode("root");
+  const app = createViewApp(AdvancedCrafting as Component, { item, units: ["exalted"], showChances: true });
+  app.mount(root);
+  const slot = (n: number) => root.all("div", "slot")[n]!;
+  expect(root.all("ul", "wanted")).toHaveLength(0); // no plan
+  expect(slot(0).text).toContain("Not on this base");
+  expect(slot(2).text).toContain("Already BIG MOD 2");
+  // What was chosen is still shown.
+  expect(family(root, 0).all("option").find((o) => o.props.value === family(root, 0).props.value)!.text).toContain("Physical Damage");
+  await enter(family(root, 0), "prefix:LocalEvasionAndEnergyShield");
+  await enter(family(root, 2), "");
+  await click(root.all("div", "guide")[0]!.all("button", "apply")[0]!);
+  expect(root.all("ul", "wanted")).toHaveLength(1);
+  app.unmount();
 });

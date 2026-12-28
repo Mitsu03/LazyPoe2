@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import AppIcon from "./AppIcon.vue";
 import { tierClass } from "../glass";
 import CraftMethodPlan from "./CraftMethodPlan.vue";
+import CraftRecipePlan from "./CraftRecipePlan.vue";
 import InstilPicker from "./InstilPicker.vue";
 import { modData } from "../mod-data";
 import { gameName, itemModText, language, t } from "../i18n";
@@ -363,7 +364,10 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
     <p v-if="ctx.blocked" class="warn note-warn">{{ t(ctx.blocked) }} {{ t("You can still browse every method below.") }}</p>
     <p v-else-if="ctx.unsure" class="warn note-warn">{{ t(ctx.unsure) }}</p>
 
-    <div ref="guide" class="method-1"><CraftMethodPlan :item="item" :source="props.item" :priced="priced" :cost-of="costTogether" @open="openAdvice" @layout="emit('layout')" /></div>
+    <div ref="guide" class="method-1">
+      <CraftMethodPlan :item="item" :source="props.item" :priced="priced" :cost-of="costTogether" @open="openAdvice" @layout="emit('layout')" />
+      <CraftRecipePlan :item="item" :source="props.item" :priced="priced" :cost-of="costTogether" @open="openAdvice" @layout="emit('layout')" />
+    </div>
 
     <div class="columns">
       <!-- The simulated item, its steps and their cost. -->
