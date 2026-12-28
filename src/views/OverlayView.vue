@@ -900,6 +900,7 @@ async function searchTrade() {
       :item="item"
       :options="settings?.trade"
       :league="league"
+      :price-units="settings?.prices?.enabled ? settings.prices.units : undefined"
       :rules="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.tradeSkip) ? profileRules(settings) : undefined"
       :grade-rules="profileRules(settings)"
       :own-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"

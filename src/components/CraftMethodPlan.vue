@@ -3,14 +3,13 @@
 // It only advises: the steps are opened and added in Advanced Crafting, as any other.
 import { computed, ref, watch } from "vue";
 import AppIcon from "./AppIcon.vue";
+import CraftAdvice from "./CraftAdvice.vue";
 import { modData } from "../mod-data";
-import { gameName, itemModText, t } from "../i18n";
-import { formatChance } from "../item/chances";
-import { iconByName } from "../item/currency";
-import { planMethod, type PlanAction } from "../item/craft-method";
+import { itemModText, t } from "../i18n";
+import { planMethod } from "../item/craft-method";
 import {
-  GOAL_SLOTS, goalChoices, goalOf, goalProblems, goalWarnings, keepGoal, methodBlocked, SLOT_LABELS, tierInReach, wantedFamily,
-  type GoalSlot, type MethodGoal, type Said,
+  anyModText, firstChoice, GOAL_SLOTS, goalOf, goalProblems, goalRules, goalWarnings, keepGoal, methodBlocked, SLOT_LABELS, slotProblem, tierProblem, wantedFamily,
+  type GoalSlot, type MethodGoal, type Said, type SlotProblem, type WantedMod,
 } from "../item/craft-method-goal";
 import type { ParsedItem } from "../item/parser";
 import type { AffixKind, ModFamily } from "../item/possible-mods";
@@ -24,7 +23,7 @@ const props = defineProps<{
   /** What several materials cost together, "" when a price is missing. */
   costOf: (materials: { name: string; count: number }[]) => string;
 }>();
-const emit = defineEmits<{ open: [action: PlanAction]; layout: [] }>();
+const emit = defineEmits<{ open: [action: { method: string; omens: string[] }]; layout: [] }>();
 
 const kept = goalOf(props.source, modData);
 const shown = ref(!!kept);
@@ -44,38 +43,57 @@ watch(() => props.source, (source) => {
 });
 
 const blocked = computed(() => methodBlocked(props.item, modData));
-const choices = computed(() => (shown.value ? goalChoices(props.item, modData) : undefined));
+const rules = computed(() => (shown.value ? goalRules(props.item, modData) : undefined));
+const choices = computed(() => rules.value?.choices);
+/** The goal followed, once the item can't have it any more: it is shown to be corrected. A Fractured
+ *  modifier is the plan's business: it says to take another base. */
+const broken = computed(() => !!goal.value && !blocked.value && shown.value && goalProblems(goal.value, props.item, modData).some((p) => !p.fixed));
+const choosing = computed(() => editing.value || broken.value);
 const textOf = (family: ModFamily, tier = 1) => itemModText((family.allTiers.find((x) => x.tier === tier) ?? family.allTiers[0]!).text, props.item.language).split("\n").join(" / ");
-/** The lists of a slot: FINAL MOD also has the modifiers only a bone gives. */
-const lists = computed(() => {
-  if (!choices.value || !editing.value) return undefined;
-  const { usual, final } = choices.value;
-  const rows = (families: ModFamily[]) =>
-    families.map((f) => ({ key: `${f.kind}:${f.type}`, text: textOf(f), off: !f.allTiers.some((x) => tierInReach(f, x, props.item)) })).sort((a, b) => a.text.localeCompare(b.text));
-  const common = [{ title: "Prefixes", rows: rows(usual.prefixes) }, { title: "Suffixes", rows: rows(usual.suffixes) }];
-  const only = (families: ModFamily[]) => rows(families.filter((f) => f.abyssal));
-  return {
-    usual: common,
-    final: [...common, { title: "Desecrated-only prefixes", rows: only(final.prefixes) }, { title: "Desecrated-only suffixes", rows: only(final.suffixes) }].filter((g) => g.rows.length),
+const keyOf = (w?: Pick<WantedMod, "kind" | "type">) => (w ? `${w.kind}:${w.type}` : "");
+/** The lists of a slot, each choice with what keeps it out: FINAL MOD also has the modifiers only a bone gives. */
+function groupsOf(slot: GoalSlot) {
+  const { usual, final } = choices.value!;
+  const group = (title: string, families: ModFamily[]) => {
+    const rows = families.map((f) => {
+      const first = firstChoice(f, rules.value!);
+      return { key: keyOf(first), text: textOf(f, first.tier), why: slotProblem(draft.value, slot, first, rules.value!) };
+    }).sort((a, b) => a.text.localeCompare(b.text));
+    // A full side is said once, on its title.
+    return { title, rows, full: rows.find((r) => r.why?.side)?.why };
   };
-});
+  const only = (families: ModFamily[]) => families.filter((f) => f.abyssal);
+  const groups = [group("Prefixes", usual.prefixes), group("Suffixes", usual.suffixes)];
+  if (slot === "final") groups.push(group("Desecrated-only prefixes", only(final.prefixes)), group("Desecrated-only suffixes", only(final.suffixes)));
+  return groups.filter((g) => g.rows.length);
+}
+const titleOf = (g: { title: string; full?: SlotProblem }) => (g.full && /^(Pre|Suf)fixes$/.test(g.title) ? tell(g.full) : t(g.title) + because(g.full));
+const lists = computed(() => (choices.value && choosing.value ? new Map(GOAL_SLOTS.map((slot) => [slot, groupsOf(slot)])) : undefined));
+/** A choice its list doesn't have, kept from another item: shown, so that it can be changed. */
+const stray = (slot: GoalSlot) => draft.value[slot] && !lists.value?.get(slot)?.some((g) => g.rows.some((r) => r.key === keyOf(draft.value[slot])));
+const strayText = (slot: GoalSlot) => itemModText(anyModText(draft.value[slot]!, modData), props.item.language).split("\n").join(" / ");
 const familyOf = (slot: GoalSlot, of: MethodGoal | null) => (of?.[slot] && choices.value ? wantedFamily(of[slot]!, choices.value) : undefined);
 const valueOf = (event: Event) => (event.target as HTMLSelectElement).value;
 function choose(slot: GoalSlot, key: string) {
   const { [slot]: _, ...rest } = draft.value;
   const [kind, type] = key.split(":") as [AffixKind, string];
   const family = key && choices.value ? wantedFamily({ kind, type }, choices.value) : undefined;
-  // Its best tier on this item, to start with.
-  const best = family?.allTiers.find((x) => tierInReach(family, x, props.item));
-  draft.value = family ? { ...rest, [slot]: { kind, type, tier: best?.tier ?? 1 } } : rest;
+  draft.value = family ? { ...rest, [slot]: firstChoice(family, rules.value!) } : rest;
 }
 const accept = (slot: GoalSlot, tier: number) => { draft.value = { ...draft.value, [slot]: { ...draft.value[slot]!, tier } }; };
 const tiersOf = (slot: GoalSlot) => {
   const family = familyOf(slot, draft.value);
-  return family?.allTiers.map((x) => ({ ...x, off: !tierInReach(family, x, props.item) })) ?? [];
+  return family?.allTiers.map((x) => ({ ...x, why: tierProblem({ ...draft.value[slot]!, tier: x.tier }, family, rules.value!) })) ?? [];
 };
-const problems = computed(() => (editing.value && shown.value ? goalProblems(draft.value, props.item, modData) : []));
-const warnings = computed(() => (shown.value ? goalWarnings(editing.value ? draft.value : goal.value ?? {}, props.item, modData) : []));
+const problems = computed(() => (choosing.value && shown.value ? goalProblems(draft.value, props.item, modData) : []));
+const problemOf = (slot: GoalSlot) => problems.value.find((p) => p.slot === slot);
+const warnings = computed(() => {
+  if (!shown.value) return [];
+  const said: Said[] = goalWarnings(choosing.value ? draft.value : goal.value ?? {}, props.item, modData);
+  // Said before the plan does: this goal asks for another base.
+  const plan = choosing.value && !problems.value.length ? planMethod(props.item, draft.value, modData) : undefined;
+  return plan?.state === "restart" ? [...plan.why, ...said] : said;
+});
 
 function start() {
   if (problems.value.length) return;
@@ -83,6 +101,10 @@ function start() {
   carried.value = false;
   editing.value = false;
   keepGoal(props.source, goal.value, modData);
+}
+function keepCurrent() {
+  draft.value = { ...goal.value };
+  editing.value = false;
 }
 function change() {
   draft.value = { ...goal.value };
@@ -96,23 +118,21 @@ function forget() {
   keepGoal(props.source, undefined, modData);
 }
 
-const plan = computed(() => (shown.value && goal.value && !editing.value ? planMethod(props.item, goal.value, modData) : undefined));
+const plan = computed(() => (shown.value && goal.value && !choosing.value ? planMethod(props.item, goal.value, modData) : undefined));
 const wanted = computed(() =>
   GOAL_SLOTS.flatMap((slot) => {
     const family = familyOf(slot, goal.value);
-    return family ? [{ slot, text: textOf(family, goal.value![slot]!.tier), tier: goal.value![slot]!.tier, got: plan.value?.got[slot] !== undefined, fractured: plan.value?.got[slot] !== undefined && !!props.item.mods[plan.value.got[slot]!]?.qualifier?.includes("Fractured") }] : [];
+    return family ? [{ slot, text: textOf(family, goal.value![slot]!.tier), tier: goal.value![slot]!.tier, got: plan.value?.got[slot] !== undefined, fractured: plan.value?.got[slot] !== undefined && !!props.item.mods[plan.value.got[slot]!]?.qualifier?.includes("Fractured"), why: rules.value && slotProblem(goal.value!, slot, goal.value![slot]!, rules.value) }] : [];
   }),
 );
 const tell = (s: Said) => t(s.text, s.vars);
-const nameOf = (a: PlanAction) => [a.method, ...a.omens].map(gameName).join(" + ");
-const icon = (name: string) => (modData.icons[name] ? iconByName(name) : undefined);
-const cost = (a: PlanAction) => (props.priced ? props.costOf([a.method, ...a.omens].map((name) => ({ name, count: 1 }))) || t("price unknown") : "");
-const riskOf = (a: PlanAction) =>
-  a.risk && (a.risk.chance === undefined
-    ? t("Risk: it can remove {slots}, among {n} modifiers.", { slots: a.risk.slots.map((s) => SLOT_LABELS[s]).join(", "), n: a.risk.of })
-    : t("Risk: it can remove {slots}, among {n} modifiers: {chance} to lose one of them.", { slots: a.risk.slots.map((s) => SLOT_LABELS[s]).join(", "), n: a.risk.of, chance: formatChance(a.risk.chance) }));
+const because = (why?: SlotProblem) => (why ? ` — ${tell(why)}` : "");
+const title = computed(() => {
+  const p = plan.value;
+  return !p ? "" : p.state === "done" ? t("Goal reached") : p.state === "restart" ? t("Start again with another base") : t("Step {n} of 12", { n: p.step });
+});
 
-watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
+watch([shown, choosing, draft, plan], () => emit("layout"), { flush: "post" });
 </script>
 
 <template>
@@ -122,27 +142,29 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
       <span class="hint">{{ t("Choose the item you want: LazyPoe2 says what to do next, step by step.") }}</span>
     </button>
     <div v-if="shown" class="pane body">
-      <p v-if="blocked && editing" class="warn note-warn">{{ tell(blocked) }}</p>
+      <p v-if="blocked && choosing" class="warn note-warn">{{ tell(blocked) }}</p>
       <!-- The item wanted. -->
-      <template v-else-if="editing">
+      <template v-else-if="choosing">
         <p class="hint">{{ t("Pick each modifier and the worst tier you accept. BIG MOD 1 is the one that will be Fractured: take the hardest to get. NICE MODS and FINAL MOD are optional.") }}</p>
         <div v-for="slot in GOAL_SLOTS" :key="slot" class="slot">
           <span class="name">{{ SLOT_LABELS[slot] }}</span>
-          <select class="family" :aria-label="SLOT_LABELS[slot]" :value="draft[slot] ? `${draft[slot]!.kind}:${draft[slot]!.type}` : ''" @change="choose(slot, valueOf($event))">
-            <option value="">{{ slot === "big1" || slot === "big2" ? t("Choose a modifier…") : t("None") }}</option>
-            <optgroup v-for="g in slot === 'final' ? lists?.final : lists?.usual" :key="g.title" :label="t(g.title)">
-              <option v-for="r in g.rows" :key="r.key" :value="r.key" :disabled="r.off">{{ r.text }}</option>
+          <select class="family" :class="{ wrong: problemOf(slot) }" :aria-label="SLOT_LABELS[slot]" :value="keyOf(draft[slot])" @change="choose(slot, valueOf($event))">
+            <option value="">{{ !draft[slot] && (slot === "big1" || slot === "big2") ? t("Choose a modifier…") : t("None") }}</option>
+            <option v-if="stray(slot)" :value="keyOf(draft[slot])">{{ strayText(slot) }}</option>
+            <optgroup v-for="g in lists?.get(slot)" :key="g.title" :label="titleOf(g)">
+              <option v-for="r in g.rows" :key="r.key" :value="r.key" :disabled="!!r.why && r.key !== keyOf(draft[slot])">{{ r.text }}{{ r.why?.side || r.key === keyOf(draft[slot]) ? "" : because(r.why) }}</option>
             </optgroup>
           </select>
-          <select v-if="draft[slot]" class="worst" :aria-label="t('Worst tier accepted: {slot}', { slot: SLOT_LABELS[slot] })" :value="String(draft[slot]!.tier)" @change="accept(slot, Number(valueOf($event)))">
-            <option v-for="x in tiersOf(slot)" :key="x.tier" :value="String(x.tier)" :disabled="x.off">{{ x.tier === 1 ? t("T1 only (level {level})", { level: x.level }) : t("T{tier} or better (level {level})", { tier: x.tier, level: x.level }) }}</option>
+          <select v-if="familyOf(slot, draft)" class="worst" :aria-label="t('Worst tier accepted: {slot}', { slot: SLOT_LABELS[slot] })" :value="String(draft[slot]!.tier)" @change="accept(slot, Number(valueOf($event)))">
+            <option v-for="x in tiersOf(slot)" :key="x.tier" :value="String(x.tier)" :disabled="!!x.why && x.tier !== draft[slot]!.tier">{{ x.tier === 1 ? t("T1 only (level {level})", { level: x.level }) : t("T{tier} or better (level {level})", { tier: x.tier, level: x.level }) }}{{ x.why?.fixed ? because(x.why) : "" }}</option>
           </select>
+          <p v-if="problemOf(slot)" class="warn why">{{ tell(problemOf(slot)!) }}</p>
         </div>
-        <p v-for="(p, i) in problems" :key="`p${i}`" class="warn">{{ tell(p) }}</p>
+        <template v-for="(p, i) in problems" :key="`p${i}`"><p v-if="!p.slot" class="warn">{{ tell(p) }}</p></template>
         <p v-for="(w, i) in warnings" :key="`w${i}`" class="hint">{{ tell(w) }}</p>
         <p class="buttons">
           <button type="button" class="apply" :disabled="!!problems.length" @click="start">{{ t("Guide me") }}</button>
-          <button v-if="goal" type="button" @click="editing = false">{{ t("Keep the current goal") }}</button>
+          <button v-if="goal && !broken" type="button" @click="keepCurrent">{{ t("Keep the current goal") }}</button>
         </p>
       </template>
 
@@ -151,7 +173,7 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
         <ul class="wanted">
           <li v-for="w in wanted" :key="w.slot" :class="{ got: w.got }">
             <span class="mark" aria-hidden="true">{{ w.got ? "✓" : "–" }}</span>
-            <span><strong>{{ SLOT_LABELS[w.slot] }}</strong> {{ w.text }} <span class="hint">{{ w.tier === 1 ? t("T1 only") : t("T{tier} or better", { tier: w.tier }) }} · {{ t(w.fractured ? "Fractured" : w.got ? "On the item" : "Missing") }}</span></span>
+            <span><strong>{{ SLOT_LABELS[w.slot] }}</strong> {{ w.text }} <span class="hint">{{ w.tier === 1 ? t("T1 only") : t("T{tier} or better", { tier: w.tier }) }} · {{ t(w.fractured ? "Fractured" : w.got ? "On the item" : "Missing") }}</span><span v-if="w.why && !w.got" class="warn">{{ because(w.why) }}</span></span>
           </li>
         </ul>
         <p class="buttons">
@@ -159,36 +181,7 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
           <button type="button" @click="forget">{{ t("Forget it") }}</button>
         </p>
 
-        <div class="now" :class="plan.state" role="status">
-          <h4>{{ plan.state === "done" ? t("Goal reached") : plan.state === "restart" ? t("Start again with another base") : t("Step {n} of 12", { n: plan.step }) }}</h4>
-          <p v-if="plan.before" class="before">
-            <strong>{{ t("First, if you want: {name}", { name: nameOf(plan.before) }) }}</strong> <span class="price">{{ cost(plan.before) }}</span>
-            <button type="button" class="small" @click="emit('open', plan.before)">{{ t("Open") }}</button><br />
-            <span class="hint">{{ tell(plan.before.note!) }}</span>
-          </p>
-          <template v-if="plan.action">
-            <p class="action">
-              <template v-for="name in [plan.action.method, ...plan.action.omens]" :key="name"><img v-if="icon(name)" :src="icon(name)" alt="" /></template>
-              <strong>{{ nameOf(plan.action) }}</strong> <span class="price">{{ cost(plan.action) }}</span>
-              <button type="button" class="apply" @click="emit('open', plan.action)">{{ t("Open this step") }}</button>
-            </p>
-            <p v-if="plan.chance !== undefined">{{ t("Chance: {chance}", { chance: formatChance(plan.chance) }) }}</p>
-            <p v-if="riskOf(plan.action)" class="bad">{{ riskOf(plan.action) }}</p>
-            <p v-if="plan.action.unconfirmed" class="warn">{{ tell(plan.action.unconfirmed) }}</p>
-          </template>
-          <p v-for="(w, i) in plan.why" :key="i"><strong v-if="!i && plan.action">{{ t("Why:") }}</strong> {{ tell(w) }}</p>
-          <p v-if="plan.expected"><strong>{{ t("What you want:") }}</strong> {{ tell(plan.expected) }}</p>
-          <p v-if="plan.failed"><strong>{{ t("If not:") }}</strong> {{ tell(plan.failed) }}</p>
-          <div v-if="plan.others.length" class="others">
-            <p class="hint">{{ t("Or:") }}</p>
-            <p v-for="(o, i) in plan.others" :key="i">
-              <strong>{{ nameOf(o) }}</strong> <span class="price">{{ cost(o) }}</span> <button type="button" class="small" @click="emit('open', o)">{{ t("Open") }}</button>
-              <template v-if="o.note"><br /><span class="hint">{{ tell(o.note) }}</span></template>
-              <template v-if="riskOf(o)"><br /><span class="bad">{{ riskOf(o) }}</span></template>
-              <template v-if="o.unconfirmed"><br /><span class="warn">{{ tell(o.unconfirmed) }}</span></template>
-            </p>
-          </div>
-        </div>
+        <CraftAdvice :plan="plan" :title="title" :others-title="t('Or:')" :slot-name="(slot) => SLOT_LABELS[slot]" :priced="priced" :cost-of="costOf" @open="emit('open', $event)" />
         <p v-for="(w, i) in warnings" :key="`w${i}`" class="hint">{{ tell(w) }}</p>
         <p class="hint">{{ t("Do the step in the game, then add the result you got below, or copy the item again: the plan follows the item. It is advice, never a promise of the result.") }}</p>
       </template>
@@ -198,12 +191,9 @@ watch([shown, editing, draft, plan], () => emit("layout"), { flush: "post" });
 
 <style scoped>
 p { margin: 0.3em 0; font-size: calc(var(--u) * 0.93); line-height: 1.32; }
-h4 { margin: 0 0 0.2em; font-size: calc(var(--u) * 1.06); }
 ul { list-style: none; margin: 0.3em 0; padding: 0; }
 .hint { color: var(--muted); font-size: calc(var(--u) * 0.88); font-weight: 400; }
 .warn { color: var(--warn); }
-.bad { color: var(--bad); }
-.price { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5em; width: 100%; padding: 0.4em 0.95em; background: var(--pane); border-radius: 5px; }
 .toggle .hint { color: var(--text2); }
 .body { margin-top: 0.15em; }
@@ -211,19 +201,11 @@ ul { list-style: none; margin: 0.3em 0; padding: 0; }
 .slot .name { flex: 0 0 7em; font-size: calc(var(--u) * 0.93); font-weight: 700; }
 .slot .family { flex: 1 1 14em; min-width: 0; }
 .slot .worst { flex: 0 1 auto; }
+.slot .wrong { border-color: var(--warn); }
+.slot .why { flex: 1 0 100%; margin: 0; }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.35em; }
 .wanted li { display: flex; gap: 0.5em; padding: 0.1em 0; font-size: calc(var(--u) * 0.93); line-height: 1.3; overflow-wrap: anywhere; }
 .wanted .got, .wanted .got strong { color: var(--good); }
 .wanted strong { color: var(--text); }
 .mark { flex: none; width: 1em; text-align: center; font-weight: 800; }
-/* The step to do now: its own pane, whose title says how it stands. */
-.now { margin: 0.45em 0; padding: 0.55em 0.9em; border-radius: 9px; background: var(--info-pane); }
-.now.done { background: var(--good-pane); }
-.now.restart, .now.stuck { background: var(--bad-pane); }
-.now :is(.hint, .bad, .warn) { color: var(--text2); }
-.now .bad { font-weight: 600; }
-.now .bad::before { content: "⚠ "; }
-.action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.5em; font-size: calc(var(--u) * 1); }
-.action img { width: 1.75em; height: 1.75em; object-fit: contain; }
-.others { border-top: 1px solid var(--line2); margin-top: 0.45em; }
 </style>

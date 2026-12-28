@@ -10,6 +10,8 @@ import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
 import { answeredAt, isOwnAccount, toListing, type Listing, type SearchAnswer } from "../item/trade-listing";
+import NinjaPrice from "./NinjaPrice.vue";
+import { quotedGem } from "../prices";
 import LoginNote from "./LoginNote.vue";
 import SearchAge from "./SearchAge.vue";
 import TradeError from "./TradeError.vue";
@@ -62,6 +64,8 @@ const props = defineProps<{
   item: ParsedItem;
   options?: Partial<TradeOptions>;
   league: string;
+  /** The units poe.ninja's prices are shown in (undefined: these prices are turned off). */
+  priceUnits?: string[];
   /** Item check rules with points: each listing gets its gear score. */
   rules?: ItemRules;
   /** The item check's rules (its tier marks), for the title bar or border colour. */
@@ -248,6 +252,22 @@ const currentQuery = () =>
 
 /** Nothing found: every filter the search was sent with, by the site's names. */
 const limits = computed(() => (results.value && !results.value.total ? activeFilters(searchFromQuery(JSON.parse(results.value.query))) : []));
+/** The listing type of the search shown. */
+const searchedType = computed<string>(() => (results.value ? JSON.parse(results.value.query).query.status.option : opts.value.saleType));
+/** Those the choices above can loosen: the others come from the item itself (its name, a gem's level…). */
+const loosenable = computed(() => {
+  const asked = results.value ? searchFromQuery(JSON.parse(results.value.query)).filters.type_filters : undefined;
+  const { unique, category, resolved } = found.value;
+  const fixed = new Set(["type_filters.category"]);
+  if (unique || !category || !resolved) fixed.add("name");
+  if ((unique && !props.item.unidentified) || asked?.rarity?.option === "nonunique") fixed.add("type_filters.rarity");
+  if (props.item.gem) for (const key of ["type_filters.quality", "misc_filters.gem_level", "misc_filters.gem_sockets"]) fixed.add(key);
+  return limits.value.filter((a) => !fixed.has(a.key));
+});
+/** A Lineage Support Gem: poe.ninja follows its price at the game's Currency Exchange. */
+const quoted = computed(() => (props.priceUnits ? quotedGem(props.item, props.league) : undefined));
+/** A gem the trade site gave no price for: poe.ninja having none is said too. */
+const noPrice = computed(() => !!props.item.gem && !!props.priceUnits && !loading.value && (!!priceError.value || results.value?.total === 0));
 const local = (english: string) => tradeTexts()?.text(english) ?? english;
 
 defineExpose({ search });
@@ -405,6 +425,8 @@ watch([found, () => props.league], () => {
       <h2 :class="{ hint: baseTooltip }" :title="baseTooltip || undefined">{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
+    <!-- Whatever the trade site answers: from the prices already loaded. -->
+    <NinjaPrice v-if="quoted || noPrice" :name="quoted ?? ''" :units="priceUnits" :league="league" @layout="emit('layout')" />
     <div v-if="item.unidentified" class="pane hidden-mods">
       <b>{{ item.unidentifiedTier ? t("Unidentified (Tier {tier})", { tier: item.unidentifiedTier }) : t("Unidentified") }}</b>
       <template v-if="!asUnique"><p v-for="note in unidentifiedNotes(item, baseSearched)" :key="note">{{ t(note) }}</p></template>
@@ -439,8 +461,8 @@ watch([found, () => props.league], () => {
       <span>{{ t("Every filter of the trade site, from this search.") }}</span>
     </p>
     </div>
-    <!-- Nothing to tick from hidden modifiers. -->
-    <div v-if="!item.unidentified" class="pane presets">
+    <!-- Nothing to tick from hidden modifiers, nor on a gem. -->
+    <div v-if="!item.unidentified && !item.gem" class="pane presets">
       <button :class="{ active: preset === 'similar' }" :title="t('The good tiers, values a bit lowered (Options → Price check)')" @click="apply('similar')">
         {{ t("Similar") }}
       </button>
@@ -454,7 +476,7 @@ watch([found, () => props.league], () => {
       <input v-model="sameBase" type="checkbox" />
       {{ t("Only {base}", { base: item.baseLabel ?? found.base }) }}
     </label>
-    <label v-if="(!found.unique || item.unidentified) && !asUnique" class="check base" :title="t('Only items of this rarity, as on the trade site')">
+    <label v-if="(!found.unique || item.unidentified) && !asUnique && !item.gem" class="check base" :title="t('Only items of this rarity, as on the trade site')">
       {{ t("Rarity") }}
       <select v-model="rarity" class="rarity">
         <option value="any">{{ t("Any rarity (no filter)") }}</option>
@@ -486,7 +508,7 @@ watch([found, () => props.league], () => {
     </label>
     <p v-if="!item.gem && preset === 'base' && !useItemLevel" class="base">{{ t("For crafting bases, enable Item level minimum to exclude lower-level items.") }}</p>
     <p v-if="useItemLevel && minimumItemLevel === undefined" class="base">{{ t("Enter a whole item level from 1 to 100; no item level filter is applied.") }}</p>
-    <label v-if="item.requiredLevel" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
+    <label v-if="item.requiredLevel && !item.gem" class="check base" :title="t('Only items your character can use at the same level: for levelling gear.')">
       <input v-model="maxRequiredLevel" type="checkbox" />
       {{ t("Requires level") }}
       <input
@@ -587,7 +609,7 @@ watch([found, () => props.league], () => {
     </section>
     <footer class="actions">
       <button class="primary" :disabled="loading" @click="searchPrices()">
-        {{ loading ? t("Searching…") : t("Search prices") }} ({{ checkedCount }})
+        {{ loading ? t("Searching…") : t("Search prices") }}<template v-if="!item.gem"> ({{ checkedCount }})</template>
       </button>
       <button :title="t('Search on the trade site (opens your browser)')" @click="search">{{ t("Trade site") }} <AppIcon name="external-link" /></button>
       <button @click="emit('back')">{{ t("Back to the mods") }}</button>
@@ -607,7 +629,13 @@ watch([found, () => props.league], () => {
         </p>
         <p v-if="item.unidentified && !results.total" class="none-listed">{{ results.unique ? t("No identified copy of this unique is listed with these filters. Remove a filter, or choose another listing type in Options → Price check.") : t(NO_UNIDENTIFIED) }}</p>
         <div v-if="limits.length" class="none-listed limits">
-          <p v-if="!item.unidentified">{{ t("No listing passes all of these filters together. Untick or lower one above, then press Search prices.") }}</p>
+          <template v-if="!item.unidentified && !loosenable.length">
+            <p>{{ searchedType === "any" ? t("No listing matches this item, and no filter above would find more.") : t("No {type} listing matches this item, and no filter above would find more.", { type: t(SALE_TYPES.find((s) => s.id === searchedType)?.label ?? "") }) }}</p>
+            <p v-if="searchedType !== 'any'">{{ t("Another listing type may find sellers: Options → Price check.") }}</p>
+            <p v-if="item.gem && (item.gem.level || item.quality)">{{ t("Advanced Trading can look for other levels, qualities and sockets of this gem.") }}</p>
+            <p v-if="quoted">{{ t("This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.") }}</p>
+          </template>
+          <p v-else-if="!item.unidentified">{{ t("No listing passes all of these filters together. Untick or lower one above, then press Search prices.") }}</p>
           <ul>
             <li v-for="a in limits" :key="a.key">{{ a.stat ? local(a.stat).split("\n")[0] : t(a.label) }} <b v-if="a.value">{{ a.names ? a.names.map(local).join(" ") : t(a.value) }}</b></li>
           </ul>

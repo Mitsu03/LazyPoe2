@@ -40,7 +40,7 @@ it("every text written in a t() of the interface has a version in each language"
 
 // Advanced Crafting: reasons, questions and families reach t() through data, marked by say() or listed.
 it("every text of Advanced Crafting is listed", () => {
-  const files = import.meta.glob(["./item/craft-catalogue.ts", "./item/craft-simulation.ts", "./item/craft-method.ts", "./item/craft-method-goal.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const files = import.meta.glob(["./item/craft-catalogue.ts", "./item/craft-simulation.ts", "./item/craft-method.ts", "./item/craft-method-goal.ts", "./item/craft-recipes.ts", "./item/craft-recipe-plan.ts"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const texts: string[] = CRAFT_FAMILIES.map((f) => f.name);
   for (const source of Object.values(files)) for (const m of source.matchAll(/(?<![\w.$])say\(\s*(["'])((?:\\.|(?!\1).)+)\1/g)) texts.push(unescape(m[2]!));
   expect(texts.length).toBeGreaterThan(80);

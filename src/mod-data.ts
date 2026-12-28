@@ -4,6 +4,7 @@
 import { reactive } from "vue";
 import { emit, listen } from "@tauri-apps/api/event";
 import bundled from "./data/mod-data.json";
+import gemNames from "./data/gem-names.json";
 import { clearModCaches, type ModData } from "./item/possible-mods";
 import { parseItem, type ParsedItem } from "./item/parser";
 import { resolveFrench } from "./item/french";
@@ -19,8 +20,14 @@ type Stamped = ModData & { schema?: number; version: string; generatedAt: string
 
 const BUNDLED = bundled as unknown as Stamped;
 
+/** The French and Spanish gem names (scripts/build-gem-names.mjs), which no mod data has. */
+function withGemNames<T extends ModData>(d: T): T {
+  const add = <L extends { names: Record<string, string> }>(local: L | undefined, gems: Record<string, string>) => local && { ...local, names: { ...gems, ...local.names } };
+  return { ...d, fr: add(d.fr, gemNames.fr), es: add(d.es, gemNames.es) };
+}
+
 /** The data in use. Always the same object: its fields are swapped when newer data arrives. */
-export const modData: Stamped = { ...BUNDLED, ...LOCAL_FILES };
+export const modData: Stamped = { ...withGemNames(BUNDLED), ...LOCAL_FILES };
 
 /** Shown in the main window. */
 export const modDataVersion = reactive({ version: BUNDLED.version, date: BUNDLED.generatedAt.slice(0, 10) });
@@ -76,7 +83,7 @@ export function withRelics<T extends ModData>(d: T): T {
 }
 
 function use(downloaded: Stamped) {
-  const d = { ...withRelics(downloaded), es: downloaded.es ?? BUNDLED.es, ...LOCAL_FILES };
+  const d = { ...withGemNames({ ...withRelics(downloaded), es: downloaded.es ?? BUNDLED.es }), ...LOCAL_FILES };
   // Data built before the trade stat ids were added keeps the ones of this version.
   Object.assign(modData, d.trade ? d : { ...d, trade: modData.trade ?? BUNDLED.trade });
   clearModCaches();
