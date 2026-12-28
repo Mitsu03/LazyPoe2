@@ -1,6 +1,7 @@
 mod backup;
 mod chat_command;
 mod crash;
+mod fork_notify;
 mod game_exit;
 mod debug;
 mod diagnostics;
@@ -377,6 +378,7 @@ pub fn run() {
             debug::open_debug_report,
             supporter::supporter_status,
             supporter::unlock_supporter,
+            fork_notify::notify_upstream,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
