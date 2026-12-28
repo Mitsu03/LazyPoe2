@@ -16,6 +16,11 @@ it("enables named gems and uses real gem filters instead of equipment rarity fil
  expect(query.query.filters.type_filters.filters.quality).toEqual({min:5});
  expect(tradeSearch(gem,data as unknown as ModData).query).toEqual(query);
 });
+it("asks for a quality only when the copy shows one",()=>{
+ // 28 December 2026: "quality ≥ 0" changes no total (927 = 927, 1206 = 1206, 319 = 319), but showed as a filter.
+ const lineage=parseItem("Item Class: Support Gems\nRarity: Gem\nXibaqua's Rending\n--------\nSupport, Lineage, Trigger, AoE, Fire\nCategory: Xibaqua's Rending\nCost Multiplier: 115%\n--------\nRequires: Level 65")!;
+ expect((gemQuery(lineage) as any).query).toEqual({status:{option:"securable"},type:"Xibaqua's Rending",stats:[{type:"and",filters:[]}],filters:{type_filters:{filters:{category:{option:"gem"}}},misc_filters:{filters:{}}}});
+});
 it("routes Support Gems to item trade even if an economy name exists",()=>{
  const support={...gem,baseType:"Concussive Runes",gem:{kind:"support" as const,level:1}};
  expect(canPriceCheck(support)).toBe(true);

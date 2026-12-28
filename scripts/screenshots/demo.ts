@@ -55,6 +55,18 @@ Item Level: 82
 +33(31-35)% to Fire Resistance
 { Suffix Modifier "of the Titan" (Tier: 1) — Attribute }
 +32(31-33) to Strength`,
+  "made-lineage-gem": `Item Class: Support Gems
+Rarity: Gem
+Xibaqua's Rending
+--------
+Support, Lineage, Trigger, AoE, Fire
+Category: Xibaqua's Rending
+Cost Multiplier: 115%
+--------
+Requires: Level 65
+Support Requirements: +5 Int
+--------
+Supports Skills you use yourself that leap into the air, causing them to Trigger Fiery Reclamation when landing.`,
   "made-jewel": `Item Class: Jewels
 Rarity: Rare
 Dusk Shard
@@ -384,6 +396,8 @@ mockIPC(
           items: [
             { id: "divine", name: "Divine Orb", detailsId: "divine-orb" }, { id: "exalted", name: "Exalted Orb" }, { id: "chaos", name: "Chaos Orb" },
             { id: "greater-chaos", name: "Greater Chaos Orb" }, { id: "annul", name: "Orb of Annulment" },
+            // poe.ninja, 28 December 2026.
+            ...((args as { category: string }).category === "LineageSupportGems" ? [{ id: "xibaquas-rending", name: "Xibaqua's Rending", detailsId: "xibaquas-rending" }] : []),
             { id: "regal", name: "Regal Orb" }, { id: "alch", name: "Orb of Alchemy", detailsId: "orb-of-alchemy" },
             // The Potent ones without a price, on purpose.
             ...EMOTIONS.map((name) => ({ id: name, name })),
@@ -393,6 +407,7 @@ mockIPC(
             { id: "divine", primaryValue: 1, volumePrimaryValue: 4.8, sparkline: { totalChange: 12.4, data: [0, 1.5, 3, 2.2, 6, 9.1, 12.4] } },
             { id: "exalted", primaryValue: 0.00667 }, { id: "chaos", primaryValue: 0.0383 },
             { id: "greater-chaos", primaryValue: 0.21 }, { id: "annul", primaryValue: 0.12 },
+            ...((args as { category: string }).category === "LineageSupportGems" ? [{ id: "xibaquas-rending", primaryValue: 0.09575, volumePrimaryValue: 3.43, sparkline: { totalChange: -46.33, data: [-17.15, -9.77, 28.41, -20.99, -40.14, -31.93, -46.33] } }] : []),
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
             ...EMOTIONS.map((id, i) => ({ id, primaryValue: 0.002 * (i + 1) ** 2 })),
             ...stashNames.map((id, i) => ({ id, primaryValue: 0.0002 * (i + 1) ** 2 })),

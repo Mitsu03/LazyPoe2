@@ -17,6 +17,9 @@
 
 **Fixed**
 
+- Price check: Lineage Support Gems show their poe.ninja price at the top, with its league, even when the trade site finds nothing or doesn't answer. They are traded at the game's Currency Exchange, which the trade site doesn't list, so an Instant Buyout search often finds none. Nothing more is sent: the prices are those already loaded. When neither has a price, it says so.
+- Price check: skill and support gems copied from the game in French or Spanish are recognised too.
+- Price check: when nothing is listed and no filter can be loosened, it no longer tells you to untick one, but says what can find sellers. On gems, the buttons and filters that had no effect are gone, and so is the "Item Quality ≥ 0" filter.
 - Method 1 recognises the modifiers Essences give, on an item copied from the game. A modifier it can't read is said to be unknown: it is no longer taken for one you don't want.
 - Method 1 refused as a BIG MOD, or numbered wrongly, the few modifiers that also have a Desecrated version: additional Fissure (maces), Maximum Darkness and Shade Limit (daggers), 2 additional Projectiles (staves), Trap Limit.
 - Lists show the values of the best tier the item's level allows, no longer those of a T1 out of reach.

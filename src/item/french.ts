@@ -176,6 +176,7 @@ const GEM_KINDS: Record<string, "skill" | "support"> = {
   Blasphemy: "skill", Profanity: "support",
   Despair: "skill", Desperation: "support",
   "Elemental Conflux": "skill", "Elemental Confluence": "support",
+  "Gathering Storm": "skill", "Advancing Storm": "support",
 };
 /** The English name of something that isn't a base. Undefined when several have this name and nothing tells which one
  *  was copied: another item's price would be worse than none. */
@@ -278,7 +279,7 @@ export function resolveFrench(item: ParsedItem, data: ModData): ParsedItem {
       item.baseLabel = item.baseType;
       item.baseType = english;
     }
-    item.itemClass = (local.classes && lookUp(local.classes).get(foldYo(item.itemClass))) ?? item.itemClass;
+    item.itemClass = (local.classes && lookUp(local.classes).get(foldYo(item.itemClass))) ?? (item.gem ? (item.gem.kind === "skill" ? "Skill Gems" : "Support Gems") : item.itemClass);
     markKalguuran(item);
     return item;
   }

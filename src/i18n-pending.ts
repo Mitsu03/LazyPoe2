@@ -119,4 +119,10 @@ export const PENDING_TRANSLATION: readonly string[] = [
   "Prefixes full: the item's Fractured one takes a place",
   "Suffixes full: the item's Fractured one takes a place",
   "Method 1 (experimental): choose the modifiers you want, BIG MOD 1 and 2 first, then Guide me. A list greys out what can't go with the rest of your goal, and says why. It reads the item as it is, says the next step of the chart, why, and what to do if it fails. Open this step prepares its currency and omens; add the result you got, or copy the item again. The goal stays while the item is open, but isn't part of a saved craft.",
+  "No listing matches this item, and no filter above would find more.",
+  "No {type} listing matches this item, and no filter above would find more.",
+  "Another listing type may find sellers: Options → Price check.",
+  "Advanced Trading can look for other levels, qualities and sockets of this gem.",
+  "This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.",
+  "Lineage Support Gems: their poe.ninja price shows at the top, with its league, whatever the trade site finds. They are traded at the game's Currency Exchange, which the trade site doesn't list. A gem without any price says so.",
 ];

@@ -201,8 +201,9 @@ export function parseItem(text: string): ParsedItem | null {
     enchants: [],
     mods: [],
   };
-  const gemKind = labels.gems[itemClass];
-  if(gemKind) item.gem={kind:gemKind};
+  const gemKind = labels.gems[itemClass.replace("’", "'")];
+  // The word for the rarity isn't known in every language; the class tells enough.
+  if(gemKind) { item.gem={kind:gemKind}; item.rarity="Gem"; }
   markKalguuran(item);
 
   for (const section of sections.slice(1)) {

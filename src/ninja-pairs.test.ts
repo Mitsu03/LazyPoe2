@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import view from "./components/PairRates.vue?raw";
 import market from "./components/MarketView.vue?raw";
+import quote from "./components/NinjaPrice.vue?raw";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
@@ -226,6 +227,6 @@ describe("asking poe.ninja", () => {
 it("the view says best and worst in words, and never colours the converted prices", () => {
   expect(view).toContain('t("Best")');
   expect(view).toContain('t("Worst")');
-  expect(market).toContain("<b>{{ one }}</b>");
+  expect(quote).toContain("<b>{{ one }}</b>");
   expect(market).toContain(':stack="item.stackSize"');
 });
