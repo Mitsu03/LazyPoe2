@@ -158,7 +158,7 @@ Chat commands are optional, and **nothing is on by default**; each has its own s
 
 **Everything else**
 
-- 📌 **An overlay that stays out of the way** — it never takes the focus (the game's "mute in background" keeps the sound on), closes when you click elsewhere, move away or leave the game, and can be pinned, moved and resized. Every view has a close button (×). Its ⚙ button opens the options.
+- 📌 **An overlay that stays out of the way** — it never takes the focus (the game's "mute in background" keeps the sound on), closes when you click elsewhere, move away or leave the game, and can be pinned, moved and resized. It follows Windows' text size and each display's scale. Every view has a close button (×). Its ⚙ button opens the options.
 - 🎨 **Make it yours** — text size, text colours, which parts of the overlay are shown, and the background opacity (30 to 100 %): it acts on every background of the overlay, texts and images stay sharp, and at 100 % everything is solid.
 - ⌨️ **Every shortcut is configurable**, keyboard keys or mouse buttons, with modifiers, and each one can have an alternate key. They follow the letter you really type, on AZERTY, QWERTZ and other layouts.
 - 📍 **A pin** keeps the main window above the game, and a **What's new** page shows once after each update.

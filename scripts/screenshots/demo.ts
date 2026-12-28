@@ -525,8 +525,8 @@ mockIPC(
         return stashPixels;
       case "show_labels":
         return emit("labels", args);
-      case "overlay_max_height":
-        return Number(params.get("maxh") ?? 4000);
+      case "overlay_room":
+        return { width: Number(params.get("maxw") ?? 4000), height: Number(params.get("maxh") ?? 4000) };
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "supporter_status":

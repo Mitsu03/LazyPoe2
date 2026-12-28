@@ -261,13 +261,61 @@ fn mouse_button_down() -> bool {
     is_key_down(VK_LBUTTON) || is_key_down(VK_RBUTTON)
 }
 
-/// Height, in logical pixels, available to the overlay (the game window's height).
+/// Screen pixels per CSS pixel of a page, as the page says it. Not the window's scale factor, which
+/// is the display's alone: WebView2 also enlarges the page by Windows' text size (Accessibility,
+/// 100 to 225 %), so a window sized with the display's scale would cut its content.
+pub fn page_scale(page: f64, window: &WebviewWindow) -> Result<f64, String> {
+    let display = window.scale_factor().map_err(|e| e.to_string())?;
+    Ok(usable_scale(page, display))
+}
+
+fn usable_scale(page: f64, display: f64) -> f64 {
+    if page.is_finite() && (0.25..=20.0).contains(&page) { page } else { display }
+}
+
+/// The window's size, in screen pixels, for this content: never larger than the game.
+fn window_size(content: (f64, f64), scale: f64, game: Rect) -> (i32, i32) {
+    let px = |css: f64, max: i32| ((css * scale - 0.01).ceil() as i32).min(max).max(1);
+    (px(content.0, game.width), px(content.1, game.height))
+}
+
+/// Room for the overlay (the game window), in the page's CSS pixels.
+#[derive(Debug, PartialEq, serde::Serialize)]
+pub struct Room {
+    width: f64,
+    height: f64,
+}
+
+/// Next to the game's side panel (inventory or stash), on the cursor's side. An overlay too wide for
+/// the place left (large text) covers part of that panel rather than going out of the game.
+fn default_left(cursor: i32, width: i32, game: Rect) -> i32 {
+    // The side panels are 370/600 of the game height wide.
+    let panel = game.height * 370 / 600;
+    let left = if cursor - game.left > game.width / 2 { game.width - panel - width } else { panel };
+    game.left + left.min(game.width - width).max(0)
+}
+
+fn room(game: Rect, scale: f64) -> Room {
+    Room { width: f64::from(game.width) / scale, height: f64::from(game.height) / scale }
+}
+
 #[tauri::command]
-pub fn overlay_max_height(app: AppHandle) -> Result<f64, String> {
+pub fn overlay_room(app: AppHandle, page_scale: f64) -> Result<Room, String> {
     let window = overlay_window(&app)?;
     let anchor = app.state::<OverlayState>().anchor.lock().unwrap().ok_or("no anchor")?;
-    let scale = window.scale_factor().map_err(|e| e.to_string())?;
-    Ok(anchor.game.height as f64 / scale)
+    Ok(room(anchor.game, self::page_scale(page_scale, &window)?))
+}
+
+/// The two scales in the normal log, when they differ and only when they change: a report of an
+/// overlay of the wrong size can then be explained.
+fn log_scales(page: f64, display: f64) {
+    static LAST: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+    let mut last = LAST.lock().unwrap();
+    let differ = (page / display - 1.0).abs() > 0.01;
+    if (differ || last.is_some()) && *last != Some((page, display)) {
+        *last = Some((page, display));
+        crate::log::line(format!("Overlay: page scale {page:.3}, display scale {display:.3} (x{:.2}, Windows' text size).", page / display));
+    }
 }
 
 /// How the page asks for the overlay.
@@ -282,9 +330,9 @@ pub struct Shown {
     stays: bool,
 }
 
-/// Positions and shows the overlay, sized to its content (logical pixels).
+/// Positions and shows the overlay, sized to its content (CSS pixels, `page_scale` screen pixels each).
 #[tauri::command]
-pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, content_height: f64, ocr_session: Option<u64>, how: Option<Shown>) -> Result<(), String> {
+pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, content_height: f64, page_scale: f64, ocr_session: Option<u64>, how: Option<Shown>) -> Result<(), String> {
     let how = how.unwrap_or_default();
     if ocr_session.is_some_and(|session| !crate::labels::session_current(session)) { return Ok(()); }
     if !is_current(&app, &window) {
@@ -305,10 +353,9 @@ pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, c
     let game = anchor.game;
     let before = area_of(overlay_hwnd(&window).unwrap_or_default());
 
-    // The game's side panels (inventory/stash) are 370/600 of the game height wide.
-    let panel = game.height * 370 / 600;
-    let width = ((content_width * scale).round() as i32).min(game.width).max(1);
-    let height = ((content_height * scale).ceil() as i32).min(game.height).max(1);
+    let page_scale = usable_scale(page_scale, scale);
+    log_scales(page_scale, scale);
+    let (width, height) = window_size((content_width, content_height), page_scale, game);
     let (x, y) = match settings::current(&app).overlay.position {
         // Where the user last put it, kept inside the game window.
         Some(p) => (
@@ -316,8 +363,7 @@ pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, c
             (game.top + p.y).clamp(game.top, (game.top + game.height - height).max(game.top)),
         ),
         // Default: same side as the cursor, next to the game's side panel.
-        None if anchor.cursor.0 - game.left > game.width / 2 => (game.left + game.width - panel - width, game.top),
-        None => (game.left + panel, game.top),
+        None => (default_left(anchor.cursor.0, width, game), game.top),
     };
     let (x, y) = beside_pinned(&app, &window, (x, y), width, height, game);
     let (x, y) = if how.in_place && already_shown {
@@ -329,7 +375,7 @@ pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, c
     };
 
     crate::debug::line(format!(
-        "[overlay] shown{}: {width}x{height} at {x},{y} (content {content_width:.0}x{content_height:.0}, display scale {scale}, position {})",
+        "[overlay] shown{}: {width}x{height} at {x},{y} (content {content_width:.0}x{content_height:.0}, page scale {page_scale:.3}, display scale {scale}, position {})",
         if state.pinned.load(Ordering::SeqCst) { " (pinned, kept as is)" } else { "" },
         if settings::current(&app).overlay.position.is_some() { "saved by the user" } else { "default" }
     ));
@@ -379,6 +425,12 @@ fn beside_pinned(app: &AppHandle, window: &WebviewWindow, at: (i32, i32), width:
     (x, y)
 }
 
+/// The mouse, in screen pixels, for a window its page moves or resizes by hand.
+#[tauri::command]
+pub fn cursor_at() -> (i32, i32) {
+    cursor_pos()
+}
+
 /// Saves the overlay's current position (relative to the game window) for next time.
 #[tauri::command]
 pub fn remember_overlay_position(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
@@ -421,13 +473,13 @@ pub fn overlay_keyboard(window: WebviewWindow, on: bool) -> Result<(), String> {
 }
 
 /// Pinned overlay whose content changed (a currency ticked…): its height follows the content
-/// (logical pixels), as far as the bottom of the game window. Position and width are kept.
+/// (CSS pixels), as far as the bottom of the game window. Position and width are kept.
 #[tauri::command]
-pub fn fit_overlay_height(app: AppHandle, window: WebviewWindow, content_height: f64, stays: Option<bool>) -> Result<(), String> {
+pub fn fit_overlay_height(app: AppHandle, window: WebviewWindow, content_height: f64, page_scale: f64, stays: Option<bool>) -> Result<(), String> {
     if is_current(&app, &window) {
         app.state::<OverlayState>().stays.store(stays.unwrap_or_default(), Ordering::SeqCst);
     }
-    let scale = window.scale_factor().map_err(|e| e.to_string())?;
+    let scale = self::page_scale(page_scale, &window)?;
     let pos = window.outer_position().map_err(|e| e.to_string())?;
     let size = window.outer_size().map_err(|e| e.to_string())?;
     let room = win::game_client_rect().map_or(i32::MAX, |game| game.top + game.height - pos.y).max(1);
@@ -621,6 +673,69 @@ fn invalidate_missing_game(state: &OverlayState, game_exists: bool) -> bool {
     state.visible.store(false, Ordering::SeqCst);
     state.pinned.store(false, Ordering::SeqCst);
     true
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+
+    const GAME: Rect = Rect { left: 0, top: 0, width: 3840, height: 2160 };
+    /// Display scales (125, 150, 200, 225 %…) with Windows' text sizes.
+    const DISPLAYS: [f64; 5] = [1.0, 1.25, 1.5, 2.0, 2.25];
+    const TEXTS: [f64; 6] = [1.0, 1.25, 1.33, 1.5, 2.0, 2.25];
+
+    #[test]
+    fn the_window_holds_its_whole_content_at_any_text_size() {
+        for display in DISPLAYS {
+            for text in TEXTS {
+                let page = usable_scale(display * text, display);
+                let room = room(GAME, page);
+                for zoom in [0.55, 0.985, 1.0, 1.7] {
+                    // As the page asks for it: no wider nor taller than the room it was told.
+                    let content = ((520.0 * zoom_in(520.0, zoom, &room)), 900.0_f64.min(room.height));
+                    let (width, height) = window_size(content, page, GAME);
+                    assert!(f64::from(width) / page >= content.0 - 0.02, "{display} {text} {zoom}: {width}");
+                    assert!(f64::from(height) / page >= content.1 - 0.02, "{display} {text} {zoom}: {height}");
+                    assert!(width <= GAME.width && height <= GAME.height);
+                    // And no wider than needed.
+                    assert!(f64::from(width) <= content.0 * page + 1.0);
+                }
+            }
+        }
+    }
+    fn zoom_in(content: f64, zoom: f64, room: &Room) -> f64 {
+        zoom.min(room.width / content)
+    }
+
+    #[test]
+    fn the_reported_case_is_no_longer_cut() {
+        // 4K at 150 %, text size 125 %: 780 pixels were given to a page that needs 975.
+        assert_eq!(window_size((520.0, 800.0), 1.5 * 1.25, GAME), (975, 1500));
+        assert_eq!(room(GAME, 1.875), Room { width: 2048.0, height: 1152.0 });
+    }
+
+    #[test]
+    fn it_opens_inside_the_game_however_wide() {
+        for game in [GAME, Rect { left: -1920, top: 0, width: 1920, height: 1080 }] {
+            for width in [520, 780, 975, 1755, game.width] {
+                for cursor in [game.left + 100, game.left + game.width - 100] {
+                    let left = default_left(cursor, width, game);
+                    assert!(left >= game.left && left + width <= game.left + game.width, "{width}: {left}");
+                }
+            }
+        }
+        // Beside the panels, as before, when there is room.
+        assert_eq!(default_left(3000, 975, GAME), 3840 - 1332 - 975);
+        assert_eq!(default_left(100, 975, GAME), 1332);
+    }
+
+    #[test]
+    fn a_scale_the_page_cannot_have_is_ignored() {
+        for wrong in [f64::NAN, f64::INFINITY, 0.0, -1.0, 1000.0] {
+            assert_eq!(usable_scale(wrong, 1.5), 1.5);
+        }
+        assert_eq!(usable_scale(1.875, 1.5), 1.875);
+    }
 }
 
 #[cfg(test)]

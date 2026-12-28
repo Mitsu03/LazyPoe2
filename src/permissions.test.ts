@@ -17,7 +17,7 @@ const FILES = import.meta.glob<string>(["./**/*.vue", "./**/*.ts", "!./**/*.test
 const API: Record<string, string[]> = {
   invoke: [],
   getCurrentWindow: [],
-  LogicalSize: [],
+  PhysicalSize: [],
   PhysicalPosition: [],
   listen: ["core:event:allow-listen", "core:event:allow-unlisten"],
   emit: ["core:event:allow-emit"],

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- The overlay was cut on the right and at the bottom, "Search prices" out of sight, on computers where Windows' Text size (Settings → Accessibility → Text size) is above 100 %. Windows enlarges what LazyPoe2 shows by that much, and the overlay's window didn't follow: resizing it only helped for a second. All the windows now follow it, from 100 to 225 %, with any display scale, on every display, and at once when you change it. There is nothing to change in Windows.
+- With that setting, each resize also made the saved text of the overlay smaller. It no longer does; a size too small to be read goes back to normal, and one still too small for you only has to be enlarged once, from the overlay's edges.
+- The main window opens larger with that setting, so that as much of it stays in view. The overlay and the notes stay under the mouse while you move them.
+- Price check: when the overlay is taller than the game (small screen, large text), "Search prices", "Trade site" and "Back to the mods" stay in sight at the bottom.
+- An overlay too wide for the place beside the stash or the inventory covers part of it instead of going out of the screen.
+- A pinned overlay no longer changes the saved text size when its currencies are shown or hidden, or when it goes from the price check to the mods.
+- "Record a problem" and the log say the page's scale beside the display's.
+
 ## 0.3.53
 
 **New: guided recipes in Advanced Crafting (experimental)**

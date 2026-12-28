@@ -725,7 +725,8 @@ p { margin: 0; }
 .payment-help.pending { color: var(--warn); font-weight: 600; }
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); gap: 0.2em 0.6em; margin: 0.3em 0; }
 .unknown { font-size: calc(var(--u) * 0.84); }
-.actions { display: flex; gap: 0.25em; }
+/* Taller than the game (small screen, large text): Search prices stays in reach at the bottom edge. */
+.actions { position: sticky; bottom: var(--above-donate, 0px); z-index: 2; display: flex; gap: 0.25em; border-radius: 5px; background: var(--cover, var(--lead)); box-shadow: 0 0.2em 0 0.25em var(--cover, var(--lead)); }
 .actions button { padding-block: 0.5em; }
 .actions .primary { flex: 1; font-size: calc(var(--u) * 1.03); padding-block: 0.4em; }
 .prices { display: flex; flex-direction: column; gap: 0.2em; }
