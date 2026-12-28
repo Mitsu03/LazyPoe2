@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.53
 
 **New: guided recipes in Advanced Crafting (experimental)**
 
