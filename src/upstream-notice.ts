@@ -8,6 +8,7 @@
 
 import { computed, reactive } from "vue";
 import { getVersion } from "@tauri-apps/api/app";
+import { invoke } from "@tauri-apps/api/core";
 import { getSettings } from "./settings";
 import { logMessage } from "./updates";
 
@@ -19,6 +20,8 @@ export const UPSTREAM_RELEASES = "https://github.com/andyanthoine/LazyPoe2/relea
 const FOUND_KEY = "fork-upstream-found";
 /** The version whose notice was closed: quiet until a newer one. */
 const HIDDEN_KEY = "fork-upstream-hidden";
+/** The version Windows was asked to notify: once each, restarts included. */
+const NOTIFIED_KEY = "fork-upstream-notified";
 /** A check that worked is repeated after this long, a failed one at the next tick. */
 export const CHECK_EVERY = 3 * 60 * 60 * 1000;
 export const TICK = 10 * 60 * 1000;
@@ -81,6 +84,17 @@ function logOnce(message: string) {
   logMessage(message);
 }
 
+/** A Windows notification (fork_notify.rs), for who has no window of the app open. */
+async function notifyOnce(version: string, current: string) {
+  if (version === state.hidden || localStorage.getItem(NOTIFIED_KEY) === version) return;
+  try {
+    await invoke("notify_upstream", { version, current });
+    localStorage.setItem(NOTIFIED_KEY, version);
+  } catch (e) {
+    logMessage(`Original project: Windows notification not shown: ${e}`);
+  }
+}
+
 /** Compares the running version with upstream's. True when the check worked. */
 export async function checkUpstreamVersion(): Promise<boolean> {
   try {
@@ -94,6 +108,7 @@ export async function checkUpstreamVersion(): Promise<boolean> {
     const newer = isNewer(upstream, current);
     remember(newer ? upstream : "", current);
     logOnce(`Original project: ${upstream}, this fork: ${current}${newer ? " (newer version out)" : ""}.`);
+    if (newer) await notifyOnce(upstream, current);
     return true;
   } catch (e) {
     logOnce(`Original project: version check failed: ${e}`);

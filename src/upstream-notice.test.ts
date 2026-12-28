@@ -28,6 +28,8 @@ describe("the notice, found by the main window and shown by every one", () => {
   let settings = { checkUpdates: true };
   let running = "0.3.39";
   let fetched = 0;
+  let notified: string[] = [];
+  let notifyFails = false;
 
   beforeEach(() => {
     vi.resetModules();
@@ -37,6 +39,8 @@ describe("the notice, found by the main window and shown by every one", () => {
     settings = { checkUpdates: true };
     running = "0.3.39";
     fetched = 0;
+    notified = [];
+    notifyFails = false;
     vi.stubGlobal("localStorage", {
       getItem: (k: string) => stored.get(k) ?? null,
       setItem: (k: string, v: string) => void stored.set(k, v),
@@ -48,6 +52,12 @@ describe("the notice, found by the main window and shown by every one", () => {
       return { ok: reply.ok, status: reply.ok ? 200 : 503, json: async () => ({ version: reply.version }) };
     });
     vi.doMock("@tauri-apps/api/app", () => ({ getVersion: async () => running }));
+    vi.doMock("@tauri-apps/api/core", () => ({
+      invoke: async (command: string, { version }: { version: string }) => {
+        if (notifyFails) throw new Error("off");
+        notified.push(`${command} ${version}`);
+      },
+    }));
     vi.doMock("./settings", () => ({ getSettings: async () => settings }));
     vi.doMock("./updates", () => ({ logMessage: () => {} }));
   });
@@ -55,6 +65,7 @@ describe("the notice, found by the main window and shown by every one", () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.doUnmock("@tauri-apps/api/app");
+    vi.doUnmock("@tauri-apps/api/core");
     vi.doUnmock("./settings");
     vi.doUnmock("./updates");
   });
@@ -105,6 +116,30 @@ describe("the notice, found by the main window and shown by every one", () => {
     reply.version = "0.3.53";
     await again.checkUpstreamVersion();
     expect(again.upstreamNotice.value?.version).toBe("0.3.53");
+  });
+
+  it("one Windows notification per version, restarts included", async () => {
+    await (await open()).checkUpstreamVersion();
+    const again = await open();
+    await again.checkUpstreamVersion();
+    expect(notified).toEqual(["notify_upstream 0.3.52"]);
+    reply.version = "0.3.53";
+    await again.checkUpstreamVersion();
+    expect(notified).toEqual(["notify_upstream 0.3.52", "notify_upstream 0.3.53"]);
+  });
+
+  it("no notification when up to date, and a refused one is asked again", async () => {
+    const main = await open();
+    reply.version = "0.3.39";
+    await main.checkUpstreamVersion();
+    expect(notified).toEqual([]);
+    reply.version = "0.3.52";
+    notifyFails = true;
+    expect(await main.checkUpstreamVersion()).toBe(true);
+    expect(main.upstreamNotice.value?.version).toBe("0.3.52");
+    notifyFails = false;
+    await main.checkUpstreamVersion();
+    expect(notified).toEqual(["notify_upstream 0.3.52"]);
   });
 
   it("gone once the fork is synced, even without network", async () => {

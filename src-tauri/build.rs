@@ -61,6 +61,7 @@ const COMMANDS: &[&str] = &[
     "open_debug_report",
     "supporter_status",
     "unlock_supporter",
+    "notify_upstream",
 ];
 
 fn main() {

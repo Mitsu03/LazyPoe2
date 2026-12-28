@@ -85,6 +85,7 @@
     "allow-import-apply",
     "allow-debug-record",
     "allow-debug-report",
-    "allow-open-debug-report"
+    "allow-open-debug-report",
+    "allow-notify-upstream"
   ]
 }
