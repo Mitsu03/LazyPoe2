@@ -117,6 +117,8 @@ export const RU: Record<string, string> = {
   "Copied to clipboard.": "Скопировано в буфер обмена.",
   "Could not copy. Try again.": "Не удалось скопировать. Попробуйте ещё раз.",
   "Could not open the browser.": "Не удалось открыть браузер.",
+  "Save or cancel this text first.": "Сначала сохраните или отмените этот текст.",
+  "This note was deleted. Your text is still here: Save text makes a new note of it.": "Эта заметка удалена. Ваш текст остался здесь: «Сохранить текст» создаст из него новую заметку.",
   "Could not save the text. Your changes are still here.":
     "Не удалось сохранить текст. Ваши изменения остались здесь.",
   "Open this item on poe.ninja": "Открыть этот предмет на poe.ninja",
@@ -178,6 +180,17 @@ export const RU: Record<string, string> = {
   "In stock": "В наличии",
   "Search again": "Искать снова",
   "A unique's lines ticked at first": "Какие строки уникального предмета отмечены сначала",
+  "Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.": "Как у предмета: цена осквернённого уникального предмета ищется среди осквернённых экземпляров, остальных — среди неосквернённых, включая неопознанные. Это можно изменить при каждой проверке цены. «Какие строки отмечены сначала» и «Только основа» на это не влияют.",
+  "A waystone is searched by its tier, exactly, and by what it shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance and revives (unless it has none). Its modifiers are in the list, unticked. To start with the tier only, or with the modifiers as on other items: Options → Price check. An unidentified waystone shows none of this: it is searched by its base, which gives its tier.": "Путевой камень ищется по точному уровню и по тому, что он показывает: редкость предметов, размер групп, редкость монстров, эффективность монстров, шанс выпадения путевого камня и возрождения (если они есть). Его свойства есть в списке, но не отмечены. Чтобы начинать только с уровня или со свойств, как у других предметов: «Настройки → Проверка цены». Неопознанный камень ничего этого не показывает: он ищется по основе, в которой указан уровень.",
+  "Not ticked at first: a minimum of 0 leaves nothing out. For waystones without revives only, type 0 in the second box.": "Сначала не отмечено: минимум 0 ничего не исключает. Чтобы найти только камни без возрождений, введите 0 во второе поле.",
+  "Waystones: ticked at first": "Путевые камни: что отмечено сначала",
+  "Tier and all its stats (default)": "Уровень и все показатели (по умолчанию)",
+  "Tier only": "Только уровень",
+  "Its modifiers, as other items": "Его свойства, как у других предметов",
+  "The stats are what the waystone shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance, revives. The tier is searched exactly, each stat from its value. What isn't ticked stays in the list. “Base only” unticks everything, the tier included.": "Показатели — это то, что показывает путевой камень: редкость предметов, размер групп, редкость монстров, эффективность монстров, шанс выпадения путевого камня, возрождения. Уровень ищется точно, каждый показатель — от его значения. Неотмеченное остаётся в списке. «Только основа» снимает все отметки, включая уровень.",
+  "Any: corrupted or not": "Любые: осквернённые и нет",
+  "Same as the item (default)": "Как у предмета (по умолчанию)",
+  "Corrupted, for uniques, at first": "«Осквернено» у уникальных предметов сначала",
   "Granted skills": "Даруемые умения",
   "Stack of {n}": "Стопка: {n}",
   "The stack ({n})": "Вся стопка ({n})",
@@ -468,6 +481,16 @@ export const RU: Record<string, string> = {
   "Prices (poe.ninja)": "Цены (poe.ninja)",
   "Turn prices on in Options → Prices to see what the items on screen are worth.":
     "Включите цены в «Настройки → Цены», чтобы видеть, сколько стоят предметы на экране.",
+  "Modifiers of: {item}": "Свойства предмета: {item}",
+  "Each of these modifiers has a single range, no tiers. The percentage is where the value falls in it.": "У каждого из этих свойств один диапазон, без тиров. Процент показывает место значения в диапазоне.",
+  "fixed value": "постоянное значение",
+  "The value couldn't be read.": "Значение не удалось прочитать.",
+  "The value read is out of this range: it may be misread.": "Прочитанное значение вне этого диапазона: возможно, оно прочитано неверно.",
+  "All the possible modifiers of {item} ({n})": "Все возможные свойства: {item} ({n})",
+  "Hide the possible modifiers of {item}": "Скрыть возможные свойства: {item}",
+  "Pin this window (at the top) to keep the list on screen while you play.": "Закрепите это окно (вверху), чтобы список оставался на экране во время игры.",
+  "not offered: weight 0 in the game's data": "не предлагается: вес 0 в данных игры",
+  "Heart of the Well, at the Well of Souls: a window shows where each value falls in its range, as its modifiers have no tiers. Its button opens the whole list, prefixes and suffixes; pin the window to keep it while you play. Press {key} again to update the options.": "Сердце Колодца у Колодца душ: окно показывает место каждого значения в его диапазоне, потому что у свойств этого предмета нет тиров. Кнопка открывает полный список, префиксы и суффиксы; закрепите окно, чтобы оно оставалось во время игры. Нажмите {key} ещё раз, чтобы обновить варианты.",
   "Tiers for: {item}": "Тиры для: {item}",
   "Item not recognised. Hover it and press {check}, then press {read} again.":
     "Предмет не распознан. Наведите на него курсор и нажмите {check}, затем снова {read}.",
@@ -624,10 +647,14 @@ export const RU: Record<string, string> = {
   "Enchantments": "Зачарования",
   "State of the items searched": "Состояние искомых предметов",
   "With or without": "С ним или без",
-  "The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.":
-    "Поиск начинается со всех предметов в любом состоянии. Осквернённые, отражённые, освящённые и расколотые предметы могут продаваться по другим ценам: выберите «Да» или «Нет», чтобы отфильтровать их.",
-  "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.":
-    "Осквернено, отражено, освящено, расколото: сначала поиск не исключает ничего, каким бы ни был ваш предмет. Чтобы оставить только такие предметы или убрать их, выберите «Да» или «Нет» в списках.",
+  "Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them. Each starts on “With or without”, except Corrupted for a unique (Options → Price check).":
+    "Осквернённые, отражённые, освящённые и расколотые предметы могут продаваться по другим ценам: выберите «Да» или «Нет», чтобы отфильтровать их. Сначала везде стоит «С ним или без», кроме «Осквернено» у уникального предмета («Настройки → Проверка цены»).",
+  "“Corrupted” is on “Yes”: uncorrupted items were left out. Choose “With or without” above, then press Search prices.": "«Осквернено»: «Да», поэтому неосквернённые предметы исключены. Выберите выше «С ним или без», затем нажмите «Найти цены».",
+  "“Corrupted” is on “No”: corrupted items were left out. Choose “With or without” above, then press Search prices.": "«Осквернено»: «Нет», поэтому осквернённые предметы исключены. Выберите выше «С ним или без», затем нажмите «Найти цены».",
+  "Set by default: only corrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "Выбрано по умолчанию: ищутся только осквернённые экземпляры, как ваш предмет. Чтобы увидеть все, выберите «С ним или без». Изменить это: «Настройки → Проверка цены».",
+  "Set by default: only uncorrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "Выбрано по умолчанию: ищутся только неосквернённые экземпляры, как ваш предмет. Чтобы увидеть все, выберите «С ним или без». Изменить это: «Настройки → Проверка цены».",
+  "Corrupted, Mirrored, Sanctified, Fractured: choose Yes or No in the lists to keep only these items, or leave them out. They start on “With or without”, except Corrupted for a unique, unidentified or not: a corrupted one is searched among corrupted copies, any other among uncorrupted ones, and a note says so. Your choice stays until you price another item. To start uniques on “With or without” too: Options → Price check.":
+    "Осквернено, отражено, освящено, расколото: выберите «Да» или «Нет» в списках, чтобы оставить только такие предметы или убрать их. Сначала стоит «С ним или без», кроме «Осквернено» у уникального предмета, опознанного или нет: осквернённый ищется среди осквернённых экземпляров, остальные — среди неосквернённых, и об этом говорит примечание. Ваш выбор остаётся, пока вы не проверите цену другого предмета. Чтобы и уникальные начинали с «С ним или без»: «Настройки → Проверка цены».",
   "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.":
     "У зачарований, в том числе пассивными умениями, свои строки, сначала не отмеченные: отметьте строку, чтобы искать по ней.",
   "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.":
@@ -1054,8 +1081,6 @@ export const RU: Record<string, string> = {
     "Торговый сайт не ответил. Переход мог всё же начаться: посмотрите в игру, прежде чем нажимать снова.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "Торговый сайт не принял этот переход: возможно, предмет продан. Повторно ничего не отправлялось.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "Торговый сайт отклонил ваш вход, поэтому LazyPoe2 больше не будет его отправлять. Если он устарел, сохраните новый в «Настройки → Проверка цены».",
   "Travel to a seller's hideout": "Переход в убежище продавца",
   "Turned on": "Включено",
   "Turned off": "Выключено",
@@ -1162,8 +1187,6 @@ export const RU: Record<string, string> = {
     "Поиск выполнен {age} назад.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "Снова отправляет этот поиск на торговый сайт, чтобы получить текущие предложения. Он учитывается в лимите сайта.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "Вход не распознан или устарел: поиск идёт без вашего аккаунта. Сохраните новый в «Настройки → Проверка цены».",
   "Searches: with your account.":
     "Поиск: с вашим аккаунтом.",
   "Searches: with your account, recognised by the trade site.":
@@ -1236,8 +1259,8 @@ export const RU: Record<string, string> = {
   "Price check bars": "Строки проверки цены",
   "As the settings below say (tiers, totals, uniques)":
     "Как в настройках ниже (тиры, суммы, уникальные)",
-  "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.":
-    "«Все» или «Никакие» отменяют все настройки проверки цены ниже: тиры, суммы, всегда отмеченные суммы и уникальные тогда не учитываются. «Только основа» по-прежнему ищет одну основу.",
+  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals, a unique's lines and waystones. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
+    "«Все» или «Никакие» заменяют настройки строк ниже: тиры, суммы, всегда отмеченные суммы, строки уникального предмета и путевые камни. Для редкости и состояния «Осквернено» у уникального предмета действуют их собственные настройки. «Только основа» по-прежнему ищет одну основу.",
   "None of them": "Никакие",
   "Total maximum Life": "Всего к максимуму здоровья",
   "Attribute totals (Strength, Dexterity, Intelligence)":
@@ -1315,13 +1338,13 @@ export const RU: Record<string, string> = {
   "Install and restart": "Установить и перезапустить",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "Наведите курсор на предмет в игре и нажмите её: тиры его свойств, что ещё может добавить каждая валюта (щёлкните её на панели), ваши правила тиров в цвете.",
-  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "Цена предмета на торговом сайте; поиск можно изменить прямо в оверлее. Для обычного или волшебного предмета сначала отмечен уровень предмета, а также то, что делает основу исключительной: качество выше 20% или лишнее гнездо. Для неопознанного уникального предмета показано и то, каким уникальным он может быть, с кнопкой цены у каждого. Щёлкните по строке лота, открытого кнопкой с глазом, чтобы отсортировать по ней предложения: сначала наибольшие или наименьшие значения.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A waystone is searched by its tier and what it shows (item rarity, pack size…). A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "Цена предмета на торговом сайте; поиск можно изменить прямо в оверлее. Для обычного или волшебного предмета сначала отмечен уровень предмета, а также то, что делает основу исключительной: качество выше 20% или лишнее гнездо. Путевой камень ищется по его уровню и тому, что он показывает (редкость предметов, размер групп…). Уникальный предмет сначала ищется среди экземпляров в том же состоянии «Осквернено», что и ваш. Для неопознанного уникального предмета показано и то, каким уникальным он может быть, с кнопкой цены у каждого. Щёлкните по строке лота, открытого кнопкой с глазом, чтобы отсортировать по ней предложения: сначала наибольшие или наименьшие значения.",
   "Opens the item's search on the trade site, in your browser.":
     "Открывает поиск предмета на торговом сайте в браузере.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "Путевой камень или плитка, скопированные проверкой свойств: отметьте их свойства непроходимыми, опасными или нужными для вашего билда.",
-  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
-    "В томе рунотворческих узоров — цена каждой руны. На вкладке валюты — стоимость каждой стопки. У Колодца душ — тир каждого варианта. Экспериментально: читается экран (Windows OCR), строка может быть пропущена или прочитана неверно.",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option, and the whole list of modifiers of Heart of the Well. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
+    "В томе рунотворческих узоров — цена каждой руны. На вкладке валюты — стоимость каждой стопки. У Колодца душ — тир каждого варианта и полный список свойств предмета «Сердце Колодца». Экспериментально: читается экран (Windows OCR), строка может быть пропущена или прочитана неверно.",
   "Types /hideout in the game chat.": "Набирает /hideout в чате игры.",
   "Set a key in the Options": "Назначьте клавишу в настройках",
   "(no key set)": "(клавиша не назначена)",
@@ -1427,6 +1450,9 @@ export const RU: Record<string, string> = {
   "{n} unreadable": "не прочитано: {n}",
   "{n} without a price": "без цены: {n}",
   "not counted: {list}": "не учтено: {list}",
+  "{names} (unreadable)": "{names} (не прочитано)",
+  "{names} (no price)": "{names} (без цены)",
+  "Show the list": "Показать список",
   "{gain} divine, {n} counters compared": "{gain} бож., сравнено счётчиков: {n}",
   "over {time} played": "за {time} игры",
   "Currency tab": "Вкладка валюты",
@@ -1500,8 +1526,8 @@ export const RU: Record<string, string> = {
     "Игра свёрнута. Разверните её с открытой вкладкой валюты.",
   "The game is {height} px high: only heights from 1080 to 2880 are supported.":
     "Высота игры {height} пикс.: поддерживается только высота от 1080 до 2880.",
-  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.":
-    "Окно игры может быть высотой от 1080 до 2880 пикс., включая 4K и сверхширокие экраны. Количество, которое нельзя прочитать точно (часто поверх яркого рисунка предмета), отмечается как непрочитанное и не входит в сумму. Кроме высоты 1080 и 1440, пустые ячейки тоже отмечаются как непрочитанные.",
+  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. An empty slot counts as 0; one that isn't recognised for certain is shown as unreadable too.":
+    "Окно игры может быть высотой от 1080 до 2880 пикс., включая 4K и сверхширокие экраны. Количество, которое нельзя прочитать точно (часто поверх яркого рисунка предмета), отмечается как непрочитанное и не входит в сумму. Пустая ячейка считается за 0; если она не распознана наверняка, она тоже отмечается как непрочитанная.",
   "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.":
     "Чтение при таком размере ({size}) новое и ещё проверяется: сравните количество с игрой. Непрочитанные счётчики не входят в сумму, поэтому она может быть занижена. «Не прочитано» («Неизвестно» в списке) не означает неверное количество.",
   "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.":
@@ -3027,4 +3053,17 @@ export const RU: Record<string, string> = {
   "Advanced Trading can look for other levels, qualities and sockets of this gem.": "Расширенная торговля может искать этот камень с другими уровнями, качеством и гнёздами.",
   "This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.": "Этот камень продаётся на игровой бирже (Currency Exchange), которой нет на торговом сайте. Цена poe.ninja выше взята оттуда.",
   "Lineage Support Gems: their poe.ninja price shows at the top, with its league, whatever the trade site finds. They are traded at the game's Currency Exchange, which the trade site doesn't list. A gem without any price says so.": "Династические камни поддержки: их цена на poe.ninja показана вверху вместе с лигой, что бы ни нашёл торговый сайт. Ими торгуют на игровой бирже (Currency Exchange), которой нет на торговом сайте. Если цены нет вовсе, об этом сказано.",
+  "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later.": "Торговый сайт сейчас не распознаёт сохранённый вход: поиски идут без вашего аккаунта. LazyPoe2 хранит его и попробует снова позже.",
+  "The trade site refused this request, sent with your login. Nothing was changed: you can try again.": "Торговый сайт отклонил этот запрос, отправленный с вашим входом. Ничего не изменено: можно попробовать снова.",
+  "The trade site's last answers didn't show your account. Your login is still used: nothing to do for now.": "В последних ответах торгового сайта вашего аккаунта не было видно. Вход по-прежнему используется: пока ничего делать не нужно.",
+  "If you logged out of pathofexile.com, or the site ended that session, only a new POESESSID will work: save it in Options → Price check.": "Если вы вышли из аккаунта на pathofexile.com или сайт завершил этот сеанс, подойдёт только новый POESESSID: сохраните его в «Настройки → Проверка цены».",
+  "GGG says that logging out of its website and back in changes your POESESSID and makes the previous one invalid. It doesn't say how long one lasts.": "GGG сообщает, что выход из аккаунта на её сайте и повторный вход меняют POESESSID, а прежний становится недействительным. Сколько он действует, не сказано.",
+  "One player's account from 2021, not a rule of GGG: a login made with Steam ended with the browser, one made by email with “Remember me” lasted about a month.": "Рассказ одного игрока в 2021 году, а не правило GGG: вход через Steam заканчивался вместе с браузером, вход по почте с «Remember me» держался около месяца.",
+  "Search again with my saved login": "Искать снова с сохранённым входом",
+  "Sends this search again with the login already saved, without pasting it. One search; it counts towards the site's limit.": "Снова отправляет этот поиск с уже сохранённым входом, вставлять его заново не нужно. Один поиск; он учитывается в лимите сайта.",
+  "Try this login again": "Попробовать этот вход снова",
+  "Your next search will try this login again.": "Следующий поиск снова попробует этот вход.",
+  "GGG's post": "Сообщение GGG",
+  "The player's post": "Сообщение игрока",
+  "One answer without your account never stops your login: LazyPoe2 waits for several signs. When the site really no longer knows it, searches go without your account, the login stays saved, and LazyPoe2 tries it again by itself with one of your later searches, a few times, further and further apart. “Search again with my saved login” tries it at once.": "Один ответ без вашего аккаунта никогда не отключает вход: LazyPoe2 ждёт нескольких признаков. Когда сайт действительно его больше не знает, поиски идут без аккаунта, вход остаётся сохранённым, и LazyPoe2 сам пробует его снова с одним из ваших следующих поисков — несколько раз, всё реже. «Искать снова с сохранённым входом» пробует его сразу.",
 };

@@ -115,6 +115,8 @@ export const KO: Record<string, string> = {
   "Copied to clipboard.": "클립보드에 복사했습니다.",
   "Could not copy. Try again.": "복사하지 못했습니다. 다시 시도하세요.",
   "Could not open the browser.": "브라우저를 열지 못했습니다.",
+  "Save or cancel this text first.": "먼저 이 텍스트를 저장하거나 취소하세요.",
+  "This note was deleted. Your text is still here: Save text makes a new note of it.": "이 메모는 삭제되었습니다. 텍스트는 여기에 남아 있습니다. 텍스트 저장을 누르면 새 메모가 됩니다.",
   "Could not save the text. Your changes are still here.": "텍스트를 저장하지 못했습니다. 변경 사항은 그대로 남아 있습니다.",
   "Open this item on poe.ninja": "poe.ninja에서 이 아이템 열기",
   "Gear score": "장비 점수",
@@ -171,6 +173,17 @@ export const KO: Record<string, string> = {
   "In stock": "재고",
   "Search again": "다시 검색",
   "A unique's lines ticked at first": "처음에 선택되는 고유 아이템의 줄",
+  "Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.": "아이템과 같게: 타락한 고유 아이템은 타락한 매물 중에서, 그 외에는 타락하지 않은 매물 중에서 가격을 찾습니다. 미확인 고유 아이템도 포함됩니다. 가격을 확인할 때마다 바꿀 수 있습니다. “처음에 선택되는 줄”과 “베이스만”은 이 설정을 바꾸지 않습니다.",
+  "A waystone is searched by its tier, exactly, and by what it shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance and revives (unless it has none). Its modifiers are in the list, unticked. To start with the tier only, or with the modifiers as on other items: Options → Price check. An unidentified waystone shows none of this: it is searched by its base, which gives its tier.": "경로석은 정확한 등급과 표시된 수치로 검색합니다: 아이템 희귀도, 무리 규모, 몬스터 희귀도, 몬스터 효율, 경로석 출현 확률, 부활 횟수(있을 때). 속성은 선택되지 않은 채 목록에 있습니다. 등급만으로, 또는 다른 아이템처럼 속성으로 시작하려면: 옵션 → 가격 확인. 미확인 경로석에는 이런 수치가 표시되지 않으므로, 등급이 들어 있는 베이스로 검색합니다.",
+  "Not ticked at first: a minimum of 0 leaves nothing out. For waystones without revives only, type 0 in the second box.": "처음에는 선택되지 않습니다. 최소 0은 아무것도 제외하지 않기 때문입니다. 부활이 없는 경로석만 찾으려면 두 번째 칸에 0을 입력하세요.",
+  "Waystones: ticked at first": "경로석: 처음에 선택되는 줄",
+  "Tier and all its stats (default)": "등급과 모든 수치 (기본값)",
+  "Tier only": "등급만",
+  "Its modifiers, as other items": "다른 아이템처럼 속성으로",
+  "The stats are what the waystone shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance, revives. The tier is searched exactly, each stat from its value. What isn't ticked stays in the list. “Base only” unticks everything, the tier included.": "수치는 경로석에 표시된 값입니다: 아이템 희귀도, 무리 규모, 몬스터 희귀도, 몬스터 효율, 경로석 출현 확률, 부활 횟수. 등급은 정확히 일치하게, 각 수치는 그 값 이상으로 검색합니다. 선택되지 않은 줄도 목록에 남습니다. “베이스만”은 등급을 포함해 모두 선택 해제합니다.",
+  "Any: corrupted or not": "모두: 타락 여부와 무관",
+  "Same as the item (default)": "아이템과 같게 (기본값)",
+  "Corrupted, for uniques, at first": "고유 아이템의 타락 상태, 처음 설정",
   "Granted skills": "부여된 스킬",
   "Stack of {n}": "{n}개 중첩",
   "The stack ({n})": "중첩 전체 ({n})",
@@ -451,6 +464,16 @@ export const KO: Record<string, string> = {
   "Prices (poe.ninja)": "가격 (poe.ninja)",
   "Turn prices on in Options → Prices to see what the items on screen are worth.":
     "화면에 있는 아이템의 가치를 보려면 옵션 → 가격에서 가격을 켜세요.",
+  "Modifiers of: {item}": "속성 기준 아이템: {item}",
+  "Each of these modifiers has a single range, no tiers. The percentage is where the value falls in it.": "이 속성들은 등급 없이 범위가 하나씩만 있습니다. 백분율은 범위 안에서 수치의 위치를 나타냅니다.",
+  "fixed value": "고정 수치",
+  "The value couldn't be read.": "값을 읽지 못했습니다.",
+  "The value read is out of this range: it may be misread.": "읽은 값이 이 범위를 벗어납니다. 잘못 읽었을 수 있습니다.",
+  "All the possible modifiers of {item} ({n})": "{item}의 가능한 모든 속성 ({n})",
+  "Hide the possible modifiers of {item}": "{item}의 가능한 속성 숨기기",
+  "Pin this window (at the top) to keep the list on screen while you play.": "게임하는 동안 목록을 화면에 두려면 이 창을 고정하세요(위쪽).",
+  "not offered: weight 0 in the game's data": "제공되지 않음: 게임 데이터의 가중치 0",
+  "Heart of the Well, at the Well of Souls: a window shows where each value falls in its range, as its modifiers have no tiers. Its button opens the whole list, prefixes and suffixes; pin the window to keep it while you play. Press {key} again to update the options.": "영혼의 우물에서 우물의 심장: 이 아이템의 속성에는 등급이 없으므로 각 수치가 범위의 어디에 있는지 창에 표시됩니다. 버튼을 누르면 접두어와 접미어 전체 목록이 열립니다. 게임하는 동안 유지하려면 창을 고정하세요. 선택지를 갱신하려면 {key} 키를 다시 누르세요.",
   "Tiers for: {item}": "등급 기준 아이템: {item}",
   "Item not recognised. Hover it and press {check}, then press {read} again.":
     "아이템을 인식하지 못했습니다. 아이템에 마우스를 올리고 {check} 키를 누른 다음 {read} 키를 다시 누르세요.",
@@ -590,10 +613,14 @@ export const KO: Record<string, string> = {
   "Enchantments": "인챈트",
   "State of the items searched": "검색할 아이템의 상태",
   "With or without": "있거나 없거나",
-  "The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.":
-    "처음에는 상태와 관계없이 모든 아이템을 검색합니다. 타락, 복제, 축성, 분열된 아이템은 가격이 다를 수 있으니, 거르려면 예 또는 아니요를 고르세요.",
-  "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.":
-    "타락, 복제, 축성, 분열: 내 아이템의 상태와 관계없이 처음에는 아무것도 제외하지 않습니다. 이런 아이템만 보거나 제외하려면 목록에서 예 또는 아니요를 고르세요.",
+  "Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them. Each starts on “With or without”, except Corrupted for a unique (Options → Price check).":
+    "타락, 복제, 축성, 분열된 아이템은 가격이 다를 수 있으니, 거르려면 예 또는 아니요를 고르세요. 처음에는 모두 “있거나 없거나”이며, 고유 아이템의 타락만 예외입니다(옵션 → 가격 확인).",
+  "“Corrupted” is on “Yes”: uncorrupted items were left out. Choose “With or without” above, then press Search prices.": "“타락”이 “예”이므로 타락하지 않은 아이템은 제외되었습니다. 위에서 “있거나 없거나”를 고른 다음 가격 검색을 누르세요.",
+  "“Corrupted” is on “No”: corrupted items were left out. Choose “With or without” above, then press Search prices.": "“타락”이 “아니요”이므로 타락한 아이템은 제외되었습니다. 위에서 “있거나 없거나”를 고른 다음 가격 검색을 누르세요.",
+  "Set by default: only corrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "기본 설정: 내 아이템처럼 타락한 매물만 검색합니다. 모두 보려면 “있거나 없거나”를 고르세요. 기본값 변경: 옵션 → 가격 확인.",
+  "Set by default: only uncorrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "기본 설정: 내 아이템처럼 타락하지 않은 매물만 검색합니다. 모두 보려면 “있거나 없거나”를 고르세요. 기본값 변경: 옵션 → 가격 확인.",
+  "Corrupted, Mirrored, Sanctified, Fractured: choose Yes or No in the lists to keep only these items, or leave them out. They start on “With or without”, except Corrupted for a unique, unidentified or not: a corrupted one is searched among corrupted copies, any other among uncorrupted ones, and a note says so. Your choice stays until you price another item. To start uniques on “With or without” too: Options → Price check.":
+    "타락, 복제, 축성, 분열: 이런 아이템만 보거나 제외하려면 목록에서 예 또는 아니요를 고르세요. 처음에는 “있거나 없거나”이며, 고유 아이템의 타락만 예외입니다(미확인 포함). 타락한 고유 아이템은 타락한 매물 중에서, 그 외에는 타락하지 않은 매물 중에서 검색하고 안내문으로 알려 줍니다. 선택은 다른 아이템의 가격을 확인할 때까지 유지됩니다. 고유 아이템도 “있거나 없거나”로 시작하려면: 옵션 → 가격 확인.",
   "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.":
     "인챈트와 주입된 패시브 스킬은 별도의 줄로 표시되며 처음에는 선택되어 있지 않습니다. 검색하려면 선택하세요.",
   "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.":
@@ -976,8 +1003,6 @@ export const KO: Record<string, string> = {
     "거래소가 응답하지 않았습니다. 이동이 이미 시작되었을 수 있으니 다시 클릭하기 전에 게임을 확인하세요.",
   "The trade site didn't accept this travel: the item may be sold. Nothing was sent again.":
     "거래소가 이 이동을 받아들이지 않았습니다. 아이템이 팔렸을 수 있습니다. 다시 보내지 않았습니다.",
-  "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.":
-    "거래소가 로그인을 거부해 LazyPoe2는 이를 다시 보내지 않습니다. 만료되었다면 옵션 → 가격 확인에서 새로 저장하세요.",
   "Travel to a seller's hideout": "판매자의 은신처로 이동",
   "Turned on": "켜짐",
   "Turned off": "꺼짐",
@@ -1077,8 +1102,6 @@ export const KO: Record<string, string> = {
     "{age} 전에 검색했습니다.",
   "Sends this search to the trade site again, for the current offers. It counts towards the site's limit.":
     "현재 매물을 보기 위해 이 검색을 거래소에 다시 보냅니다. 거래소의 검색 제한에 포함됩니다.",
-  "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.":
-    "로그인이 인식되지 않거나 만료되었습니다. 계정 없이 검색합니다. 옵션 → 가격 확인에서 새로 저장하세요.",
   "Searches: with your account.":
     "검색: 내 계정으로.",
   "Searches: with your account, recognised by the trade site.":
@@ -1146,8 +1169,8 @@ export const KO: Record<string, string> = {
     "복사할 수 없는 것을 위한 기능: 영혼의 우물 선택지의 등급, Runeshape 고서 룬의 가격. 게임에는 아무것도 보내지 않습니다. 옵션 → 실험적에서 켜거나 끄세요.",
   "Price check bars": "가격 확인 막대",
   "As the settings below say (tiers, totals, uniques)": "아래 설정대로 (등급, 합계, 고유 아이템)",
-  "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.":
-    "모두 또는 없음은 아래의 모든 가격 확인 설정보다 우선합니다. 등급, 합계, 항상 선택할 합계, 고유 아이템 설정은 무시됩니다. 베이스만은 계속 베이스만 검색합니다.",
+  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals, a unique's lines and waystones. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
+    "모두 또는 없음은 아래의 줄 선택 설정(등급, 합계, 항상 선택할 합계, 고유 아이템의 줄, 경로석)을 대신합니다. 희귀도와 고유 아이템의 타락 상태는 각자의 설정을 따릅니다. 베이스만은 계속 베이스만 검색합니다.",
   "None of them": "아무것도 선택 안 함",
   "Total maximum Life": "총 생명력 최대치",
   "Attribute totals (Strength, Dexterity, Intelligence)": "능력치 합계 (힘, 민첩, 지능)",
@@ -1222,12 +1245,12 @@ export const KO: Record<string, string> = {
   "Install and restart": "설치하고 다시 시작",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "게임에서 아이템에 마우스를 올리고 누르세요: 속성의 등급, 각 화폐가 더 추가할 수 있는 것(막대에서 클릭), 색으로 표시된 내 등급 규칙이 나옵니다.",
-  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A waystone is searched by its tier and what it shows (item rarity, pack size…). A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 경로석은 등급과 표시된 수치(아이템 희귀도, 무리 규모 등)로 검색합니다. 고유 아이템은 처음에 내 아이템과 타락 상태가 같은 매물에서 검색합니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
   "Opens the item's search on the trade site, in your browser.": "브라우저에서 거래소의 아이템 검색을 엽니다.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "속성 확인으로 복사한 경로석이나 서판: 속성을 내 빌드 기준으로 불가, 위험, 원함으로 표시하세요.",
-  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
-    "Runeshape 고서에서는 각 룬의 가격, 화폐 탭에서는 각 중첩의 가치, 영혼의 우물에서는 각 선택지의 등급을 보여 줍니다. 실험적: 화면을 읽으므로(Windows OCR) 줄을 놓치거나 잘못 읽을 수 있습니다.",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option, and the whole list of modifiers of Heart of the Well. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
+    "Runeshape 고서에서는 각 룬의 가격, 화폐 탭에서는 각 중첩의 가치, 영혼의 우물에서는 각 선택지의 등급과 우물의 심장의 전체 속성 목록을 보여 줍니다. 실험적: 화면을 읽으므로(Windows OCR) 줄을 놓치거나 잘못 읽을 수 있습니다.",
   "Types /hideout in the game chat.": "게임 채팅에 /hideout을 입력합니다.",
   "Set a key in the Options": "옵션에서 키를 지정하세요",
   "(no key set)": "(키 지정 안 됨)",
@@ -1332,6 +1355,9 @@ export const KO: Record<string, string> = {
   "{n} unreadable": "읽을 수 없음 {n}개",
   "{n} without a price": "가격 없음 {n}개",
   "not counted: {list}": "계산에서 제외: {list}",
+  "{names} (unreadable)": "{names} (읽을 수 없음)",
+  "{names} (no price)": "{names} (가격 없음)",
+  "Show the list": "목록 보기",
   "{gain} divine, {n} counters compared": "신성한 오브 {gain}개, 비교한 칸 {n}개",
   "over {time} played": "플레이 시간 {time} 동안",
   "Currency tab": "화폐 탭",
@@ -1401,8 +1427,8 @@ export const KO: Record<string, string> = {
     "게임이 최소화되어 있습니다. 화폐 탭을 연 상태로 표시하세요.",
   "The game is {height} px high: only heights from 1080 to 2880 are supported.":
     "게임 높이가 {height}픽셀입니다. 1080에서 2880까지만 지원합니다.",
-  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.":
-    "게임 창 높이는 1080~2880픽셀이면 되며 4K와 울트라와이드도 포함됩니다. 확실히 읽을 수 없는 수량은(주로 밝은 아이템 그림 위) 읽을 수 없음으로 표시되고 합계에서 빠집니다. 1080과 1440이 아니면 빈 칸도 읽을 수 없음으로 표시됩니다.",
+  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. An empty slot counts as 0; one that isn't recognised for certain is shown as unreadable too.":
+    "게임 창 높이는 1080~2880픽셀이면 되며 4K와 울트라와이드도 포함됩니다. 확실히 읽을 수 없는 수량은(주로 밝은 아이템 그림 위) 읽을 수 없음으로 표시되고 합계에서 빠집니다. 빈 칸은 0으로 계산됩니다. 확실히 인식되지 않은 빈 칸도 읽을 수 없음으로 표시됩니다.",
   "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.":
     "이 크기({size})에서 읽는 기능은 새로 추가되어 아직 시험 중입니다. 수량을 게임과 비교하세요. 읽을 수 없는 칸은 합계에서 빠지므로 합계가 실제보다 낮을 수 있습니다. “읽을 수 없음”(목록에서는 “알 수 없음”)은 잘못 센 것이 아닙니다.",
   "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.":
@@ -2836,4 +2862,17 @@ export const KO: Record<string, string> = {
   "Advanced Trading can look for other levels, qualities and sockets of this gem.": "고급 거래에서 이 젬의 다른 레벨, 퀄리티, 홈을 찾을 수 있습니다.",
   "This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.": "이 젬은 게임 내 화폐 거래소(Currency Exchange)에서 거래되며, 거래소 사이트에는 나오지 않습니다. 위의 poe.ninja 가격은 그곳의 가격입니다.",
   "Lineage Support Gems: their poe.ninja price shows at the top, with its league, whatever the trade site finds. They are traded at the game's Currency Exchange, which the trade site doesn't list. A gem without any price says so.": "혈통 보조 젬: 거래소 검색 결과와 관계없이 poe.ninja 가격이 리그와 함께 맨 위에 표시됩니다. 이 젬은 게임 내 화폐 거래소(Currency Exchange)에서 거래되며, 거래소 사이트에는 나오지 않습니다. 가격이 전혀 없는 젬은 그렇다고 알려 줍니다.",
+  "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later.": "거래소가 지금은 저장된 로그인을 인식하지 못합니다. 검색은 내 계정 없이 보내집니다. LazyPoe2는 로그인을 보관하고 나중에 다시 시도합니다.",
+  "The trade site refused this request, sent with your login. Nothing was changed: you can try again.": "거래소가 로그인과 함께 보낸 이 요청을 거부했습니다. 바뀐 것은 없으니 다시 시도해도 됩니다.",
+  "The trade site's last answers didn't show your account. Your login is still used: nothing to do for now.": "거래소의 최근 응답에 내 계정이 나타나지 않았습니다. 로그인은 계속 사용 중이며, 지금은 할 일이 없습니다.",
+  "If you logged out of pathofexile.com, or the site ended that session, only a new POESESSID will work: save it in Options → Price check.": "pathofexile.com에서 로그아웃했거나 사이트가 그 세션을 끝냈다면 새 POESESSID만 작동합니다. 옵션 → 가격 확인에서 저장하세요.",
+  "GGG says that logging out of its website and back in changes your POESESSID and makes the previous one invalid. It doesn't say how long one lasts.": "GGG에 따르면 웹사이트에서 로그아웃했다가 다시 로그인하면 POESESSID가 바뀌고 이전 것은 무효가 됩니다. 얼마나 오래 유지되는지는 밝히지 않았습니다.",
+  "One player's account from 2021, not a rule of GGG: a login made with Steam ended with the browser, one made by email with “Remember me” lasted about a month.": "GGG의 규칙이 아니라 2021년 한 플레이어의 경험담입니다. Steam으로 한 로그인은 브라우저를 닫으면 끝났고, ‘Remember me’를 켠 이메일 로그인은 한 달 정도 유지되었습니다.",
+  "Search again with my saved login": "저장된 로그인으로 다시 검색",
+  "Sends this search again with the login already saved, without pasting it. One search; it counts towards the site's limit.": "이미 저장된 로그인으로 이 검색을 다시 보냅니다. 다시 붙여 넣을 필요가 없습니다. 검색 한 번이며, 거래소의 검색 제한에 포함됩니다.",
+  "Try this login again": "이 로그인 다시 시도",
+  "Your next search will try this login again.": "다음 검색에서 이 로그인을 다시 시도합니다.",
+  "GGG's post": "GGG의 게시글",
+  "The player's post": "플레이어의 게시글",
+  "One answer without your account never stops your login: LazyPoe2 waits for several signs. When the site really no longer knows it, searches go without your account, the login stays saved, and LazyPoe2 tries it again by itself with one of your later searches, a few times, further and further apart. “Search again with my saved login” tries it at once.": "내 계정이 나타나지 않은 응답 한 번으로 로그인이 중단되는 일은 없습니다. LazyPoe2는 여러 신호를 기다립니다. 사이트가 정말로 더 이상 인식하지 못하면 검색은 계정 없이 보내지고, 로그인은 저장된 채로 남으며, LazyPoe2가 이후의 검색 중 하나로 스스로 다시 시도합니다. 몇 번만, 점점 더 긴 간격으로 시도합니다. ‘저장된 로그인으로 다시 검색’을 누르면 바로 시도합니다.",
 };

@@ -2,9 +2,10 @@ import type { NoteAppearance } from './note-appearance';
 import { defaultNoteAppearance } from './note-appearance';
 export type NoteMode = 'text' | 'bullets' | 'tasks';
 export type Priority = 'none' | 'low' | 'normal' | 'high';
-export interface NoteLine { text: string; checked: boolean; priority: Priority }
-/** `title` names the note: always shown in Notepad, on the screen note only when `showTitle` is on. */
-export interface NoteDetails { mode: NoteMode; lines: NoteLine[]; appearance: NoteAppearance; title: string; showTitle: boolean }
+/** `id`: its own number in the note, given by note_edits.rs or here when it is made. */
+export interface NoteLine { id?: number; text: string; checked: boolean; priority: Priority }
+/** `id`: the note's own number, whatever its text and place. `title` names the note: always shown in Notepad, on the screen note only when `showTitle` is on. */
+export interface NoteDetails { id?: number; mode: NoteMode; lines: NoteLine[]; appearance: NoteAppearance; title: string; showTitle: boolean }
 export const priorityIcons: Record<Priority, string> = { none: '—', low: '↓', normal: '◆', high: '↑!' };
 /** Longest note title kept, in characters (the same bound as the Rust side). */
 export const TITLE_MAX = 80;
@@ -38,7 +39,7 @@ export function screenTitle(details: NoteDetails): string {
 }
 export function changeNoteMode(text: string, details: NoteDetails, mode: NoteMode): NoteDetails {
   return { ...details, mode, lines: mode !== 'text' && !details.lines.length
-    ? text.split('\n').map(text => ({ text, checked: false, priority: 'none' })) : details.lines };
+    ? text.split('\n').map((text, i) => ({ id: i + 1, text, checked: false, priority: 'none' })) : details.lines };
 }
 export function copyNote(text: string, details: NoteDetails): string {
   if (details.mode === 'text') return text;

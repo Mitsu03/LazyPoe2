@@ -12,11 +12,14 @@
 //!   only know whether there is one.
 //! - Sent only to www.pathofexile.com (`with_login` in trade.rs): with every search and its listings,
 //!   and with a travel.
+//! - What the answers say of it, and when it is stopped or tried again: trade_login.rs. Stopped, it
+//!   stays saved.
 //! - Signing out deletes it, and turns travel off. Turning travel off keeps it.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
+use std::time::Instant;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -24,6 +27,7 @@ use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData};
 
 use crate::settings::{self, Settings};
+use crate::trade_login::{Login, LoginState, Sign};
 
 /// The version of the warning shown now.
 const NOTICE: u32 = 1;
@@ -35,27 +39,15 @@ const FILES: [&str; 2] = [FILE, "travel-login.bin.tmp"];
 /// The login of LazyPoe2 0.3.34 and before, given under another warning: deleted without being read.
 const OLD_FILES: [&str; 2] = ["trade-login.bin", "trade-login.bin.tmp"];
 
-pub const REFUSED: &str = "The trade site refused your login, so LazyPoe2 won't send it again. If it expired, save a new one in Options → Price check.";
-
-pub const IGNORED: &str = "Login not recognised or expired: searches go without your account. Save a new one in Options → Price check.";
+/// The login is stopped (the same words as LOGIN_STOPPED in src/travel-info.ts).
+pub const STOPPED: &str = "The trade site doesn't recognise your saved login at the moment: searches go without your account. LazyPoe2 keeps it, and tries it again later.";
+/// Refused, but not often enough to stop it.
+pub const DENIED: &str = "The trade site refused this request, sent with your login. Nothing was changed: you can try again.";
 
 /// Read once, kept in memory while the app runs.
 static SESSION: Mutex<Option<Option<String>>> = Mutex::new(None);
 /// What the site's answers say of the saved login. In memory only: asked again at the next start.
-static STATE: Mutex<LoginState> = Mutex::new(LoginState::Unknown);
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum LoginState {
-    /// Nothing said it yet.
-    Unknown,
-    /// The site gave tickets, which only a logged-in account gets.
-    Recognised,
-    /// The site ignored it (expired, most likely): not sent again until another one is saved.
-    Ignored,
-    /// 401 or 403: not sent again until another one is saved.
-    Refused,
-}
+static LOGIN: Mutex<Login> = Mutex::new(Login::new());
 
 #[derive(Clone, Debug, Serialize)]
 pub struct TravelStatus {
@@ -64,6 +56,8 @@ pub struct TravelStatus {
     pub login: bool,
     /// What the site made of it.
     pub state: LoginState,
+    /// Still sent, but the last answers didn't show the account.
+    pub doubt: bool,
 }
 
 fn accepted(settings: &Settings) -> bool {
@@ -111,47 +105,80 @@ fn saved(app: &AppHandle) -> Option<String> {
         .clone()
 }
 
-/// The login to send with the searches, travel turned on or not: none once the site refused or ignored it.
+/// The login to send, travel turned on or not: none while it is stopped.
 pub fn usable(app: &AppHandle) -> Option<String> {
-    to_send(login_allowed(&settings::current(app)), stopped(state()).is_some(), || saved(app))
+    // Read before: `saved` takes SESSION, which `learned` holds when it takes LOGIN.
+    let stopped = login().stopped();
+    to_send(login_allowed(&settings::current(app)), stopped, || saved(app))
+}
+
+/// The same for a search, which may also try a stopped login again.
+pub fn usable_for_search(app: &AppHandle) -> Option<String> {
+    let stopped = {
+        let login = login();
+        login.stopped() && !login.may_try(Instant::now())
+    };
+    to_send(login_allowed(&settings::current(app)), stopped, || saved(app))
 }
 
 fn to_send(allowed: bool, stopped: bool, saved: impl FnOnce() -> Option<String>) -> Option<String> {
     if allowed && !stopped { saved() } else { None }
 }
 
+fn login() -> MutexGuard<'static, Login> {
+    LOGIN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 pub fn state() -> LoginState {
-    *STATE.lock().unwrap_or_else(|e| e.into_inner())
+    login().state()
 }
 
-/// Why this login isn't sent any more, in words.
-pub fn stopped(state: LoginState) -> Option<&'static str> {
-    match state {
-        LoginState::Refused => Some(REFUSED),
-        LoginState::Ignored => Some(IGNORED),
-        LoginState::Unknown | LoginState::Recognised => None,
+/// Why this login isn't sent, in words.
+pub fn stopped() -> Option<&'static str> {
+    login().stopped().then_some(STOPPED)
+}
+
+/// A stopped login is due for a new try with the next search.
+pub fn trying() -> bool {
+    login().may_try(Instant::now())
+}
+
+fn log(line: Option<String>) {
+    if let Some(line) = line {
+        crate::log::line(line);
     }
 }
 
-/// What an answer to a request that carried `login` says of it. Whether that changed something: an
-/// answer that comes after another login was saved doesn't count.
-pub fn learned(login: &str, now: LoginState) -> bool {
+/// A search leaves with the login.
+pub fn leaves() {
+    let line = login().leaves(Instant::now());
+    log(line);
+}
+
+/// What an answer to a request that carried `sent` says of it. Whether a window has something new to
+/// show: an answer that comes after another login was saved doesn't count.
+pub fn learned(sent: &str, sign: Sign) -> bool {
     let session = SESSION.lock().unwrap_or_else(|e| e.into_inner());
-    if matches!(&*session, Some(saved) if saved.as_deref() != Some(login)) {
+    if matches!(&*session, Some(saved) if saved.as_deref() != Some(sent)) {
         return false;
     }
-    let mut state = STATE.lock().unwrap_or_else(|e| e.into_inner());
-    if *state == now || stopped(*state).is_some() {
-        return false;
+    let mut login = login();
+    let before = (login.state(), login.doubt());
+    let line = login.hears(sign, Instant::now());
+    let changed = before != (login.state(), login.doubt());
+    drop(login);
+    log(line);
+    changed
+}
+
+/// The user asks for the login already saved to be tried again: it goes with their next search.
+#[tauri::command]
+pub fn travel_login_again(app: AppHandle) -> TravelStatus {
+    let asked = login().ask_again(Instant::now());
+    if asked {
+        crate::log::line("Trade login: a new try asked for by the user, with the next search.");
     }
-    *state = now;
-    crate::log::line(match now {
-        LoginState::Recognised => "Trade login: account recognised YES.",
-        LoginState::Ignored => "Trade login: account recognised NO, not sent again: searches go without it.",
-        LoginState::Refused => "Trade login: REFUSED by the trade site, not sent again: searches go without it.",
-        LoginState::Unknown => "Trade login: account recognised unknown.",
-    });
-    true
+    status(&app)
 }
 
 /// Writes `bytes` to a temporary file, then moves it over `file`: a write that fails leaves the
@@ -196,13 +223,15 @@ pub fn delete_unused_logins(app: &AppHandle) {
 fn delete_login(app: &AppHandle) -> Result<(), String> {
     // Forgotten at once, even if the file can't be deleted.
     *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(None);
-    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = LoginState::Unknown;
+    *login() = Login::new();
     delete_in(&folder(app).ok_or("no settings folder")?, &FILES).map(drop).map_err(|e| e.to_string())
 }
 
 fn status(app: &AppHandle) -> TravelStatus {
     let settings = settings::current(app);
-    TravelStatus { on: accepted(&settings), login: login_allowed(&settings) && saved(app).is_some(), state: state() }
+    let saved = login_allowed(&settings) && saved(app).is_some();
+    let login = login();
+    TravelStatus { on: accepted(&settings), login: saved, state: login.state(), doubt: login.doubt() }
 }
 
 /// Every window hears of it: the buttons come and go at once.
@@ -267,6 +296,15 @@ fn login_in(text: &str) -> Result<String, String> {
     Ok(id.into())
 }
 
+/// For the log: whether the site gave the user another login since the last one, without either of them.
+fn compared(before: Option<&str>, now: &str) -> &'static str {
+    match before {
+        None => "none was saved before",
+        Some(before) if before.eq_ignore_ascii_case(now) => "the SAME as before",
+        Some(_) => "DIFFERENT from the one before",
+    }
+}
+
 /// Saves the login the user pasted, travel turned on or not. Nothing is sent to the site.
 #[tauri::command]
 pub fn travel_sign_in(app: AppHandle, id: String) -> Result<TravelStatus, String> {
@@ -282,9 +320,11 @@ pub fn travel_sign_in(app: AppHandle, id: String) -> Result<TravelStatus, String
         s.trade_login = LOGIN_NOTICE;
         Ok(())
     })?;
+    let comparison = compared(saved(&app).as_deref(), &id);
     replace_file(&dir.join(FILE), &encrypted)?;
+    crate::log::line(format!("Trade login: saved by the user, {comparison}."));
     *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(id));
-    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = LoginState::Unknown;
+    *login() = Login::new();
     Ok(tell(&app))
 }
 
@@ -385,31 +425,45 @@ mod tests {
         }
     }
 
-    /// The one test that changes the state of the login (shared by the whole app).
+    /// The one test that changes the login of the whole app.
     #[test]
-    fn a_login_the_site_ignores_or_refuses_stops_until_another_is_saved() {
-        use LoginState::*;
-        let save = |login: &str| {
-            *SESSION.lock().unwrap() = Some(Some(login.into()));
-            *STATE.lock().unwrap() = Unknown;
+    fn a_stopped_login_stays_saved_and_works_again_without_being_pasted() {
+        use Sign::*;
+        let save = |id: &str| {
+            *SESSION.lock().unwrap() = Some(Some(id.into()));
+            *login() = Login::new();
         };
-        for (end, why) in [(Ignored, IGNORED), (Refused, REFUSED)] {
+        for (signs, end) in [(vec![NoAccountLimits, NoTickets, NoAccountLimits], LoginState::Ignored), (vec![Denied(401), Denied(403)], LoginState::Refused)] {
             save(LOGIN);
-            assert!(learned(LOGIN, Recognised));
-            // Recognised, then expired.
-            assert!(learned(LOGIN, end));
-            assert_eq!(stopped(state()), Some(why));
-            // An answer still on its way changes nothing, and the login is still saved.
-            assert!(!learned(LOGIN, Recognised));
-            assert_eq!(state(), end);
+            // The first one is shown as a doubt; the login still goes.
+            assert!(learned(LOGIN, signs[0]));
+            assert!(login().doubt() && stopped().is_none());
+            for &sign in &signs[1..] {
+                learned(LOGIN, sign);
+            }
+            assert_eq!((state(), stopped()), (end, Some(STOPPED)));
             assert!(SESSION.lock().unwrap().as_ref().unwrap().is_some());
-            // Another one: sent again. A late answer about the old one says nothing of it.
+            // Not sent until a try is due, or asked for.
+            assert!(!trying());
+            assert!(login().ask_again(Instant::now()));
+            assert!(trying());
+            leaves();
+            assert!(!trying());
+            assert!(learned(LOGIN, AccountLimits));
+            assert_eq!((state(), stopped()), (LoginState::Recognised, None));
+            // Another one saved: a late answer about the old one says nothing of it.
             save("another");
-            assert_eq!(stopped(state()), None);
-            assert!(!learned(LOGIN, end));
-            assert_eq!(state(), Unknown);
+            assert!(!learned(LOGIN, signs[0]));
+            assert!(state() == LoginState::Unknown && !login().doubt());
         }
         *SESSION.lock().unwrap() = None;
+    }
+
+    #[test]
+    fn the_log_says_if_the_login_changed_and_never_which_it_is() {
+        assert_eq!(compared(None, LOGIN), "none was saved before");
+        assert_eq!(compared(Some(LOGIN), &LOGIN.to_uppercase()), "the SAME as before");
+        assert_eq!(compared(Some("fedcba9876543210fedcba9876543210"), LOGIN), "DIFFERENT from the one before");
     }
 
     #[test]

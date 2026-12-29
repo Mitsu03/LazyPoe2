@@ -5,7 +5,7 @@ import { nextTick, type Component } from "vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
 import ItemView from "./ItemView.vue";
 import TradePanel from "./TradePanel.vue";
-import { click, createViewApp, ViewNode } from "./view-nodes";
+import { click, createViewApp, enter, ViewNode } from "./view-nodes";
 import { parseItem } from "../item/parser";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 
@@ -59,7 +59,7 @@ it("the simple view: the same rule", async () => {
 });
 
 const lastFilters = () => sent[sent.length - 1].query.filters.misc_filters?.filters;
-const choose = async (select: ViewNode, value: string) => { (select.props["onUpdate:modelValue"] as (v: string) => void)(value); await nextTick(); };
+const choose = async (select: ViewNode, value: string) => { await enter(select, value); };
 
 it("the price check starts with every item, in every preset, and keeps the state chosen by hand", async () => {
   const item = { ...parseItem(rareGloves)!, mirrored: true };

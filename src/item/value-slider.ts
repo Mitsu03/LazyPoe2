@@ -16,8 +16,9 @@ export const wholeValue = (value: number) => byOne(value);
 /** What a row's slider goes over; undefined for a row without a value, or whose value is always the same
  *  ("Gain 1 Frenzy Charge every 1 second"): nothing to adjust. */
 export function adjustable(r: TradeRow): Adjustable | undefined {
-  if (r.flag) return undefined;
-  const step = r.group === "socket" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1;
+  // A waystone's tier is searched exactly.
+  if (r.flag || r.target.id === "map_tier") return undefined;
+  const step = r.group === "socket" || r.group === "map" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1;
   if (r.range) {
     const range: [number, number] = [Math.min(...r.range), Math.max(...r.range)];
     // A negative roll with its range ("-13(-15--10)%"): a slider too; a "reduced" line: none.

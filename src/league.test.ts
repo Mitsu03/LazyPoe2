@@ -79,6 +79,18 @@ describe("the league searched", () => {
     follower.stop();
   });
 
+  it("an automatic answer arriving late doesn't replace the league chosen by hand meanwhile", async () => {
+    let answer!: () => void;
+    invoke.mockImplementationOnce(() => new Promise((resolve) => (answer = () => resolve(LEAGUES))));
+    const { follower, chosen } = await follow("");
+    follower.check();
+    const search = follower.resolve();
+    chosen.value = "Standard";
+    answer();
+    expect(await search).toBe("Standard");
+    expect(follower.league.value).toBe("Standard");
+  });
+
   it("an empty or hardcore-only list names no league", async () => {
     const { currentLeague, resolveLeague } = await import("./prices");
     expect(currentLeague([])).toBe("");
@@ -98,8 +110,8 @@ describe("the league searched", () => {
 it("nothing is searched or opened before the league is known", () => {
   for (const name of ["openExchange", "searchTrade"]) {
     const body = overlay.slice(overlay.indexOf(`async function ${name}()`));
-    expect(body.indexOf("await leagueKnown()")).toBeGreaterThan(0);
-    expect(body.indexOf("await leagueKnown()")).toBeLessThan(body.indexOf("openUrl("));
+    expect(body.indexOf("await leagueKnown(start)")).toBeGreaterThan(0);
+    expect(body.indexOf("await leagueKnown(start)")).toBeLessThan(body.indexOf("openUrl("));
   }
   expect(overlay).not.toContain('"Standard"');
   expect(tradePanel).toContain("if (found.value.searchable && props.league) return false;");

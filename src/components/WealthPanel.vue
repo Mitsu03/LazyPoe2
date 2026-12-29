@@ -17,8 +17,8 @@ import { clientLog, rateOf, sendPlayed } from "../wealth/played";
 import { ariaSort, nextSort, savedSort, sortRows, type Sort, type SortColumn } from "../wealth/sort";
 import { dateLabels, duration, num, signed, when } from "../wealth/format";
 import {
-  addTab, deleteAll, emptyArchive, latest, loadArchive, OLD_KEY, pointsOf, removeTab, sameLeague, saveArchive, series, slotValue, STORAGE_KEY,
-  tabsOf, totalOf, unitPrice, type Archive, type Point,
+  addTab, deleteAll, emptyArchive, firstNames, latest, loadArchive, OLD_KEY, pointsOf, removeTab, sameLeague, saveArchive, series, slotValue, STORAGE_KEY,
+  tabsOf, totalOf, uncounted, unitPrice, type Archive, type Point,
 } from "../wealth/history";
 
 const props = defineProps<{ settings: Settings | null; pinned?: boolean }>();
@@ -93,8 +93,25 @@ const icon = (name: string) => {
   const path = (icons as Record<string, string>)[name];
   return path && `https://web.poecdn.com/gen/image/${path}`;
 };
-const missing = (of: { unreadable: number; unpriced: number }) =>
-  [of.unreadable && t("{n} unreadable", { n: of.unreadable }), of.unpriced && t("{n} without a price", { n: of.unpriced })].filter(Boolean).join(", ");
+/** What the total leaves out, named: "Regal Orb, Vaal Orb (unreadable) · Orb of Alchemy (no price)". */
+const missing = computed(() => {
+  if (!last.value) return "";
+  const { unreadable, unpriced } = uncounted(last.value);
+  const names = (list: string[]) => firstNames(list.map(gameName));
+  return [unreadable.length && t("{names} (unreadable)", { names: names(unreadable) }), unpriced.length && t("{names} (no price)", { names: names(unpriced) })].filter(Boolean).join(" · ");
+});
+/** Opens the lists of the tabs it is about, the first one in view. */
+const lists = ref<HTMLElement>();
+function showMissing() {
+  const all = [...(lists.value?.querySelectorAll("details") ?? [])];
+  const about = all.filter((_, i) => {
+    const { unreadable, unpriced } = uncounted(last.value!, read.value[i]?.id);
+    return unreadable.length + unpriced.length > 0;
+  });
+  for (const list of about) list.open = true;
+  about[0]?.scrollIntoView({ block: "start" });
+  about[0]?.querySelector("summary")?.focus({ preventScroll: true });
+}
 
 function persist(next: Archive) {
   if (damaged.value) throw new Error("The saved Wealth data is damaged. Export it, then delete it to start again.");
@@ -254,7 +271,8 @@ const defaultColor = computed(() => shownColor("priceBars", props.settings?.text
           <template v-if="total.divine !== null">{{ num(total.divine) }} <img :src="icon('Divine Orb')" :alt="t('Divine Orbs')" :title="t('Divine Orbs')" /></template>
           <template v-else>— <small>{{ t("no divine rate") }}</small></template>
         </p>
-        <p class="dim">{{ when(last.at) }}<template v-if="missing(total)"> · {{ t("not counted: {list}", { list: missing(total) }) }}</template></p>
+        <p class="dim">{{ when(last.at) }}</p>
+        <button v-if="missing" class="link missing" :title="t('Show the list')" @click="showMissing">{{ t("not counted: {list}", { list: missing }) }}</button>
       </div>
       <div class="rate">
         <p v-if="'perHour' in rate" :title="t('{gain} divine, {n} counters compared', { gain: signed(rate.gain), n: rate.compared })">
@@ -338,7 +356,7 @@ const defaultColor = computed(() => shownColor("priceBars", props.settings?.text
       </template>
     </div>
 
-    <template v-if="last">
+    <div v-if="last" ref="lists">
       <details v-for="tab in read" :key="tab.id">
         <summary>
           {{ tabName(tab.id) }} · {{ when(last.readings[tab.id]!.at) }}<template v-if="totalOf(last, tab.id).divine !== null"> · {{ num(totalOf(last, tab.id).divine!) }} {{ short("div") }}</template>
@@ -366,7 +384,7 @@ const defaultColor = computed(() => shownColor("priceBars", props.settings?.text
         </div>
       </details>
       <p v-if="last.quote" class="dim">{{ t("Prices: poe.ninja, {time}", { time: when(last.quote.fetchedAt) }) }}</p>
-    </template>
+    </div>
 
     <footer v-if="archive.tabs.length || archive.points.length || damaged">
       <button class="small" @click="exportArchive">{{ t("Export") }}</button>
@@ -386,6 +404,9 @@ img { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; 
 .summary > div { min-width: 0; padding: 0.6em 1.1em; border-radius: 9px; background: var(--defence-lit); color: var(--text); }
 .summary > .rate { background: var(--implicit-lit); }
 .summary .dim { color: inherit; }
+/* A whole sentence that can be clicked: it wraps like the text it is. */
+.missing { display: block; max-width: 100%; margin: 0.15em 0 0; padding: 0; background: none; color: inherit; font: inherit; font-size: 0.93em; line-height: 1.4; text-align: left; white-space: normal; overflow-wrap: anywhere; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.2em; }
+.missing:hover { text-decoration-style: solid; }
 .total { font-size: calc(var(--u) * 2.2); font-weight: 800; line-height: 1.25; }
 .total small { font-size: 0.5em; font-weight: 600; }
 .total img { width: 1.1em; height: 1.1em; }

@@ -581,7 +581,7 @@ watch(
               <span v-if="session.results.own"> · {{ t("{n} of your own left out", { n: session.results.own }) }}</span>
               <span v-if="stale" class="stale"> · {{ t("the search changed: press Search again") }}</span>
             </p>
-            <LoginNote />
+            <LoginNote :busy="loading" @again="searchItems(true)" />
             <SearchAge :at="session.results.at" :reused="session.results.reused" :busy="loading" :stale="stale" @refresh="searchItems(true)" />
             <ListingSortNote v-if="shownSort" :sort="shownSort" :busy="loading" @price="sortListings(null)" />
             <TradeListings

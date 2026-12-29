@@ -44,7 +44,8 @@ it("finds every base alone, Superior, Exceptional and inside a magic name", () =
     }
   }
   expect(wrong).toEqual([]);
-}, 30_000);
+  // 7 s alone; several times that when the whole suite and a build share the computer.
+}, 120_000);
 
 it("says what an instilled passive gives in Russian", () => {
   const lines = [...new Set((instilling.passives as unknown as [number, string, string][]).flatMap(([, , effect]) => effect.split("\n")).filter(Boolean))];

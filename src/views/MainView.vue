@@ -6,7 +6,7 @@ import { debugState, watchDebugState } from "../debug";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import OptionsPanel from "../components/OptionsPanel.vue";
 import ItemView from "../components/ItemView.vue";
-import { scoreSkipped } from "../item/item-rules";
+import { scoreSkipped, type ItemRules } from "../item/item-rules";
 import TitleBar from "../components/TitleBar.vue";
 import DonateBar from "../components/DonateBar.vue";
 import GggNotice from "../components/GggNotice.vue";
@@ -22,9 +22,11 @@ import { createPlayedReturn } from "../wealth/played-return";
 import WealthPanel from "../components/WealthPanel.vue";
 import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
+import { onPageScale, pageScale } from "../page-scale";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
+import { followLeague } from "../league";
 import { marketName } from "../item/market";
 import MarketView from "../components/MarketView.vue";
 import type { ParsedItem } from "../item/parser";
@@ -44,6 +46,13 @@ const pasted = ref("");
 const settings = ref<Settings | null>(null);
 /** Options view (gear button in the title bar) instead of the item tester. */
 const optionsOpen = ref(false);
+/** The league of the prices, as in the overlay: "" while unknown. Asked for only when a price is shown. */
+const leagues = followLeague(
+  () => (settings.value ? (settings.value.prices?.league ?? "") : undefined),
+  () => refreshPrices(settings.value?.prices),
+);
+const league = leagues.league;
+watch([market, () => settings.value?.prices?.league], ([shown]) => shown && leagues.check());
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
 const wealthOpen = ref(false);
@@ -55,10 +64,11 @@ const playedReturn = createPlayedReturn(
 watch([wealthOpen, optionsOpen, helpOpen], () => playedReturn.cancel(), { flush: "sync" });
 const notepadOpen = ref(false);
 /** The note to open for editing (double-click on a screen note); `seq` refocuses the same note again. */
-const noteToEdit = ref<{ index: number; seq: number }>();
+const noteToEdit = ref<{ id: number; seq: number }>();
 function openNotepad(event?: { payload?: unknown }) {
-  const index = event?.payload;
-  if (typeof index === "number" && Number.isInteger(index) && index >= 0) noteToEdit.value = { index, seq: (noteToEdit.value?.seq ?? 0) + 1 };
+  const id = event?.payload;
+  // Opened without one: the last note double-clicked isn't opened again.
+  noteToEdit.value = typeof id === "number" ? { id, seq: (noteToEdit.value?.seq ?? 0) + 1 } : undefined;
   openedFrom = null;
   optionsOpen.value = false;
   helpOpen.value = false;
@@ -113,6 +123,8 @@ watch([optionsOpen, helpOpen], ([options, help]) => {
 });
 
 const itemText = ref("");
+/** The tiers wanted on a modifier, set on an item. */
+const saveRules = (rules: ItemRules) => saveProfileRules(settings, rules);
 /** "This is my gear": the item saved in the settings, by hand only. */
 async function saveGear(slot: string, text: string | null) {
   settings.value = await saveSettings({ myGear: { [slot]: text || null } });
@@ -150,8 +162,12 @@ function dismissMainView() {
   enterCode.value = false;
   optionsSearch.value = null;
 }
+/** Windows' text size enlarges the page but not the window: the window follows it. */
+const fitMainWindow = () => { invoke("fit_main_window", { pageScale: pageScale() }).catch(() => {}); };
+const stopPageScale = onPageScale(fitMainWindow);
 onMounted(async () => {
   watchDebugState();
+  fitMainWindow();
   try {
     settings.value = await getSettings();
     dailyUpdateCheck();
@@ -183,6 +199,8 @@ onMounted(async () => {
   }
 });
 onUnmounted(() => {
+  stopPageScale();
+  leagues.stop();
   playedReturn.cancel();
   unlisten?.();
   unlistenSettings?.();
@@ -253,7 +271,7 @@ onUnmounted(() => {
       :item="item"
       :name="market"
       :units="settings?.prices?.units"
-      :league="prices.snapshot?.league ?? 'Standard'"
+      :league="league"
       :sellers="false"
       :options="settings?.trade"
     />
@@ -264,7 +282,7 @@ onUnmounted(() => {
       :my-gear="settings?.myGear"
       :item-text="itemText"
       :compare="settings?.itemCheck?.compare !== false"
-      @rules="async (r) => (settings = await saveProfileRules(r))"
+      @rules="saveRules"
       @save-gear="saveGear"
       :weapon-sets="settings?.itemCheck?.weaponSets"
       :active-set="settings?.itemCheck?.activeSet" />

@@ -69,6 +69,13 @@ it("every text of the saved crafts and trades is listed", () => {
   expect(missing(texts)).toEqual([]);
 });
 
+it("every text Notepad says of the notes is listed", () => {
+  const files = import.meta.glob("./components/NotepadPanel.vue", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts = Object.values(files).flatMap((source) => [...source.matchAll(/(?<![\w.$])say\("([^"]+)"\)/g)].map((m) => m[1]!));
+  expect(texts).toHaveLength(3);
+  expect(missing(texts)).toEqual([]);
+});
+
 it("every text about the user's own chat commands is listed", () => {
   const files = import.meta.glob("./chat-commands.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const texts = Object.values(files).flatMap((source) => [...source.matchAll(/(?<![\w.$])say\("((?:\\.|[^"\\])+)"\)/g)].map((m) => unescape(m[1]!)));

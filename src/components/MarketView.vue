@@ -16,7 +16,7 @@ import { errorText } from "../item/listing";
 import TradeError from "./TradeError.vue";
 import { isOwnAccount } from "../item/trade-listing";
 import { LEAGUE_UNKNOWN } from "../league";
-import { priceLabel, prices } from "../prices";
+import { priceLabel, prices, pricesOf } from "../prices";
 import { modData } from "../mod-data";
 import type { TradeOptions } from "../item/trade";
 import { t } from "../i18n";
@@ -36,7 +36,7 @@ const emit = defineEmits<{ layout: [];
 const layout = () => nextTick(() => emit("layout"));
 
 const units = computed(() => (props.units?.length ? props.units : ["exalted", "divine"]));
-const one = computed(() => priceLabel(props.name, units.value));
+const one = computed(() => (pricesOf(props.league) ? priceLabel(props.name, units.value) : ""));
 const exchange = computed(() => props.league && exchangeUrl(props.name, modData, props.league, props.options?.saleType));
 
 // --- Sellers (the trade site's exchange) -------------------------------------------------------

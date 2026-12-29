@@ -64,6 +64,9 @@ const sets: TemplateSet[] = Object.values((smallGlyphsJson as unknown as SmallGl
   }),
 }));
 
+/** Without the decimal point: any speck looks like one. */
+const digitsOnly = sets.map((set) => ({ ...set, templates: set.templates.filter((t) => t.glyph !== ".") }));
+
 /** The cell's top-left part in template pixels, one every quarter of a pixel (area averages of
  * min(R,G,B)). `scale`: window height / 1080; `text`: size of the text over the templates'. */
 function grid(image: ImageData, cellX: number, cellY: number, scale: number, text: number): Float32Array {
@@ -193,4 +196,14 @@ export function readTallCounts(image: ImageData, cells: Array<{ x: number; y: nu
   }
   const { set, text, grids } = choice ?? {};
   return set && text && grids ? grids.map((g) => readCount(g, set, text)) : cells.map(() => ({ text: "", sure: false }));
+}
+
+/** How much a cell's count area looks like a digit, whatever the text size and however dim (0 to 1). */
+export function digitLikeness(image: ImageData, cell: { x: number; y: number }, height: number): number {
+  let most = 0;
+  for (const text of TEXT_SCALES) {
+    const g = grid(image, cell.x, cell.y, height / 1080, text);
+    for (const set of digitsOnly) most = Math.max(most, first(g, set, text, 2)?.score ?? 0);
+  }
+  return most;
 }

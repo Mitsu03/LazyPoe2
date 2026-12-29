@@ -8,8 +8,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
 import TravelInfo from "./TravelInfo.vue";
 import { t } from "../i18n";
-import { loginStopped, travelState, watchTravel, type TravelStatus } from "../travel";
-import { LOGIN_STOPPED, LOGIN_RISK, LOGIN_SECRET, LOGIN_USE, TRAVEL_ACCEPT, TRAVEL_WARNING } from "../travel-info";
+import { loginDoubted, loginStopped, travelState, watchTravel, type TravelStatus } from "../travel";
+import { LOGIN_CHANGED, LOGIN_DOUBT, LOGIN_ENDS, LOGIN_ENDS_URL, LOGIN_LASTS, LOGIN_LASTS_URL, LOGIN_STOPPED, LOGIN_RISK, LOGIN_SECRET, LOGIN_USE, TRAVEL_ACCEPT, TRAVEL_WARNING } from "../travel-info";
 
 watchTravel();
 const accepted = ref(false);
@@ -43,6 +43,7 @@ async function run(what: "login" | "travel", action: () => Promise<TravelStatus>
 const turnOn = () => run("travel", () => invoke<TravelStatus>("travel_turn_on", { accepted: accepted.value }), travelState.login ? "Travel to hideout is on." : "Travel to hideout is on. It also needs your login, above.");
 const turnOff = () => run("travel", () => invoke<TravelStatus>("travel_turn_off"), "Travel to hideout is off. A saved login stays, for your searches.");
 const signIn = () => run("login", () => invoke<TravelStatus>("travel_sign_in", { id: input.value }), "Login saved on this PC.");
+const tryAgain = () => run("login", () => invoke<TravelStatus>("travel_login_again"), "Your next search will try this login again.");
 const signOut = () => run("login", () => invoke<TravelStatus>("travel_sign_out"), "Login deleted from this PC. Travel to hideout is off.");
 </script>
 
@@ -56,6 +57,11 @@ const signOut = () => run("login", () => invoke<TravelStatus>("travel_sign_out")
     </div>
     <!-- What the searches do now, whatever is on. -->
     <p class="searches-state" :class="{ stopped: loginStopped() }" role="status">{{ loginStopped() ? t(LOGIN_STOPPED) : !travelState.login ? t("Searches: without an account.") : travelState.state === "recognised" ? t("Searches: with your account, recognised by the trade site.") : t("Searches: with your account.") }}</p>
+    <div v-if="loginStopped()" class="row">
+      <p class="help">{{ t(LOGIN_CHANGED) }}</p>
+      <button class="login-again" :disabled="busy" @click="tryAgain">{{ t("Try this login again") }}</button>
+    </div>
+    <p v-else-if="loginDoubted()" class="help">{{ t(LOGIN_DOUBT) }}</p>
     <div class="row login-row">
       <template v-if="travelState.login && !editing">
         <input class="secret" type="text" value="******" readonly :aria-label="t('Trade-site login')" />
@@ -81,6 +87,8 @@ const signOut = () => run("login", () => invoke<TravelStatus>("travel_sign_out")
     </ol>
     <p v-if="message && about === 'login'" class="message" role="status">{{ message }}</p>
     <p class="help">{{ t("Logging out of the website makes this login stop working.") }}</p>
+    <p class="help">{{ t(LOGIN_ENDS) }} <button class="link" @click="openUrl(LOGIN_ENDS_URL)">{{ t("GGG's post") }} <AppIcon name="external-link" /></button></p>
+    <p class="help">{{ t(LOGIN_LASTS) }} <button class="link" @click="openUrl(LOGIN_LASTS_URL)">{{ t("The player's post") }} <AppIcon name="external-link" /></button></p>
 
     <p class="name travel-name">{{ t("Travel to a seller's hideout") }} <span class="state" :class="{ on: travelState.on }">{{ travelState.on ? t("Turned on") : t("Turned off") }}</span></p>
     <p class="help">{{ t("Adds a house button next to the offers: one click takes your character to the seller's hideout. Off unless you turn it on.") }}</p>
