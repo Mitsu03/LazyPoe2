@@ -1,0 +1,22 @@
+Item Class: Jewels
+Rarity: Unique
+Heart of the Well
+Diamond
+--------
+Limited to: 1
+--------
+Item Level: 82
+--------
+{ Desecrated Unique Modifier }
+14(10-15)% increased Skill Effect Duration
+{ Desecrated Unique Modifier — Energy Shield }
+53(40-60)% increased Energy Shield from Equipped Body Armour
+{ Desecrated Unique Modifier — Mana }
+Recover 2(1-2)% of maximum Mana on Kill
+{ Desecrated Unique Modifier — Elemental, Lightning, Resistance }
++1% to Maximum Lightning Resistance
+--------
+Countless souls scream in agonising harmony,
+forever sinking under the weight of the newly dead.
+--------
+Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.

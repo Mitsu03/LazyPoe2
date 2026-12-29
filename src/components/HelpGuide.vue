@@ -36,7 +36,7 @@ const features = computed<Feature[]>(() => {
       icon: "coins",
       name: "Price check",
       key: keys?.tradeSearch,
-      text: "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.",
+      text: "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A waystone is searched by its tier and what it shows (item rarity, pack size…). A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.",
     },
     {
       icon: "hammer",
@@ -72,7 +72,7 @@ const features = computed<Feature[]>(() => {
       icon: "eye",
       name: "Screen read",
       key: keys?.screenRead,
-      text: "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
+      text: "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option, and the whole list of modifiers of Heart of the Well. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
     },
     !!s?.chatCommands && {
       icon: "house",

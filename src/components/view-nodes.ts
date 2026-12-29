@@ -9,9 +9,14 @@ export class ViewNode {
   props: Record<string, unknown> = {};
   listeners: Record<string, Listener> = {};
   value = "";
+  /** For v-show. */
+  style: Record<string, string> = {};
   constructor(public tag: string, public own = "") {}
   addEventListener(name: string, listener: Listener) { this.listeners[name] = listener; }
   setAttribute() {}
+  focus() {}
+  scrollIntoView() {}
+  querySelector() { return null; }
   /** A list's choices, as v-model reads them. */
   get options() { return this.all("option"); }
   getRootNode() { return {}; }

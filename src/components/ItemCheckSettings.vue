@@ -7,7 +7,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { applyChanges, getSettings, saveSettings, type Changes, type FrameSpot, type ListingLook, type ScoreLevel, type Settings } from "../settings";
 import { modData, readItem } from "../mod-data";
-import { activeProfile, withProfile } from "../item/map-check";
+import { activeProfile } from "../item/map-check";
+import { editMapCheck, saveProfileRules } from "../profiles";
 import { DEFAULT_SKIP, NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "./TierMarks.vue";
 import { readable } from "../readable-color";
@@ -66,10 +67,7 @@ async function save(changes: Changes<Settings>) {
   if (settings.value) settings.value = applyChanges(settings.value, changes);
   await saveSettings(changes);
 }
-async function saveRules(next: ItemRules) {
-  if (!settings.value) return;
-  await save({ mapCheck: { profiles: withProfile(check.value, { ...profile.value, items: next }).profiles } });
-}
+const saveRules = (next: ItemRules) => saveProfileRules(settings, next);
 async function saveEnabled(enabled: boolean) {
   await save({ itemCheck: { enabled } });
 }
@@ -178,7 +176,7 @@ const rulesLabel = (rule: RuleRanges) =>
     ...(rule.score != null ? [t("{n} pts", { n: rule.score })] : []),
   ].join(" · ");
 const pick = async (index: number) => {
-  await save({ mapCheck: { active: index } });
+  await editMapCheck(settings, { ...check.value, active: index });
 };
 /** "Gloves, Helmets, Quivers…": where a modifier rolls, to tell same-text families apart. */
 const classesShort = (types: string[], list = types.map(className)) => (list.length > 3 ? `${list.slice(0, 3).join(", ")}… (${list.length})` : list.join(", "));

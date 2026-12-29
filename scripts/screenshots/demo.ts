@@ -7,7 +7,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import App from "../../src/App.vue";
 import LabelsView from "../../src/views/LabelsView.vue";
-import { applyChanges } from "../../src/settings";
+import { applyWithNotes } from "../../src/note-edits";
 import { WINDOW_ANSWERS } from "./window-answers";
 import currencyLayout from "../../src/wealth/currency-layout.json";
 
@@ -318,7 +318,7 @@ const settings = {
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   currencyMulti: params.get("multi") === "1",
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "normal-magic" },
+  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", uniqueCorrupted: params.get("uniqueCorrupted") === "any" ? "any" : "item", waystoneTicks: "stats", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "normal-magic" },
   chatCommands: params.get("chat") === "1",
   travelAccepted: 0,
   tradeLogin: 0,
@@ -356,7 +356,7 @@ mockWindows(view === "overlay" ? "overlay" : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
-let travel = { on: ["on", "login"].includes(params.get("travel") ?? ""), login: ["login", "saved"].includes(params.get("travel") ?? ""), state: params.get("login") ?? "unknown" };
+let travel = { on: ["on", "login"].includes(params.get("travel") ?? ""), login: ["login", "saved"].includes(params.get("travel") ?? ""), state: params.get("login") ?? "unknown", doubt: params.has("doubt") };
 mockIPC(
   (cmd, args) => {
     switch (cmd) {
@@ -364,7 +364,7 @@ mockIPC(
         return settings;
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
-        Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+        Object.assign(settings, applyWithNotes(settings, (args as { changes: object }).changes));
         void emit("settings-changed", structuredClone(settings));
         return structuredClone(settings);
       case "saved_list":
@@ -433,8 +433,9 @@ mockIPC(
           ],
         };
       }
-      // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused.
+      // &travel=on|login: turned on, without or with a (made up) login; saved: the login alone. &login=recognised|ignored|refused, &doubt.
       case "travel_status":
+      case "travel_login_again":
         return travel;
       case "travel_turn_on":
         travel = { ...travel, on: true };
@@ -444,7 +445,7 @@ mockIPC(
         return travel;
       case "travel_sign_in":
       case "travel_sign_out":
-        travel = { on: cmd === "travel_sign_in" && travel.on, login: cmd === "travel_sign_in", state: "unknown" };
+        travel = { on: cmd === "travel_sign_in" && travel.on, login: cmd === "travel_sign_in", state: "unknown", doubt: false };
         return travel;
       case "trade_travel":
         // &refuse=…: the error of the app.
@@ -525,8 +526,8 @@ mockIPC(
         return stashPixels;
       case "show_labels":
         return emit("labels", args);
-      case "overlay_max_height":
-        return Number(params.get("maxh") ?? 4000);
+      case "overlay_room":
+        return { width: Number(params.get("maxw") ?? 4000), height: Number(params.get("maxh") ?? 4000) };
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "supporter_status":
@@ -543,6 +544,7 @@ mockIPC(
   { shouldMockEvents: true },
 );
 
+// &unread=n: that many more currencies the last read couldn't read.
 // &wealth=1: sample Wealth data (never over existing data), and its panel opened. &played=1: with its button.
 if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
   const league = "Conquerors of Wraeclast", day = 86_400_000, start = Date.now() - 3 * day;
@@ -554,6 +556,7 @@ if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
       t1: { at: start + i * day, counts: {
         "Orb of Transmutation": exact(204), "Chaos Orb": exact(40 + i * 9), "Exalted Orb": { kind: "approximate", lower: 1200, upperExclusive: 1300 },
         "Divine Orb": exact(12 + i * 5), "Regal Orb": { kind: "unknown" }, "Orb of Alchemy": exact(31),
+        ...Object.fromEntries(["Perfect Exalted Orb", "Greater Orb of Transmutation", "Perfect Orb of Augmentation", "Greater Jeweller's Orb"].slice(0, Number(params.get("unread") ?? 0)).map((n) => [n, { kind: "unknown" }])),
       } },
     },
     quote: { fetchedAt: start + i * day, units: { exalted: 0.00667, divine: 1 }, values },

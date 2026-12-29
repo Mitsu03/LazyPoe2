@@ -67,6 +67,24 @@ export interface BaseDef {
   props: BaseProps;
 }
 
+/** A modifier of a unique revealed at the Well of Souls: one range, no tiers. */
+export interface WellMod {
+  id: string;
+  kind: AffixKind;
+  text: string;
+  /** In the game's files, but with a weight of 0: it can't be offered. */
+  off?: boolean;
+  /** Its text in the other languages the screen read knows ("fr", "es"). */
+  local: Record<string, string>;
+}
+/** A unique with modifiers of its own at the Well of Souls (Heart of the Well). */
+export interface WellUnique {
+  base: string;
+  /** Its name in the languages without a list of uniques ("fr", "es"). */
+  names: Record<string, string>;
+  mods: WellMod[];
+}
+
 export interface ModData {
   source: string;
   version: string;
@@ -78,6 +96,8 @@ export interface ModData {
   desecrated: ModDef[];
   /** Bloodforged mods: what a Bloodmark (Bloodvial) becomes when the item is reforged. */
   bloodforged?: ModDef[];
+  /** By the unique's English name. */
+  wellUniques?: Record<string, WellUnique>;
   essences: EssenceDef[];
   /** Relic stat key -> its trade site id ("sanctum.stat_…"): never an equipment stat's, even with the same text. */
   tradeRelics?: Record<string, string>;
@@ -162,6 +182,8 @@ export interface ModFamily {
   /** Desecrated-only mod (Abyssal lords' and "Lightless" ones). */
   abyssal?: boolean;
   lord?: string;
+  /** A unique's own modifier: its text in other languages, and whether it can't be offered (WellMod). */
+  well?: Pick<WellMod, "local" | "off">;
 }
 
 export interface PossibleMods {

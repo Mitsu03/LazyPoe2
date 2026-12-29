@@ -11,6 +11,7 @@ import { fillNames, localNames } from "./game-names.mjs";
 import { isBeforePatch, keepMissing, patchedBases, patchedMods, patchedWeight, patchNames, PATCH_VERSION } from "./game-patch.mjs";
 import { rememberRanges, sameValues } from "./mod-history.mjs";
 import { loadTradeSite } from "./trade-site.mjs";
+import { wellUniques } from "./well-uniques.mjs";
 
 const REPOE_URL = "https://repoe-fork.github.io/poe2";
 const OUTPUT = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "data", "mod-data.json");
@@ -492,6 +493,15 @@ for (const [target, folder, before] of [[fr, "French", previous?.fr], [es, "Span
   fillNames(target, { names, previous: before, bases, wanted: (n) => n in exchange || n in omens || n in bases || essences.some((e) => e.name === n) });
 }
 
+// --- Uniques with modifiers of their own at the Well of Souls ----------------------------------
+let uniquesOfTheWell = previous?.wellUniques;
+try {
+  const files = async (folder) => ({ mods: JSON.parse(await load(`${folder}/mods.min.json`)), uniques: JSON.parse(await load(`${folder}/uniques.min.json`)) });
+  uniquesOfTheWell = wellUniques(mods, { fr: await files("French"), es: await files("Spanish") });
+} catch (e) {
+  console.warn(`Heart of the Well not updated (${e.message}); ${uniquesOfTheWell ? "keeping the previous modifiers" : "none available"}.`);
+}
+
 const data = {
   // Bump when the shape of this file changes: installed apps only take files of their own schema.
   schema: 2,
@@ -503,6 +513,7 @@ const data = {
   corruptions: usedCorruptions,
   desecrated: usedDesecrated,
   bloodforged: usedBloodforged,
+  wellUniques: uniquesOfTheWell,
   essences,
   omens,
   icons,

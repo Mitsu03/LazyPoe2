@@ -26,6 +26,188 @@ const sameEverywhere = (text: string): Text => ({ en: text, fr: text, es: text }
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
 {
+  "version": "0.3.56",
+  "kind": "features",
+  "title": {
+    "en": "Price check: waystones by their tier and stats, uniques by their Corrupted state",
+    "fr": "Prix : les pierres de téléportation par palier et stats, les uniques selon leur état Corrompu",
+    "es": "Consulta de precio: piedras guía por grado y estadísticas, únicos según estén corruptos o no",
+    "ru": "Проверка цены: путевые камни по уровню и показателям, уникальные предметы с учётом осквернения",
+    "ko": "가격 확인: 경로석은 등급과 수치로, 고유 아이템은 타락 여부로",
+    "zh-Hant": "查價：換界石依階級與數值，傳奇物品依是否已汙染"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Changed: a waystone is now searched by its exact tier and by the stats it shows, such as item rarity, pack size or drop chance, each from its own value. Its modifiers are still in the list, unticked.",
+          "fr": "Changement : une pierre de téléportation est maintenant cherchée par son palier exact et par les stats qu'elle affiche, comme la rareté des objets, la taille des groupes ou les chances d'en trouver, chacune à partir de sa valeur. Ses modificateurs restent dans la liste, décochés.",
+          "es": "Cambio: una piedra guía se busca ahora por su grado exacto y por las estadísticas que muestra, como la rareza de objetos, el tamaño de los grupos o la probabilidad de que caigan piedras guía, cada una a partir de su valor. Sus modificadores siguen en la lista, sin marcar.",
+          "ru": "Изменено: путевой камень теперь ищется по точному уровню и по показателям, которые на нём видны, например редкость предметов, размер групп или шанс выпадения, каждый от своего значения. Его свойства остаются в списке, но не отмечены.",
+          "ko": "변경: 이제 경로석은 정확한 등급과 표시된 수치(아이템 희귀도, 무리 규모, 출현 확률 등)로 검색하며, 각 수치는 그 값 이상으로 찾습니다. 속성은 선택되지 않은 채 목록에 남아 있습니다.",
+          "zh-Hant": "變更：換界石現在以完全相符的階級及其顯示的數值（如物品稀有度、怪群大小、掉落機率）搜尋，各數值以其數字為下限。詞綴仍在清單中，但不勾選。"
+        },
+        {
+          "en": "Changed: a corrupted unique is now searched among corrupted copies, any other unique among uncorrupted ones. A note under Corrupted says so.",
+          "fr": "Changement : un unique corrompu est maintenant cherché parmi les exemplaires corrompus, les autres uniques parmi ceux qui ne le sont pas. Une note sous Corrompu le dit.",
+          "es": "Cambio: un único corrupto se busca ahora entre copias corruptas, y cualquier otro único entre las no corruptas. Una nota bajo Corrupto lo indica.",
+          "ru": "Изменено: осквернённый уникальный предмет теперь ищется среди осквернённых экземпляров, остальные — среди неосквернённых. Об этом говорит примечание под «Осквернено».",
+          "ko": "변경: 이제 타락한 고유 아이템은 타락한 매물 중에서, 그 외의 고유 아이템은 타락하지 않은 매물 중에서 검색합니다. 타락 항목 아래에 안내문이 표시됩니다.",
+          "zh-Hant": "變更：已汙染的傳奇物品現在只在已汙染的刊登中搜尋，其他傳奇物品則在未汙染的刊登中搜尋。「已汙染」下方會有說明。"
+        },
+        {
+          "en": "No result, or too few? Untick a row, lower a slider, or for a unique set Corrupted to “With or without”, then search again.",
+          "fr": "Aucun résultat, ou trop peu ? Décochez une ligne, baissez un curseur ou, pour un unique, mettez Corrompu sur « Avec ou sans », puis relancez la recherche.",
+          "es": "¿Ningún resultado, o muy pocos? Desmarque una fila, baje un control deslizante o, para un único, ponga Corrupto en «Con o sin», y vuelva a buscar.",
+          "ru": "Ничего не найдено или слишком мало? Снимите отметку со строки, сдвиньте ползунок ниже или, для уникального предмета, выберите у «Осквернено» вариант «С ним или без» и повторите поиск.",
+          "ko": "결과가 없거나 너무 적나요? 줄 하나를 선택 해제하거나, 슬라이더를 낮추거나, 고유 아이템이라면 타락을 “있거나 없거나”로 바꾼 뒤 다시 검색하세요.",
+          "zh-Hant": "沒有結果或結果太少？取消勾選一列、調低滑桿，或將傳奇物品的「已汙染」設為「不限」，然後再搜尋一次。"
+        },
+        {
+          "en": "Prefer it as before? Options → Price check: “Corrupted, for uniques, at first” and “Waystones: ticked at first”.",
+          "fr": "Vous préfériez avant ? Options → Prix : « Corrompu, pour les uniques, au départ » et « Pierres de téléportation : coché au départ ».",
+          "es": "¿Lo prefiere como antes? Opciones → Consulta de precio: «Corrupto, para los únicos, al inicio» y «Piedras guía: marcado al inicio».",
+          "ru": "Хотите, как раньше? В разделе «Настройки → Проверка цены» есть настройки «„Осквернено“ у уникальных предметов сначала» и «Путевые камни: что отмечено сначала».",
+          "ko": "이전 방식이 좋으신가요? 옵션 → 가격 확인에서 “고유 아이템의 타락 상태, 처음 설정”과 “경로석: 처음에 선택되는 줄”을 바꾸세요.",
+          "zh-Hant": "想恢復原本的方式？選項 → 查價：「傳奇物品的『已汙染』初始設定」與「換界石：預先勾選的項目」。"
+        },
+        {
+          "en": "Good to know: this was tested with sample items and a few real searches on the trade site, not in the game yet. Tell us if a price looks wrong.",
+          "fr": "À savoir : cela a été testé avec des objets d'exemple et quelques vraies recherches sur le site d'échange, pas encore en jeu. Dites-nous si un prix vous paraît faux.",
+          "es": "Tenga en cuenta: esto se ha probado con objetos de ejemplo y algunas búsquedas reales en el sitio de comercio, todavía no en el juego. Avísenos si un precio le parece incorrecto.",
+          "ru": "Важно: это проверено на примерах предметов и в нескольких настоящих поисках на торговом сайте, но пока не в самой игре. Сообщите нам, если цена кажется неверной.",
+          "ko": "알아 두세요: 예시 아이템과 거래소에서의 실제 검색 몇 번으로 시험했으며, 아직 게임에서는 시험하지 않았습니다. 가격이 이상해 보이면 알려 주세요.",
+          "zh-Hant": "請注意：此功能僅以範例物品及交易網站上的幾次實際搜尋測試過，尚未在遊戲中測試。若價格看起來不對，請告訴我們。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.55",
+  "kind": "features",
+  "title": {
+    "en": "Heart of the Well with Alt + B, and prices, profiles, notes and Wealth fixed",
+    "fr": "Le Cœur du Puits avec Alt + B, et des corrections pour les prix, les profils, les notes et la Richesse",
+    "es": "Corazón del pozo con Alt + B, y correcciones en precios, perfiles, notas y Riqueza",
+    "ru": "«Сердце Колодца» по Alt + B и исправления в ценах, профилях, заметках и богатстве",
+    "ko": "Alt + B로 보는 우물의 심장, 그리고 가격·프로필·메모·재산 수정",
+    "zh-Hant": "Alt + B 支援水井之心，並修正查價、設定檔、筆記與財富"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "New: at the Well of Souls, Alt + B recognises Heart of the Well. It shows the range of each option and where its value falls, and one click opens the whole list of its modifiers. Pin the window to keep it while you play.",
+          "fr": "Nouveau : au Puits des âmes, Alt + B reconnaît Le Cœur du Puits. Il montre la plage de chaque choix et où se situe sa valeur, et un clic ouvre la liste complète de ses modificateurs. Épinglez la fenêtre pour la garder pendant que vous jouez.",
+          "es": "Nuevo: en el Pozo de las almas, Alt + B reconoce Corazón del pozo. Muestra el intervalo de cada opción y en qué punto está su valor, y un clic abre la lista completa de sus modificadores. Fije la ventana para conservarla mientras juega.",
+          "ru": "Новое: у Колодца душ Alt + B распознаёт «Сердце Колодца». Видны диапазон каждого варианта и место значения в нём, а один щелчок открывает полный список свойств. Закрепите окно, чтобы оно оставалось во время игры.",
+          "ko": "새 기능: 영혼의 우물에서 Alt + B가 우물의 심장을 인식합니다. 각 선택지의 범위와 그 안에서 수치의 위치를 보여 주고, 한 번 클릭하면 전체 속성 목록이 열립니다. 게임하는 동안 유지하려면 창을 고정하세요.",
+          "zh-Hant": "新功能：在靈魂之井，Alt + B 可辨識水井之心。它會顯示每個選項的範圍與數值所在位置，按一下即可開啟完整詞綴清單。釘選視窗即可在遊玩時保留。"
+        },
+        {
+          "en": "Good to know: Heart of the Well and the empty slots of Wealth were tested on screenshots, not in the game yet. Tell us if something is misread. Alt + B can't read a game in Russian, Korean or Traditional Chinese.",
+          "fr": "À savoir : Le Cœur du Puits et les emplacements vides de la Richesse ont été testés sur des captures d'écran, pas encore en jeu. Dites-nous si quelque chose est mal lu. Alt + B ne lit pas un jeu en russe, en coréen ou en chinois traditionnel.",
+          "es": "Tenga en cuenta: Corazón del pozo y los huecos vacíos de Riqueza se han probado con capturas de pantalla, todavía no en el juego. Avísenos si algo se lee mal. Alt + B no puede leer un juego en ruso, coreano o chino tradicional.",
+          "ru": "Важно: «Сердце Колодца» и пустые ячейки в «Богатстве» проверены на снимках экрана, но пока не в самой игре. Сообщите нам, если что-то прочитано неверно. Alt + B не читает игру на русском, корейском и традиционном китайском.",
+          "ko": "알아 두세요: 우물의 심장과 재산의 빈 칸은 스크린샷으로만 시험했고 아직 게임에서는 시험하지 않았습니다. 잘못 읽은 것이 있으면 알려 주세요. Alt + B는 러시아어, 한국어, 중국어 번체로 된 게임을 읽지 못합니다.",
+          "zh-Hant": "請注意：水井之心與財富的空欄位僅以螢幕截圖測試過，尚未在遊戲中測試。如有誤讀，請告訴我們。Alt + B 無法讀取俄文、韓文或繁體中文的遊戲。"
+        },
+        {
+          "en": "Fixed: price check of jewels, charms and flasks. Some of their modifiers were searched with another item's filter and found nothing, or were said to be missing from the trade site.",
+          "fr": "Corrigé : le prix des joyaux, des charmes et des flacons. Certains de leurs modificateurs étaient cherchés avec le filtre d'un autre objet et ne trouvaient rien, ou étaient dits absents du site d'échange.",
+          "es": "Corregido: la consulta de precio de joyas, viales y frascos. Algunos de sus modificadores se buscaban con el filtro de otro objeto y no encontraban nada, o se decía que no existían en el sitio de comercio.",
+          "ru": "Исправлено: проверка цены самоцветов, оберегов и флаконов. Некоторые их свойства искались по фильтру другого предмета и ничего не находили или назывались отсутствующими на торговом сайте.",
+          "ko": "수정: 주얼, 호신부, 플라스크의 가격 확인. 일부 속성이 다른 아이템의 필터로 검색되어 결과가 없거나, 거래소에 없는 속성이라고 표시되었습니다.",
+          "zh-Hant": "已修正：珠寶、護符與藥劑的查價。部分詞綴會用其他物品的篩選條件搜尋而找不到結果，或被說成交易網站上沒有。"
+        },
+        {
+          "en": "Fixed: two quick changes to your map or item profiles no longer undo each other. After a change of league, prices of the old league no longer stay on screen.",
+          "fr": "Corrigé : deux changements rapprochés dans vos profils de map ou d'objet ne s'annulent plus. Après un changement de ligue, les prix de l'ancienne ligue ne restent plus affichés.",
+          "es": "Corregido: dos cambios seguidos en sus perfiles de mapa u objeto ya no se anulan entre sí. Tras cambiar de liga, los precios de la liga anterior ya no se quedan en pantalla.",
+          "ru": "Исправлено: два быстрых изменения в профилях карт или предметов больше не отменяют друг друга. После смены лиги цены старой лиги больше не остаются на экране.",
+          "ko": "수정: 지도나 아이템 프로필을 연달아 바꿔도 서로 되돌리지 않습니다. 리그를 바꾼 뒤 이전 리그의 가격이 화면에 남지 않습니다.",
+          "zh-Hant": "已修正：連續兩次變更地圖或物品設定檔不會再互相覆蓋。更換聯盟後，舊聯盟的價格不會再留在畫面上。"
+        },
+        {
+          "en": "Fixed: Notepad and the notes on screen no longer undo each other's changes. A text you are still writing is found again after closing the window.",
+          "fr": "Corrigé : le Bloc-notes et les notes à l'écran n'annulent plus leurs changements respectifs. Un texte en cours d'écriture est retrouvé après la fermeture de la fenêtre.",
+          "es": "Corregido: el Bloc de notas y las notas en pantalla ya no anulan los cambios del otro. Un texto que aún está escribiendo se recupera tras cerrar la ventana.",
+          "ru": "Исправлено: блокнот и заметки на экране больше не отменяют изменения друг друга. Недописанный текст сохраняется после закрытия окна.",
+          "ko": "수정: 메모장과 화면의 메모가 서로의 변경을 되돌리지 않습니다. 작성 중이던 텍스트는 창을 닫았다 열어도 남아 있습니다.",
+          "zh-Hant": "已修正：記事本與畫面上的筆記不會再互相覆蓋變更。關閉視窗後，尚未寫完的文字仍會保留。"
+        },
+        {
+          "en": "Fixed: in Wealth, an empty slot counts as 0 instead of “unreadable”, and the summary names what isn't counted. If LazyPoe2 isn't sure, the slot stays unreadable.",
+          "fr": "Corrigé : dans la Richesse, un emplacement vide compte pour 0 au lieu d'« illisible », et le résumé nomme ce qui n'est pas compté. Si LazyPoe2 n'est pas sûr, l'emplacement reste illisible.",
+          "es": "Corregido: en Riqueza, un hueco vacío cuenta como 0 en lugar de «ilegible», y el resumen nombra lo que no se cuenta. Si LazyPoe2 no está seguro, el hueco sigue como ilegible.",
+          "ru": "Исправлено: в «Богатстве» пустая ячейка считается за 0, а не как непрочитанная, и сводка называет то, что не учтено. Если LazyPoe2 не уверен, ячейка остаётся непрочитанной.",
+          "ko": "수정: 재산에서 빈 칸은 ‘읽을 수 없음’이 아니라 0으로 계산되고, 요약에 계산되지 않은 항목의 이름이 나옵니다. 확실하지 않으면 그 칸은 읽을 수 없음으로 남습니다.",
+          "zh-Hant": "已修正：在財富中，空欄位計為 0，而不是「無法讀取」，摘要也會列出未計入的項目。若 LazyPoe2 無法確定，該欄位仍顯示為無法讀取。"
+        }
+      ]
+    }
+  ]
+},
+{
+  "version": "0.3.54",
+  "kind": "fixes",
+  "title": {
+    "en": "No more cut windows with a larger Windows text size, and a steadier trade-site login",
+    "fr": "Plus de fenêtres coupées quand le texte de Windows est agrandi, et une connexion au site d'échange plus stable",
+    "es": "Se acabaron las ventanas cortadas con el texto de Windows ampliado, y una sesión del sitio de comercio más estable",
+    "ru": "Окна больше не обрезаются при увеличенном тексте Windows, а вход на торговый сайт стал устойчивее",
+    "ko": "Windows 텍스트를 키워도 창이 잘리지 않고, 거래소 로그인이 더 안정적입니다",
+    "zh-Hant": "放大 Windows 文字時視窗不再被截斷，交易網站登入也更穩定"
+  },
+  "sections": [
+    {
+      "items": [
+        {
+          "en": "Fixed: the overlay was cut on the right and at the bottom, “Search prices” out of sight, when Windows' text size (Settings → Accessibility → Text size) is above 100%. All the windows now follow it. There is nothing to change in Windows.",
+          "fr": "Corrigé : l'overlay était coupé à droite et en bas, « Chercher les prix » hors de vue, quand la taille du texte de Windows (Paramètres → Accessibilité → Taille du texte) dépasse 100 %. Toutes les fenêtres la suivent désormais. Il n'y a rien à changer dans Windows.",
+          "es": "Corregido: el overlay se cortaba por la derecha y por abajo, con «Buscar precios» fuera de la vista, cuando el tamaño del texto de Windows (Configuración → Accesibilidad → Tamaño del texto) supera el 100 %. Ahora todas las ventanas lo siguen. No hay que cambiar nada en Windows.",
+          "ru": "Исправлено: оверлей обрезался справа и снизу, и «Найти цены» не было видно, если размер текста Windows (Параметры → Специальные возможности → Размер текста) больше 100%. Теперь все окна ему следуют. В Windows ничего менять не нужно.",
+          "ko": "수정: Windows 텍스트 크기(설정 → 접근성 → 텍스트 크기)가 100%보다 크면 오버레이의 오른쪽과 아래쪽이 잘려 ‘가격 검색’이 보이지 않았습니다. 이제 모든 창이 이 설정을 따릅니다. Windows에서 바꿀 것은 없습니다.",
+          "zh-Hant": "已修正：當 Windows 文字大小（設定 → 協助工具 → 文字大小）超過 100% 時，疊加視窗的右側和底部會被截斷，看不到「搜尋價格」。現在所有視窗都會跟隨此設定。不需要在 Windows 中變更任何設定。"
+        },
+        {
+          "en": "Fixed: with that setting, each resize also made the overlay's saved text smaller. If yours is still too small, enlarge the overlay once from its edges.",
+          "fr": "Corrigé : avec ce réglage, chaque redimensionnement réduisait aussi le texte enregistré de l'overlay. Si le vôtre est encore trop petit, agrandissez l'overlay une fois par ses bords.",
+          "es": "Corregido: con ese ajuste, cada cambio de tamaño también reducía el texto guardado del overlay. Si el suyo sigue siendo demasiado pequeño, agrande el overlay una vez desde sus bordes.",
+          "ru": "Исправлено: при этой настройке каждое изменение размера ещё и уменьшало сохранённый текст оверлея. Если он у вас всё ещё слишком мелкий, один раз растяните оверлей за края.",
+          "ko": "수정: 이 설정에서는 크기를 조절할 때마다 저장된 오버레이 텍스트도 작아졌습니다. 아직 너무 작다면 가장자리를 끌어 오버레이를 한 번 키우세요.",
+          "zh-Hant": "已修正：使用該設定時，每次調整大小都會讓疊加視窗儲存的文字變小。如果您的文字仍然太小，請從邊緣將疊加視窗放大一次。"
+        },
+        {
+          "en": "Price check: when the overlay is taller than the game, its search buttons stay in sight at the bottom.",
+          "fr": "Recherche de prix : quand l'overlay est plus haut que le jeu, ses boutons de recherche restent visibles en bas.",
+          "es": "Consulta de precio: cuando el overlay es más alto que el juego, sus botones de búsqueda siguen a la vista abajo.",
+          "ru": "Проверка цены: если оверлей выше окна игры, кнопки поиска остаются видны внизу.",
+          "ko": "가격 확인: 오버레이가 게임보다 높아도 검색 버튼이 아래쪽에 계속 보입니다.",
+          "zh-Hant": "查價：當疊加視窗比遊戲高時，搜尋按鈕會保持顯示在底部。"
+        },
+        {
+          "en": "Trade-site login: LazyPoe2 no longer gives it up after a single bad answer. It waits for several signs, keeps your login saved, and tries it again with a few of your later searches. A button tries it at once.",
+          "fr": "Connexion au site d'échange : LazyPoe2 ne l'abandonne plus après une seule mauvaise réponse. Il attend plusieurs signes, garde votre connexion enregistrée et la réessaie avec quelques-unes de vos recherches suivantes. Un bouton la réessaie tout de suite.",
+          "es": "Sesión del sitio de comercio: LazyPoe2 ya no la abandona tras una sola respuesta mala. Espera varias señales, conserva su sesión guardada y vuelve a probarla con algunas de sus búsquedas posteriores. Un botón la prueba al momento.",
+          "ru": "Вход на торговый сайт: LazyPoe2 больше не отказывается от него после одного неудачного ответа. Он ждёт нескольких признаков, хранит ваш вход и пробует его снова с несколькими из следующих поисков. Кнопка пробует его сразу.",
+          "ko": "거래소 로그인: LazyPoe2는 이제 나쁜 응답 한 번으로 로그인을 포기하지 않습니다. 여러 신호를 기다리고, 로그인을 저장해 두며, 이후의 검색 몇 번에서 다시 시도합니다. 버튼을 누르면 바로 시도합니다.",
+          "zh-Hant": "交易網站登入：LazyPoe2 不再因為一次不良回應就放棄。它會等待多個跡象，保留您儲存的登入，並用您之後的幾次搜尋再試。按一下按鈕可立即再試。"
+        },
+        {
+          "en": "What this can't do: a session the site has ended stays ended, for example after you log out of pathofexile.com. A new POESESSID then has to be saved in Options → Price check.",
+          "fr": "Ce que cela ne peut pas faire : une session à laquelle le site a mis fin le reste, par exemple après une déconnexion de pathofexile.com. Il faut alors enregistrer un nouveau POESESSID dans Options → Prix.",
+          "es": "Lo que esto no puede hacer: una sesión que el sitio ha terminado sigue terminada, por ejemplo tras cerrar la sesión en pathofexile.com. Entonces hay que guardar un POESESSID nuevo en Opciones → Consulta de precio.",
+          "ru": "Чего это не может: сеанс, завершённый сайтом, не восстановится, например после выхода из аккаунта на pathofexile.com. Тогда нужно сохранить новый POESESSID в «Настройки → Проверка цены».",
+          "ko": "할 수 없는 것: pathofexile.com에서 로그아웃한 경우처럼 사이트가 끝낸 세션은 되살릴 수 없습니다. 그때는 옵션 → 가격 확인에서 새 POESESSID를 저장해야 합니다.",
+          "zh-Hant": "無法做到的事：網站已結束的工作階段無法恢復，例如在您登出 pathofexile.com 之後。此時必須在「選項 → 查價」儲存新的 POESESSID。"
+        }
+      ]
+    }
+  ]
+},
+{
   "version": "0.3.53",
   "kind": "features",
   "title": {

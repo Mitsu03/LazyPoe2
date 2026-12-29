@@ -3,9 +3,11 @@ export class OverlayLifetime {
   private revision = 0;
   private visible = false;
   private disposed = false;
+  /** Times it was closed. Unlike the ticket, showing or fitting the overlay again changes nothing here. */
+  closings = 0;
   private unlisteners = new Set<() => void>();
   open() { if (!this.disposed) { this.visible = true; ++this.revision; } return this.revision; }
-  close() { this.visible = false; ++this.revision; }
+  close() { this.visible = false; ++this.revision; ++this.closings; }
   ticket() { return this.revision; }
   current(ticket: number) { return !this.disposed && this.visible && ticket === this.revision; }
   /** A listener registration can finish after Vue has already unmounted the component. */

@@ -404,8 +404,9 @@ export function startFromPriceCheck(item: ParsedItem, found: TradeRows, picks: P
   for (const r of found.rows) {
     // The item's quality, with its other plain values below.
     if (r.target.kind === "type") continue;
-    for (const key of r.target.kind === "equipment" ? [`equipment_filters.${r.target.id}`] : [r.target.id, ...(r.target.alts ?? [])]) slide(key, adjustable(r));
-    if (r.target.kind === "equipment") hints[`equipment_filters.${r.target.id}`] = r.value;
+    const filter = r.target.kind === "equipment" ? `equipment_filters.${r.target.id}` : r.target.kind === "map" ? `map_filters.${r.target.id}` : undefined;
+    for (const key of filter ? [filter] : [r.target.id, ...(r.target.kind === "stat" ? r.target.alts ?? [] : [])]) slide(key, adjustable(r));
+    if (filter) hints[filter] = r.value;
     else if (!picks[r.key]?.checked && !item.gem) {
       first.rows.push({ id: r.target.id, disabled: true, ...range(picks[r.key] ?? {}) });
     }

@@ -31,14 +31,14 @@ describe("an unidentified item", () => {
     const q = search(item);
     expect(q).toEqual({
       status: { option: "securable" }, type: "Diamond", stats: [{ type: "and", filters: [] }],
-      filters: { type_filters: { filters: { rarity: { option: "unique" } } }, misc_filters: { filters: { identified: NO } } },
+      filters: { type_filters: { filters: { rarity: { option: "unique" } } }, misc_filters: { filters: { corrupted: { option: "false" }, identified: NO } } },
     });
     // Whatever the copy has on the line of the name.
     for (const name of ["Diamond", "Superior Diamond", "The Adorned"]) expect(search({ ...item, name, englishName: name })).toEqual(q);
     expect(search(item, { minItemLevel: 82 }).filters.type_filters.filters.ilvl).toEqual({ min: 82 });
     // An identified one keeps its name.
     expect(search(readItem(uniqueBelt)!).name).toBeTruthy();
-    expect(search(readItem(uniqueBelt)!).filters.misc_filters).toBeUndefined();
+    expect(search(readItem(uniqueBelt)!).filters.misc_filters).toEqual({ filters: { corrupted: { option: "false" } } });
   });
 
   it("the rarity stays the user's choice", () => {

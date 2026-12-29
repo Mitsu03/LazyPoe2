@@ -34,6 +34,8 @@ export interface ScreenMatch {
   y: number;
   width: number;
   height: number;
+  /** The bottom of its last line. */
+  bottom: number;
 }
 
 /** Numbers, with a "(min-max)" range or a "min-max" pair after them taken as part of them. */
@@ -51,10 +53,11 @@ export function skeleton(text: string): string {
     .trim();
 }
 
-/** OCR slips in words: digits read for letters ("lncreased", "Physlcal", "0f"). */
+/** OCR slips: digits read for letters ("lncreased", "Physlcal", "0f"), and "2%" read "20/0" or "20/6". */
 export function cleanOcr(text: string): string {
   return text
     .replace(/[|]/g, "l")
+    .replace(/(\d)[0o]\/[0o6](?=\s+[a-z])/gi, "$1%")
     .replace(/(?<=[A-Za-z])[0](?=[A-Za-z])|(?<=\b)0(?=[a-z])/g, "o")
     .replace(/(?<=[A-Za-z])1(?=[A-Za-z])|(?<=[A-Za-z])1\b/g, "l")
     .replace(/(?<=[A-Za-z])5(?=[A-Za-z])/g, "s");
@@ -81,7 +84,8 @@ export function ranges(text: string): [number, number][] {
       out.push([Number(m[4]), Number(m[4])]);
       continue;
     }
-    if (m[1] !== undefined) out.push([Number(m[1]), Number(m[2])]);
+    // "(45-41)% reduced": the game writes some from the highest.
+    if (m[1] !== undefined) out.push([Math.min(Number(m[1]), Number(m[2])), Math.max(Number(m[1]), Number(m[2]))]);
     else out.push([Number(m[3]), Number(m[3])]);
   }
   return out;
@@ -117,10 +121,14 @@ export function similarityBound(a: string, aCounts: CharCounts, b: string, bCoun
 }
 
 const MIN_SCORE = 0.8;
+/** From this score, a text cut in two is known for sure. */
+const SURE_SCORE = 0.9;
 
 /**
  * The modifiers recognised among the lines read, best match per line, top to bottom. A
  * modifier of several lines (hybrids) needs them right under each other: two options aren't one.
+ * One too long for its column is read in two or three lines, close to each other: they are joined,
+ * unless the next line is a modifier by itself.
  */
 export function matchScreen(lines: ScreenLine[], families: ModFamily[]): ScreenMatch[] {
   const read = [...lines]
@@ -140,9 +148,34 @@ export function matchScreen(lines: ScreenLine[], families: ModFamily[]): ScreenM
       ({ line: l }, k) => k > i && !used.has(k) && l.y > y + height / 2 && l.y - y <= 2.5 * Math.max(height, l.height) && l.x < x + width && x < l.x + l.width,
     );
   };
+  const singles = shapes.filter((s) => s.lines.length === 1);
+  /** How close a text is to the modifier of one line nearest to it. */
+  const alone = new Map<number, number>();
+  const ownScore = (i: number) => {
+    let score = alone.get(i);
+    if (score === undefined) {
+      score = 0;
+      for (const { lines: [l] } of singles) if (similarityBound(read[i].shape, read[i].counts, l.shape, l.counts) > score) score = Math.max(score, similarity(read[i].shape, l.shape));
+      alone.set(i, score);
+    }
+    return score;
+  };
+  /** This line with the next ones of the same text. */
+  const joinedFrom = (block: number[]) => {
+    const all: { text: string; shape: string; counts: CharCounts; count: number }[] = [];
+    let text = read[block[0]].text;
+    for (let k = 1; k < Math.min(block.length, 3); k++) {
+      const [top, line] = [read[block[k - 1]].line, read[block[k]].line];
+      if (line.y - top.y > 1.9 * Math.max(top.height, line.height) || ownScore(block[k]) >= SURE_SCORE) break;
+      text += ` ${read[block[k]].text}`;
+      const shape = skeleton(text);
+      all.push({ text, shape, counts: charCounts(shape), count: k + 1 });
+    }
+    return all;
+  };
   for (let i = 0; i < read.length; i++) {
     if (used.has(i)) continue;
-    let best: { family: ModFamily; score: number; count: number } | undefined;
+    let best: { family: ModFamily; score: number; count: number; joined?: string } | undefined;
     const block = [i];
     for (let next = i; (next = under(next)) >= 0; ) block.push(next);
     for (const s of shapes) {
@@ -152,17 +185,34 @@ export function matchScreen(lines: ScreenLine[], families: ModFamily[]): ScreenM
       let total = 0;
       for (let k = 0; k < s.lines.length; k++) total += similarity(read[block[k]].shape, s.lines[k].shape);
       const score = total / s.lines.length;
-      if (score >= MIN_SCORE && (!best || score > best.score || (score === best.score && s.lines.length > best.count)))
-        best = { family: s.family, score, count: s.lines.length };
+      if (score < MIN_SCORE) continue;
+      const better = !best || score > best.score || (score === best.score && s.lines.length > best.count);
+      // The same text twice (a prefix and a suffix…): the one that can have these values.
+      const fits = () => {
+        const found = values(block.slice(0, s.lines.length).map((k) => read[k].text).join("\n"));
+        return !tierOf(best!.family, found).tier && !!tierOf(s.family, found).tier;
+      };
+      if (better || (score === best!.score && s.lines.length === best!.count && fits())) best = { family: s.family, score, count: s.lines.length };
+    }
+    for (const whole of joinedFrom(block)) {
+      for (const { family, lines: [l] } of singles) {
+        if (similarityBound(whole.shape, whole.counts, l.shape, l.counts) < MIN_SCORE) continue;
+        const score = similarity(whole.shape, l.shape);
+        // Known for sure, the whole text wins over its first line, which may be another modifier.
+        const sure = score >= SURE_SCORE && best?.count === 1 && best.family !== family;
+        const fits = () => score === best!.score && best!.count === whole.count && !tierOf(best!.family, values(whole.text)).tier && !!tierOf(family, values(whole.text)).tier;
+        if (score >= MIN_SCORE && (!best || sure || score > best.score || fits())) best = { family, score, count: whole.count, joined: whole.text };
+      }
     }
     if (!best) continue;
     const taken = block.slice(0, best.count);
     const parts = taken.map((k) => read[k]);
     taken.forEach((k) => used.add(k));
-    const text = parts.map((p) => p.text).join("\n");
+    const text = best.joined ?? parts.map((p) => p.text).join("\n");
     const x = Math.min(...parts.map((p) => p.line.x));
     const right = Math.max(...parts.map((p) => p.line.x + p.line.width));
-    const box = { x, y: parts[0].line.y, width: right - x, height: parts[0].line.height };
+    const last = parts[parts.length - 1].line;
+    const box = { x, y: parts[0].line.y, width: right - x, height: parts[0].line.height, bottom: last.y + last.height };
     const shown = parts.some((p) => p.line.shown) ? { shown: parts.map((p) => p.line.shown ?? p.text).join("\n") } : {};
     found.push({ text, ...shown, family: best.family, score: best.score, ...box, ...tierOf(best.family, values(text)) });
   }

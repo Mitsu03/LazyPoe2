@@ -13,6 +13,7 @@ mod log;
 mod ocr;
 mod overlay;
 mod overlay_watch;
+mod note_edits;
 mod note_overlay;
 mod played;
 mod prices;
@@ -21,6 +22,7 @@ mod settings;
 mod supporter;
 mod trade;
 mod trade_cache;
+mod trade_login;
 mod trade_session;
 mod tray;
 mod win;
@@ -329,11 +331,14 @@ pub fn run() {
             played::send_played,
             overlay::show_overlay,
             overlay::hide_overlay,
-            overlay::overlay_max_height,
+            overlay::overlay_room,
+            overlay::cursor_at,
             overlay::set_overlay_pinned,
             overlay::remember_overlay_position,
             overlay::fit_overlay_height,
             overlay::overlay_ready,
+            overlay::keep_screen_list,
+            overlay::update_screen_list,
             labels::show_labels,
             labels::hide_labels,
             labels::read_region,
@@ -343,6 +348,7 @@ pub fn run() {
             trade::trade_fetch,
             trade::trade_travel,
             trade_session::travel_status,
+            trade_session::travel_login_again,
             trade_session::travel_turn_on,
             trade_session::travel_turn_off,
             trade_session::travel_sign_in,
@@ -353,6 +359,7 @@ pub fn run() {
             tray::open_options,
             tray::open_help,
             tray::back_to_overlay,
+            tray::fit_main_window,
             screen_reread,
             overlay::overlay_keyboard,
             backup::export_settings,

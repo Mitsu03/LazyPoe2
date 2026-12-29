@@ -4,9 +4,9 @@ import frames from "./frames.json";
 import digits from "./digits.json";
 import { correlation, extractGlyphs, type ImageData } from "./glyphs";
 import { parseCounter, type Count } from "./count";
-import { recognizedEmpty } from "./empty";
+import { emptyCells, recognizedEmpty } from "./empty";
 import { readSmallCount, type SmallReadContext } from "./small-digits";
-import { readTallCounts } from "./tall-digits";
+import { digitLikeness, readTallCounts } from "./tall-digits";
 import { isNewSize } from "./new-size";
 
 export interface ReadSlot { slot: string; name: string | null; count: Count; frameScore: number }
@@ -39,6 +39,9 @@ function frameScore(image: ImageData, frame: Frame, x: number, y: number, scale:
 
 /** Real tabs, old and new, have 0.4 or more in nine cells of ten; another stash tab 0.1 in half of them. */
 const MIN_CONTRAST = 0.3;
+/** Best match of a digit where the count is drawn. Real captures: 0.59 at most in an empty slot, 0.67 or
+ * more on a count, even when its cell alone was made grey and dark. */
+const MAX_LIKENESS = 0.62;
 /** Window heights read; wealth.rs refuses the others before the capture. */
 const MIN_HEIGHT = 1080;
 const MAX_HEIGHT = 2880;
@@ -141,5 +144,15 @@ export function readCurrency(image: ImageData): PlacedSlot[] {
     return { ...cell, count };
   });
   if (!tall) checkCounts(rows, positions, image, game.height);
+  // What is still unknown: empty, or only unreadable?
+  const cells = rows.map((row, index) => ({
+    slot: row.slot, x: row.x, y: row.y,
+    counted: row.count.kind !== "unknown" && !isEmpty(row.count),
+    candidate: row.name !== null && row.count.kind === "unknown" && positions[index]!.score >= 0.8 && positions[index]!.framed,
+  }));
+  emptyCells(image, cells, scale).forEach((empty, index) => {
+    const row = rows[index]!;
+    if (empty && digitLikeness(image, row, game.height) <= MAX_LIKENESS) row.count = { kind: "exact", value: 0 };
+  });
   return rows.filter((row) => row.name !== null);
 }

@@ -1,0 +1,96 @@
+[
+  {
+    "name": "a title in Notepad, another note just moved and hidden on screen",
+    "stored": [{ "text": "a", "details": { "id": 1, "title": "A" } }, { "text": "b", "details": { "id": 2, "appearance": { "x": 700, "pinned": false } } }],
+    "before": [{ "text": "a", "details": { "id": 1, "title": "A" } }, { "text": "b", "details": { "id": 2, "appearance": { "pinned": true } } }],
+    "after": [{ "text": "a", "details": { "id": 1, "title": "A2", "showTitle": true } }, { "text": "b", "details": { "id": 2, "appearance": { "pinned": true } } }],
+    "edits": { "edit": [{ "id": 1, "title": "A2", "showTitle": true }] },
+    "expected": [{ "text": "a", "details": { "id": 1, "title": "A2", "showTitle": true } }, { "text": "b", "details": { "id": 2, "appearance": { "x": 700, "pinned": false } } }]
+  },
+  {
+    "name": "the same note: its text and colour in Notepad, its place, size and × on screen",
+    "stored": [{ "text": "a", "details": { "id": 1, "appearance": { "x": -900, "y": 12, "width": 500, "height": 300, "pinned": false } } }],
+    "before": [{ "text": "a", "details": { "id": 1, "appearance": { "pinned": true } } }],
+    "after": [{ "text": " a\n b ", "details": { "id": 1, "appearance": { "pinned": true, "color": "#ff0000", "font": "serif", "size": 30, "background": 0.5 } } }],
+    "edits": { "edit": [{ "id": 1, "text": { "from": "a", "to": " a\n b " }, "appearance": { "color": "#ff0000", "font": "serif", "size": 30, "background": 0.5 } }] },
+    "expected": [{ "text": " a\n b ", "details": { "id": 1, "appearance": { "x": -900, "y": 12, "width": 500, "height": 300, "pinned": false, "color": "#ff0000", "font": "serif", "size": 30, "background": 0.5 } } }]
+  },
+  {
+    "name": "shown on screen again, with the size another window just gave it",
+    "stored": [{ "text": "a", "details": { "id": 1, "appearance": { "width": 400 } } }],
+    "before": [{ "text": "a", "details": { "id": 1 } }],
+    "after": [{ "text": "a", "details": { "id": 1, "appearance": { "pinned": true } } }],
+    "edits": { "edit": [{ "id": 1, "appearance": { "pinned": true } }] },
+    "expected": [{ "text": "a", "details": { "id": 1, "appearance": { "width": 400, "pinned": true } } }]
+  },
+  {
+    "name": "two versions of one text: the last one saved is the note's, the other a note after it, not on screen",
+    "stored": [{ "text": "theirs", "details": { "id": 1, "title": "Route", "appearance": { "pinned": true } } }, { "text": "z", "details": { "id": 2 } }],
+    "before": [{ "text": "a", "details": { "id": 1, "title": "Route", "appearance": { "pinned": true } } }, { "text": "z", "details": { "id": 2 } }],
+    "after": [{ "text": "mine", "details": { "id": 1, "title": "Route", "appearance": { "pinned": true } } }, { "text": "z", "details": { "id": 2 } }],
+    "edits": { "edit": [{ "id": 1, "text": { "from": "a", "to": "mine" } }] },
+    "expected": [{ "text": "mine", "details": { "id": 1, "title": "Route", "appearance": { "pinned": true } } }, { "text": "theirs", "details": { "id": 3, "title": "Route (2)" } }, { "text": "z", "details": { "id": 2 } }]
+  },
+  {
+    "name": "the same text written by both: one note",
+    "stored": [{ "text": "same", "details": { "id": 1 } }],
+    "before": [{ "text": "a", "details": { "id": 1 } }],
+    "after": [{ "text": "same", "details": { "id": 1 } }],
+    "edits": { "edit": [{ "id": 1, "text": { "from": "a", "to": "same" } }] },
+    "expected": [{ "text": "same", "details": { "id": 1 } }]
+  },
+  {
+    "name": "lines of one list: a tick, a text, a new line and a deleted one from both sides",
+    "stored": [{ "text": "", "details": { "id": 1, "mode": "tasks", "lines": [{ "id": 1, "text": "one", "checked": true, "priority": "none" }, { "id": 2, "text": "two", "checked": false, "priority": "none" }, { "id": 4, "text": "new", "checked": false, "priority": "none" }] } }],
+    "before": [{ "text": "", "details": { "id": 1, "mode": "tasks", "lines": [{ "id": 1, "text": "one", "checked": false, "priority": "none" }, { "id": 2, "text": "two", "checked": false, "priority": "none" }, { "id": 3, "text": "three", "checked": false, "priority": "none" }] } }],
+    "after": [{ "text": "", "details": { "id": 1, "mode": "tasks", "lines": [{ "id": 1, "text": "ONE", "checked": false, "priority": "high" }, { "id": 3, "text": "THREE", "checked": false, "priority": "none" }, { "id": 9, "text": "", "checked": false, "priority": "none" }] } }],
+    "edits": { "edit": [{ "id": 1, "lines": [{ "id": 1, "text": { "from": "one", "to": "ONE" }, "priority": "high" }, { "id": 3, "text": { "from": "three", "to": "THREE" } }], "addLines": [{ "id": 9, "text": "", "checked": false, "priority": "none" }], "removeLines": [2] }] },
+    "expected": [{ "text": "", "details": { "id": 1, "mode": "tasks", "lines": [{ "id": 1, "text": "ONE", "checked": true, "priority": "high" }, { "id": 4, "text": "new", "checked": false, "priority": "none" }, { "id": 9, "text": "", "checked": false, "priority": "none" }] } }]
+  },
+  {
+    "name": "two versions of one line: both kept, one after the other",
+    "stored": [{ "text": "", "details": { "id": 1, "mode": "bullets", "lines": [{ "id": 1, "text": "theirs", "checked": true, "priority": "low" }, { "id": 2, "text": "z", "checked": false, "priority": "none" }] } }],
+    "before": [{ "text": "", "details": { "id": 1, "mode": "bullets", "lines": [{ "id": 1, "text": "a", "checked": true, "priority": "low" }, { "id": 2, "text": "z", "checked": false, "priority": "none" }] } }],
+    "after": [{ "text": "", "details": { "id": 1, "mode": "bullets", "lines": [{ "id": 1, "text": "mine", "checked": true, "priority": "low" }, { "id": 2, "text": "z", "checked": false, "priority": "none" }] } }],
+    "edits": { "edit": [{ "id": 1, "lines": [{ "id": 1, "text": { "from": "a", "to": "mine" } }] }] },
+    "expected": [{ "text": "", "details": { "id": 1, "mode": "bullets", "lines": [{ "id": 1, "text": "mine", "checked": true, "priority": "low" }, { "id": 3, "text": "theirs", "checked": true, "priority": "low" }, { "id": 2, "text": "z", "checked": false, "priority": "none" }] } }]
+  },
+  {
+    "name": "a text made a list: its lines, the text kept",
+    "stored": [{ "text": "x\ny", "details": { "id": 1, "appearance": { "x": 5 } } }],
+    "before": [{ "text": "x\ny", "details": { "id": 1 } }],
+    "after": [{ "text": "x\ny", "details": { "id": 1, "mode": "tasks", "lines": [{ "id": 1, "text": "x", "checked": false, "priority": "none" }, { "id": 2, "text": "y", "checked": false, "priority": "none" }] } }],
+    "edits": { "edit": [{ "id": 1, "mode": "tasks", "addLines": [{ "id": 1, "text": "x", "checked": false, "priority": "none" }, { "id": 2, "text": "y", "checked": false, "priority": "none" }] }] },
+    "expected": [{ "text": "x\ny", "details": { "id": 1, "mode": "tasks", "lines": [{ "id": 1, "text": "x", "checked": false, "priority": "none" }, { "id": 2, "text": "y", "checked": false, "priority": "none" }], "appearance": { "x": 5 } } }]
+  },
+  {
+    "name": "a note added by each: both kept",
+    "stored": [{ "text": "a", "details": { "id": 1 } }, { "text": "theirs", "details": { "id": 5 } }],
+    "before": [{ "text": "a", "details": { "id": 1 } }],
+    "after": [{ "text": "a", "details": { "id": 1 } }, { "text": "mine", "details": { "id": 9, "title": "M" } }],
+    "edits": { "add": [{ "text": "mine", "details": { "id": 9, "title": "M" } }] },
+    "expected": [{ "text": "a", "details": { "id": 1 } }, { "text": "theirs", "details": { "id": 5 } }, { "text": "mine", "details": { "id": 9, "title": "M" } }]
+  },
+  {
+    "name": "one deleted: the others keep what was just saved in them, one just added stays",
+    "stored": [{ "text": "a", "details": { "id": 1 } }, { "text": "b2", "details": { "id": 2, "appearance": { "x": 700 } } }, { "text": "new", "details": { "id": 3 } }],
+    "before": [{ "text": "a", "details": { "id": 1 } }, { "text": "b", "details": { "id": 2 } }],
+    "after": [{ "text": "b", "details": { "id": 2 } }],
+    "edits": { "remove": [1] },
+    "expected": [{ "text": "b2", "details": { "id": 2, "appearance": { "x": 700 } } }, { "text": "new", "details": { "id": 3 } }]
+  },
+  {
+    "name": "a change of a note deleted meanwhile: it isn't brought back, and the next one isn't touched",
+    "stored": [{ "text": "a", "details": { "id": 1 } }, { "text": "c", "details": { "id": 3 } }],
+    "before": [{ "text": "a", "details": { "id": 1 } }, { "text": "b", "details": { "id": 2 } }, { "text": "c", "details": { "id": 3 } }],
+    "after": [{ "text": "a", "details": { "id": 1 } }, { "text": "B", "details": { "id": 2, "appearance": { "pinned": true } } }, { "text": "c", "details": { "id": 3 } }],
+    "edits": { "edit": [{ "id": 2, "text": { "from": "b", "to": "B" }, "appearance": { "pinned": true } }] },
+    "expected": [{ "text": "a", "details": { "id": 1 } }, { "text": "c", "details": { "id": 3 } }]
+  },
+  {
+    "name": "another order: with the last texts, the new one in its place",
+    "stored": [{ "text": "a2", "details": { "id": 1 } }, { "text": "b", "details": { "id": 2, "title": "B" } }, { "text": "new", "details": { "id": 3 } }],
+    "edits": { "order": [2, 1] },
+    "expected": [{ "text": "b", "details": { "id": 2, "title": "B" } }, { "text": "a2", "details": { "id": 1 } }, { "text": "new", "details": { "id": 3 } }]
+  }
+]

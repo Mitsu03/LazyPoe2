@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   addReading, addTab, deleteAll, emptyArchive, loadArchive, OLD_KEY, pointsOf, RETENTION, removeTab, saveArchive, series, STORAGE_KEY,
-  tabsOf, totalOf, unitPrice, type Archive, type Quote,
+  tabsOf, totalOf, uncounted, firstNames, unitPrice, type Archive, type Quote,
 } from "./history";
 import type { ReadSlot } from "./reader";
 import type { Count } from "./count";
@@ -43,6 +43,20 @@ describe("totals in divines", () => {
   });
   it("refuses another league's prices", () => {
     expect(() => addReading(withTabs("t"), "t", [], { ...quote, league: "Other" }, 1, null)).toThrow(/league/);
+  });
+});
+
+describe("what is left out of the total", () => {
+  it("is named by reason, once for several tabs, and an empty slot is not in it", () => {
+    let a = addReading(withTabs("a", "b"), "a", [row("Regal Orb", { kind: "unknown" }), row("Vaal Orb", exact(3)), row("Exalted Orb", exact(0))], quote, 100, null);
+    a = addReading(a, "b", [row("Regal Orb", { kind: "unknown" }), row("Chaos Orb", { kind: "unknown" }), row("Divine Orb", exact(4))], quote, 200, null);
+    expect(uncounted(a.points[1]!)).toEqual({ unreadable: ["Regal Orb", "Chaos Orb"], unpriced: ["Vaal Orb"] });
+    expect(uncounted(a.points[1]!, "b")).toEqual({ unreadable: ["Regal Orb", "Chaos Orb"], unpriced: [] });
+  });
+  it("names the first three, then how many more", () => {
+    expect(firstNames(["A"])).toBe("A");
+    expect(firstNames(["A", "B", "C"])).toBe("A, B, C");
+    expect(firstNames(["A", "B", "C", "D", "E"])).toBe("A, B, C +2");
   });
 });
 

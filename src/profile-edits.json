@@ -1,0 +1,66 @@
+[
+  {
+    "name": "issue 18: a mark in one profile, another one renamed by a window that hasn't seen it",
+    "stored": { "active": 0, "profiles": [{ "id": 1, "name": "A", "danger": ["x"] }, { "id": 2, "name": "B" }] },
+    "before": { "active": 0, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B" }] },
+    "after": { "active": 0, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "Witch" }] },
+    "edits": { "edit": [{ "id": 2, "name": "Witch" }] },
+    "expected": { "active": 0, "profiles": [{ "id": 1, "name": "A", "danger": ["x"] }, { "id": 2, "name": "Witch" }] }
+  },
+  {
+    "name": "the same profile: its name, marks and rules from two windows are all kept",
+    "stored": { "active": 0, "profiles": [{ "id": 1, "name": "Renamed", "danger": ["x", "seen"], "items": { "mode": "global", "rules": [{ "type": "life", "itemClass": "", "good": [1, 2] }, { "type": "mana", "itemClass": "", "good": [1, 1] }, { "type": "old", "itemClass": "" }] } }] },
+    "before": { "active": 0, "profiles": [{ "id": 1, "name": "A", "danger": ["seen"], "items": { "mode": "global", "rules": [{ "type": "life", "itemClass": "", "good": [1, 1] }, { "type": "old", "itemClass": "" }] } }] },
+    "after": { "active": 0, "profiles": [{ "id": 1, "name": "A", "wanted": ["seen", "y"], "items": { "mode": "exceptions", "rules": [{ "type": "life", "itemClass": "", "good": [1, 1] }, { "type": "life", "itemClass": "Gloves", "low": [5, 8], "score": 10 }] } }] },
+    "edits": { "edit": [{ "id": 1, "danger": { "remove": ["seen"] }, "wanted": { "add": ["seen", "y"] }, "mode": "exceptions", "rules": [{ "type": "life", "itemClass": "Gloves", "low": [5, 8], "score": 10 }], "removeRules": [["old", ""]] }] },
+    "expected": { "active": 0, "profiles": [{ "id": 1, "name": "Renamed", "danger": ["x"], "wanted": ["seen", "y"], "items": { "mode": "exceptions", "rules": [{ "type": "life", "itemClass": "", "good": [1, 2] }, { "type": "mana", "itemClass": "", "good": [1, 1] }, { "type": "life", "itemClass": "Gloves", "low": [5, 8], "score": 10 }] } }] }
+  },
+  {
+    "name": "one modifier marked by both: a single mark, the last one",
+    "stored": { "active": 0, "profiles": [{ "id": 1, "name": "A", "brick": ["x"] }] },
+    "before": { "active": 0, "profiles": [{ "id": 1, "name": "A" }] },
+    "after": { "active": 0, "profiles": [{ "id": 1, "name": "A", "wanted": ["x"] }] },
+    "edits": { "edit": [{ "id": 1, "wanted": { "add": ["x"] } }] },
+    "expected": { "active": 0, "profiles": [{ "id": 1, "name": "A", "wanted": ["x"] }] }
+  },
+  {
+    "name": "one added and used, with the marks another window just made",
+    "stored": { "active": 0, "profiles": [{ "id": 1, "name": "A", "danger": ["x"] }] },
+    "before": { "active": 0, "profiles": [{ "id": 1, "name": "A" }] },
+    "after": { "active": 1, "profiles": [{ "id": 1, "name": "A" }, { "id": 9, "name": "Copy", "danger": ["z"] }] },
+    "edits": { "add": [{ "id": 9, "name": "Copy", "danger": ["z"] }], "active": 9 },
+    "expected": { "active": 1, "profiles": [{ "id": 1, "name": "A", "danger": ["x"] }, { "id": 9, "name": "Copy", "danger": ["z"] }] }
+  },
+  {
+    "name": "one removed: the others keep what was just saved in them, one just added stays",
+    "stored": { "active": 1, "profiles": [{ "id": 1, "name": "A", "danger": ["x"] }, { "id": 2, "name": "B" }, { "id": 3, "name": "New" }] },
+    "before": { "active": 1, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B" }] },
+    "after": { "active": 0, "profiles": [{ "id": 1, "name": "A" }] },
+    "edits": { "remove": [2], "active": 1 },
+    "expected": { "active": 0, "profiles": [{ "id": 1, "name": "A", "danger": ["x"] }, { "id": 3, "name": "New" }] }
+  },
+  {
+    "name": "a mark in a profile removed meanwhile: it isn't brought back, and the one used stays the same",
+    "stored": { "active": 1, "profiles": [{ "id": 1, "name": "A" }, { "id": 3, "name": "C" }] },
+    "before": { "active": 1, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B" }, { "id": 3, "name": "C" }] },
+    "after": { "active": 1, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B", "brick": ["x"] }, { "id": 3, "name": "C" }] },
+    "edits": { "edit": [{ "id": 2, "brick": { "add": ["x"] } }] },
+    "expected": { "active": 1, "profiles": [{ "id": 1, "name": "A" }, { "id": 3, "name": "C" }] }
+  },
+  {
+    "name": "another order: with the last names and marks, the used one followed",
+    "stored": { "active": 0, "profiles": [{ "id": 1, "name": "A2" }, { "id": 2, "name": "B", "danger": ["x"] }, { "id": 3, "name": "New" }] },
+    "before": { "active": 0, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B" }] },
+    "after": { "active": 1, "profiles": [{ "id": 2, "name": "B" }, { "id": 1, "name": "A" }] },
+    "edits": { "order": [2, 1] },
+    "expected": { "active": 1, "profiles": [{ "id": 2, "name": "B", "danger": ["x"] }, { "id": 1, "name": "A2" }, { "id": 3, "name": "New" }] }
+  },
+  {
+    "name": "a profile picked from a list that has moved since",
+    "stored": { "active": 0, "profiles": [{ "id": 2, "name": "B" }, { "id": 3, "name": "C" }] },
+    "before": { "active": 0, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B" }, { "id": 3, "name": "C" }] },
+    "after": { "active": 2, "profiles": [{ "id": 1, "name": "A" }, { "id": 2, "name": "B" }, { "id": 3, "name": "C" }] },
+    "edits": { "active": 3 },
+    "expected": { "active": 1, "profiles": [{ "id": 2, "name": "B" }, { "id": 3, "name": "C" }] }
+  }
+]

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NOTE_EDGES, NOTE_MAX, NOTE_MIN, resizeStep, type NoteEdge, type NoteResize } from "./note-resize";
 import noteView from "./views/NoteView.vue?raw";
-import notepadPanel from "./components/NotepadPanel.vue?raw";
+import noteFields from "./components/NoteFields.vue?raw";
 import noteRs from "../src-tauri/src/note_overlay.rs?raw";
 
 // A 320x180 note at (100, 200), pressed at (500, 500) on the screen.
@@ -42,8 +42,8 @@ describe("resizing a screen note", () => {
   });
 
   it("uses the same limits as Notepad's Width and Height fields and the saved settings", () => {
-    expect(notepadPanel).toContain(`field==='width'?160:80`);
-    expect(notepadPanel).toContain(`field==='width'?1600:1200`);
+    expect(noteFields).toContain(`field==='width'?160:80`);
+    expect(noteFields).toContain(`field==='width'?1600:1200`);
     expect(noteRs).toContain(`const MIN_SIZE: (f64, f64) = (${NOTE_MIN.width}., ${NOTE_MIN.height}.);`);
     expect(noteRs).toContain(`const MAX_SIZE: (f64, f64) = (${NOTE_MAX.width}., ${NOTE_MAX.height}.);`);
   });
