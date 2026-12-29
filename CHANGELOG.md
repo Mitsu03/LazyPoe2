@@ -16,6 +16,13 @@
 - Modifiers the game writes from the highest value ("(45-41)% reduced Duration of Bleeding on You") now get their tier.
 - The note about games in a language Alt + B can't read shows again in "Read on screen".
 
+**Fixed: the price check's filters for jewels, charms and flasks**
+
+- "Recover #% of maximum Mana on Kill" on a jewel (Heart of the Well included) searches the trade site's "(Jewel)" filter: it searched the one of other items, which no jewel has, without a word about it. An amulet's Desecrated one, which the site files under the same filter, is found too.
+- "#% increased Duration" on a charm or a flask was said to be missing from the trade site: it now uses the filter the site marks "(Charm)" or "(Flask)".
+- Also searched now: a belt's "Has 2 Charm Slots" and "+1 Charm Slot", and a tablet's "increased Gold found in Map".
+- In every game language, for the price check, Advanced Trading and the comparison with a listing. A filter the site marks this way later works with the daily data, without an update.
+
 ## 0.3.54
 
 **Fixed**

@@ -8,13 +8,14 @@ import tradeData from "../data/trade-data.json";
 import { classLabel, englishOrder, knownStat, otherStats, statKey } from "./french";
 import { bareLine, everyWord } from "./game-words";
 import { readInstilled } from "./instilling";
-import { grantedSkill, type Defences, type ParsedItem } from "./parser";
+import { grantedSkill, isDesecrated, type Defences, type ParsedItem } from "./parser";
 import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possible-mods";
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
 import { gemQuery } from "./gem-trade";
 import type { PossibleUnique } from "./possible-uniques";
 import { isCraftingBase, normalQuality, normalSockets } from "./exceptional";
+import { everyKind, itemKinds, remarkedKeys, siteKeys } from "./site-remarks";
 
 export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 
@@ -213,6 +214,13 @@ const CATEGORIES: Record<string, string> = {
 /** The same categories by the item class as copied ("Boots", "Relics"), for a base the data doesn't know. */
 const COPIED_CATEGORIES = new Map(Object.entries(CATEGORIES).map(([cls, category]) => [classLabel(cls), category]));
 
+const EVERY_KIND = everyKind(CATEGORIES);
+/** What the site's remarks ("(Jewel)") call an item, by its base or, for one the data doesn't know, its class. */
+function kindsOf(item: ParsedItem, base: string, data: ModData): Set<string> {
+  const known = data.bases[base]?.itemClass;
+  return itemKinds(known ? CATEGORIES[known] : COPIED_CATEGORIES.get(item.itemClass), known ?? item.itemClass);
+}
+
 /** Shown instead of searching for an item whose base and kind are both unknown. */
 export const UNKNOWN_BASE = "LazyPoe2 doesn't know this item's base type, so no search was sent.";
 
@@ -339,42 +347,72 @@ const isChoice = (id: string | undefined) => !!id?.includes("|");
 /** Whether a line has a value to compare. The number of a jewel that conquers its passives is a seed: neither
  *  more nor less is better. */
 const hasValue = (value: number | undefined, id: string | undefined, english: string) => value !== undefined && !(isChoice(id) && /\bconquered by\b/.test(english));
-/** A tablet's "10 uses remaining": the trade site lists the singular text only. */
-const oneUse = (key: string) => key.replace(/# uses remaining$/, "# use remaining");
-function statId(english: string, kind: "explicit" | "implicit" | "rune", local: boolean, data: ModData): { id?: string; sign: number; alts?: string[] } {
-  const trade = data.trade ?? {};
-  let ids: TradeStatIds | undefined = trade[english] ?? trade[oneUse(english)];
+/** A tablet's "10 uses remaining", a belt's "Has 2 Charm Slots": the trade site lists the singular text only. */
+const oneUse = (key: string) => key.replace(/# uses remaining$/, "# use remaining").replace(/# charm slots$/, "# charm slot");
+/** The numbers the site lists as Desecrated ("stat_1604736568"). */
+let desecratedStats: Set<string> | undefined;
+function listedDesecrated(ids: TradeStatIds | undefined): boolean {
+  if (!desecratedStats) {
+    const group = tradeData.statGroups.findIndex((g) => g.id === "desecrated");
+    desecratedStats = new Set((tradeData.stats as [string, string, number[]][]).filter(([, , groups]) => groups.includes(group)).map(([id]) => id));
+  }
+  return !!ids?.e && desecratedStats.has(`stat_${ids.e}`);
+}
+
+/** What tells apart the site's entries with one text: the item's kinds (see site-remarks.ts), and whether the modifier is Desecrated. */
+interface StatPlace { kinds: ReadonlySet<string>; local: boolean; desecrated?: boolean }
+
+/** The site's entries a stat can be, the right one first, and -1 when it is listed as its opposite. */
+function siteEntries(table: Record<string, TradeStatIds>, english: string, place: StatPlace): { entries: TradeStatIds[]; sign: number } {
+  const find = (key: string) => siteKeys(table, key, place.kinds, EVERY_KIND);
+  let keys = find(english);
+  if (!keys.length) keys = find(oneUse(english));
   let sign = 1;
-  if (!ids) {
+  if (!keys.length) {
     // The trade site lists "#% increased X" only: a "reduced" line is a negative "increased".
     const opposite = english.replace(/\breduced\b/, "increased").replace(/\bless\b/, "more");
-    if (opposite !== english && trade[opposite]) {
-      ids = trade[opposite];
+    if (opposite !== english) {
+      keys = find(opposite);
       sign = -1;
     }
   }
-  // "Grants Skill: Level # X": the skill's own filter. Runes: the explicit stat, as an augment.
-  if (ids?.s) return { id: ids.s, sign };
-  if (kind === "rune") {
-    // A rune's local stat has the same number as the explicit one ("rune.stat_210067635").
-    const rune = (local && ids?.el) || ids?.e;
-    return { id: rune && !rune.includes(".") ? `rune.stat_${rune}` : undefined, sign };
+  // The remark isn't always the item's: an amulet's Desecrated "Recover #% of maximum Mana on Kill" is the one
+  // marked "(Jewel)", the only one listed as Desecrated (checked against the site's answers, 29 December 2026).
+  if (place.desecrated && keys[0] && !listedDesecrated(table[keys[0]])) {
+    const own = remarkedKeys(table, keys[0]).filter((k) => listedDesecrated(table[k]));
+    if (own.length === 1) keys = [own[0]!, ...keys];
   }
-  const short = kind === "explicit" ? (local && ids?.el) || ids?.e : (local && ids?.il) || ids?.i;
-  // The same text with other ids: any of them may be the item's, so all are searched.
-  const alts = kind === "explicit" && short === ids?.e && ids?.ex?.length ? ids.ex.map((x) => `explicit.stat_${x}`) : undefined;
-  return { id: short ? (short.includes(".") ? short : `${kind}.stat_${short}`) : undefined, sign, ...(alts ? { alts } : {}) };
+  return { entries: keys.map((k) => table[k]!), sign };
 }
 
-/** The trade site's enchantments by text (see statKey), without the passives; `local`: its "(Local)" ones. */
-let enchantStats: { global: Map<string, string>; local: Map<string, string> } | undefined;
+function statId(english: string, kind: "explicit" | "implicit" | "rune", place: StatPlace, data: ModData): { id?: string; sign: number; alts?: string[] } {
+  const { entries, sign } = siteEntries(data.trade ?? {}, english, place);
+  // "Grants Skill: Level # X": the skill's own filter. Runes: the explicit stat, as an augment.
+  const skill = entries.find((ids) => ids.s)?.s;
+  if (skill) return { id: skill, sign };
+  if (kind === "rune") {
+    // A rune's local stat has the same number as the explicit one ("rune.stat_210067635").
+    const rune = entries.map((ids) => (place.local && ids.el) || ids.e).find(Boolean);
+    return { id: rune && !rune.includes(".") ? `rune.stat_${rune}` : undefined, sign };
+  }
+  for (const ids of entries) {
+    const short = kind === "explicit" ? (place.local && ids.el) || ids.e : (place.local && ids.il) || ids.i;
+    if (!short) continue;
+    // The same text with other ids: any of them may be the item's, so all are searched.
+    const alts = kind === "explicit" && short === ids.e && ids.ex?.length ? ids.ex.map((x) => `explicit.stat_${x}`) : undefined;
+    return { id: short.includes(".") ? short : `${kind}.stat_${short}`, sign, ...(alts ? { alts } : {}) };
+  }
+  return { sign };
+}
+
+/** The trade site's enchantments by text (see statKey), without the passives, whole ids; `el`: its "(Local)" ones. */
+let enchantStats: Record<string, TradeStatIds> | undefined;
 function readEnchantStats() {
   const group = tradeData.statGroups.findIndex((g) => g.id === "enchant");
-  const found = { global: new Map<string, string>(), local: new Map<string, string>() };
+  const found: Record<string, TradeStatIds> = {};
   for (const [id, text, groups] of tradeData.stats as [string, string, number[]][]) {
     if (!groups.includes(group) || id.includes("|")) continue;
-    const local = / \(Local\)$/.test(text);
-    found[local ? "local" : "global"].set(statKey(text.replace(/ \(Local\)$/, "")), `enchant.${id}`);
+    (found[statKey(text.replace(/ \(Local\)$/, ""))] ??= {})[/ \(Local\)$/.test(text) ? "el" : "e"] = `enchant.${id}`;
   }
   return found;
 }
@@ -384,18 +422,15 @@ const ENCHANT_NUMBER: Record<string, string> = {
   "charms gain # charges per second": "charms gain # charge per second",
 };
 /** An enchantment's stat: an instilled passive (by its number in the tree), or a corruption's. */
-function enchantId(line: string, english: string, local: boolean): { id?: string; sign: number; alts?: string[] } {
+function enchantId(line: string, english: string, place: StatPlace): { id?: string; sign: number; alts?: string[] } {
   const instilled = readInstilled(line);
   if (instilled) {
     // Two passives can have the same name: either one may be the item's.
     const [id, ...alts] = instilled.passives.map((p) => `enchant.stat_2954116742|${p.skill}`);
     return { id, sign: 1, ...(alts.length ? { alts } : {}) };
   }
-  const stats = (enchantStats ??= readEnchantStats());
-  const find = (key: string) => (local ? stats.local.get(key) ?? stats.global.get(key) : stats.global.get(key) ?? stats.local.get(key));
-  const key = ENCHANT_NUMBER[english] ?? english;
-  if (find(key)) return { id: find(key), sign: 1 };
-  return { id: find(key.replace(/\breduced\b/, "increased").replace(/\bless\b/, "more")), sign: -1 };
+  const { entries, sign } = siteEntries((enchantStats ??= readEnchantStats()), ENCHANT_NUMBER[english] ?? english, place);
+  return { id: place.local ? entries[0]?.el ?? entries[0]?.e : entries[0]?.e ?? entries[0]?.el, sign };
 }
 
 /** Relic lines the trade site lists under their singular text only. */
@@ -508,6 +543,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   const resolved = !!(known || plain);
   const relic = isRelic(item, data);
   const category = CATEGORIES[data.bases[base]?.itemClass ?? ""] ?? (data.bases[base] ? undefined : COPIED_CATEGORIES.get(item.itemClass));
+  const kinds = kindsOf(item, base, data);
   const tags = data.bases[base]?.tags ?? [];
   const isArmour = tags.includes("armour");
   const isWeapon = tags.includes("weapon");
@@ -529,12 +565,12 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     if (!group) return;
     const joined = mod.lines.join(" ");
     const whole = bareLine(joined);
-    const modLines = knownStat(whole, data) || data.trade?.[oneUse(statKey(whole))] ? [joined] : mod.lines;
+    const modLines = knownStat(whole, data) || siteEntries(data.trade ?? {}, statKey(whole), { kinds, local: false }).entries.length ? [joined] : mod.lines;
     modLines.forEach((line, l) => {
       // "(implicit)", "(rune)"…, and " — Unscalable Value" (a unique's fixed line): added by the game.
       const bare = bareLine(line);
       const english = knownStat(bare, data, item) ?? statKey(bare).replace(/\u2019/g, "'");
-      const idOf = (key: string) => (relic ? relicStatId(key, data) : statId(key, /^allocates /.test(key) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(key), data));
+      const idOf = (key: string) => (relic ? relicStatId(key, data) : statId(key, /^allocates /.test(key) ? "explicit" : group === "implicit" ? "implicit" : "explicit", { kinds, local: localStat(key), desecrated: isDesecrated(mod) }, data));
       const { id, sign, alts: own } = idOf(english);
       // The same text for several stats, and nothing on the item to tell them apart: any of them.
       const others = relic ? [] : otherStats(bare, data, item).map(idOf).filter((x) => x.id && x.id !== id && x.sign === sign).map((x) => x.id!);
@@ -560,7 +596,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
     (list ?? []).forEach((line, l) => {
       const allocated = prefix === "alloc" ? readInstilled(line)?.passives : undefined;
       const english = (allocated?.length === 1 && statKey(`Allocates ${allocated[0]!.name}`)) || (group === "skill" && skillStat(line, item, data)) || (knownStat(bareLine(line), data, item) ?? statKey(bareLine(line)).replace(/’/g, "'"));
-      const { id, sign, alts } = kind === "enchant" ? enchantId(line, english, localStat(english)) : relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
+      const { id, sign, alts } = kind === "enchant" ? enchantId(line, english, { kinds, local: localStat(english) }) : relic ? relicStatId(english, data) : statId(english, kind, { kinds, local: localStat(english) }, data);
       const { value, range } = lineValue(line, data, english);
       if (!id) return unknown.push(line);
       const more = kind === "enchant" ? { range, alts, reduced: sign < 0 } : {};
