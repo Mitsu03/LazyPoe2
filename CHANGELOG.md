@@ -15,6 +15,8 @@
 - Zero revives isn't ticked: a minimum of 0 leaves nothing out.
 - The same search starts from the Trade site button, Alt + T and Advanced Trading, for normal, magic, rare and corrupted waystones, in every game language. An unidentified waystone shows no stats: it is searched by its base, as before. Tablets don't change.
 - Options → Price check → "Waystones: ticked at first": the tier and all its stats, the tier only, or its modifiers as on other items. "Rows ticked at first" on All or None comes before it, and "Base only" unticks everything.
+- No result, or too few? Untick a row or lower a slider, then search again.
+- Tested with sample items and a few real searches on the trade site, not in the game itself yet; the same goes for uniques, above.
 
 ## 0.3.55
 
