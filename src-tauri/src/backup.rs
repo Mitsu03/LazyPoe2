@@ -87,6 +87,16 @@ fn exported_settings(settings: &Settings) -> Result<serde_json::Value, String> {
     Ok(value)
 }
 
+/// Gives the profiles of a file numbers no profile here has or had, so that a change a window is still
+/// sending about one of its own never lands on them.
+fn renumber<'a>(profiles: impl Iterator<Item = &'a mut MapProfile>, current: &Settings) {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+    let last = current.map_check.profiles.iter().map(|p| p.id).max().unwrap_or(0).max(now);
+    for (profile, id) in profiles.zip(last.saturating_add(1)..) {
+        profile.id = id;
+    }
+}
+
 /// The settings once a backup is applied over `current`.
 pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     if backup.kind == "profiles" {
@@ -101,6 +111,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
             }
             next.map_check.profiles.push(profile);
         }
+        renumber(next.map_check.profiles.iter_mut().skip(current.map_check.profiles.len()), current);
         return Ok(next);
     }
     let value = backup.settings.clone().ok_or("This file holds no settings.")?;
@@ -110,6 +121,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     next.custom_commands.truncate(crate::chat_command::MAX_COMMANDS);
     next.custom_commands.iter_mut().for_each(|c| c.enabled = false);
     next.number_commands();
+    renumber(next.map_check.profiles.iter_mut(), current);
     next.notepad = current.notepad.clone();
     next.note_details = current.note_details.clone();
     next.travel_accepted = current.travel_accepted;
@@ -235,6 +247,24 @@ mod tests {
         let backup = Backup { app: "LazyPoe2".into(), kind: "profiles".into(), profiles: Some(vec![profile("Ranger"), profile("Witch")]), ..Default::default() };
         let names: Vec<_> = merged(&current, &backup).unwrap().map_check.profiles.into_iter().map(|p| p.name).collect();
         assert_eq!(names, ["Ranger", "Ranger (2)", "Witch"]);
+    }
+
+    #[test]
+    fn imported_profiles_get_numbers_of_their_own() {
+        let ids = |s: &Settings| s.map_check.profiles.iter().map(|p| p.id).collect::<Vec<_>>();
+        let current = Settings::default();
+        // A file from before the numbers, and one with this computer's own.
+        for profiles in [serde_json::json!([{"name": "A"}, {"name": "B"}]), serde_json::json!([{"id": 1, "name": "A"}, {"id": 2, "name": "B"}])] {
+            let shared: Backup = serde_json::from_value(serde_json::json!({"app": "LazyPoe2", "kind": "profiles", "profiles": profiles})).unwrap();
+            let next = merged(&current, &shared).unwrap();
+            assert_eq!(ids(&next)[0], ids(&current)[0]);
+            let all = Backup { kind: "all".into(), settings: Some(serde_json::json!({"mapCheck": {"active": 1, "profiles": profiles}})), ..shared };
+            let replaced = merged(&current, &all).unwrap();
+            assert_eq!((replaced.map_check.active, replaced.map_check.profiles.len()), (1, 2));
+            for new in [&ids(&next)[1..], &ids(&replaced)] {
+                assert!(new.len() == 2 && new[0] != new[1] && new.iter().all(|id| *id > 1), "{new:?}");
+            }
+        }
     }
 
     #[test]

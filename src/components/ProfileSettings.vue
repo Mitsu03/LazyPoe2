@@ -3,7 +3,8 @@
 // active one is used by the map check and the item check (and can be switched there too).
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { changesBetween, getSettings, saveSettings, type MapCheck, type MapProfile, type Settings } from "../settings";
+import { getSettings, type MapCheck, type MapProfile, type Settings } from "../settings";
+import { editMapCheck, newProfileId } from "../profiles";
 import { activeProfile, withProfile } from "../item/map-check";
 import { NO_RULES } from "../item/item-rules";
 import { t } from "../i18n";
@@ -20,21 +21,17 @@ const summary = (p: MapProfile) => {
   return t("{marks} map marks · {rules} item rules", { marks, rules: p.items?.rules.length ?? 0 });
 };
 
-async function save(next: MapCheck) {
-  if (!settings.value) return;
-  const mapCheck = changesBetween(settings.value.mapCheck, next);
-  settings.value = { ...settings.value, mapCheck: next };
-  await saveSettings({ mapCheck });
-}
+const save = (next: MapCheck) => editMapCheck(settings, next);
 
 const pick = (index: number) => save({ ...check.value, active: index });
 
 function addProfile(copy: boolean) {
   const name = t("Profile {n}", { n: check.value.profiles.length + 1 });
   const p = profile.value;
+  const id = newProfileId(check.value);
   const fresh: MapProfile = copy
-    ? { name, brick: [...(p.brick ?? [])], danger: [...p.danger], wanted: [...p.wanted], items: { ...(p.items ?? NO_RULES), rules: [...(p.items?.rules ?? [])] } }
-    : { name, brick: [], danger: [], wanted: [], items: { ...NO_RULES, rules: [] } };
+    ? { id, name, brick: [...(p.brick ?? [])], danger: [...p.danger], wanted: [...p.wanted], items: { ...(p.items ?? NO_RULES), rules: [...(p.items?.rules ?? [])] } }
+    : { id, name, brick: [], danger: [], wanted: [], items: { ...NO_RULES, rules: [] } };
   save({ ...check.value, profiles: [...check.value.profiles, fresh], active: check.value.profiles.length });
 }
 function rename(name: string) {

@@ -391,6 +391,8 @@ pub struct MapCheck {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MapProfile {
+    /// Tells it apart from the others whatever its name and place; 0: not given yet (`number_profiles`).
+    pub id: u64,
     pub name: String,
     /// The map can't be run with this build ("bricked").
     pub brick: Vec<String>,
@@ -554,13 +556,124 @@ impl Default for ItemCheck {
 
 impl Default for MapProfile {
     fn default() -> Self {
-        Self { name: "Default".into(), brick: Vec::new(), danger: Vec::new(), wanted: Vec::new(), items: ItemRules::default() }
+        Self { id: 0, name: "Default".into(), brick: Vec::new(), danger: Vec::new(), wanted: Vec::new(), items: ItemRules::default() }
     }
 }
 
 impl Default for MapCheck {
     fn default() -> Self {
-        Self { enabled: true, active: 0, profiles: vec![MapProfile::default()] }
+        Self { enabled: true, active: 0, profiles: vec![MapProfile { id: 1, ..Default::default() }] }
+    }
+}
+
+/// What a window changed in the build profiles, and nothing else: the list as another window or an
+/// overlay just saved it is kept. Written by mapCheckChanges in src/profiles.ts.
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct ProfileEdits {
+    edit: Vec<ProfileEdit>,
+    add: Vec<MapProfile>,
+    remove: Vec<u64>,
+    /// The profiles in their new order.
+    order: Vec<u64>,
+    /// The profile used from now on.
+    active: Option<u64>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+struct ProfileEdit {
+    id: u64,
+    name: Option<String>,
+    brick: MarkEdit,
+    danger: MarkEdit,
+    wanted: MarkEdit,
+    mode: Option<String>,
+    /// Rules added or changed, whole.
+    rules: Vec<ItemRule>,
+    /// Rules removed: modifier and item type.
+    remove_rules: Vec<(String, String)>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct MarkEdit {
+    add: Vec<String>,
+    remove: Vec<String>,
+}
+
+impl MapProfile {
+    fn apply(&mut self, edit: ProfileEdit) {
+        if let Some(name) = edit.name {
+            self.name = name;
+        }
+        for (list, marks) in [(&mut self.brick, &edit.brick), (&mut self.danger, &edit.danger), (&mut self.wanted, &edit.wanted)] {
+            list.retain(|k| !marks.remove.contains(k));
+        }
+        // A modifier has one mark: the last one given.
+        for (which, marks) in [edit.brick.add, edit.danger.add, edit.wanted.add].into_iter().enumerate() {
+            for key in marks {
+                for list in [&mut self.brick, &mut self.danger, &mut self.wanted] {
+                    list.retain(|k| *k != key);
+                }
+                [&mut self.brick, &mut self.danger, &mut self.wanted][which].push(key);
+            }
+        }
+        if let Some(mode) = edit.mode {
+            self.items.mode = mode;
+        }
+        self.items.rules.retain(|r| {
+            !edit.remove_rules.iter().any(|(modifier, class)| *modifier == r.r#type && *class == r.item_class)
+                && !edit.rules.iter().any(|new| new.r#type == r.r#type && new.item_class == r.item_class)
+        });
+        self.items.rules.extend(edit.rules);
+    }
+}
+
+impl MapCheck {
+    /// Changes the profiles as they are now. An edit of a profile removed meanwhile is dropped.
+    fn apply(&mut self, edits: ProfileEdits) {
+        let used = |check: &Self| check.profiles.get(check.active).or(check.profiles.last()).map(|p| p.id);
+        let before = used(self);
+        for edit in edits.edit {
+            if let Some(profile) = self.profiles.iter_mut().find(|p| p.id == edit.id) {
+                profile.apply(edit);
+            }
+        }
+        for profile in edits.add {
+            if profile.id == 0 || !self.profiles.iter().any(|p| p.id == profile.id) {
+                self.profiles.push(profile);
+            }
+        }
+        // There is always one left.
+        if self.profiles.iter().any(|p| !edits.remove.contains(&p.id)) {
+            self.profiles.retain(|p| !edits.remove.contains(&p.id));
+        }
+        // Those the window knew, in its order, in the places they have; the others don't move.
+        let rank = |p: &MapProfile| edits.order.iter().position(|id| *id == p.id);
+        let places: Vec<usize> = (0..self.profiles.len()).filter(|i| rank(&self.profiles[*i]).is_some()).collect();
+        let mut moved: Vec<MapProfile> = places.iter().map(|i| self.profiles[*i].clone()).collect();
+        moved.sort_by_key(|p| rank(p));
+        for (place, profile) in places.into_iter().zip(moved) {
+            self.profiles[place] = profile;
+        }
+        let at = |id: Option<u64>| self.profiles.iter().position(|p| Some(p.id) == id);
+        self.active = at(edits.active).or_else(|| at(before)).unwrap_or(0);
+    }
+
+    /// Gives a number to the profiles without one (settings from before they had any) and to one that
+    /// has the number of a profile before it.
+    pub fn number_profiles(&mut self) {
+        let mut seen = std::collections::HashSet::from([0]);
+        let mut next = self.profiles.iter().map(|p| p.id).max().unwrap_or(0);
+        for profile in &mut self.profiles {
+            if !seen.insert(profile.id) {
+                // Never the number of another profile, even one further in the list.
+                next = next.saturating_add(1);
+                profile.id = next;
+                seen.insert(next);
+            }
+        }
     }
 }
 
@@ -772,7 +885,8 @@ impl SettingsState {
 
 /// Applies changes sent by a window (a JSON merge patch, RFC 7396): objects are merged field by
 /// field, lists replaced whole, and null removes a key (a setting then takes its empty value).
-/// Same rules as applyChanges in src/settings.ts.
+/// Same rules as applyChanges in src/settings.ts. The build profiles are changed one by one instead
+/// (`ProfileEdits`): two windows edit them.
 fn merge_json(target: &mut serde_json::Value, changes: serde_json::Value) {
     let serde_json::Value::Object(changes) = changes else {
         *target = changes;
@@ -791,13 +905,19 @@ fn merge_json(target: &mut serde_json::Value, changes: serde_json::Value) {
     }
 }
 
-fn apply_changes(settings: &mut Settings, changes: serde_json::Value) -> Result<(), String> {
+fn apply_changes(settings: &mut Settings, mut changes: serde_json::Value) -> Result<(), String> {
     if !changes.is_object() {
         return Err("no changed settings given".into());
     }
+    let edits = changes.get_mut("mapCheck").and_then(|c| c.as_object_mut()).and_then(|c| c.remove("profileEdits"));
+    let edits: Option<ProfileEdits> = edits.map(serde_json::from_value).transpose().map_err(|e| e.to_string())?;
     let mut value = serde_json::to_value(&*settings).map_err(|e| e.to_string())?;
     merge_json(&mut value, changes);
     let mut next: Settings = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    if let Some(edits) = edits {
+        next.map_check.apply(edits);
+    }
+    next.map_check.number_profiles();
     // The version seen in "What's new" is never forgotten.
     if next.last_seen_version.is_empty() {
         next.last_seen_version = std::mem::take(&mut settings.last_seen_version);
@@ -914,6 +1034,7 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
                 let keys_changed = settings.migrate_keys();
                 let rarity_changed = settings.migrate_rarity();
                 settings.number_commands();
+                settings.map_check.number_profiles();
                 // Read correctly: used even if the converted copy can't be written (done again at the next start).
                 if (theme_changed || keys_changed || rarity_changed) && let Err(e) = write_settings(path, &settings) {
                     log::line(format!("Settings: converted settings not saved yet ({e})."));
@@ -1278,6 +1399,68 @@ mod update_tests {
         });
         assert_eq!(state.get(Settings::default).my_gear.len(), 40);
         assert_eq!(read_settings(&path).unwrap().my_gear.len(), 40);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The cases of src/profile-edits.json: `edits` is what a window sends (src/profiles.test.ts), saved
+    /// over `stored`, which another window changed since.
+    #[test]
+    fn build_profiles_are_changed_one_by_one() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../src/profile-edits.json")).unwrap();
+        assert!(cases.len() >= 8);
+        for case in cases {
+            let check = |key: &str| -> MapCheck { serde_json::from_value(case[key].clone()).unwrap() };
+            let mut s = Settings { map_check: check("stored"), ..Default::default() };
+            apply_changes(&mut s, json!({"mapCheck": {"profileEdits": case["edits"]}})).unwrap();
+            assert_eq!(serde_json::to_value(&s.map_check).unwrap(), serde_json::to_value(check("expected")).unwrap(), "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn simultaneous_profile_changes_are_all_kept() {
+        let dir = folder("profiles");
+        let path = dir.join("settings.json");
+        let state = SettingsState::default();
+        save(&state, &path, json!({"mapCheck": {"profiles": (1..=4).map(|id| json!({"id": id, "name": format!("P{id}")})).collect::<Vec<_>>()}})).unwrap();
+        std::thread::scope(|scope| {
+            for n in 0..8 {
+                let (state, path) = (&state, &path);
+                scope.spawn(move || {
+                    for i in 0..5 {
+                        save(state, path, json!({"mapCheck": {"profileEdits": {"edit": [{"id": n % 4 + 1, "danger": {"add": [format!("mark {n}.{i}")]}}]}}})).unwrap();
+                    }
+                });
+            }
+        });
+        let saved = read_settings(&path).unwrap().map_check;
+        assert_eq!(saved.profiles.iter().map(|p| p.danger.len()).collect::<Vec<_>>(), [10; 4]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_last_profile_is_never_removed_and_a_bad_change_does_nothing() {
+        let mut s = Settings::default();
+        apply_changes(&mut s, json!({"mapCheck": {"profileEdits": {"remove": [1]}}})).unwrap();
+        assert_eq!(s.map_check.profiles.len(), 1);
+        assert!(apply_changes(&mut s, json!({"mapCheck": {"enabled": false, "profileEdits": {"edit": "all"}}})).is_err());
+        assert!(s.map_check.enabled);
+    }
+
+    #[test]
+    fn profiles_of_older_settings_get_a_number_and_lose_nothing() {
+        let dir = folder("numbers");
+        let path = dir.join("settings.json");
+        fs::create_dir_all(&dir).unwrap();
+        let old = r#"{"mapCheck":{"enabled":false,"active":1,"profiles":[{"name":"A","brick":["b"],"danger":["d"],"wanted":["w"],"items":{"mode":"perType","rules":[{"type":"life","itemClass":"Gloves","good":[1,2],"score":10.0}]}},{"name":"A"},{"id":1,"name":"C"},{"id":1,"name":"D"}]}}"#;
+        fs::write(&path, old).unwrap();
+        let read = read_settings(&path).unwrap().map_check;
+        assert_eq!(read.profiles.iter().map(|p| (p.id, p.name.as_str())).collect::<Vec<_>>(), [(2, "A"), (3, "A"), (1, "C"), (4, "D")]);
+        assert_eq!((read.enabled, read.active), (false, 1));
+        let mut after = serde_json::to_value(&read.profiles[0]).unwrap();
+        after.as_object_mut().unwrap().remove("id");
+        assert_eq!(after, serde_json::from_str::<serde_json::Value>(old).unwrap()["mapCheck"]["profiles"][0]);
+        // The same ones at each start until they are saved.
+        assert_eq!(serde_json::to_value(read_settings(&path).unwrap().map_check).unwrap(), serde_json::to_value(&read).unwrap());
         let _ = fs::remove_dir_all(&dir);
     }
 

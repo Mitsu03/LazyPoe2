@@ -5,7 +5,8 @@
 import { computed, nextTick, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
-import { CATEGORY_NAMES, ninjaUrl, priceLabel, prices, valueLabel } from "../prices";
+import { CATEGORY_NAMES, ninjaUrl, priceLabel, prices, pricesOf, valueLabel } from "../prices";
+import { LEAGUE_UNKNOWN } from "../league";
 import { t } from "../i18n";
 
 const props = defineProps<{ name: string; units?: string[]; league: string; stack?: number }>();
@@ -14,11 +15,13 @@ const emit = defineEmits<{ layout: [] }>();
 /** This item's page on poe.ninja, in the prices' league. */
 const ninjaPage = computed(() => ninjaUrl(props.name));
 const units = computed(() => (props.units?.length ? props.units : ["exalted", "divine"]));
-const one = computed(() => priceLabel(props.name, units.value));
+/** The prices kept can be another league's (prices off, or the league just changed): then none. */
+const snapshot = computed(() => pricesOf(props.league));
+const one = computed(() => (snapshot.value ? priceLabel(props.name, units.value) : ""));
 /** The categories that didn't arrive: the item may be in one of them. */
-const missing = computed(() => (prices.snapshot ? (prices.snapshot.missing ?? []) : prices.failed).map((c) => t(CATEGORY_NAMES[c] ?? c)).join(", "));
+const missing = computed(() => (snapshot.value ? (snapshot.value.missing ?? []) : prices.failed).map((c) => t(CATEGORY_NAMES[c] ?? c)).join(", "));
 const total = computed(() => (props.stack && props.stack > 1 ? priceLabel(props.name, units.value, props.stack) : ""));
-const trend = computed(() => prices.snapshot?.trends?.[props.name]);
+const trend = computed(() => snapshot.value?.trends?.[props.name]);
 /** The line: one point a day, from the first day with data. */
 const sparkline = computed(() => {
   const days = trend.value?.days ?? [];
@@ -59,13 +62,13 @@ watch([one, total, sparkline], () => nextTick(() => emit("layout")));
     </p>
     <p class="source">
       <a v-if="ninjaPage" :href="ninjaPage" :title="t('Open this item on poe.ninja')" @click.prevent="openUrl(ninjaPage)"
-        >{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }} <AppIcon name="external-link" /></a
+        >{{ t("Price on poe.ninja ({league})", { league }) }} <AppIcon name="external-link" /></a
       >
-      <template v-else>{{ t("Price on poe.ninja ({league})", { league: prices.snapshot?.league ?? league }) }}</template>
+      <template v-else>{{ t("Price on poe.ninja ({league})", { league }) }}</template>
     </p>
   </div>
   <p v-else class="pane source">
-    {{ prices.error && !prices.failed.length ? prices.error : t("No poe.ninja price for this item yet.") }}
+    {{ prices.error && !prices.failed.length ? prices.error : t(league ? "No poe.ninja price for this item yet." : LEAGUE_UNKNOWN) }}
     <template v-if="missing">{{ t("Missing for now: {list}. Items of these categories show no price. LazyPoe2 asks for them again later.", { list: missing }) }}</template>
   </p>
 </template>

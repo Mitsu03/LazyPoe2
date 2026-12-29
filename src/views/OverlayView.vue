@@ -14,7 +14,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
 import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../components/ItemView.vue";
-import { scoreSkipped } from "../item/item-rules";
+import { scoreSkipped, type ItemRules } from "../item/item-rules";
 import CraftingView from "../components/CraftingView.vue";
 import AdvancedTrading from "../components/AdvancedTrading.vue";
 import type { ItemStart } from "../item/advanced-trade";
@@ -22,7 +22,7 @@ import TradePanel from "../components/TradePanel.vue";
 import ScreenReadView from "../components/ScreenReadView.vue";
 import MapCheckView from "../components/MapCheckView.vue";
 import { isMapItem } from "../item/map-check";
-import { profileRules, saveProfileRules } from "../profiles";
+import { editMapCheck, profileRules, saveProfileRules } from "../profiles";
 import type { MapCheck } from "../settings";
 import { readCurrency } from "../wealth/reader";
 import { shortPrice, stashLabels, type Stash } from "../wealth/stash-labels";
@@ -39,7 +39,7 @@ import { readItem } from "../mod-data";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
-import { applyStrikeRemoved, applyTextColors, changesBetween, getSettings, saveSettings, type Settings } from "../settings";
+import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { priceLabel, prices, refreshPrices } from "../prices";
 import { followLeague, LEAGUE_UNKNOWN } from "../league";
 import { modData } from "../mod-data";
@@ -146,9 +146,16 @@ const leagues = followLeague(
   () => refreshPrices(settings.value?.prices),
 );
 const league = leagues.league;
-/** Before a search on the trade site: without a league, says so and nothing opens. */
-async function leagueKnown(): Promise<boolean> {
-  if (await leagues.resolve()) return true;
+/**
+ * Before a search of `start` on the trade site: without a league, says so and nothing opens. Nothing
+ * either once the user moved on while it was awaited: another item, or the overlay closed. Alt + T
+ * searches before the overlay is on screen: only a closing counts, not being hidden.
+ */
+async function leagueKnown(start: ParsedItem): Promise<boolean> {
+  const closings = lifetime.closings;
+  const known = await leagues.resolve();
+  if (item.value !== start || lifetime.closings !== closings) return false;
+  if (known) return true;
   error.value = t(LEAGUE_UNKNOWN);
   onLayout();
   return false;
@@ -787,12 +794,11 @@ async function showTab(tab: "map" | "craft" | "price") {
   onLayout();
 }
 
+/** The tiers wanted on a modifier, set on an item. */
+const saveRules = (rules: ItemRules) => saveProfileRules(settings, rules);
 /** A mark or the profile changed in the map check. */
 async function saveMapCheck(check: MapCheck) {
-  if (!settings.value) return;
-  const mapCheck = changesBetween(settings.value.mapCheck, check);
-  settings.value = { ...settings.value, mapCheck: check };
-  await saveSettings({ mapCheck });
+  await editMapCheck(settings, check);
 }
 
 /** Hammer, or the price check's button: Advanced Crafting instead of what is shown, and back. */
@@ -832,14 +838,17 @@ async function toggleTrade() {
 
 /** Opens the item's search on the official trade site with the usual ticks (Alt + T). */
 async function openExchange() {
-  if (!market.value || !(await leagueKnown()) || !market.value) return;
-  const url = exchangeUrl(market.value, modData, league.value, settings.value?.trade?.saleType);
+  const start = item.value;
+  const name = market.value;
+  if (!start || !name || !(await leagueKnown(start))) return;
+  const url = exchangeUrl(name, modData, league.value, settings.value?.trade?.saleType);
   if (url) await openUrl(url);
 }
 
 async function searchTrade() {
-  if (!item.value || !(await leagueKnown()) || !item.value) return;
-  const search = tradeSearch(item.value, modData, settings.value?.trade);
+  const start = item.value;
+  if (!start || !(await leagueKnown(start))) return;
+  const search = tradeSearch(start, modData, settings.value?.trade);
   if (!search.found.searchable) {
     error.value = t(UNKNOWN_BASE);
     return;
@@ -996,7 +1005,7 @@ async function searchTrade() {
       :item-text="itemText"
       :compare-now="compareNow"
       :compare="settings?.itemCheck?.compare !== false"
-      @rules="async (r) => (settings = await saveProfileRules(r))"
+      @rules="saveRules"
       @save-gear="saveGear"
       :weapon-sets="settings?.itemCheck?.weaponSets"
       :active-set="settings?.itemCheck?.activeSet"

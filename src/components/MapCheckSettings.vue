@@ -3,7 +3,8 @@
 // for the active build profile (the same marks as clicking them in the overlay).
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { changesBetween, getSettings, saveSettings, type MapCheck, type Settings } from "../settings";
+import { getSettings, type MapCheck, type Settings } from "../settings";
+import { editMapCheck } from "../profiles";
 import { modData } from "../mod-data";
 import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../item/map-check";
 import { remembered } from "../options-place";
@@ -42,12 +43,7 @@ const groups = computed(() =>
   (["waystone", "tablet"] as const).map((g) => ({ id: g, title: g === "waystone" ? "Waystones" : "Tablets", rows: rows.value.filter((r) => r.group === g) })).filter((g) => g.rows.length),
 );
 
-async function save(next: MapCheck) {
-  if (!settings.value) return;
-  const mapCheck = changesBetween(settings.value.mapCheck, next);
-  settings.value = { ...settings.value, mapCheck: next };
-  await saveSettings({ mapCheck });
-}
+const save = (next: MapCheck) => editMapCheck(settings, next);
 
 const setMark = (key: string, mark: Mark | undefined) => save(withProfile(check.value, withMark(profile.value, key, mark)));
 const pick = (index: number) => save({ ...check.value, active: index });

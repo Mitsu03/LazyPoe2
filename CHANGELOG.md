@@ -23,6 +23,13 @@
 - Also searched now: a belt's "Has 2 Charm Slots" and "+1 Charm Slot", and a tablet's "increased Gold found in Map".
 - In every game language, for the price check, Advanced Trading and the comparison with a listing. A filter the site marks this way later works with the daily data, without an update.
 
+**Fixed: changes and answers arriving late (#18)**
+
+- Map and item profiles: two changes made close together, one in the overlay and one in the options, are both kept, on different profiles or on the same one. The later one used to put back the other profiles as it had read them. Your profiles, old settings files and exports are read as before.
+- Alt + T, when the current league isn't known yet: the page opens for the item it was pressed on, and no longer opens once you checked another item or closed the overlay.
+- The main window's item price follows the league chosen in the options, as the overlay does. While the current league isn't known it says so, instead of opening the exchange in Standard.
+- With prices turned off, or just after a change of league, the prices kept from another league are no longer shown for an item.
+
 ## 0.3.54
 
 **Fixed**
