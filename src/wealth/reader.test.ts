@@ -6,6 +6,7 @@ import type { ImageData } from "./glyphs";
 import layout from "./currency-layout.json";
 import frames from "./frames.json";
 import empties from "./empty-templates.json";
+import drawings from "./empty-pictures.json";
 import digits from "./digits-1080.json";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -88,7 +89,7 @@ describe("windows that are neither 1080 nor 1440 px high", { timeout: 60_000 }, 
     const found = read(part(drawn(3840, 2160, counts, { "81,0": 12, "450,90": 15 })));
     expect(found).toEqual({ "0,0": "135", "0,90": "3268", "720,207": "50", "540,207": "869" });
   });
-  it("leaves empty slots unknown: their templates are 1080 and 1440 only", () => {
+  it("leaves a plain dark cell unknown", () => {
     expect(readCurrency(part(drawn(3840, 2160, {}))).every((r) => r.count.kind === "unknown")).toBe(true);
   });
   it.each([[1920, 1079], [5120, 2881], [2160, 2160]])("refuses %i × %i", (width, height) => {
@@ -126,6 +127,12 @@ describe("the Currency tab of patch 1.0.1", { timeout: 60_000 }, () => {
     expect(read(image)).toEqual({ ...counts, ...zeros });
     expect(read(part(image))).toEqual({ ...counts, ...zeros });
   });
+  // Perfect Exalted Orb had no empty picture at 1440: its empty slot was "not counted: 1 unreadable".
+  it("says zero for an empty Perfect Exalted Orb slot", () => {
+    const image = drawn(2560, 1440, {}, {}, 1);
+    paintEmpty(image, "162,270");
+    expect(read(image)).toEqual({ "162,270": "0" });
+  });
   it("is still refused with half of it covered", () => {
     const image = drawn(2560, 1440, counts, {}, 1);
     for (let y = 0; y < 1440; y++) image.data.fill(8, (y * 2560 + 330) * 4, (y * 2560 + 900) * 4);
@@ -136,7 +143,7 @@ describe("the Currency tab of patch 1.0.1", { timeout: 60_000 }, () => {
     expect([row.x, row.y, row.size]).toEqual([121, 283, 92]);
   });
   // Real captures of one stash, after and before the patch: private, never committed. WEALTH_FIXTURES as below.
-  it.skipIf(!process.env.WEALTH_FIXTURES || !existsSync(`${process.env.WEALTH_FIXTURES}/wealth-patch101.bgra`)).each([["patch101", 1237, []], ["before101", 1265, ["450,0"]]])("reads the named slots of the real capture %s, and no wrong count once resized or darker", { timeout: 300_000 }, (name, width, unreadable) => {
+  it.skipIf(!process.env.WEALTH_FIXTURES || !existsSync(`${process.env.WEALTH_FIXTURES}/wealth-patch101.bgra`)).each([["patch101", 1237, []], ["before101", 1265, ["450,0"]], ["perfect-exalted", 1226, []]])("reads the named slots of the real capture %s, and no wrong count once resized or darker", { timeout: 300_000 }, (name, width, unreadable) => {
     const prefix = `${process.env.WEALTH_FIXTURES}/wealth-${name}`;
     const expected = JSON.parse(readFileSync(`${prefix}-expected.json`, "utf8")).slots as Record<string, number>;
     const image: ImageData = { width, height: 1440, data: new Uint8Array(readFileSync(`${prefix}.bgra`)), game: { width: 2560, height: 1440 } };
@@ -148,6 +155,77 @@ describe("the Currency tab of patch 1.0.1", { timeout: 60_000 }, () => {
       expect(rows.filter((r) => r.count.kind !== "unknown" && !(r.count.kind === "exact" && r.count.value === expected[r.slot]))).toEqual([]);
       expect(rows.filter((r) => r.count.kind === "exact").length).toBeGreaterThanOrEqual(20);
     }
+  });
+});
+
+// Without an exact template of the slot at this height: what an empty slot looks like, against the rest of the tab.
+describe("empty slots at any height", { timeout: 60_000 }, () => {
+  const counts = { "0,0": "135", "81,0": "16", "0,90": "3268", "450,90": "4", "720,207": "50", "540,207": "869", "270,0": "7", "558,0": "23", "720,414": "61" };
+  const slot = "162,360";
+  type Paint = (x: number, y: number) => [b: number, g: number, r: number] | null;
+  /** The inside of a cell, in template pixels of 1440. */
+  function paint(image: ImageData, at: string, color: Paint) {
+    const [dx, dy] = at.split(",").map(Number) as [number, number], scale = image.height / 1440;
+    const x0 = Math.round((layout.origin[0]! + dx) * scale), y0 = Math.round((layout.origin[1]! + dy) * scale);
+    for (let y = Math.round(8 * scale); y < Math.round(84 * scale); y++) for (let x = Math.round(8 * scale); x < Math.round(84 * scale); x++) {
+      const c = color(x / scale, y / scale);
+      if (c) image.data.set(c, ((y0 + y) * image.width + x0 + x) * 4);
+    }
+  }
+  /** The reduced picture of the empty slot, in grey. */
+  const values = decode(drawings[slot]);
+  const picture: Paint = (x, y) => {
+    const v = values[Math.min(18, Math.floor((y - 8) / 4)) * 19 + Math.min(18, Math.floor((x - 8) / 4))]!;
+    return [v, v, v];
+  };
+  const count = (image: ImageData, at = slot) => readCurrency(image).find((r) => r.slot === at)!.count;
+  const tab = (height: number, shown: Record<string, string> = counts) => drawn(Math.round((height * 16) / 9), height, shown, {}, 1);
+
+  it.each([1200, 1440, 2160])("says zero at %i, darker or brighter", (height) => {
+    const large = tab(2160);
+    paint(large, slot, picture);
+    const image = resized(large, height);
+    for (const gain of [0.8, 1, 1.2]) expect(count({ ...image, data: image.data.map((v) => Math.min(255, Math.round(v * gain))) })).toEqual({ kind: "exact", value: 0 });
+  });
+  it("says zero for a slot never seen empty when it looks like another empty one", () => {
+    const image = tab(1440);
+    paint(image, "720,90", picture);
+    expect(count(image, "720,90")).toEqual({ kind: "exact", value: 0 });
+  });
+  it.each<[string, Paint]>([
+    ["the blue background of an item", (x, y) => { const [, , r] = picture(x, y)!; return [Math.min(90, r * 2), r, r]; }],
+    ["another picture, as dark and as grey", (x, y) => ((x - 46) ** 2 + (y - 50) ** 2 < 400 ? [18, 24, 30] : [55, 60, 60])],
+    ["one white point", (x, y) => (x > 30 && x < 33 && y > 30 && y < 33 ? [250, 250, 250] : picture(x, y))],
+    ["nothing drawn in it", () => [16, 24, 30]],
+  ])("stays unknown with %s", (_, color) => {
+    for (const height of [1440, 2160]) {
+      const image = tab(height);
+      paint(image, slot, color);
+      expect(count(image)).toEqual({ kind: "unknown" });
+    }
+  });
+  it("stays unknown when a dim count is there, or the cell is under a shade", () => {
+    for (const height of [1440, 2160]) {
+      const image = tab(height, { ...counts, [slot]: "14" }), scale = height / 1440;
+      const [dx, dy] = slot.split(",").map(Number) as [number, number];
+      for (let y = 0; y < 80 * scale; y++) for (let x = 0; x < 80 * scale; x++) {
+        const i = ((Math.round((layout.origin[1]! + dy + 6) * scale) + y) * image.width + Math.round((layout.origin[0]! + dx + 6) * scale) + x) * 4;
+        for (let c = 0; c < 3; c++) image.data[i + c] = Math.round(image.data[i + c]! * 0.4);
+      }
+      expect(count(image)).not.toEqual({ kind: "exact", value: 0 });
+      const shaded = tab(height);
+      paint(shaded, slot, picture);
+      for (let y = 0; y < 92 * scale; y++) for (let x = 0; x < 92 * scale; x++) {
+        const i = ((Math.round((layout.origin[1]! + dy) * scale) + y) * image.width + Math.round((layout.origin[0]! + dx) * scale) + x) * 4;
+        for (let c = 0; c < 3; c++) shaded.data[i + c] = Math.round(shaded.data[i + c]! * 0.5);
+      }
+      expect(count(shaded)).toEqual({ kind: "unknown" });
+    }
+  });
+  it("stays unknown when the tab has too few counts to compare with", () => {
+    const image = tab(1440, { "0,0": "135", "81,0": "16", "0,90": "3268" });
+    paint(image, slot, picture);
+    expect(count(image)).toEqual({ kind: "unknown" });
   });
 });
 

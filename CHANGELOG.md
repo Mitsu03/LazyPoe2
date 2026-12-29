@@ -30,6 +30,12 @@
 - The main window's item price follows the league chosen in the options, as the overlay does. While the current league isn't known it says so, instead of opening the exchange in Standard.
 - With prices turned off, or just after a change of league, the prices kept from another league are no longer shown for an item.
 
+**Fixed: empty slots in Wealth**
+
+- An empty slot of the Currency tab counts as 0 instead of "unreadable": Perfect Exalted Orb in a window 1440 px high, where the fault was found, and 16 other named slots at every height read, 1080 to 2880. The 20 others, never seen empty on a capture, are recognised when they look enough like these. It takes several signs at once (the slot's grey picture, no blue background, no digit, frame in place, enough counts read around it); with any doubt the slot stays unreadable, never 0. Alt + B on the Currency tab no longer writes "?" on these slots either.
+- The summary names what isn't counted, and why: "not counted: Perfect Exalted Orb (unreadable)". Beyond three names it says how many more. A click on it opens the tab's list.
+- Readings already in the history don't change.
+
 ## 0.3.54
 
 **Fixed**

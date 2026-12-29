@@ -1433,6 +1433,9 @@ export const RU: Record<string, string> = {
   "{n} unreadable": "не прочитано: {n}",
   "{n} without a price": "без цены: {n}",
   "not counted: {list}": "не учтено: {list}",
+  "{names} (unreadable)": "{names} (не прочитано)",
+  "{names} (no price)": "{names} (без цены)",
+  "Show the list": "Показать список",
   "{gain} divine, {n} counters compared": "{gain} бож., сравнено счётчиков: {n}",
   "over {time} played": "за {time} игры",
   "Currency tab": "Вкладка валюты",
@@ -1506,8 +1509,8 @@ export const RU: Record<string, string> = {
     "Игра свёрнута. Разверните её с открытой вкладкой валюты.",
   "The game is {height} px high: only heights from 1080 to 2880 are supported.":
     "Высота игры {height} пикс.: поддерживается только высота от 1080 до 2880.",
-  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.":
-    "Окно игры может быть высотой от 1080 до 2880 пикс., включая 4K и сверхширокие экраны. Количество, которое нельзя прочитать точно (часто поверх яркого рисунка предмета), отмечается как непрочитанное и не входит в сумму. Кроме высоты 1080 и 1440, пустые ячейки тоже отмечаются как непрочитанные.",
+  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. An empty slot counts as 0; one that isn't recognised for certain is shown as unreadable too.":
+    "Окно игры может быть высотой от 1080 до 2880 пикс., включая 4K и сверхширокие экраны. Количество, которое нельзя прочитать точно (часто поверх яркого рисунка предмета), отмечается как непрочитанное и не входит в сумму. Пустая ячейка считается за 0; если она не распознана наверняка, она тоже отмечается как непрочитанная.",
   "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.":
     "Чтение при таком размере ({size}) новое и ещё проверяется: сравните количество с игрой. Непрочитанные счётчики не входят в сумму, поэтому она может быть занижена. «Не прочитано» («Неизвестно» в списке) не означает неверное количество.",
   "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.":

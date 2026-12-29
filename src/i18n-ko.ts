@@ -1338,6 +1338,9 @@ export const KO: Record<string, string> = {
   "{n} unreadable": "읽을 수 없음 {n}개",
   "{n} without a price": "가격 없음 {n}개",
   "not counted: {list}": "계산에서 제외: {list}",
+  "{names} (unreadable)": "{names} (읽을 수 없음)",
+  "{names} (no price)": "{names} (가격 없음)",
+  "Show the list": "목록 보기",
   "{gain} divine, {n} counters compared": "신성한 오브 {gain}개, 비교한 칸 {n}개",
   "over {time} played": "플레이 시간 {time} 동안",
   "Currency tab": "화폐 탭",
@@ -1407,8 +1410,8 @@ export const KO: Record<string, string> = {
     "게임이 최소화되어 있습니다. 화폐 탭을 연 상태로 표시하세요.",
   "The game is {height} px high: only heights from 1080 to 2880 are supported.":
     "게임 높이가 {height}픽셀입니다. 1080에서 2880까지만 지원합니다.",
-  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.":
-    "게임 창 높이는 1080~2880픽셀이면 되며 4K와 울트라와이드도 포함됩니다. 확실히 읽을 수 없는 수량은(주로 밝은 아이템 그림 위) 읽을 수 없음으로 표시되고 합계에서 빠집니다. 1080과 1440이 아니면 빈 칸도 읽을 수 없음으로 표시됩니다.",
+  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. An empty slot counts as 0; one that isn't recognised for certain is shown as unreadable too.":
+    "게임 창 높이는 1080~2880픽셀이면 되며 4K와 울트라와이드도 포함됩니다. 확실히 읽을 수 없는 수량은(주로 밝은 아이템 그림 위) 읽을 수 없음으로 표시되고 합계에서 빠집니다. 빈 칸은 0으로 계산됩니다. 확실히 인식되지 않은 빈 칸도 읽을 수 없음으로 표시됩니다.",
   "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.":
     "이 크기({size})에서 읽는 기능은 새로 추가되어 아직 시험 중입니다. 수량을 게임과 비교하세요. 읽을 수 없는 칸은 합계에서 빠지므로 합계가 실제보다 낮을 수 있습니다. “읽을 수 없음”(목록에서는 “알 수 없음”)은 잘못 센 것이 아닙니다.",
   "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.":

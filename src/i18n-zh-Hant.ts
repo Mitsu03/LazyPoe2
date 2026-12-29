@@ -1302,6 +1302,9 @@ export const ZH_HANT: Record<string, string> = {
   "{n} unreadable": "{n} 個無法讀取",
   "{n} without a price": "{n} 個沒有價格",
   "not counted: {list}": "未計入：{list}",
+  "{names} (unreadable)": "{names} (無法讀取)",
+  "{names} (no price)": "{names} (沒有價格)",
+  "Show the list": "顯示清單",
   "{gain} divine, {n} counters compared": "{gain} 神聖石，已比較 {n} 個計數",
   "over {time} played": "遊玩 {time} 期間",
   "Currency tab": "通貨倉庫頁",
@@ -1369,8 +1372,8 @@ export const ZH_HANT: Record<string, string> = {
   "The game is minimized. Show it with the Currency tab open.": "遊戲已最小化。請顯示遊戲並開啟通貨倉庫頁。",
   "The game is {height} px high: only heights from 1080 to 2880 are supported.":
     "遊戲高度為 {height} 像素：僅支援 1080 到 2880 的高度。",
-  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. Except at 1080 and 1440, empty slots are shown as unreadable too.":
-    "遊戲視窗高度可為 1080 到 2880 像素，包含 4K 與超寬螢幕。無法確定讀取的數量（常見於明亮的物品圖示上）會顯示為無法讀取，且不計入總計。除了 1080 與 1440 之外，空欄位也會顯示為無法讀取。",
+  "The game window can be 1080 to 2880 px high, 4K and ultrawide included. An amount that can't be read for certain, often over bright item art, is shown as unreadable and left out of the total. An empty slot counts as 0; one that isn't recognised for certain is shown as unreadable too.":
+    "遊戲視窗高度可為 1080 到 2880 像素，包含 4K 與超寬螢幕。無法確定讀取的數量（常見於明亮的物品圖示上）會顯示為無法讀取，且不計入總計。空欄位計為 0；無法確定辨識的空欄位也會顯示為無法讀取。",
   "Reading at this size ({size}) is new and still being tested: compare the counts with the game. Unreadable counters are left out of the total, so it can be too low. “Unreadable” (“Unknown” in the list) is not a wrong count.":
     "此尺寸（{size}）的讀取是新功能，仍在測試中：請與遊戲核對數量。無法讀取的計數不計入總計，因此總計可能偏低。「無法讀取」（清單中的「不明」）並不是錯誤的數量。",
   "Patch 1.0.1 changed the look of the game's Currency tab. LazyPoe2's reading was checked on it in a window 1440 px high, not yet at 1080: compare the counts with the game. Some empty slots are shown as unreadable.":

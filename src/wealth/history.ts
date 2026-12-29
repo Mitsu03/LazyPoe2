@@ -71,6 +71,20 @@ export function totalOf(point: Point, tabId?: string): Total {
   return total;
 }
 
+/** The currencies left out of the total, by reason, each named once whatever the number of tabs. */
+export function uncounted(point: Point, tabId?: string): { unreadable: string[]; unpriced: string[] } {
+  const unreadable = new Set<string>(), unpriced = new Set<string>();
+  for (const id of tabId ? [tabId] : Object.keys(point.readings))
+    for (const [name, count] of Object.entries(point.readings[id]?.counts ?? {}))
+      if (count.kind === "unknown") unreadable.add(name);
+      else if (slotValue(point, id, name) === null) unpriced.add(name);
+  return { unreadable: [...unreadable], unpriced: [...unpriced] };
+}
+
+/** The first names, then how many more: "A, B, C +2". */
+export const firstNames = (names: string[], most = 3): string =>
+  names.slice(0, most).join(", ") + (names.length > most ? ` +${names.length - most}` : "");
+
 /** The league's curve, in divines at each point's archived rates (points without a rate are left out). */
 export const series = (archive: Archive, league: string) =>
   pointsOf(archive, league).flatMap((p) => {

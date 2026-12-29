@@ -544,6 +544,7 @@ mockIPC(
   { shouldMockEvents: true },
 );
 
+// &unread=n: that many more currencies the last read couldn't read.
 // &wealth=1: sample Wealth data (never over existing data), and its panel opened. &played=1: with its button.
 if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
   const league = "Conquerors of Wraeclast", day = 86_400_000, start = Date.now() - 3 * day;
@@ -555,6 +556,7 @@ if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
       t1: { at: start + i * day, counts: {
         "Orb of Transmutation": exact(204), "Chaos Orb": exact(40 + i * 9), "Exalted Orb": { kind: "approximate", lower: 1200, upperExclusive: 1300 },
         "Divine Orb": exact(12 + i * 5), "Regal Orb": { kind: "unknown" }, "Orb of Alchemy": exact(31),
+        ...Object.fromEntries(["Perfect Exalted Orb", "Greater Orb of Transmutation", "Perfect Orb of Augmentation", "Greater Jeweller's Orb"].slice(0, Number(params.get("unread") ?? 0)).map((n) => [n, { kind: "unknown" }])),
       } },
     },
     quote: { fetchedAt: start + i * day, units: { exalted: 0.00667, divine: 1 }, values },
