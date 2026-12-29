@@ -119,7 +119,7 @@ onUnmounted(() => unlisten?.());
       <input type="radio" name="trade-start" :checked="trade().startTicks === 'none'" @change="update({ startTicks: 'none' })" />
       {{ t("None of them") }}
     </label>
-    <p class="help">{{ t("All or None replaces the choices of rows below: tiers, totals, always-ticked totals and a unique's lines. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.") }}</p>
+    <p class="help">{{ t("All or None replaces the choices of rows below: tiers, totals, always-ticked totals, a unique's lines and waystones. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.") }}</p>
 
     <p class="name next">{{ t("Totals, defences and DPS are searched") }}</p>
     <label class="check">
@@ -166,6 +166,21 @@ onUnmounted(() => unlisten?.());
       {{ t("Any: corrupted or not") }}
     </label>
     <p class="help">{{ t("Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.") }}</p>
+
+    <p class="name next">{{ t("Waystones: ticked at first") }}</p>
+    <label class="check">
+      <input type="radio" name="trade-waystone" :checked="!['tier', 'mods'].includes(trade().waystoneTicks)" @change="update({ waystoneTicks: 'stats' })" />
+      {{ t("Tier and all its stats (default)") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-waystone" :checked="trade().waystoneTicks === 'tier'" @change="update({ waystoneTicks: 'tier' })" />
+      {{ t("Tier only") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-waystone" :checked="trade().waystoneTicks === 'mods'" @change="update({ waystoneTicks: 'mods' })" />
+      {{ t("Its modifiers, as other items") }}
+    </label>
+    <p class="help">{{ t("The stats are what the waystone shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance, revives. The tier is searched exactly, each stat from its value. What isn't ticked stays in the list. “Base only” unticks everything, the tier included.") }}</p>
 
     <p class="name next">{{ t("Rarity searched at first (it can be changed in the price check)") }}</p>
     <label class="check">

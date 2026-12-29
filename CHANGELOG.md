@@ -9,6 +9,13 @@
 - Options → Price check → "Corrupted, for uniques, at first" goes back to any copy, corrupted or not. "Rows ticked at first" and "Base only" don't change it.
 - When nothing is listed and Corrupted filters the search, for any item, LazyPoe2 says which items were left out and how to include them. It doesn't search again by itself.
 
+**New: waystones are priced by their tier and stats (#17)**
+
+- The price check of a waystone lists what it shows at the top: its tier, revives, item rarity, pack size, monster rarity, monster effectiveness and waystone drop chance. They are ticked at first, the tier exactly and the others from their value, with a slider. The modifiers stay in the list, unticked.
+- Zero revives isn't ticked: a minimum of 0 leaves nothing out.
+- The same search starts from the Trade site button, Alt + T and Advanced Trading, for normal, magic, rare and corrupted waystones, in every game language. An unidentified waystone shows no stats: it is searched by its base, as before. Tablets don't change.
+- Options → Price check → "Waystones: ticked at first": the tier and all its stats, the tier only, or its modifiers as on other items. "Rows ticked at first" on All or None comes before it, and "Base only" unticks everything.
+
 ## 0.3.55
 
 **New: Heart of the Well at the Well of Souls (Alt + B)**

@@ -174,6 +174,13 @@ export const KO: Record<string, string> = {
   "Search again": "다시 검색",
   "A unique's lines ticked at first": "처음에 선택되는 고유 아이템의 줄",
   "Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.": "아이템과 같게: 타락한 고유 아이템은 타락한 매물 중에서, 그 외에는 타락하지 않은 매물 중에서 가격을 찾습니다. 미확인 고유 아이템도 포함됩니다. 가격을 확인할 때마다 바꿀 수 있습니다. “처음에 선택되는 줄”과 “베이스만”은 이 설정을 바꾸지 않습니다.",
+  "A waystone is searched by its tier, exactly, and by what it shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance and revives (unless it has none). Its modifiers are in the list, unticked. To start with the tier only, or with the modifiers as on other items: Options → Price check. An unidentified waystone shows none of this: it is searched by its base, which gives its tier.": "경로석은 정확한 등급과 표시된 수치로 검색합니다: 아이템 희귀도, 무리 규모, 몬스터 희귀도, 몬스터 효율, 경로석 출현 확률, 부활 횟수(있을 때). 속성은 선택되지 않은 채 목록에 있습니다. 등급만으로, 또는 다른 아이템처럼 속성으로 시작하려면: 옵션 → 가격 확인. 미확인 경로석에는 이런 수치가 표시되지 않으므로, 등급이 들어 있는 베이스로 검색합니다.",
+  "Not ticked at first: a minimum of 0 leaves nothing out. For waystones without revives only, type 0 in the second box.": "처음에는 선택되지 않습니다. 최소 0은 아무것도 제외하지 않기 때문입니다. 부활이 없는 경로석만 찾으려면 두 번째 칸에 0을 입력하세요.",
+  "Waystones: ticked at first": "경로석: 처음에 선택되는 줄",
+  "Tier and all its stats (default)": "등급과 모든 수치 (기본값)",
+  "Tier only": "등급만",
+  "Its modifiers, as other items": "다른 아이템처럼 속성으로",
+  "The stats are what the waystone shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance, revives. The tier is searched exactly, each stat from its value. What isn't ticked stays in the list. “Base only” unticks everything, the tier included.": "수치는 경로석에 표시된 값입니다: 아이템 희귀도, 무리 규모, 몬스터 희귀도, 몬스터 효율, 경로석 출현 확률, 부활 횟수. 등급은 정확히 일치하게, 각 수치는 그 값 이상으로 검색합니다. 선택되지 않은 줄도 목록에 남습니다. “베이스만”은 등급을 포함해 모두 선택 해제합니다.",
   "Any: corrupted or not": "모두: 타락 여부와 무관",
   "Same as the item (default)": "아이템과 같게 (기본값)",
   "Corrupted, for uniques, at first": "고유 아이템의 타락 상태, 처음 설정",
@@ -1162,8 +1169,8 @@ export const KO: Record<string, string> = {
     "복사할 수 없는 것을 위한 기능: 영혼의 우물 선택지의 등급, Runeshape 고서 룬의 가격. 게임에는 아무것도 보내지 않습니다. 옵션 → 실험적에서 켜거나 끄세요.",
   "Price check bars": "가격 확인 막대",
   "As the settings below say (tiers, totals, uniques)": "아래 설정대로 (등급, 합계, 고유 아이템)",
-  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals and a unique's lines. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
-    "모두 또는 없음은 아래의 줄 선택 설정(등급, 합계, 항상 선택할 합계, 고유 아이템의 줄)을 대신합니다. 희귀도와 고유 아이템의 타락 상태는 각자의 설정을 따릅니다. 베이스만은 계속 베이스만 검색합니다.",
+  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals, a unique's lines and waystones. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
+    "모두 또는 없음은 아래의 줄 선택 설정(등급, 합계, 항상 선택할 합계, 고유 아이템의 줄, 경로석)을 대신합니다. 희귀도와 고유 아이템의 타락 상태는 각자의 설정을 따릅니다. 베이스만은 계속 베이스만 검색합니다.",
   "None of them": "아무것도 선택 안 함",
   "Total maximum Life": "총 생명력 최대치",
   "Attribute totals (Strength, Dexterity, Intelligence)": "능력치 합계 (힘, 민첩, 지능)",
@@ -1238,7 +1245,7 @@ export const KO: Record<string, string> = {
   "Install and restart": "설치하고 다시 시작",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "게임에서 아이템에 마우스를 올리고 누르세요: 속성의 등급, 각 화폐가 더 추가할 수 있는 것(막대에서 클릭), 색으로 표시된 내 등급 규칙이 나옵니다.",
-  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 고유 아이템은 처음에 내 아이템과 타락 상태가 같은 매물에서 검색합니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A waystone is searched by its tier and what it shows (item rarity, pack size…). A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 경로석은 등급과 표시된 수치(아이템 희귀도, 무리 규모 등)로 검색합니다. 고유 아이템은 처음에 내 아이템과 타락 상태가 같은 매물에서 검색합니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
   "Opens the item's search on the trade site, in your browser.": "브라우저에서 거래소의 아이템 검색을 엽니다.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "속성 확인으로 복사한 경로석이나 서판: 속성을 내 빌드 기준으로 불가, 위험, 원함으로 표시하세요.",

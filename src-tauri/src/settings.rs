@@ -702,6 +702,8 @@ pub struct TradeSettings {
     pub unique_ticks: String,
     /// The Corrupted state a unique is searched in at first: "item" (its own) or "any".
     pub unique_corrupted: String,
+    /// What of a waystone is ticked at first: "stats" (its tier and all it shows), "tier" or "mods" (as other items).
+    pub waystone_ticks: String,
     /// Rows ticked whatever their modifiers' tiers: "defences", "resistances", "life", "attributes", "dps", "pdps", "edps".
     pub always_tick: Vec<String>,
     /// Rows ticked at first: "settings" (as the options say), "all" or "none" (overriding them).
@@ -715,7 +717,7 @@ pub struct TradeSettings {
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), unique_corrupted: "item".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "normal-magic".into() }
+        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), unique_corrupted: "item".into(), waystone_ticks: "stats".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "normal-magic".into() }
     }
 }
 
@@ -1581,18 +1583,19 @@ mod update_tests {
     }
 
     #[test]
-    fn a_unique_starts_on_its_own_corrupted_state_unless_chosen_otherwise() {
+    fn uniques_and_waystones_start_on_the_defaults_unless_chosen_otherwise() {
         let read = |old: serde_json::Value| serde_json::from_value::<Settings>(old).unwrap().trade;
         // Settings and exports from before it: the default, their other choices kept.
         let old = read(json!({"trade": {"uniqueTicks": "all", "startTicks": "none", "sameBase": true}}));
         assert_eq!((old.unique_corrupted.as_str(), old.unique_ticks.as_str(), old.start_ticks.as_str(), old.same_base), ("item", "all", "none", true));
-        assert_eq!(read(json!({})).unique_corrupted, "item");
+        assert_eq!(old.waystone_ticks, "stats");
+        assert_eq!((read(json!({})).unique_corrupted.as_str(), read(json!({})).waystone_ticks.as_str()), ("item", "stats"));
         // A choice, as Options saves it: written, read again, and left alone by another change.
         let mut settings = Settings::default();
-        apply_changes(&mut settings, json!({"trade": {"uniqueCorrupted": "any"}})).unwrap();
+        apply_changes(&mut settings, json!({"trade": {"uniqueCorrupted": "any", "waystoneTicks": "tier"}})).unwrap();
         apply_changes(&mut settings, json!({"trade": {"listings": 20}})).unwrap();
         let written = serde_json::to_value(&settings).unwrap();
-        assert_eq!(written["trade"]["uniqueCorrupted"], "any");
+        assert_eq!((&written["trade"]["uniqueCorrupted"], &written["trade"]["waystoneTicks"]), (&json!("any"), &json!("tier")));
         assert_eq!((read(written.clone()).unique_corrupted.as_str(), read(written).listings), ("any", 20));
     }
 

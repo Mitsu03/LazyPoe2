@@ -173,6 +173,13 @@ export const ZH_HANT: Record<string, string> = {
   "Search again": "重新搜尋",
   "A unique's lines ticked at first": "傳奇物品預先勾選的詞綴",
   "Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.": "與物品相同：已汙染的傳奇物品只在已汙染的刊登中查價，其他的只在未汙染的刊登中查價，未鑑定的傳奇物品也一樣。每次查價時都可以變更。「預先勾選的項目」與「僅基底」不會影響此設定。",
+  "A waystone is searched by its tier, exactly, and by what it shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance and revives (unless it has none). Its modifiers are in the list, unticked. To start with the tier only, or with the modifiers as on other items: Options → Price check. An unidentified waystone shows none of this: it is searched by its base, which gives its tier.": "換界石以完全相符的階級及其顯示的數值搜尋：物品稀有度、怪群大小、怪物稀有度、怪物效能、換界石掉落機率與復活數（沒有時除外）。其詞綴列於清單中，但不勾選。若要只從階級開始，或像其他物品一樣從詞綴開始：選項 → 查價。未鑑定的換界石不顯示這些數值，會以其基底搜尋，基底即包含階級。",
+  "Not ticked at first: a minimum of 0 leaves nothing out. For waystones without revives only, type 0 in the second box.": "預設不勾選：最小值 0 不會排除任何物品。若只要沒有復活次數的換界石，請在第二格輸入 0。",
+  "Waystones: ticked at first": "換界石：預先勾選的項目",
+  "Tier and all its stats (default)": "階級與所有數值（預設）",
+  "Tier only": "僅階級",
+  "Its modifiers, as other items": "其詞綴，與其他物品相同",
+  "The stats are what the waystone shows: item rarity, pack size, monster rarity, monster effectiveness, waystone drop chance, revives. The tier is searched exactly, each stat from its value. What isn't ticked stays in the list. “Base only” unticks everything, the tier included.": "數值是指換界石上顯示的內容：物品稀有度、怪群大小、怪物稀有度、怪物效能、換界石掉落機率、復活數。階級須完全相符，各數值則以其數字為下限搜尋。未勾選的項目仍會留在清單中。「僅基底」會取消所有勾選，包括階級。",
   "Any: corrupted or not": "不限：不論是否已汙染",
   "Same as the item (default)": "與物品相同（預設）",
   "Corrupted, for uniques, at first": "傳奇物品的「已汙染」初始設定",
@@ -1130,8 +1137,8 @@ export const ZH_HANT: Record<string, string> = {
     "用於無法複製的內容：靈魂之井選項的階層、符文塑形典籍的符文價格。不會向遊戲傳送任何內容。可在「選項 → 實驗性」中開啟或關閉。",
   "Price check bars": "查價列",
   "As the settings below say (tiers, totals, uniques)": "依照下方的設定（階層、總計、傳奇）",
-  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals and a unique's lines. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
-    "「全部」或「無」會取代下方的項目勾選設定：階層、總計、一律勾選的總計與傳奇物品的詞綴。稀有度與傳奇物品的「已汙染」狀態仍依各自的設定。「僅基底」仍只搜尋基底。",
+  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals, a unique's lines and waystones. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
+    "「全部」或「無」會取代下方的項目勾選設定：階層、總計、一律勾選的總計、傳奇物品的詞綴與換界石。稀有度與傳奇物品的「已汙染」狀態仍依各自的設定。「僅基底」仍只搜尋基底。",
   "None of them": "全部不勾選",
   "Total maximum Life": "最大生命總計",
   "Attribute totals (Strength, Dexterity, Intelligence)": "能力值總計（力量、敏捷、智慧）",
@@ -1206,7 +1213,7 @@ export const ZH_HANT: Record<string, string> = {
   "Install and restart": "安裝並重新啟動",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "在遊戲中將游標移到物品上並按下：顯示其詞綴的階層、每種通貨還能新增什麼（點擊通貨列中的一種），以及以顏色表示的階層規則。",
-  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "物品在交易網站上的價格，搜尋條件可在疊加視窗中編輯。普通或魔法物品會預先勾選物品等級，以及使基底成為卓越的條件：品質高於 20% 或多出一個插槽。傳奇物品一開始只搜尋與您的物品「已汙染」狀態相同的刊登。未鑑定的傳奇物品也會列出可能的傳奇物品，每件都有查詢價格的按鈕。點擊以眼睛按鈕開啟的刊登中的一行，即可依該數值由高到低或由低到高排序。",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A waystone is searched by its tier and what it shows (item rarity, pack size…). A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "物品在交易網站上的價格，搜尋條件可在疊加視窗中編輯。普通或魔法物品會預先勾選物品等級，以及使基底成為卓越的條件：品質高於 20% 或多出一個插槽。換界石依其階級與顯示的數值（物品稀有度、怪群大小等）搜尋。傳奇物品一開始只搜尋與您的物品「已汙染」狀態相同的刊登。未鑑定的傳奇物品也會列出可能的傳奇物品，每件都有查詢價格的按鈕。點擊以眼睛按鈕開啟的刊登中的一行，即可依該數值由高到低或由低到高排序。",
   "Opens the item's search on the trade site, in your browser.": "在您的瀏覽器中於交易網站開啟該物品的搜尋。",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "以詞綴檢查複製的換界石或碑牌：將其詞綴標記為對您的流派無法進行、危險或想要。",

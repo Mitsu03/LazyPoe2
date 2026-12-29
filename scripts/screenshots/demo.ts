@@ -318,7 +318,7 @@ const settings = {
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   currencyMulti: params.get("multi") === "1",
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", uniqueCorrupted: params.get("uniqueCorrupted") === "any" ? "any" : "item", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "normal-magic" },
+  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", uniqueCorrupted: params.get("uniqueCorrupted") === "any" ? "any" : "item", waystoneTicks: "stats", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "normal-magic" },
   chatCommands: params.get("chat") === "1",
   travelAccepted: 0,
   tradeLogin: 0,

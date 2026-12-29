@@ -295,10 +295,11 @@ mod tests {
     }
 
     #[test]
-    fn an_older_file_searches_uniques_in_their_own_state_and_a_newer_one_keeps_its_choice() {
-        for (trade, expected) in [(serde_json::json!({"listings": 20}), "item"), (serde_json::json!({"uniqueCorrupted": "any"}), "any")] {
+    fn an_older_file_gets_the_defaults_of_uniques_and_waystones_and_a_newer_one_keeps_its_choices() {
+        for (trade, expected) in [(serde_json::json!({"listings": 20}), ("item", "stats")), (serde_json::json!({"uniqueCorrupted": "any", "waystoneTicks": "mods"}), ("any", "mods"))] {
             let backup = Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(serde_json::json!({"trade": trade})), ..Default::default() };
-            assert_eq!(merged(&Settings::default(), &backup).unwrap().trade.unique_corrupted, expected);
+            let trade = merged(&Settings::default(), &backup).unwrap().trade;
+            assert_eq!((trade.unique_corrupted.as_str(), trade.waystone_ticks.as_str()), expected);
         }
     }
 

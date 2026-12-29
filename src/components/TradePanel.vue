@@ -177,6 +177,7 @@ watch(
 );
 
 const GROUPS: { id: RowGroup; title: string }[] = [
+  { id: "map", title: "Waystone" },
   { id: "weapon", title: "Weapon" },
   { id: "defence", title: "Defences" },
   { id: "total", title: "Totals" },
@@ -226,10 +227,12 @@ function rowTitle(r: TradeRow): string {
 }
 
 /** A total or a defence shows its value; a modifier line already has it. */
-const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total" || r.group === "socket";
-const shownValue = (r: TradeRow) => (isQuality(r) ? `${r.value}%` : Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
+const isComputed = (r: TradeRow) => r.group === "weapon" || r.group === "defence" || r.group === "total" || r.group === "socket" || r.group === "map";
+/** A waystone's own values keep their name in the game, as its modifiers do. */
+const shownLabel = (r: TradeRow) => (r.group === "map" && r.target.id !== "map_tier" ? r.label : t(r.label));
+const shownValue = (r: TradeRow) => (isQuality(r) || r.percent ? `${r.value}%` : Number.isInteger(r.value) ? r.value : r.value.toFixed(1));
 
-const step = (r: TradeRow) => (r.group === "socket" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1);
+const step = (r: TradeRow) => (r.group === "socket" || r.group === "map" ? 1 : Math.abs(r.value) < 10 ? 0.1 : 1);
 
 function toggle(r: TradeRow) {
   const p = picks.value[r.key];
@@ -560,7 +563,7 @@ watch([found, () => props.league], () => {
         <label class="line">
           <input type="checkbox" :checked="picks[r.key]?.checked" @change="toggle(r)" />
           <span class="text">
-            <template v-if="isComputed(r)">{{ t(r.label) }}: <strong>{{ shownValue(r) }}</strong></template>
+            <template v-if="isComputed(r)">{{ shownLabel(r) }}: <strong>{{ shownValue(r) }}</strong></template>
             <template v-else>{{ r.label }}</template>
             <span
               v-if="r.note === 'Q20'"
@@ -600,6 +603,7 @@ watch([found, () => props.league], () => {
           @change="(min) => setBound(r, 'min', String(min))"
         />
         <p v-if="r.usual !== undefined" class="counted">{{ exceptionalWhy(r) }}</p>
+        <p v-if="r.target.id === 'map_revives' && r.value === 0" class="counted">{{ t("Not ticked at first: a minimum of 0 leaves nothing out. For waystones without revives only, type 0 in the second box.") }}</p>
         <p v-if="r.target.id === 'total_augment_sockets'" class="counted">{{ t("Includes sockets with Socket-Bound Augments") }}</p>
         <p v-if="r.partOf?.length && !picks[r.key]?.checked" class="counted">{{ countedIn(r) }}</p>
       </div>
