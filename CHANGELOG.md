@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.55
 
 **New: Heart of the Well at the Well of Souls (Alt + B)**
 
