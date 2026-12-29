@@ -119,7 +119,7 @@ onUnmounted(() => unlisten?.());
       <input type="radio" name="trade-start" :checked="trade().startTicks === 'none'" @change="update({ startTicks: 'none' })" />
       {{ t("None of them") }}
     </label>
-    <p class="help">{{ t("All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.") }}</p>
+    <p class="help">{{ t("All or None replaces the choices of rows below: tiers, totals, always-ticked totals and a unique's lines. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.") }}</p>
 
     <p class="name next">{{ t("Totals, defences and DPS are searched") }}</p>
     <label class="check">
@@ -155,6 +155,17 @@ onUnmounted(() => unlisten?.());
       <input type="radio" name="trade-unique" :checked="trade().uniqueTicks === 'none'" @change="update({ uniqueTicks: 'none' })" />
       {{ t("None: searched by its name only") }}
     </label>
+
+    <p class="name next">{{ t("Corrupted, for uniques, at first") }}</p>
+    <label class="check">
+      <input type="radio" name="trade-unique-corrupted" :checked="trade().uniqueCorrupted !== 'any'" @change="update({ uniqueCorrupted: 'item' })" />
+      {{ t("Same as the item (default)") }}
+    </label>
+    <label class="check">
+      <input type="radio" name="trade-unique-corrupted" :checked="trade().uniqueCorrupted === 'any'" @change="update({ uniqueCorrupted: 'any' })" />
+      {{ t("Any: corrupted or not") }}
+    </label>
+    <p class="help">{{ t("Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.") }}</p>
 
     <p class="name next">{{ t("Rarity searched at first (it can be changed in the price check)") }}</p>
     <label class="check">

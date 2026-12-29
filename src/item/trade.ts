@@ -25,7 +25,7 @@ export interface TradeOptions {
   sameBase: boolean;
   /** Only items of this rarity (not uniques: "any"); set in the panel. */
   rarity?: SearchRarity;
-  /** Corrupted, Mirrored…: with, without, or either; set in the panel (all "any" at first). */
+  /** Corrupted, Mirrored…: with, without, or either; set in the panel (see startStates). */
   states?: ItemStates;
   /** The rarity searched at first: see RarityFilter. */
   rarityFilter: RarityFilter;
@@ -52,6 +52,8 @@ export interface TradeOptions {
   totals: TotalsMode;
   /** A unique's lines ticked at first: the rolled ones (they tell copies apart), all of them, or none. */
   uniqueTicks: UniqueTicks;
+  /** The Corrupted state a unique is searched in at first: its own, or any. */
+  uniqueCorrupted: UniqueCorrupted;
   /** Rows ticked whatever the tiers of their modifiers. */
   alwaysTick: AlwaysTick[];
   /** Rows ticked at first: as the settings above say, or all / none of them (overriding them). */
@@ -60,6 +62,8 @@ export interface TradeOptions {
   account: string;
 }
 
+/** "item": corrupted copies for a corrupted unique, uncorrupted ones for another. */
+export type UniqueCorrupted = "item" | "any";
 export type TotalsMode = "total" | "mods" | "both";
 /** "unique": only for an unidentified unique, whose name isn't known; the others are always searched as one. */
 export type SearchRarity = "any" | "normal" | "magic" | "rare" | "unique";
@@ -87,6 +91,7 @@ export function startOptions(item: ParsedItem, options: Partial<TradeOptions> = 
   return {
     ...opts,
     rarity: opts.rarity ?? startRarity(item, opts.rarityFilter),
+    states: opts.states ?? startStates(item, opts.uniqueCorrupted),
     sameBase: startSameBase(item, opts.sameBase),
     minItemLevel: opts.minItemLevel ?? startItemLevel(item, opts.startTicks),
   };
@@ -121,9 +126,13 @@ export const ITEM_STATES: { id: ItemState; label: string }[] = [
   { id: "sanctified", label: "Sanctified" },
   { id: "fractured_item", label: "Fractured" },
 ];
-/** The states searched at first: no item is left out, whatever the state of the copied one. Only the
- *  user filters them. */
-export const startStates = (): ItemStates => ({ corrupted: "any", mirrored: "any", sanctified: "any", fractured_item: "any" });
+/** The states searched at first: no item is left out, whatever the state of the copied one, except for a
+ *  unique (unidentified ones too): corrupted copies and the others don't sell at the same price, so it starts
+ *  on its own Corrupted state. Only `uniqueCorrupted` decides it, not the rows ticked at first nor Base only. */
+export const startStates = (item: ParsedItem, uniqueCorrupted: UniqueCorrupted = "item"): ItemStates => ({
+  corrupted: item.rarity !== "Unique" || item.gem || uniqueCorrupted === "any" ? "any" : item.corrupted ? "true" : "false",
+  mirrored: "any", sanctified: "any", fractured_item: "any",
+});
 /** The states a gem can be filtered by. */
 export const GEM_STATES = ITEM_STATES.filter((s) => s.id === "corrupted");
 export type UniqueTicks = "rolled" | "all" | "none";
@@ -153,6 +162,7 @@ export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   listings: 10,
   totals: "both",
   uniqueTicks: "rolled",
+  uniqueCorrupted: "item",
   alwaysTick: [],
   startTicks: "settings",
   account: "",
@@ -838,7 +848,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
   const typeFilters: Record<string, unknown> = rarity ? { rarity: { option: rarity } } : {};
   if (byCategory) typeFilters.category = { option: found.category };
   const status = SALE_TYPES.some((s) => s.id === options.saleType) ? options.saleType : DEFAULT_TRADE_OPTIONS.saleType;
-  const states = { ...startStates(), ...options.states };
+  const states = options.states ?? startStates(item, options.uniqueCorrupted);
   const asked: [string, object][] = ITEM_STATES.filter((s) => states[s.id] !== "any").map((s) => [s.id, { option: states[s.id] }]);
   // Said in the search too, so that every price shown is really of an identified copy.
   if (asUnique) asked.push(["identified", { option: "true" }]);

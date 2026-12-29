@@ -173,6 +173,10 @@ export const KO: Record<string, string> = {
   "In stock": "재고",
   "Search again": "다시 검색",
   "A unique's lines ticked at first": "처음에 선택되는 고유 아이템의 줄",
+  "Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.": "아이템과 같게: 타락한 고유 아이템은 타락한 매물 중에서, 그 외에는 타락하지 않은 매물 중에서 가격을 찾습니다. 미확인 고유 아이템도 포함됩니다. 가격을 확인할 때마다 바꿀 수 있습니다. “처음에 선택되는 줄”과 “베이스만”은 이 설정을 바꾸지 않습니다.",
+  "Any: corrupted or not": "모두: 타락 여부와 무관",
+  "Same as the item (default)": "아이템과 같게 (기본값)",
+  "Corrupted, for uniques, at first": "고유 아이템의 타락 상태, 처음 설정",
   "Granted skills": "부여된 스킬",
   "Stack of {n}": "{n}개 중첩",
   "The stack ({n})": "중첩 전체 ({n})",
@@ -602,10 +606,14 @@ export const KO: Record<string, string> = {
   "Enchantments": "인챈트",
   "State of the items searched": "검색할 아이템의 상태",
   "With or without": "있거나 없거나",
-  "The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.":
-    "처음에는 상태와 관계없이 모든 아이템을 검색합니다. 타락, 복제, 축성, 분열된 아이템은 가격이 다를 수 있으니, 거르려면 예 또는 아니요를 고르세요.",
-  "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.":
-    "타락, 복제, 축성, 분열: 내 아이템의 상태와 관계없이 처음에는 아무것도 제외하지 않습니다. 이런 아이템만 보거나 제외하려면 목록에서 예 또는 아니요를 고르세요.",
+  "Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them. Each starts on “With or without”, except Corrupted for a unique (Options → Price check).":
+    "타락, 복제, 축성, 분열된 아이템은 가격이 다를 수 있으니, 거르려면 예 또는 아니요를 고르세요. 처음에는 모두 “있거나 없거나”이며, 고유 아이템의 타락만 예외입니다(옵션 → 가격 확인).",
+  "“Corrupted” is on “Yes”: uncorrupted items were left out. Choose “With or without” above, then press Search prices.": "“타락”이 “예”이므로 타락하지 않은 아이템은 제외되었습니다. 위에서 “있거나 없거나”를 고른 다음 가격 검색을 누르세요.",
+  "“Corrupted” is on “No”: corrupted items were left out. Choose “With or without” above, then press Search prices.": "“타락”이 “아니요”이므로 타락한 아이템은 제외되었습니다. 위에서 “있거나 없거나”를 고른 다음 가격 검색을 누르세요.",
+  "Set by default: only corrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "기본 설정: 내 아이템처럼 타락한 매물만 검색합니다. 모두 보려면 “있거나 없거나”를 고르세요. 기본값 변경: 옵션 → 가격 확인.",
+  "Set by default: only uncorrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "기본 설정: 내 아이템처럼 타락하지 않은 매물만 검색합니다. 모두 보려면 “있거나 없거나”를 고르세요. 기본값 변경: 옵션 → 가격 확인.",
+  "Corrupted, Mirrored, Sanctified, Fractured: choose Yes or No in the lists to keep only these items, or leave them out. They start on “With or without”, except Corrupted for a unique, unidentified or not: a corrupted one is searched among corrupted copies, any other among uncorrupted ones, and a note says so. Your choice stays until you price another item. To start uniques on “With or without” too: Options → Price check.":
+    "타락, 복제, 축성, 분열: 이런 아이템만 보거나 제외하려면 목록에서 예 또는 아니요를 고르세요. 처음에는 “있거나 없거나”이며, 고유 아이템의 타락만 예외입니다(미확인 포함). 타락한 고유 아이템은 타락한 매물 중에서, 그 외에는 타락하지 않은 매물 중에서 검색하고 안내문으로 알려 줍니다. 선택은 다른 아이템의 가격을 확인할 때까지 유지됩니다. 고유 아이템도 “있거나 없거나”로 시작하려면: 옵션 → 가격 확인.",
   "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.":
     "인챈트와 주입된 패시브 스킬은 별도의 줄로 표시되며 처음에는 선택되어 있지 않습니다. 검색하려면 선택하세요.",
   "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.":
@@ -1154,8 +1162,8 @@ export const KO: Record<string, string> = {
     "복사할 수 없는 것을 위한 기능: 영혼의 우물 선택지의 등급, Runeshape 고서 룬의 가격. 게임에는 아무것도 보내지 않습니다. 옵션 → 실험적에서 켜거나 끄세요.",
   "Price check bars": "가격 확인 막대",
   "As the settings below say (tiers, totals, uniques)": "아래 설정대로 (등급, 합계, 고유 아이템)",
-  "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.":
-    "모두 또는 없음은 아래의 모든 가격 확인 설정보다 우선합니다. 등급, 합계, 항상 선택할 합계, 고유 아이템 설정은 무시됩니다. 베이스만은 계속 베이스만 검색합니다.",
+  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals and a unique's lines. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
+    "모두 또는 없음은 아래의 줄 선택 설정(등급, 합계, 항상 선택할 합계, 고유 아이템의 줄)을 대신합니다. 희귀도와 고유 아이템의 타락 상태는 각자의 설정을 따릅니다. 베이스만은 계속 베이스만 검색합니다.",
   "None of them": "아무것도 선택 안 함",
   "Total maximum Life": "총 생명력 최대치",
   "Attribute totals (Strength, Dexterity, Intelligence)": "능력치 합계 (힘, 민첩, 지능)",
@@ -1230,7 +1238,7 @@ export const KO: Record<string, string> = {
   "Install and restart": "설치하고 다시 시작",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "게임에서 아이템에 마우스를 올리고 누르세요: 속성의 등급, 각 화폐가 더 추가할 수 있는 것(막대에서 클릭), 색으로 표시된 내 등급 규칙이 나옵니다.",
-  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "거래소에서의 아이템 가격이며, 검색 조건은 오버레이에서 수정할 수 있습니다. 일반 또는 마법 아이템은 처음에 아이템 레벨이 선택되며, 베이스를 특출나게 하는 요소인 20%를 넘는 퀄리티나 추가 홈도 선택됩니다. 고유 아이템은 처음에 내 아이템과 타락 상태가 같은 매물에서 검색합니다. 미확인 고유 아이템은 가능한 고유 아이템도 보여 주며, 각각 가격 버튼이 있습니다. 눈 버튼으로 연 매물의 줄을 클릭하면 그 값이 높은 순이나 낮은 순으로 매물을 정렬합니다.",
   "Opens the item's search on the trade site, in your browser.": "브라우저에서 거래소의 아이템 검색을 엽니다.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "속성 확인으로 복사한 경로석이나 서판: 속성을 내 빌드 기준으로 불가, 위험, 원함으로 표시하세요.",

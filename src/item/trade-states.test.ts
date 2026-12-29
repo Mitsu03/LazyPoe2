@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import distorted from "./fixtures/distorted-amulet.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
+import uniqueBody from "./fixtures/unique-body.txt?raw";
 import { activeFilters, buildQuery, emptyExchange, SECTIONS, searchFromQuery, startFromItem, startFromPriceCheck, STATS, statText } from "./advanced-trade";
 import { compareEffects, compareTotals } from "./compare-effects";
 import { INSTIL_PASSIVES } from "./instilling";
@@ -24,18 +25,18 @@ describe("the state of the item searched", () => {
   const gem = parseItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13")!;
   const inEveryState: ParsedItem[] = [
     gloves, fractured, { ...gloves, corrupted: true }, { ...gloves, mirrored: true }, { ...gloves, sanctified: true },
-    { ...fractured, corrupted: true, mirrored: true, sanctified: true }, { ...gloves, rarity: "Unique", name: "Test" }, { ...gloves, unidentified: true },
+    { ...fractured, corrupted: true, mirrored: true, sanctified: true }, { ...gloves, unidentified: true }, { ...gloves, unidentified: true, corrupted: true },
     gem, { ...gem, corrupted: true },
   ];
   const STATE_FILTER = /corrupted|mirrored|sanctified|fractured/;
-  it("no kind of item is left out by itself: query, link and Advanced Trading, whatever the item and the preset", () => {
+  it("no item but a unique is left out by itself: query, link and Advanced Trading, whatever the item and the preset", () => {
     for (const item of inEveryState) {
       const found = tradeRows(item, data);
       for (const startTicks of ["settings", "all", "none"] as const)
         for (const preset of ["similar", "exact", "base"] as const) {
           const opts = { ...DEFAULT_TRADE_OPTIONS, startTicks, rarityFilter: "item" as const };
           const picks = presetPicks(found, preset, opts);
-          for (const states of [undefined, startStates()]) {
+          for (const states of [undefined, startStates(item)]) {
             const query = tradeQuery(found, picks, { ...opts, states }, item);
             expect(JSON.stringify(query)).not.toMatch(STATE_FILTER);
             expect(decodeURIComponent(tradeUrl(query, "Standard"))).not.toMatch(STATE_FILTER);
@@ -47,9 +48,25 @@ describe("the state of the item searched", () => {
       expect(JSON.stringify(startFromItem(item, data).search.filters)).not.toMatch(STATE_FILTER);
     }
   });
+  it("a unique starts on its own Corrupted state alone, everywhere a search starts from it", () => {
+    const unique = parseItem(uniqueBody)!;
+    const hidden: ParsedItem = { ...unique, name: undefined, unidentified: true, mods: [] };
+    for (const item of [unique, hidden, { ...unique, mirrored: true, sanctified: true }, { ...unique, corrupted: true }, { ...hidden, corrupted: true }]) {
+      const own = { corrupted: item.corrupted ? yes : no };
+      const states = (search: { filters: Record<string, object | undefined> }) => Object.fromEntries(Object.entries(search.filters.misc_filters ?? {}).filter(([id]) => STATE_FILTER.test(id)));
+      // Neither the rows ticked at first nor Base only change it: only its own option does.
+      for (const startTicks of ["settings", "all", "none"] as const) for (const sameBase of [false, true]) {
+        const { identified: _, ...asked } = misc(item, { startTicks, sameBase }) as Record<string, object>;
+        expect(asked).toEqual(own);
+        expect(states(startFromItem(item, data, { startTicks, sameBase }).search as never)).toEqual(own);
+        expect(JSON.stringify(misc(item, { startTicks, sameBase, uniqueCorrupted: "any" }) ?? {})).not.toMatch(STATE_FILTER);
+        expect(states(startFromItem(item, data, { startTicks, sameBase, uniqueCorrupted: "any" }).search as never)).toEqual({});
+      }
+    }
+  });
   it("the user's choice is searched as it is, and the others ask nothing", () => {
-    expect(misc({ ...gloves, mirrored: true }, { states: { ...startStates(), mirrored: "false", fractured_item: "true" } })).toEqual({ mirrored: no, fractured_item: yes });
-    expect(misc(gem, { states: { ...startStates(), corrupted: "true" } })).toEqual({ gem_level: { min: 13, max: 13 }, corrupted: yes });
+    expect(misc({ ...gloves, mirrored: true }, { states: { ...startStates(gloves), mirrored: "false", fractured_item: "true" } })).toEqual({ mirrored: no, fractured_item: yes });
+    expect(misc(gem, { states: { ...startStates(gem), corrupted: "true" } })).toEqual({ gem_level: { min: 13, max: 13 }, corrupted: yes });
   });
   it("uses filters the site has", () => {
     const ids = SECTIONS.find((s) => s.id === "misc_filters")!.filters.map((f) => f.id);
@@ -58,7 +75,7 @@ describe("the state of the item searched", () => {
   it("Advanced Trading takes the user's choice from the price check, and a saved trade keeps it", () => {
     const item = { ...gloves, sanctified: true };
     const found = tradeRows(item, data);
-    const opts = { ...DEFAULT_TRADE_OPTIONS, states: { ...startStates(), mirrored: "false" as const, sanctified: "true" as const } };
+    const opts = { ...DEFAULT_TRADE_OPTIONS, states: { ...startStates(gloves), mirrored: "false" as const, sanctified: "true" as const } };
     const picks = presetPicks(found, "similar", opts);
     const { search } = startFromPriceCheck(item, found, picks, tradeQuery(found, picks, opts, item));
     expect(search.filters.misc_filters).toEqual({ mirrored: no, sanctified: yes });

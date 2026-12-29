@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**New: a unique is priced among copies in the same Corrupted state**
+
+- The price check of a unique starts with Corrupted on Yes if it is corrupted, on No if it isn't. The same goes for the Trade site button, Alt + T, Advanced Trading, unidentified uniques and the Price button of the uniques they can be. Nothing changes for other items, nor for Mirrored, Sanctified and Fractured.
+- A note under Corrupted says so, until you choose a value yourself. Your choice stays while you check the same item, even with the panel closed and opened again.
+- Options → Price check → "Corrupted, for uniques, at first" goes back to any copy, corrupted or not. "Rows ticked at first" and "Base only" don't change it.
+- When nothing is listed and Corrupted filters the search, for any item, LazyPoe2 says which items were left out and how to include them. It doesn't search again by itself.
+
 ## 0.3.55
 
 **New: Heart of the Well at the Well of Souls (Alt + B)**

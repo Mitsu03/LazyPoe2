@@ -295,6 +295,14 @@ mod tests {
     }
 
     #[test]
+    fn an_older_file_searches_uniques_in_their_own_state_and_a_newer_one_keeps_its_choice() {
+        for (trade, expected) in [(serde_json::json!({"listings": 20}), "item"), (serde_json::json!({"uniqueCorrupted": "any"}), "any")] {
+            let backup = Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(serde_json::json!({"trade": trade})), ..Default::default() };
+            assert_eq!(merged(&Settings::default(), &backup).unwrap().trade.unique_corrupted, expected);
+        }
+    }
+
+    #[test]
     fn exports_leave_out_note_titles_and_content() {
         let note = crate::note_overlay::NoteDetails { title: "Secret route".into(), show_title: true, ..Default::default() };
         let settings = Settings { notepad: vec!["private text".into()], note_details: vec![note], ..Default::default() };

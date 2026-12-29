@@ -71,11 +71,11 @@ describe("the search for one of them", () => {
   it("its name, its base, identified copies only; the user's other filters stay", () => {
     expect(search(diamond(), { name: "Megalomaniac" })).toEqual({
       status: { option: "securable" }, name: "Megalomaniac", type: "Diamond", stats: [{ type: "and", filters: [] }],
-      filters: { type_filters: { filters: { rarity: { option: "unique" } } }, misc_filters: { filters: { identified: { option: "true" } } } },
+      filters: { type_filters: { filters: { rarity: { option: "unique" } } }, misc_filters: { filters: { corrupted: { option: "false" }, identified: { option: "true" } } } },
     });
     const q = search(diamond(), { name: "Megalomaniac" }, { rarity: "rare", minUnidentifiedTier: 3, minItemLevel: 80 });
     expect(q.filters.type_filters.filters).toEqual({ rarity: { option: "unique" }, ilvl: { min: 80 } });
-    expect(q.filters.misc_filters.filters).toEqual({ identified: { option: "true" } });
+    expect(q.filters.misc_filters.filters).toEqual({ corrupted: { option: "false" }, identified: { option: "true" } });
   });
 
   it("an old version: with the site's mark; Advanced Trading keeps it", () => {

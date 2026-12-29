@@ -52,9 +52,12 @@ import {
   startRarity,
   startSameBase,
   startStates,
+  type ItemState,
   type ItemStates,
+  type StateChoice,
   type SearchRarity,
 } from "../item/trade";
+import { chooseState, chosenStates } from "../item/item-work";
 import { possibleUniques, UNIQUES_READ_ON, type PossibleUnique } from "../item/possible-uniques";
 import { activeFilters, searchFromQuery, startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
 import { debugLog } from "../debug";
@@ -126,8 +129,17 @@ function setLevelLimit(text: string) {
 }
 /** The rarity searched: as the options say at first ("any": every rarity but unique). */
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
-/** Corrupted, Mirrored, Sanctified, Fractured: with or without at first, changed by the user. */
-const states = ref<ItemStates>(startStates());
+/** Corrupted, Mirrored, Sanctified, Fractured: where the search started (a unique: on its own Corrupted
+ *  state), and what the user chose since, kept as long as the item is the same. */
+const firstStates = ref<ItemStates>(startStates(props.item, opts.value.uniqueCorrupted));
+const handStates = ref<Partial<ItemStates>>(chosenStates(props.item));
+const states = computed<ItemStates>(() => ({ ...firstStates.value, ...handStates.value }));
+const setState = (id: ItemState, value: string) => { handStates.value = chooseState(props.item, { [id]: value as StateChoice }); };
+/** Said under Corrupted while it filters by itself. */
+const stateNote = computed(() =>
+  firstStates.value.corrupted === "any" || handStates.value.corrupted ? "" : firstStates.value.corrupted === "true"
+    ? "Set by default: only corrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check."
+    : "Set by default: only uncorrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.");
 /** An unidentified unique: what it can be, and the one whose identified copies are searched instead (a click only). */
 const uniques = computed(() => possibleUniques(props.item, found.value));
 const asUnique = shallowRef<PossibleUnique>();
@@ -151,7 +163,8 @@ watch(
     useItemLevel.value = levelTicked();
     itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
-    states.value = startStates();
+    firstStates.value = startStates(props.item, opts.value.uniqueCorrupted);
+    handStates.value = chosenStates(props.item);
     levelLimit.value = props.item.requiredLevel ?? 1;
     apply("similar");
   },
@@ -252,6 +265,13 @@ const currentQuery = () =>
 
 /** Nothing found: every filter the search was sent with, by the site's names. */
 const limits = computed(() => (results.value && !results.value.total ? activeFilters(searchFromQuery(JSON.parse(results.value.query))) : []));
+/** Nothing found among the corrupted, or the uncorrupted: what was left out, and how to see it. */
+const stateLimit = computed(() => {
+  const asked = limits.value.length && results.value ? searchFromQuery(JSON.parse(results.value.query)).filters.misc_filters?.corrupted?.option : undefined;
+  return asked === "true"
+    ? "“Corrupted” is on “Yes”: uncorrupted items were left out. Choose “With or without” above, then press Search prices."
+    : asked === "false" ? "“Corrupted” is on “No”: corrupted items were left out. Choose “With or without” above, then press Search prices." : "";
+});
 /** The listing type of the search shown. */
 const searchedType = computed<string>(() => (results.value ? JSON.parse(results.value.query).query.status.option : opts.value.saleType));
 /** Those the choices above can loosen: the others come from the item itself (its name, a gem's level…). */
@@ -486,15 +506,18 @@ watch([found, () => props.league], () => {
         <option v-if="item.unidentified && found.unique" value="unique">{{ t("Unique") }}</option>
       </select>
     </label>
-    <div class="states" role="group" :aria-label="t('State of the items searched')" :title="t('The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.')">
-      <label v-for="s in item.gem ? GEM_STATES : ITEM_STATES" :key="s.id" class="check">
-        {{ t(s.label) }}
-        <select v-model="states[s.id]" class="rarity">
-          <option value="any">{{ t("With or without") }}</option>
-          <option value="true">{{ t("Yes") }}</option>
-          <option value="false">{{ t("No") }}</option>
-        </select>
-      </label>
+    <div class="states" role="group" :aria-label="t('State of the items searched')" :title="t('Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them. Each starts on “With or without”, except Corrupted for a unique (Options → Price check).')">
+      <template v-for="s in item.gem ? GEM_STATES : ITEM_STATES" :key="s.id">
+        <label class="check">
+          {{ t(s.label) }}
+          <select :value="states[s.id]" class="rarity" :aria-describedby="s.id === 'corrupted' && stateNote ? 'state-note' : undefined" @change="setState(s.id, ($event.target as HTMLSelectElement).value)">
+            <option value="any">{{ t("With or without") }}</option>
+            <option value="true">{{ t("Yes") }}</option>
+            <option value="false">{{ t("No") }}</option>
+          </select>
+        </label>
+        <p v-if="s.id === 'corrupted' && stateNote" id="state-note" class="state-note">{{ t(stateNote) }}</p>
+      </template>
     </div>
     <label v-if="!item.gem" class="check base">
       <input v-model="useItemLevel" type="checkbox" />
@@ -636,6 +659,7 @@ watch([found, () => props.league], () => {
             <p v-if="quoted">{{ t("This gem is traded at the game's Currency Exchange, which the trade site doesn't list. The poe.ninja price above comes from there.") }}</p>
           </template>
           <p v-else-if="!item.unidentified">{{ t("No listing passes all of these filters together. Untick or lower one above, then press Search prices.") }}</p>
+          <p v-if="stateLimit" class="state-limit">{{ t(stateLimit) }}</p>
           <ul>
             <li v-for="a in limits" :key="a.key">{{ a.stat ? local(a.stat).split("\n")[0] : t(a.label) }} <b v-if="a.value">{{ a.names ? a.names.map(local).join(" ") : t(a.value) }}</b></li>
           </ul>
@@ -694,10 +718,11 @@ p { margin: 0; }
 .craft-open { display: block; width: 100%; text-align: left; padding-block: 0.22em; }
 .presets { display: flex; flex-wrap: wrap; gap: 0.25em; padding: 0.25em 0.45em; }
 .presets button.all { margin-left: auto; }
-/* Two columns of filters: a tick or a list, and its box. */
-.filters { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 0.18em 0.9em; align-items: center; padding: 0.35em 0.65em; }
+/* Two columns of filters: a tick or a list, and its box. Dense: a note across both leaves no hole beside the filter above it. */
+.filters { display: grid; grid-auto-flow: row dense; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 0.18em 0.9em; align-items: center; padding: 0.35em 0.65em; }
 .filters .states { display: contents; }
 .filters p { grid-column: 1 / -1; color: var(--warn); font-size: calc(var(--u) * 0.87); }
+.filters .state-note { color: var(--text2); font-size: calc(var(--u) * 0.84); line-height: 1.2; }
 .check { min-width: 0; font-size: calc(var(--u) * 0.9); line-height: 1.2; }
 .filters select { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-block: 0.1em; font-size: calc(var(--u) * 0.87); }
 .check .level { width: 3em; padding: 0.1em 0.3em; text-align: center; }

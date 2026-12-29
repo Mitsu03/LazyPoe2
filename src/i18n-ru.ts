@@ -180,6 +180,10 @@ export const RU: Record<string, string> = {
   "In stock": "В наличии",
   "Search again": "Искать снова",
   "A unique's lines ticked at first": "Какие строки уникального предмета отмечены сначала",
+  "Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.": "Как у предмета: цена осквернённого уникального предмета ищется среди осквернённых экземпляров, остальных — среди неосквернённых, включая неопознанные. Это можно изменить при каждой проверке цены. «Какие строки отмечены сначала» и «Только основа» на это не влияют.",
+  "Any: corrupted or not": "Любые: осквернённые и нет",
+  "Same as the item (default)": "Как у предмета (по умолчанию)",
+  "Corrupted, for uniques, at first": "«Осквернено» у уникальных предметов сначала",
   "Granted skills": "Даруемые умения",
   "Stack of {n}": "Стопка: {n}",
   "The stack ({n})": "Вся стопка ({n})",
@@ -636,10 +640,14 @@ export const RU: Record<string, string> = {
   "Enchantments": "Зачарования",
   "State of the items searched": "Состояние искомых предметов",
   "With or without": "С ним или без",
-  "The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.":
-    "Поиск начинается со всех предметов в любом состоянии. Осквернённые, отражённые, освящённые и расколотые предметы могут продаваться по другим ценам: выберите «Да» или «Нет», чтобы отфильтровать их.",
-  "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.":
-    "Осквернено, отражено, освящено, расколото: сначала поиск не исключает ничего, каким бы ни был ваш предмет. Чтобы оставить только такие предметы или убрать их, выберите «Да» или «Нет» в списках.",
+  "Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them. Each starts on “With or without”, except Corrupted for a unique (Options → Price check).":
+    "Осквернённые, отражённые, освящённые и расколотые предметы могут продаваться по другим ценам: выберите «Да» или «Нет», чтобы отфильтровать их. Сначала везде стоит «С ним или без», кроме «Осквернено» у уникального предмета («Настройки → Проверка цены»).",
+  "“Corrupted” is on “Yes”: uncorrupted items were left out. Choose “With or without” above, then press Search prices.": "«Осквернено»: «Да», поэтому неосквернённые предметы исключены. Выберите выше «С ним или без», затем нажмите «Найти цены».",
+  "“Corrupted” is on “No”: corrupted items were left out. Choose “With or without” above, then press Search prices.": "«Осквернено»: «Нет», поэтому осквернённые предметы исключены. Выберите выше «С ним или без», затем нажмите «Найти цены».",
+  "Set by default: only corrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "Выбрано по умолчанию: ищутся только осквернённые экземпляры, как ваш предмет. Чтобы увидеть все, выберите «С ним или без». Изменить это: «Настройки → Проверка цены».",
+  "Set by default: only uncorrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "Выбрано по умолчанию: ищутся только неосквернённые экземпляры, как ваш предмет. Чтобы увидеть все, выберите «С ним или без». Изменить это: «Настройки → Проверка цены».",
+  "Corrupted, Mirrored, Sanctified, Fractured: choose Yes or No in the lists to keep only these items, or leave them out. They start on “With or without”, except Corrupted for a unique, unidentified or not: a corrupted one is searched among corrupted copies, any other among uncorrupted ones, and a note says so. Your choice stays until you price another item. To start uniques on “With or without” too: Options → Price check.":
+    "Осквернено, отражено, освящено, расколото: выберите «Да» или «Нет» в списках, чтобы оставить только такие предметы или убрать их. Сначала стоит «С ним или без», кроме «Осквернено» у уникального предмета, опознанного или нет: осквернённый ищется среди осквернённых экземпляров, остальные — среди неосквернённых, и об этом говорит примечание. Ваш выбор остаётся, пока вы не проверите цену другого предмета. Чтобы и уникальные начинали с «С ним или без»: «Настройки → Проверка цены».",
   "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.":
     "У зачарований, в том числе пассивными умениями, свои строки, сначала не отмеченные: отметьте строку, чтобы искать по ней.",
   "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.":
@@ -1244,8 +1252,8 @@ export const RU: Record<string, string> = {
   "Price check bars": "Строки проверки цены",
   "As the settings below say (tiers, totals, uniques)":
     "Как в настройках ниже (тиры, суммы, уникальные)",
-  "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.":
-    "«Все» или «Никакие» отменяют все настройки проверки цены ниже: тиры, суммы, всегда отмеченные суммы и уникальные тогда не учитываются. «Только основа» по-прежнему ищет одну основу.",
+  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals and a unique's lines. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
+    "«Все» или «Никакие» заменяют настройки строк ниже: тиры, суммы, всегда отмеченные суммы и строки уникального предмета. Для редкости и состояния «Осквернено» у уникального предмета действуют их собственные настройки. «Только основа» по-прежнему ищет одну основу.",
   "None of them": "Никакие",
   "Total maximum Life": "Всего к максимуму здоровья",
   "Attribute totals (Strength, Dexterity, Intelligence)":
@@ -1323,7 +1331,7 @@ export const RU: Record<string, string> = {
   "Install and restart": "Установить и перезапустить",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "Наведите курсор на предмет в игре и нажмите её: тиры его свойств, что ещё может добавить каждая валюта (щёлкните её на панели), ваши правила тиров в цвете.",
-  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "Цена предмета на торговом сайте; поиск можно изменить прямо в оверлее. Для обычного или волшебного предмета сначала отмечен уровень предмета, а также то, что делает основу исключительной: качество выше 20% или лишнее гнездо. Для неопознанного уникального предмета показано и то, каким уникальным он может быть, с кнопкой цены у каждого. Щёлкните по строке лота, открытого кнопкой с глазом, чтобы отсортировать по ней предложения: сначала наибольшие или наименьшие значения.",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "Цена предмета на торговом сайте; поиск можно изменить прямо в оверлее. Для обычного или волшебного предмета сначала отмечен уровень предмета, а также то, что делает основу исключительной: качество выше 20% или лишнее гнездо. Уникальный предмет сначала ищется среди экземпляров в том же состоянии «Осквернено», что и ваш. Для неопознанного уникального предмета показано и то, каким уникальным он может быть, с кнопкой цены у каждого. Щёлкните по строке лота, открытого кнопкой с глазом, чтобы отсортировать по ней предложения: сначала наибольшие или наименьшие значения.",
   "Opens the item's search on the trade site, in your browser.":
     "Открывает поиск предмета на торговом сайте в браузере.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":

@@ -172,6 +172,10 @@ export const ZH_HANT: Record<string, string> = {
   "In stock": "庫存",
   "Search again": "重新搜尋",
   "A unique's lines ticked at first": "傳奇物品預先勾選的詞綴",
+  "Same as the item: a corrupted unique is priced among corrupted copies, any other among uncorrupted ones, unidentified uniques included. You can change it in each price check. “Rows ticked at first” and “Base only” don't change it.": "與物品相同：已汙染的傳奇物品只在已汙染的刊登中查價，其他的只在未汙染的刊登中查價，未鑑定的傳奇物品也一樣。每次查價時都可以變更。「預先勾選的項目」與「僅基底」不會影響此設定。",
+  "Any: corrupted or not": "不限：不論是否已汙染",
+  "Same as the item (default)": "與物品相同（預設）",
+  "Corrupted, for uniques, at first": "傳奇物品的「已汙染」初始設定",
   "Granted skills": "賦予的技能",
   "Stack of {n}": "一疊 {n} 個",
   "The stack ({n})": "整疊（{n}）",
@@ -592,10 +596,14 @@ export const ZH_HANT: Record<string, string> = {
   "Enchantments": "附魔",
   "State of the items searched": "搜尋物品的狀態",
   "With or without": "不限",
-  "The search starts with every item, whatever its state. Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them.":
-    "搜尋一開始包含所有物品，不論狀態。已汙染、已複製、聖化與破裂的物品售價可能不同：選擇「是」或「否」來篩選。",
-  "Corrupted, Mirrored, Sanctified, Fractured: the search leaves none out at first, whatever the state of your item. To keep only these items, or leave them out, choose Yes or No in the lists.":
-    "已汙染、已複製、聖化、破裂：無論您的物品狀態如何，搜尋一開始都不排除任何物品。若只要這些物品或要排除它們，請在清單中選擇「是」或「否」。",
+  "Corrupted, Mirrored, Sanctified and Fractured items may sell at other prices: choose Yes or No to filter them. Each starts on “With or without”, except Corrupted for a unique (Options → Price check).":
+    "已汙染、已複製、聖化與破裂的物品售價可能不同：選擇「是」或「否」來篩選。一開始都是「不限」，只有傳奇物品的「已汙染」例外（選項 → 查價）。",
+  "“Corrupted” is on “Yes”: uncorrupted items were left out. Choose “With or without” above, then press Search prices.": "「已汙染」設為「是」：已排除未汙染的物品。請在上方選擇「不限」，然後按「搜尋價格」。",
+  "“Corrupted” is on “No”: corrupted items were left out. Choose “With or without” above, then press Search prices.": "「已汙染」設為「否」：已排除已汙染的物品。請在上方選擇「不限」，然後按「搜尋價格」。",
+  "Set by default: only corrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "預設：只搜尋已汙染的刊登，與您的物品相同。選擇「不限」即可查看全部。變更此預設：選項 → 查價。",
+  "Set by default: only uncorrupted copies are searched, like your item. Choose “With or without” to see all. To change this default: Options → Price check.": "預設：只搜尋未汙染的刊登，與您的物品相同。選擇「不限」即可查看全部。變更此預設：選項 → 查價。",
+  "Corrupted, Mirrored, Sanctified, Fractured: choose Yes or No in the lists to keep only these items, or leave them out. They start on “With or without”, except Corrupted for a unique, unidentified or not: a corrupted one is searched among corrupted copies, any other among uncorrupted ones, and a note says so. Your choice stays until you price another item. To start uniques on “With or without” too: Options → Price check.":
+    "已汙染、已複製、聖化、破裂：若只要這些物品或要排除它們，請在清單中選擇「是」或「否」。一開始都是「不限」，只有傳奇物品的「已汙染」例外（不論是否鑑定）：已汙染的只搜尋已汙染的刊登，其他的只搜尋未汙染的刊登，並會有說明。您的選擇會保留到您查詢另一件物品為止。若要讓傳奇物品也從「不限」開始：選項 → 查價。",
   "Enchantments and instilled passive skills have their own rows, unticked at first: tick one to search for it.":
     "附魔與滴注的天賦有各自的項目，一開始未勾選：勾選即可搜尋。",
   "Two opposite omens can't be active together: the last one clicked stays. An omen that would do nothing on the item is greyed out, says why and isn't counted in the cost.":
@@ -1122,8 +1130,8 @@ export const ZH_HANT: Record<string, string> = {
     "用於無法複製的內容：靈魂之井選項的階層、符文塑形典籍的符文價格。不會向遊戲傳送任何內容。可在「選項 → 實驗性」中開啟或關閉。",
   "Price check bars": "查價列",
   "As the settings below say (tiers, totals, uniques)": "依照下方的設定（階層、總計、傳奇）",
-  "All or None overrides every price check setting below: tiers, totals, always-ticked totals and uniques are then ignored. Base only still searches the base alone.":
-    "「全部」或「無」會覆蓋下方所有查價設定：階層、總計、一律勾選的總計與傳奇都會被忽略。「僅基底」仍只搜尋基底。",
+  "All or None replaces the choices of rows below: tiers, totals, always-ticked totals and a unique's lines. The rarity and a unique's Corrupted state keep their own settings. Base only still searches the base alone.":
+    "「全部」或「無」會取代下方的項目勾選設定：階層、總計、一律勾選的總計與傳奇物品的詞綴。稀有度與傳奇物品的「已汙染」狀態仍依各自的設定。「僅基底」仍只搜尋基底。",
   "None of them": "全部不勾選",
   "Total maximum Life": "最大生命總計",
   "Attribute totals (Strength, Dexterity, Intelligence)": "能力值總計（力量、敏捷、智慧）",
@@ -1198,7 +1206,7 @@ export const ZH_HANT: Record<string, string> = {
   "Install and restart": "安裝並重新啟動",
   "Hover an item in game and press it: its modifiers' tiers, what each currency can still add (click one in the bar), your tier rules in colour.":
     "在遊戲中將游標移到物品上並按下：顯示其詞綴的階層、每種通貨還能新增什麼（點擊通貨列中的一種），以及以顏色表示的階層規則。",
-  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "物品在交易網站上的價格，搜尋條件可在疊加視窗中編輯。普通或魔法物品會預先勾選物品等級，以及使基底成為卓越的條件：品質高於 20% 或多出一個插槽。未鑑定的傳奇物品也會列出可能的傳奇物品，每件都有查詢價格的按鈕。點擊以眼睛按鈕開啟的刊登中的一行，即可依該數值由高到低或由低到高排序。",
+  "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. A unique is searched among copies in the same Corrupted state as yours at first. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "物品在交易網站上的價格，搜尋條件可在疊加視窗中編輯。普通或魔法物品會預先勾選物品等級，以及使基底成為卓越的條件：品質高於 20% 或多出一個插槽。傳奇物品一開始只搜尋與您的物品「已汙染」狀態相同的刊登。未鑑定的傳奇物品也會列出可能的傳奇物品，每件都有查詢價格的按鈕。點擊以眼睛按鈕開啟的刊登中的一行，即可依該數值由高到低或由低到高排序。",
   "Opens the item's search on the trade site, in your browser.": "在您的瀏覽器中於交易網站開啟該物品的搜尋。",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "以詞綴檢查複製的換界石或碑牌：將其詞綴標記為對您的流派無法進行、危險或想要。",
