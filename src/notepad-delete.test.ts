@@ -22,7 +22,7 @@ afterEach(() => { vi.clearAllMocks(); });
 
 interface State {
   deleting: number | null;
-  askDelete: (index: number) => Promise<void>;
+  askDelete: (id: number) => Promise<void>;
   keepNote: (refocus?: boolean) => void;
   leaveConfirm: (event: FocusEvent) => void;
   confirmDelete: () => Promise<void>;
@@ -30,9 +30,9 @@ interface State {
 const saves = () => vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === "save_settings");
 
 function mountPanel() {
-  vi.mocked(invoke).mockImplementation(async (_cmd, args) => (args as { changes: Partial<Settings> }).changes as never);
+  vi.mocked(invoke).mockImplementation(async () => ({ notepad: [], noteDetails: [] }) as never);
   const app = renderer.createApp({ render: () => h({ ...NotepadPanel, render: () => null } as unknown as Component, {
-    settings: { notepad: ["first", "second"], noteDetails: [] } as unknown as Settings,
+    settings: { notepad: ["first", "second"], noteDetails: [{ id: 7 }, { id: 8 }] } as unknown as Settings,
   }) });
   app.provide(ssrContextKey, { modules: new Set() });
   app.mount(node());
@@ -43,8 +43,8 @@ function mountPanel() {
 describe("deleting a notepad note", () => {
   it("asks first, and Cancel keeps the note", async () => {
     const { app, state } = mountPanel();
-    await state.askDelete(1);
-    expect(state.deleting).toBe(1);
+    await state.askDelete(8);
+    expect(state.deleting).toBe(8);
     expect(saves()).toHaveLength(0);
     state.keepNote();
     await nextTick();
@@ -55,10 +55,10 @@ describe("deleting a notepad note", () => {
 
   it("a click elsewhere keeps the note, a click inside the confirmation does not dismiss it", async () => {
     const { app, state } = mountPanel();
-    await state.askDelete(0);
+    await state.askDelete(7);
     const inside = {}, box = { contains: (n: unknown) => n === inside };
     state.leaveConfirm({ currentTarget: box, relatedTarget: inside } as unknown as FocusEvent);
-    expect(state.deleting).toBe(0);
+    expect(state.deleting).toBe(7);
     state.leaveConfirm({ currentTarget: box, relatedTarget: null } as unknown as FocusEvent);
     expect(state.deleting).toBeNull();
     expect(saves()).toHaveLength(0);
@@ -67,16 +67,16 @@ describe("deleting a notepad note", () => {
 
   it("confirming removes only that note", async () => {
     const { app, state } = mountPanel();
-    await state.askDelete(0);
+    await state.askDelete(7);
     await state.confirmDelete();
     expect(state.deleting).toBeNull();
     expect(saves()).toHaveLength(1);
-    expect((saves()[0][1] as { changes: Settings }).changes.notepad).toEqual(["second"]);
+    expect(saves()[0]![1]).toEqual({ changes: { noteEdits: { remove: [7] } } });
     app.unmount();
   });
 
   it("the Delete button only asks; Escape and Cancel are wired to keep the note", () => {
-    expect(notepadPanel).toMatch(/@click="askDelete\(index\)">\{\{ t\("Delete"\) \}\}/);
+    expect(notepadPanel).toMatch(/@click="askDelete\(note\.details\.id!\)">\{\{ t\("Delete"\) \}\}/);
     expect(notepadPanel).not.toMatch(/@click="remove\(index\)"/);
     expect(notepadPanel).toContain(`@keydown.esc.stop.prevent="keepNote()" @focusout="leaveConfirm"`);
     expect(notepadPanel).toContain(`@click="confirmDelete">{{ t("Delete") }}`);

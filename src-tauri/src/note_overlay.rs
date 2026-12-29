@@ -102,6 +102,8 @@ fn finite(v: f64, d: f64, min: f64, max: f64) -> f64 {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct NoteLine {
+    /// Tells it apart from the note's other lines; 0: not given yet (note_edits.rs).
+    pub id: u64,
     pub text: String,
     pub checked: bool,
     pub priority: String,
@@ -111,6 +113,8 @@ pub const TITLE_MAX: usize = 80;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct NoteDetails {
+    /// Tells the note apart from the others whatever its text and place; 0: not given yet (note_edits.rs).
+    pub id: u64,
     pub mode: String,
     pub lines: Vec<NoteLine>,
     pub appearance: Appearance,
@@ -120,26 +124,31 @@ pub struct NoteDetails {
 }
 impl Default for NoteDetails {
     fn default() -> Self {
-        Self { mode: "text".into(), lines: vec![], appearance: Appearance::default(), title: String::new(), show_title: false }
+        Self { id: 0, mode: "text".into(), lines: vec![], appearance: Appearance::default(), title: String::new(), show_title: false }
     }
 }
 impl NoteDetails {
-    fn normalize(&mut self) {
+    pub fn normalize(&mut self) {
         self.appearance.normalize();
         self.title = self.title.chars().filter(|c| !c.is_control()).take(TITLE_MAX).collect();
     }
 }
-/// Note windows are labelled `note-<index in the notepad>`; they live as long as that entry is
-/// shown on screen, and follow content or style changes without being rebuilt.
-fn identity(label: &str) -> Result<usize, String> {
+/// Note windows are labelled `note-<number of the note>`; they live as long as that note is shown on
+/// screen, and follow content or style changes without being rebuilt. Another note deleted or added
+/// never makes a window show or change a note that isn't its own.
+fn identity(label: &str) -> Result<u64, String> {
     let rest = label.strip_prefix("note-").ok_or("not a note window")?;
     if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_digit()) {
         return Err("invalid note".into());
     }
     rest.parse().map_err(|_| "invalid note".into())
 }
-fn index(window: &WebviewWindow) -> Result<usize, String> {
-    identity(window.label())
+/// The place in the notepad, as it is now, of the note this window shows.
+fn index(s: &settings::Settings, window: &WebviewWindow) -> Result<usize, String> {
+    place(s, identity(window.label())?)
+}
+fn place(s: &settings::Settings, id: u64) -> Result<usize, String> {
+    s.note_details.iter().position(|d| d.id == id).ok_or("removed".into())
 }
 fn menu_editable(visible: bool, minimized: bool, foreground: bool) -> bool {
     visible && !minimized && foreground
@@ -164,7 +173,7 @@ pub fn unlocked(app: &AppHandle) -> bool {
 #[tauri::command]
 pub fn read_note(app: AppHandle, window: WebviewWindow) -> Result<serde_json::Value, String> {
     let s = settings::current(&app);
-    let i = index(&window)?;
+    let i = index(&s, &window)?;
     let text = s.notepad.get(i).ok_or("removed")?;
     let mut d = s.note_details.get(i).cloned().unwrap_or_default();
     d.normalize();
@@ -192,7 +201,6 @@ pub fn read_note(app: AppHandle, window: WebviewWindow) -> Result<serde_json::Va
 /// Moves a note window while it is dragged (`done` false: the window only, nothing saved), then
 /// saves where it was dropped (`done` true). The window itself is never rebuilt.
 pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bool) -> Result<(), String> {
-    let i = index(&window)?;
     let label = window.label().to_string();
     if !unlocked(&app) || !x.is_finite() || !y.is_finite() {
         // Locked mid-drag (the main window lost focus): back to the saved place.
@@ -212,13 +220,10 @@ pub fn move_note(app: AppHandle, window: WebviewWindow, x: f64, y: f64, done: bo
     set_moving(&label, Some(Moving { x: px, y: py, size: None, active: false }));
     let (x, y) = (px as f64, py as f64);
     let saved = settings::update(&app, |s| {
-        index(&window)?;
         if !unlocked(&app) {
             return Err("locked".into());
         }
-        if i >= s.notepad.len() {
-            return Err("removed".into());
-        }
+        let i = index(s, &window)?;
         let d = s.note_details.get_mut(i).ok_or("removed")?;
         if !d.appearance.pinned {
             return Err("hidden".into());
@@ -246,7 +251,6 @@ pub fn resize_note(
     height: f64,
     done: bool,
 ) -> Result<(), String> {
-    let i = index(&window)?;
     let label = window.label().to_string();
     if !unlocked(&app) || ![x, y, width, height].iter().all(|v| v.is_finite()) {
         set_moving(&label, None);
@@ -275,9 +279,7 @@ pub fn resize_note(
         if !unlocked(&app) {
             return Err("locked".into());
         }
-        if i >= s.notepad.len() {
-            return Err("removed".into());
-        }
+        let i = index(s, &window)?;
         let d = s.note_details.get_mut(i).ok_or("removed")?;
         if !d.appearance.pinned {
             return Err("hidden".into());
@@ -300,7 +302,7 @@ fn resize_bounds(width: f64, height: f64) -> (i32, i32) {
 /// off "Show screen note" in Notepad. Its text, title, lists and style stay, so it can be shown again.
 #[tauri::command]
 pub fn hide_note(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
-    let i = index(&window)?;
+    let id = identity(window.label())?;
     if !unlocked(&app) {
         return Err("locked".into());
     }
@@ -308,7 +310,7 @@ pub fn hide_note(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
         if !unlocked(&app) {
             return Err("locked".into());
         }
-        hide_on_screen(s, i)
+        hide_on_screen(s, id)
     })?;
     Ok(())
 }
@@ -316,20 +318,16 @@ pub fn hide_note(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
 /// focused). Nothing about the note changes, and a locked note never gets here.
 #[tauri::command]
 pub fn edit_note(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
-    let i = index(&window)?;
+    let id = identity(window.label())?;
     if !unlocked(&app) {
         return Err("locked".into());
     }
-    if i >= settings::current(&app).notepad.len() {
-        return Err("removed".into());
-    }
+    place(&settings::current(&app), id)?;
     crate::tray::show_main_window(&app);
-    app.emit_to("main", "open-notepad", i).map_err(|e| e.to_string())
+    app.emit_to("main", "open-notepad", id).map_err(|e| e.to_string())
 }
-fn hide_on_screen(s: &mut settings::Settings, i: usize) -> Result<(), String> {
-    if i >= s.notepad.len() {
-        return Err("removed".into());
-    }
+fn hide_on_screen(s: &mut settings::Settings, id: u64) -> Result<(), String> {
+    let i = place(s, id)?;
     let d = s.note_details.get_mut(i).ok_or("removed")?;
     d.appearance.pinned = false;
     Ok(())
@@ -435,22 +433,21 @@ pub fn start(app: AppHandle) {
             {
                 // Only a note taken off the screen (hidden or deleted) loses its window.
                 for (label, w) in app.webview_windows() {
-                    if let Ok(i) = identity(&label)
-                        && (i >= s.notepad.len() || !s.note_details.get(i).is_some_and(|d| d.appearance.pinned))
+                    if let Ok(id) = identity(&label)
+                        && !s.note_details.iter().any(|d| d.id == id && d.appearance.pinned)
                     {
                         set_moving(&label, None);
                         forget_lock(&label);
                         let _ = w.destroy();
                     }
                 }
-                for (i, _) in s.notepad.iter().enumerate() {
-                    let Some(d) = s.note_details.get(i) else { continue };
+                for d in &s.note_details {
                     if !d.appearance.pinned {
                         continue;
                     }
                     let mut a = d.appearance.clone();
                     a.normalize();
-                    let label = format!("note-{i}");
+                    let label = format!("note-{}", d.id);
                     let w = if let Some(w) = app.get_webview_window(&label) {
                         w
                     } else {
@@ -544,8 +541,9 @@ mod tests {
             note_details: vec![shown("A"), shown("B")],
             ..Default::default()
         };
+        crate::note_edits::number(&mut s);
         let before = s.clone();
-        hide_on_screen(&mut s, 1).unwrap();
+        hide_on_screen(&mut s, 2).unwrap();
         // Only the closed note's on-screen flag changes; the other note and every content stay.
         assert_eq!(s.notepad, before.notepad);
         assert_eq!(s.note_details[0], before.note_details[0]);
@@ -664,7 +662,7 @@ mod tests {
     fn persistence() {
         let d = NoteDetails {
             mode: "tasks".into(),
-            lines: vec![NoteLine { text: "task".into(), checked: true, priority: "high".into() }],
+            lines: vec![NoteLine { id: 0, text: "task".into(), checked: true, priority: "high".into() }],
             ..Default::default()
         };
         let r: NoteDetails = serde_json::from_str(&serde_json::to_string(&d).unwrap()).unwrap();

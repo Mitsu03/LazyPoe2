@@ -307,7 +307,7 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export type Changes<T> = T extends readonly unknown[] ? T : T extends object ? { [K in keyof T]?: Changes<T[K]> | null } : T;
 
 /** Saves these settings over the ones as they are now (never a whole copy, which may be old); returns them all. */
-export const saveSettings = (changes: Changes<Settings> | { mapCheck: Changes<MapCheck> & { profileEdits?: ProfileEdits } }) => invoke<Settings>("save_settings", { changes });
+export const saveSettings = (changes: Changes<Settings> | { noteEdits: import("./note-edits").NoteEdits } | { mapCheck: Changes<MapCheck> & { profileEdits?: ProfileEdits } }) => invoke<Settings>("save_settings", { changes });
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -322,7 +322,7 @@ export function applyChanges<T>(target: T, changes: Changes<NoInfer<T>>): T {
 }
 
 /** The changes that turn `before` into `after`. */
-/** Lists whole: the build profiles, which two windows edit, go through editMapCheck (profiles.ts). */
+/** Lists whole: those two windows edit go through editMapCheck (profiles.ts) and noteEdit (note-edits.ts). */
 export function changesBetween<T extends object>(before: T, after: T): Changes<T> {
   const [a, b] = [before as Record<string, unknown>, after as Record<string, unknown>];
   const out: Record<string, unknown> = {};

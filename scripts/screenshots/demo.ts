@@ -7,7 +7,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import App from "../../src/App.vue";
 import LabelsView from "../../src/views/LabelsView.vue";
-import { applyChanges } from "../../src/settings";
+import { applyWithNotes } from "../../src/note-edits";
 import { WINDOW_ANSWERS } from "./window-answers";
 import currencyLayout from "../../src/wealth/currency-layout.json";
 
@@ -364,7 +364,7 @@ mockIPC(
         return settings;
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
-        Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+        Object.assign(settings, applyWithNotes(settings, (args as { changes: object }).changes));
         void emit("settings-changed", structuredClone(settings));
         return structuredClone(settings);
       case "saved_list":

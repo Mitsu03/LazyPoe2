@@ -886,8 +886,8 @@ impl SettingsState {
 /// Applies changes sent by a window (a JSON merge patch, RFC 7396): objects are merged field by
 /// field, lists replaced whole, and null removes a key (a setting then takes its empty value).
 /// Same rules as applyChanges in src/settings.ts. The build profiles are changed one by one instead
-/// (`ProfileEdits`): two windows edit them.
-fn merge_json(target: &mut serde_json::Value, changes: serde_json::Value) {
+/// (`ProfileEdits`), and so are the notes (note_edits.rs): two windows edit them.
+pub(crate) fn merge_json(target: &mut serde_json::Value, changes: serde_json::Value) {
     let serde_json::Value::Object(changes) = changes else {
         *target = changes;
         return;
@@ -911,6 +911,8 @@ fn apply_changes(settings: &mut Settings, mut changes: serde_json::Value) -> Res
     }
     let edits = changes.get_mut("mapCheck").and_then(|c| c.as_object_mut()).and_then(|c| c.remove("profileEdits"));
     let edits: Option<ProfileEdits> = edits.map(serde_json::from_value).transpose().map_err(|e| e.to_string())?;
+    let notes = changes.as_object_mut().and_then(|c| c.remove("noteEdits"));
+    let notes: Option<crate::note_edits::NoteEdits> = notes.map(serde_json::from_value).transpose().map_err(|e| e.to_string())?;
     let mut value = serde_json::to_value(&*settings).map_err(|e| e.to_string())?;
     merge_json(&mut value, changes);
     let mut next: Settings = serde_json::from_value(value).map_err(|e| e.to_string())?;
@@ -918,6 +920,10 @@ fn apply_changes(settings: &mut Settings, mut changes: serde_json::Value) -> Res
         next.map_check.apply(edits);
     }
     next.map_check.number_profiles();
+    match notes {
+        Some(edits) => crate::note_edits::apply(&mut next, edits)?,
+        None => crate::note_edits::number(&mut next),
+    }
     // The version seen in "What's new" is never forgotten.
     if next.last_seen_version.is_empty() {
         next.last_seen_version = std::mem::take(&mut settings.last_seen_version);
@@ -1035,6 +1041,7 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
                 let rarity_changed = settings.migrate_rarity();
                 settings.number_commands();
                 settings.map_check.number_profiles();
+                crate::note_edits::number(&mut settings);
                 // Read correctly: used even if the converted copy can't be written (done again at the next start).
                 if (theme_changed || keys_changed || rarity_changed) && let Err(e) = write_settings(path, &settings) {
                     log::line(format!("Settings: converted settings not saved yet ({e})."));
@@ -1434,6 +1441,41 @@ mod update_tests {
         });
         let saved = read_settings(&path).unwrap().map_check;
         assert_eq!(saved.profiles.iter().map(|p| p.danger.len()).collect::<Vec<_>>(), [10; 4]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// Notepad's changes and those of the notes on screen, all at once: none undoes another.
+    #[test]
+    fn simultaneous_note_changes_are_all_kept() {
+        let dir = folder("notes");
+        let path = dir.join("settings.json");
+        fs::create_dir_all(&dir).unwrap();
+        // A file from before the numbers.
+        fs::write(&path, r#"{"notepad":["a","b","c","d"],"noteDetails":[{"title":"A","appearance":{"pinned":true}}]}"#).unwrap();
+        let state = SettingsState::default();
+        state.get(|| read_settings(&path).unwrap());
+        std::thread::scope(|scope| {
+            for n in 0..4usize {
+                let (state, path) = (&state, &path);
+                let id = n + 1;
+                scope.spawn(move || for i in 0..5 {
+                    save(state, path, json!({"noteEdits": {"edit": [{"id": id, "addLines": [{"id": i + 1, "text": format!("{n}.{i}")}], "title": format!("T{n}")}]}})).unwrap();
+                });
+                scope.spawn(move || for i in 0..5 {
+                    state.update(Settings::default, |s| { s.note_details[n].appearance.x = (100 * n + i) as f64; Ok(()) }, |s| write_settings(path, s), |_| {}).unwrap();
+                });
+            }
+        });
+        let saved = read_settings(&path).unwrap();
+        assert_eq!(saved.notepad, ["a", "b", "c", "d"]);
+        assert!(saved.note_details[0].appearance.pinned);
+        for (n, d) in saved.note_details.iter().enumerate() {
+            assert_eq!((d.id, d.title.as_str(), d.lines.len(), d.appearance.x), (n as u64 + 1, format!("T{n}").as_str(), 5, (100 * n + 4) as f64));
+        }
+        // Unreadable: nothing at all is changed, the other settings sent with it included.
+        let mut s = saved.clone();
+        assert!(apply_changes(&mut s, json!({"language": "fr", "noteEdits": {"edit": [{"id": 1, "title": "x", "appearance": {"x": "left"}}]}})).is_err());
+        assert_eq!((s.language, s.note_details), (saved.language, saved.note_details));
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -117,6 +117,8 @@ export const RU: Record<string, string> = {
   "Copied to clipboard.": "Скопировано в буфер обмена.",
   "Could not copy. Try again.": "Не удалось скопировать. Попробуйте ещё раз.",
   "Could not open the browser.": "Не удалось открыть браузер.",
+  "Save or cancel this text first.": "Сначала сохраните или отмените этот текст.",
+  "This note was deleted. Your text is still here: Save text makes a new note of it.": "Эта заметка удалена. Ваш текст остался здесь: «Сохранить текст» создаст из него новую заметку.",
   "Could not save the text. Your changes are still here.":
     "Не удалось сохранить текст. Ваши изменения остались здесь.",
   "Open this item on poe.ninja": "Открыть этот предмет на poe.ninja",

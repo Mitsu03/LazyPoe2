@@ -115,6 +115,8 @@ export const KO: Record<string, string> = {
   "Copied to clipboard.": "클립보드에 복사했습니다.",
   "Could not copy. Try again.": "복사하지 못했습니다. 다시 시도하세요.",
   "Could not open the browser.": "브라우저를 열지 못했습니다.",
+  "Save or cancel this text first.": "먼저 이 텍스트를 저장하거나 취소하세요.",
+  "This note was deleted. Your text is still here: Save text makes a new note of it.": "이 메모는 삭제되었습니다. 텍스트는 여기에 남아 있습니다. 텍스트 저장을 누르면 새 메모가 됩니다.",
   "Could not save the text. Your changes are still here.": "텍스트를 저장하지 못했습니다. 변경 사항은 그대로 남아 있습니다.",
   "Open this item on poe.ninja": "poe.ninja에서 이 아이템 열기",
   "Gear score": "장비 점수",

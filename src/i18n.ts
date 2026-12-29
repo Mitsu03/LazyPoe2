@@ -96,6 +96,8 @@ const FR: Record<string, string> = {
   "Copied to clipboard.": "Copié dans le presse-papiers.",
   "Could not copy. Try again.": "Copie impossible. Réessayez.",
   "Could not open the browser.": "Impossible d’ouvrir le navigateur.",
+  "Save or cancel this text first.": "Sauvegardez ou annulez d'abord ce texte.",
+  "This note was deleted. Your text is still here: Save text makes a new note of it.": "Cette note a été supprimée. Votre texte est toujours ici : Sauvegarder le texte en fait une nouvelle note.",
   "Could not save the text. Your changes are still here.": "Sauvegarde impossible. Vos modifications sont toujours ici.",
   "Total unavailable: one or more prices are missing.": "Total indisponible : un ou plusieurs prix manquent.",
   "Guaranteed modifiers ({n})": "Modificateurs garantis ({n})",

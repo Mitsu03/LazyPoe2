@@ -114,6 +114,8 @@ export const ZH_HANT: Record<string, string> = {
   "Copied to clipboard.": "已複製到剪貼簿。",
   "Could not copy. Try again.": "無法複製，請再試一次。",
   "Could not open the browser.": "無法開啟瀏覽器。",
+  "Save or cancel this text first.": "請先儲存或取消這段文字。",
+  "This note was deleted. Your text is still here: Save text makes a new note of it.": "這則筆記已刪除。您的文字仍保留在這裡：按「儲存文字」會將它存成新筆記。",
   "Could not save the text. Your changes are still here.": "無法儲存文字。您的變更仍保留在這裡。",
   "Open this item on poe.ninja": "在 poe.ninja 開啟這件物品",
   "Gear score": "裝備評分",

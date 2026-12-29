@@ -61,10 +61,11 @@ const playedReturn = createPlayedReturn(
 watch([wealthOpen, optionsOpen, helpOpen], () => playedReturn.cancel(), { flush: "sync" });
 const notepadOpen = ref(false);
 /** The note to open for editing (double-click on a screen note); `seq` refocuses the same note again. */
-const noteToEdit = ref<{ index: number; seq: number }>();
+const noteToEdit = ref<{ id: number; seq: number }>();
 function openNotepad(event?: { payload?: unknown }) {
-  const index = event?.payload;
-  if (typeof index === "number" && Number.isInteger(index) && index >= 0) noteToEdit.value = { index, seq: (noteToEdit.value?.seq ?? 0) + 1 };
+  const id = event?.payload;
+  // Opened without one: the last note double-clicked isn't opened again.
+  noteToEdit.value = typeof id === "number" ? { id, seq: (noteToEdit.value?.seq ?? 0) + 1 } : undefined;
   openedFrom = null;
   optionsOpen.value = false;
   helpOpen.value = false;

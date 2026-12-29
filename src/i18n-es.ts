@@ -102,6 +102,8 @@ export const ES: Record<string, string> = {
   "Copied to clipboard.": "Copiado al portapapeles.",
   "Could not copy. Try again.": "No se pudo copiar. Inténtalo de nuevo.",
   "Could not open the browser.": "No se pudo abrir el navegador.",
+  "Save or cancel this text first.": "Guarda o cancela primero este texto.",
+  "This note was deleted. Your text is still here: Save text makes a new note of it.": "Esta nota se eliminó. Tu texto sigue aquí: Guardar texto lo convierte en una nota nueva.",
   "Could not save the text. Your changes are still here.": "No se pudo guardar. Tus cambios siguen aquí.",
   // ---- Price check and trade panel
   "Open this item on poe.ninja": "Abrir este objeto en poe.ninja",
