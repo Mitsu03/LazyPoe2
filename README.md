@@ -68,6 +68,10 @@ Rendered by the actual Vue frontend of LazyPoe2 0.3.54, the published version, w
 |:---:|
 | ![Mod check of the unique body armour Cospri's Will: the granted skill Withering Presence, the effects of its two runes with each rune's name, then its unique modifiers](docs/mod-check-lines-glass.png) |
 
+| Alt + B on Heart of the Well: where each option falls in its range, and the whole list |
+|:---:|
+| ![Heart of the Well read on screen: three sample options, each with its range and the place of its value in it, then the list of possible prefixes with those three marked at the top](docs/well-heart-glass.png) |
+
 | Theme and window options | Map check |
 |:---:|:---:|
 | ![Theme selector and startup options](docs/options-glass.png) | ![Waystone modifier rules](docs/map-glass.png) |
