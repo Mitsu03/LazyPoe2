@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.56
 
 **New: a unique is priced among copies in the same Corrupted state**
 

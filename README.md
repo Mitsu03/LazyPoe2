@@ -30,7 +30,7 @@
 
 ## Screenshots
 
-Rendered by the actual Vue frontend of LazyPoe2 0.3.55, the published version, with a simulated backend and generic sample data. These are browser captures, not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
+Rendered by the actual Vue frontend of LazyPoe2 0.3.56, the published version, with a simulated backend and generic sample data. These are browser captures, not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
 
 | Advanced Crafting | Saved crafts |
 |:---:|:---:|
@@ -71,6 +71,10 @@ Rendered by the actual Vue frontend of LazyPoe2 0.3.55, the published version, w
 | Alt + B on Heart of the Well: where each option falls in its range, and the whole list |
 |:---:|
 | ![Heart of the Well read on screen: three sample options, each with its range and the place of its value in it, then the list of possible prefixes with those three marked at the top](docs/well-heart-glass.png) |
+
+| Price check of a waystone: its exact tier and the stats it shows, ticked at first |
+|:---:|
+| ![Price check of a sample tier 1 waystone: the tier, revives, item rarity, pack size, monster rarity and waystone drop chance ticked, each stat with a slider, and its modifiers unticked below](docs/price-waystone-glass.png) |
 
 | Theme and window options | Map check |
 |:---:|:---:|
