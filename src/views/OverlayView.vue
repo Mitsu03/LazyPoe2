@@ -28,7 +28,7 @@ import { readCurrency } from "../wealth/reader";
 import { shortPrice, stashLabels, type Stash } from "../wealth/stash-labels";
 import { inList, noteAnchor, unpricedRewards, type ScreenLine } from "../item/screen-read";
 import { inTooltip, wellNotes } from "../item/screen-base";
-import { hasModPool, readTiers, screenItem } from "../item/screen-families";
+import { hasModPool, readTiers, screenItem, type TierMatch } from "../item/screen-families";
 import { matchPriced } from "../item/screen-language";
 import { screenMessage } from "../screen-message";
 import MarketView from "../components/MarketView.vue";
@@ -134,7 +134,12 @@ const mapView = ref(false);
 const isMap = computed(() => !!item.value && isMapItem(item.value) && settings.value?.mapCheck?.enabled !== false);
 /** A screen read shown (the screen read shortcut), over the item. */
 let ocrRevision = 0;
-const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(null);
+const screenRead = ref<{ lines: ScreenLine[]; error: string | null; /** Recognised by another window. */ unique?: string } | null>(null);
+/** The options on screen, left and right: the window opens beside them, until the user moves it. */
+let avoid: [number, number] | undefined;
+/** Pinned on a screen read: a later one is sent to this window, even once checks go to another. */
+const keepsScreenRead = computed(() => pinned.value && !!screenRead.value);
+watch(keepsScreenRead, (on) => invoke("keep_screen_list", { on }).catch(() => {}));
 /** The league searched (the one chosen at the top of the options, or the current one); "" while unknown. */
 const leagues = followLeague(
   () => (settings.value ? (settings.value.prices?.league ?? "") : undefined),
@@ -221,7 +226,7 @@ async function fitWindow(contentWidth: number, contentHeight: number, how: How, 
   markAutoResize();
   const asked = opening ? {} : how;
   opening = false;
-  await invoke("show_overlay", { contentWidth, contentHeight, pageScale: pageScale(), ocrSession, how: { ...asked, stays: advancedView.value } });
+  await invoke("show_overlay", { contentWidth, contentHeight, pageScale: pageScale(), ocrSession, how: { ...asked, stays: advancedView.value, avoid: screenRead.value ? avoid : undefined } });
   const pos = await getCurrentWindow().outerPosition();
   placedAt = { x: pos.x, y: pos.y };
 }
@@ -254,7 +259,7 @@ async function show(keepColumns = false, ocrSession?: number, how: How = {}) {
   zoom.value = zoomToFit(zoom.value, contentWidth(), room);
   await nextTick();
   let height = measure();
-  if (height > room.height && twoFit && settings.value?.overlay.twoColumns !== false && !tradeMode.value && !advancedView.value) {
+  if (height > room.height && twoFit && settings.value?.overlay.twoColumns !== false && !tradeMode.value && !advancedView.value && !screenRead.value) {
     // Too tall for the game window: prefixes and suffixes side by side.
     columns.value = 2;
     zoom.value = zoomToFit(savedScale(), contentWidth(), room);
@@ -351,6 +356,7 @@ function onPointerUp(e: PointerEvent) {
   drag.release();
   panel.value?.releasePointerCapture(e.pointerId);
   // Remember where the user put it, once the last move has been applied.
+  if (drag.moved) avoid = undefined;
   if (drag.moved) requestAnimationFrame(() => setTimeout(() => invoke("remember_overlay_position"), 50));
 }
 
@@ -406,7 +412,7 @@ function naturalHeight(): number {
  * its height follows, as far as the game window allows; its place and width stay the user's.
  */
 async function onLayout() {
-  if (!shown.value || (!item.value && !advancedView.value)) return;
+  if (!shown.value || (!item.value && !advancedView.value && !screenRead.value)) return;
   if (!detached.value) return show(true, undefined, { refit: true, inPlace: true });
   markAutoResize();
   await invoke("fit_overlay_height", { contentHeight: naturalHeight(), pageScale: pageScale(), stays: advancedView.value });
@@ -514,9 +520,18 @@ onMounted(async () => {
       pinned.value = false;
       detached.value = false;
       dragging.value = false;
+      screenRead.value = null;
     }),
   );
-  unlisteners.push(await listen("ocr-cancelled", () => { ocrRevision++; screenRead.value = null; }));
+  // Labels taken off the screen, or another overlay closed: a pinned read stays.
+  unlisteners.push(await listen("ocr-cancelled", () => { ocrRevision++; if (!pinned.value) screenRead.value = null; }));
+  unlisteners.push(
+    // Pinned with a unique's list, and read again while checks go to another window: the new options.
+    await listen<{ window: string; lines: ScreenLine[]; unique: string }>("screen-list", ({ payload }) => {
+      if (payload.window !== myLabel || !keepsScreenRead.value) return;
+      screenRead.value = { lines: payload.lines, error: null, unique: payload.unique };
+    }),
+  );
   unlisteners.push(
     // The image of a screen read, before its text: is the game's Currency tab on it?
     await listen<{ session: number; window: string; stash: Stash }>("screen-stash", ({ payload }) => {
@@ -538,8 +553,14 @@ onMounted(async () => {
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
       // over the game, instead of this panel.
       if (await showPriceLabels(payload.lines, false, payload.session)) return;
-      // The Well of Souls' options: the tier of each, beside its line on screen.
-      if (await showTierLabels(payload.lines, payload.session)) return;
+      // The Well of Souls' options: the tier of each, beside its line on screen. A unique with modifiers
+      // of its own (Heart of the Well) has no tiers: its options and its whole list, in the panel.
+      const { target, matches } = readTiers(tierItem.value, payload.lines, modData);
+      avoid = undefined;
+      if (target.unique && matches.length) {
+        if (await invoke<boolean>("update_screen_list", { session: payload.session, lines: payload.lines, unique: target.unique })) return;
+        avoid = besideOptions(matches);
+      } else if (await showTierLabels(payload.lines, payload.session)) return;
       if (revision !== ocrRevision) return;
       screenRead.value = { lines: payload.lines, error: payload.error };
       tradeMode.value = false;
@@ -741,6 +762,14 @@ async function showTierLabels(lines: ScreenLine[], session?: number): Promise<bo
   }
 }
 
+/** What the Well of Souls takes across the screen, from its options: its frame is as wide whatever they say. */
+function besideOptions(matches: TierMatch[]): [number, number] {
+  const height = Math.max(...matches.map((m) => m.height));
+  const left = Math.min(...matches.map((m) => m.x)), right = Math.max(...matches.map((m) => m.x + m.width));
+  const middle = (left + right) / 2, half = Math.max((right - left) / 2 + 4 * height, 20 * height);
+  return [Math.round(middle - half), Math.round(middle + half)];
+}
+
 /** Back from a screen read: the item again, or nothing to show. */
 async function closeScreenRead() {
   screenRead.value = null;
@@ -895,6 +924,8 @@ async function searchTrade() {
       :error="screenRead.error"
       :item="tierItem"
       :settings="settings"
+      :unique="screenRead.unique"
+      :pinned="pinned"
       @back="closeScreenRead"
       @layout="onLayout"
     />

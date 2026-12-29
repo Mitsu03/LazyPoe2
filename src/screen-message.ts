@@ -12,10 +12,12 @@ function keyOf(settings: Shortcuts | null | undefined, ids: ShortcutId[]): strin
   for (const id of ids) for (const b of [settings?.shortcuts?.[id], settings?.altShortcuts?.[id]]) if (b?.code) return b.label;
 }
 
-/** Null when there is nothing to say: the item isn't known, but the tiers are the same on any item. */
+/** Null when there is nothing to say: the item isn't known, but the tiers read are the same on any item. */
 export function screenMessage(target: ScreenTarget, matches: TierMatch[], settings: Shortcuts | null | undefined): ScreenMessage | null {
+  // Its modifiers have no tiers.
+  if (target.unique) return { kind: "item", text: t("Modifiers of: {item}", { item: gameName(target.unique) }) };
   if (target.base) return { kind: "item", text: t("Tiers for: {item}", { item: gameName(target.base) }) };
-  if (matches.length && !matches.some((m) => m.unsure)) return null;
+  if (matches.some((m) => m.rank) && !matches.some((m) => m.unsure)) return null;
   const check = keyOf(settings, ["modCheck", "modCheckSticky"]);
   const read = keyOf(settings, ["screenRead"]);
   const text =

@@ -61,6 +61,8 @@ pub struct OverlayState {
     /// Advanced Trading or Advanced Crafting is shown: moving the mouse away doesn't close it,
     /// whatever shortcut opened the overlay.
     stays: AtomicBool,
+    /// The overlay window pinned on a screen read (a unique's list of modifiers).
+    list: Mutex<Option<String>>,
 }
 
 impl Default for OverlayState {
@@ -75,6 +77,7 @@ impl Default for OverlayState {
             pinned: AtomicBool::new(false),
             visible: AtomicBool::new(false),
             stays: AtomicBool::new(false),
+            list: Mutex::new(None),
         }
     }
 }
@@ -154,6 +157,44 @@ fn prepare_spare(app: &AppHandle) {
 #[tauri::command]
 pub fn overlay_ready(app: AppHandle, window: WebviewWindow) {
     app.state::<OverlayState>().ready.lock().unwrap().insert(window.label().to_string());
+}
+
+/// This overlay is pinned on a screen read, or no longer.
+#[tauri::command]
+pub fn keep_screen_list(app: AppHandle, window: WebviewWindow, on: bool) {
+    let state = app.state::<OverlayState>();
+    let mut list = state.list.lock().unwrap();
+    if on {
+        *list = Some(window.label().to_string());
+    } else if list.as_deref() == Some(window.label()) {
+        *list = None;
+    }
+}
+
+#[derive(Clone, serde::Serialize)]
+struct ScreenListEvent {
+    window: String,
+    lines: Vec<serde_json::Value>,
+    unique: String,
+}
+
+/// A read of a unique's options goes to the overlay left pinned on its list, which keeps its place
+/// and size. False when there is none: the current overlay shows it.
+#[tauri::command]
+pub fn update_screen_list(app: AppHandle, window: WebviewWindow, session: u64, lines: Vec<serde_json::Value>, unique: String) -> bool {
+    if !crate::labels::session_current(session) {
+        return false;
+    }
+    let Some(list) = app.state::<OverlayState>().list.lock().unwrap().clone() else { return false };
+    if list == window.label() || !app.get_webview_window(&list).and_then(|w| overlay_hwnd(&w)).is_some_and(on_screen) {
+        return false;
+    }
+    app.emit("screen-list", ScreenListEvent { window: list, lines, unique }).is_ok()
+}
+
+fn on_screen(hwnd: isize) -> bool {
+    // SAFETY: only reads the window's state; a handle gone meanwhile gives false.
+    unsafe { IsWindowVisible(HWND(hwnd as _)) }.as_bool()
 }
 
 /// Closes a pinned overlay left on screen (not the current one).
@@ -328,6 +369,20 @@ pub struct Shown {
     in_place: bool,
     /// See `OverlayState::stays`.
     stays: bool,
+    /// What it must not cover across the screen, left and right (the Well of Souls' options), when there is room beside.
+    avoid: Option<(i32, i32)>,
+}
+
+/// Where a window this wide goes to leave this part of the game uncovered: the nearest side with room for it.
+fn clear_of(left: i32, width: i32, (from, to): (i32, i32), game: Rect) -> i32 {
+    if left + width <= from || left >= to {
+        return left;
+    }
+    [from - width, to]
+        .into_iter()
+        .filter(|&x| x >= game.left && x + width <= game.left + game.width)
+        .min_by_key(|x| (x - left).abs())
+        .unwrap_or(left)
 }
 
 /// Positions and shows the overlay, sized to its content (CSS pixels, `page_scale` screen pixels each).
@@ -365,6 +420,7 @@ pub fn show_overlay(app: AppHandle, window: WebviewWindow, content_width: f64, c
         // Default: same side as the cursor, next to the game's side panel.
         None => (default_left(anchor.cursor.0, width, game), game.top),
     };
+    let x = how.avoid.map_or(x, |part| clear_of(x, width, part, game));
     let (x, y) = beside_pinned(&app, &window, (x, y), width, height, game);
     let (x, y) = if how.in_place && already_shown {
         // Another width: the usual place across the screen, the same height on it.
@@ -727,6 +783,23 @@ mod scale_tests {
         // Beside the panels, as before, when there is room.
         assert_eq!(default_left(3000, 975, GAME), 3840 - 1332 - 975);
         assert_eq!(default_left(100, 975, GAME), 1332);
+    }
+
+    #[test]
+    fn it_leaves_the_options_of_the_well_uncovered() {
+        let game = Rect { left: 0, top: 0, width: 2560, height: 1440 };
+        let well = (870, 1690);
+        // Over them: the nearest side with room.
+        assert_eq!(clear_of(888, 780, well, game), 90);
+        assert_eq!(clear_of(1300, 780, well, game), 1690);
+        // Already beside them: it stays.
+        assert_eq!(clear_of(40, 780, well, game), 40);
+        assert_eq!(clear_of(1700, 780, well, game), 1700);
+        // Room on one side only, then on none: the user moves it.
+        assert_eq!(clear_of(600, 780, (500, 1300), game), 1300);
+        assert_eq!(clear_of(600, 1200, well, game), 600);
+        // A game on the display at the left.
+        assert_eq!(clear_of(-1500, 600, (-1300, -700), Rect { left: -1920, top: 0, width: 1920, height: 1080 }), -1900);
     }
 
     #[test]

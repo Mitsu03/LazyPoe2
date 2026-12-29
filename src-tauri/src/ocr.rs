@@ -135,16 +135,29 @@ pub fn read(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Re
 
 /// Reads the image enlarged, then as it is, and keeps both reads' lines: Windows OCR sometimes
 /// leaves out a whole line at one scale that it reads at the other (a rune of the Runeshape
-/// tome). A line of the second read that overlaps one of the first is left out.
+/// tome). A line of the second read that overlaps one of the first is left out, unless it is the
+/// same words with the number the first one lost ("3% increased Attack Speed": a lone digit).
 pub fn read_both(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Result<Vec<Line>, String> {
     let mut lines = read(image, language, scale, origin)?;
     if scale > 1 {
         let more = read(image, language, 1, origin).unwrap_or_default();
+        for line in &mut lines {
+            if let Some(whole) = more.iter().find(|m| overlap(line, m) && only_lacks_a_number(&line.text, &m.text)) {
+                *line = whole.clone();
+            }
+        }
         let extra: Vec<Line> = more.into_iter().filter(|m| !lines.iter().any(|l| overlap(l, m))).collect();
         lines.extend(extra);
         lines.sort_by_key(|l| (l.y, l.x));
     }
     Ok(lines)
+}
+
+/// The same letters in both, and digits in `whole` only.
+fn only_lacks_a_number(text: &str, whole: &str) -> bool {
+    let has_digit = |s: &str| s.chars().any(|c| c.is_ascii_digit());
+    let letters = |s: &str| s.chars().filter(|c| c.is_alphabetic()).flat_map(char::to_lowercase).collect::<String>();
+    !has_digit(text) && has_digit(whole) && !letters(text).is_empty() && letters(text) == letters(whole)
 }
 
 /// The two lines share a good part of their height and some of their width.
@@ -199,6 +212,16 @@ pub fn load(bytes: &[u8]) -> windows::core::Result<Image> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_number_lost_by_one_read_is_taken_from_the_other() {
+        use super::only_lacks_a_number as lacks;
+        assert!(lacks("INCREASED ATTACK SPEED", "3% INCREASED ATTACK SPEED"));
+        assert!(!lacks("3% INCREASED ATTACK SPEED", "2% INCREASED ATTACK SPEED"));
+        assert!(!lacks("INCREASED ATTACK SPEED", "3% INCREASED CAST SPEED"));
+        assert!(!lacks("INCREASED ATTACK SPEED", "INCREASED ATTACK SPEED"));
+        assert!(!lacks("---", "3%"));
+    }
+
     /// Reads a saved screenshot: `OCR_IMAGE=path cargo test ocr -- --ignored --nocapture`.
     /// `OCR_LANGUAGE`: "en" (default), "fr" or "es". `OCR_OUT`: a JSON file for the lines.
     #[test]

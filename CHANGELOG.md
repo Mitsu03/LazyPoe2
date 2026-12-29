@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+**New: Heart of the Well at the Well of Souls (Alt + B)**
+
+- The three modifiers the Well of Souls offers for Heart of the Well are recognised, whatever item you checked before. Each has a single range and no tiers: LazyPoe2 shows the range and where the value falls in it (57 in 40-60: 85%). The window opens beside the options, not over them.
+- One click opens the whole list of what it can be offered: 35 prefixes and 38 suffixes with their ranges, one side at a time, the side offered first and the modifiers read at the top. Pinned, the window stays where you put it while you play, and Alt + B updates the options read in it, even when you check other items meanwhile. Five of the 73 have a weight of 0 in the game's data: they are listed last and say so.
+- Heart of the Well is named only when what is read proves it: its name on screen, or options no other item could be offered together. With the game in English, French or Spanish; a game in Russian, Korean or Traditional Chinese can't be read by Alt + B yet.
+
+**Fixed: Alt + B at the Well of Souls**
+
+- When nothing read can be on the last item you checked, the message no longer names that item: it asks you to hover yours, check it and read again.
+- A modifier written on two or three lines is read whole, with its tier.
+- Small values: "2%" read as "20/0" by Windows is understood, a lone digit missed by one of the two reads is taken from the other, and a value that can't be read says so instead of being guessed.
+- Modifiers the game writes from the highest value ("(45-41)% reduced Duration of Bleeding on You") now get their tier.
+- The note about games in a language Alt + B can't read shows again in "Read on screen".
+
 ## 0.3.54
 
 **Fixed**

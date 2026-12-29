@@ -127,7 +127,7 @@ const FR: Record<string, string> = {
   "The item's price on the trade site, with its search editable in the overlay. On a normal or magic item, the item level is ticked at first, and what makes the base exceptional: quality above 20% or an extra socket. An unidentified unique also shows the uniques it can be, each with a button for its price. Click a line of a listing opened with the eye to sort the listings by it, highest or lowest first.": "Le prix de l'objet sur le site d'échange, avec sa recherche modifiable dans l'overlay. Pour un objet normal ou magique, le niveau d'objet est coché au départ, ainsi que ce qui rend la base exceptionnelle : une qualité au-dessus de 20 % ou une châsse en plus. Un unique non identifié montre aussi les uniques possibles, chacun avec un bouton pour son prix. Cliquez sur une ligne d'une annonce ouverte avec l'œil pour trier les annonces selon elle, de la plus haute valeur à la plus basse ou l'inverse.",
   "Opens the item's search on the trade site, in your browser.": "Ouvre la recherche de l'objet sur le site de trade, dans votre navigateur.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.": "Une pierre de passage ou une tablette copiée avec la vérif. des mods : marquez ses modificateurs bloquants, dangereux ou voulus pour votre build.",
-  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Dans votre onglet Currency, la valeur de chaque pile. Au Well of Souls, le tier de chaque option. Expérimental : lit l'écran (OCR de Windows) et peut rater ou mal lire une ligne.",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option, and the whole list of modifiers of Heart of the Well. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "Sur le Runeshape tome, le prix de chaque rune. Dans votre onglet Currency, la valeur de chaque pile. Au Well of Souls, le tier de chaque option, et la liste complète des modificateurs du Cœur du Puits. Expérimental : lit l'écran (OCR de Windows) et peut rater ou mal lire une ligne.",
   "Types /hideout in the game chat.": "Tape /hideout dans le chat du jeu.",
   "Set a key in the Options": "Choisissez une touche dans les Options",
   "Experimental OCR: a line may be missed or misread": "OCR expérimental : une ligne peut être ratée ou mal lue",
@@ -824,6 +824,16 @@ const FR: Record<string, string> = {
   "For what can't be copied. On the Well of Souls: the tier of each option, for the item shown on screen. On the Runeshape tome: the price of each rune beside its line, until you press a key, click or scroll (10 seconds at most). LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.": "Pour ce qui ne peut pas être copié. Au Puits des âmes : le tier de chaque choix, pour l'objet affiché à l'écran. Sur le tome Runeshape : le prix de chaque rune à côté de sa ligne, jusqu'à ce que vous appuyiez sur une touche, cliquiez ou fassiez défiler (10 secondes au plus). LazyPoe2 lit l'écran avec la reconnaissance de texte de Windows seulement quand vous appuyez sur la touche, et n'envoie rien au jeu. Désactivé, la touche revient au jeu.",
   "Prices (poe.ninja)": "Prix (poe.ninja)",
   "Turn prices on in Options → Prices to see what the items on screen are worth.": "Activez les prix dans Options → Prix pour voir ce que valent les objets à l'écran.",
+  "Modifiers of: {item}": "Modificateurs de : {item}",
+  "Each of these modifiers has a single range, no tiers. The percentage is where the value falls in it.": "Chacun de ces modificateurs a une seule plage, sans tiers. Le pourcentage indique où se situe la valeur dans cette plage.",
+  "fixed value": "valeur fixe",
+  "The value couldn't be read.": "La valeur n'a pas pu être lue.",
+  "The value read is out of this range: it may be misread.": "La valeur lue est hors de cette plage : elle a peut-être été mal lue.",
+  "All the possible modifiers of {item} ({n})": "Tous les modificateurs possibles de {item} ({n})",
+  "Hide the possible modifiers of {item}": "Masquer les modificateurs possibles de {item}",
+  "Pin this window (at the top) to keep the list on screen while you play.": "Épinglez cette fenêtre (en haut) pour garder la liste à l'écran pendant que vous jouez.",
+  "not offered: weight 0 in the game's data": "non proposé : poids 0 dans les données du jeu",
+  "Heart of the Well, at the Well of Souls: a window shows where each value falls in its range, as its modifiers have no tiers. Its button opens the whole list, prefixes and suffixes; pin the window to keep it while you play. Press {key} again to update the options.": "Le Cœur du Puits, au Puits des âmes : une fenêtre montre où se situe chaque valeur dans sa plage, car ses modificateurs n'ont pas de tiers. Son bouton ouvre la liste complète, préfixes et suffixes ; épinglez la fenêtre pour la garder pendant que vous jouez. Appuyez de nouveau sur {key} pour mettre à jour les choix.",
   "Tiers for: {item}": "Tiers pour : {item}",
   "Item not recognised. Hover it and press {check}, then press {read} again.": "Objet non reconnu. Survolez-le et appuyez sur {check}, puis de nouveau sur {read}.",
   "Item not recognised. Set a Mod check key in Options → Shortcuts, then use it on the item.": "Objet non reconnu. Choisissez une touche pour Analyse des mods dans Options → Raccourcis, puis utilisez-la sur l'objet.",
@@ -2464,7 +2474,7 @@ export function t(english: string, vars?: Record<string, string | number>): stri
 /** Game name (currency, omen, essence, bone) in the current interface language. */
 export function gameName(english: string): string {
   const local = localData(modData, language.value);
-  return local?.names[english] ?? uniqueNames(local).get(english) ?? english;
+  return local?.names[english] ?? uniqueNames(local).get(english) ?? modData.wellUniques?.[english]?.names[language.value] ?? english;
 }
 const UNIQUES = new WeakMap<object, Map<string, string>>();
 /** The unique items' names, English to local. */

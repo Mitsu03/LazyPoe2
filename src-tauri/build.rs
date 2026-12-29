@@ -19,6 +19,8 @@ const COMMANDS: &[&str] = &[
     "remember_overlay_position",
     "fit_overlay_height",
     "overlay_ready",
+    "keep_screen_list",
+    "update_screen_list",
     "show_labels",
     "hide_labels",
     "read_region",

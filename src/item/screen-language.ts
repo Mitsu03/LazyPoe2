@@ -50,6 +50,12 @@ function templates(language: ScreenLanguage, data: ModData): Template[] {
     for (const [key, english] of Object.entries(data[language]?.toEnglish ?? {}))
       if (wanted.has(english) && !known.has(english) && key !== english && count(key, "#") === count(english, "#")) texts.push([key, [english]]);
   }
+  // The modifiers of the uniques revealed at the Well of Souls, in the game's own words. Their values keep their order.
+  const inWell = Object.values(data.wellUniques ?? {}).flatMap((u) => u.mods);
+  for (const { text, local } of inWell) {
+    const own = language === "en" ? text : local[language];
+    if (own && count(statKey(own), "#") === count(statKey(text), "#")) texts.push([statKey(own), [statKey(text)]]);
+  }
   const byFlat = new Map<string, Template>();
   for (const [key, english, order] of texts) {
     const shape = flat(plainLetters(key));

@@ -447,6 +447,16 @@ export const ZH_HANT: Record<string, string> = {
   "Prices (poe.ninja)": "價格（poe.ninja）",
   "Turn prices on in Options → Prices to see what the items on screen are worth.":
     "在「選項 → 價格」中開啟價格，即可查看畫面上物品的價值。",
+  "Modifiers of: {item}": "詞綴對象：{item}",
+  "Each of these modifiers has a single range, no tiers. The percentage is where the value falls in it.": "這些詞綴各只有一個範圍，沒有階層。百分比表示數值在範圍中的位置。",
+  "fixed value": "固定數值",
+  "The value couldn't be read.": "無法讀取數值。",
+  "The value read is out of this range: it may be misread.": "讀到的數值超出此範圍：可能是誤讀。",
+  "All the possible modifiers of {item} ({n})": "{item} 的所有可能詞綴（{n}）",
+  "Hide the possible modifiers of {item}": "隱藏 {item} 的可能詞綴",
+  "Pin this window (at the top) to keep the list on screen while you play.": "釘選此視窗（上方），即可在遊玩時讓清單留在畫面上。",
+  "not offered: weight 0 in the game's data": "不會出現：遊戲資料中的權重為 0",
+  "Heart of the Well, at the Well of Souls: a window shows where each value falls in its range, as its modifiers have no tiers. Its button opens the whole list, prefixes and suffixes; pin the window to keep it while you play. Press {key} again to update the options.": "靈魂之井的水井之心：其詞綴沒有階層，因此視窗會顯示每個數值在範圍中的位置。按鈕會開啟完整清單（前綴與後綴）；釘選視窗即可在遊玩時保留。再次按 {key} 可更新選項。",
   "Tiers for: {item}": "階層對象：{item}",
   "Item not recognised. Hover it and press {check}, then press {read} again.":
     "無法辨識物品。請將游標移到物品上並按 {check}，再按一次 {read}。",
@@ -1190,8 +1200,8 @@ export const ZH_HANT: Record<string, string> = {
   "Opens the item's search on the trade site, in your browser.": "在您的瀏覽器中於交易網站開啟該物品的搜尋。",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "以詞綴檢查複製的換界石或碑牌：將其詞綴標記為對您的流派無法進行、危險或想要。",
-  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
-    "在符文塑形典籍，顯示每個符文的價格。在通貨倉庫頁，顯示每疊的價值。在靈魂之井，顯示每個選項的階層。實驗性：它會讀取畫面（Windows OCR），可能遺漏或誤讀某一行。",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option, and the whole list of modifiers of Heart of the Well. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
+    "在符文塑形典籍，顯示每個符文的價格。在通貨倉庫頁，顯示每疊的價值。在靈魂之井，顯示每個選項的階層，以及水井之心的完整詞綴清單。實驗性：它會讀取畫面（Windows OCR），可能遺漏或誤讀某一行。",
   "Types /hideout in the game chat.": "在遊戲聊天中輸入 /hideout。",
   "Set a key in the Options": "在選項中設定按鍵",
   "(no key set)": "（未設定按鍵）",

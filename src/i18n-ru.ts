@@ -468,6 +468,16 @@ export const RU: Record<string, string> = {
   "Prices (poe.ninja)": "Цены (poe.ninja)",
   "Turn prices on in Options → Prices to see what the items on screen are worth.":
     "Включите цены в «Настройки → Цены», чтобы видеть, сколько стоят предметы на экране.",
+  "Modifiers of: {item}": "Свойства предмета: {item}",
+  "Each of these modifiers has a single range, no tiers. The percentage is where the value falls in it.": "У каждого из этих свойств один диапазон, без тиров. Процент показывает место значения в диапазоне.",
+  "fixed value": "постоянное значение",
+  "The value couldn't be read.": "Значение не удалось прочитать.",
+  "The value read is out of this range: it may be misread.": "Прочитанное значение вне этого диапазона: возможно, оно прочитано неверно.",
+  "All the possible modifiers of {item} ({n})": "Все возможные свойства: {item} ({n})",
+  "Hide the possible modifiers of {item}": "Скрыть возможные свойства: {item}",
+  "Pin this window (at the top) to keep the list on screen while you play.": "Закрепите это окно (вверху), чтобы список оставался на экране во время игры.",
+  "not offered: weight 0 in the game's data": "не предлагается: вес 0 в данных игры",
+  "Heart of the Well, at the Well of Souls: a window shows where each value falls in its range, as its modifiers have no tiers. Its button opens the whole list, prefixes and suffixes; pin the window to keep it while you play. Press {key} again to update the options.": "Сердце Колодца у Колодца душ: окно показывает место каждого значения в его диапазоне, потому что у свойств этого предмета нет тиров. Кнопка открывает полный список, префиксы и суффиксы; закрепите окно, чтобы оно оставалось во время игры. Нажмите {key} ещё раз, чтобы обновить варианты.",
   "Tiers for: {item}": "Тиры для: {item}",
   "Item not recognised. Hover it and press {check}, then press {read} again.":
     "Предмет не распознан. Наведите на него курсор и нажмите {check}, затем снова {read}.",
@@ -1316,8 +1326,8 @@ export const RU: Record<string, string> = {
     "Открывает поиск предмета на торговом сайте в браузере.",
   "A waystone or tablet copied with the mod check: mark its modifiers brick, dangerous or wanted for your build.":
     "Путевой камень или плитка, скопированные проверкой свойств: отметьте их свойства непроходимыми, опасными или нужными для вашего билда.",
-  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
-    "В томе рунотворческих узоров — цена каждой руны. На вкладке валюты — стоимость каждой стопки. У Колодца душ — тир каждого варианта. Экспериментально: читается экран (Windows OCR), строка может быть пропущена или прочитана неверно.",
+  "On the Runeshape tome, each rune's price. In your Currency tab, what each stack is worth. At the Well of Souls, the tier of each option, and the whole list of modifiers of Heart of the Well. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.":
+    "В томе рунотворческих узоров — цена каждой руны. На вкладке валюты — стоимость каждой стопки. У Колодца душ — тир каждого варианта и полный список свойств предмета «Сердце Колодца». Экспериментально: читается экран (Windows OCR), строка может быть пропущена или прочитана неверно.",
   "Types /hideout in the game chat.": "Набирает /hideout в чате игры.",
   "Set a key in the Options": "Назначьте клавишу в настройках",
   "(no key set)": "(клавиша не назначена)",

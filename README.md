@@ -154,7 +154,7 @@ Chat commands are optional, and **nothing is on by default**; each has its own s
 
 **Reading the screen** *(experimental, can be turned off)*
 
-- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line until you press a key, click or scroll (10 seconds at most; press again to read the page again); on the game's **Currency tab**, the price of each stack is written in its cell, with the total above ("?" when an amount can't be read for certain); on the **Well of Souls**, the tier of each option, for the item whose name is on screen (it is named above the tiers). If the item isn't recognised, a message says what to do. OCR can miss or misread lines; verify the item type and result before choosing.
+- 👁️ **Alt + B** reads the game window with Windows' own text recognition, only when you press it: on the **Runeshape tome**, each rune's poe.ninja price appears beside its line until you press a key, click or scroll (10 seconds at most; press again to read the page again); on the game's **Currency tab**, the price of each stack is written in its cell, with the total above ("?" when an amount can't be read for certain); on the **Well of Souls**, the tier of each option, for the item whose name is on screen (it is named above the tiers). For **Heart of the Well**, which has modifiers of its own without tiers, it shows the range of each option and where its value falls, and one click opens the whole list (35 prefixes, 38 suffixes), which you can pin while you play. If the item isn't recognised, a message says what to do. OCR can miss or misread lines; verify the item type and result before choosing.
 
 **Everything else**
 

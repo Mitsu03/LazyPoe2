@@ -131,6 +131,13 @@ const isNote = (text: string) => {
 /** The notes at the bottom of the tooltips of items still to reveal: the item in the Well of Souls has one. */
 export const wellNotes = (lines: ScreenLine[]): ScreenLine[] => lines.filter((l) => isNote(l.text));
 
+/** Close enough to this text, its spaces and accents aside. */
+const isText = (line: ScreenLine, text: string) => similarity(wordsOf(line.text).join(""), wordsOf(text).join("")) >= 0.85;
+/** The Well of Souls' own title is on screen, in the client's language. */
+export const onWellScreen = (lines: ScreenLine[]): boolean => lines.some((l) => ["The Well of Souls", "Le Puits des Âmes", "Puits des Âmes", "El Pozo de las Almas", "Pozo de las Almas"].some((title) => isText(l, title)));
+/** One of these names is a line on screen. */
+export const namedOnScreen = (lines: ScreenLine[], names: string[]): boolean => lines.some((l) => names.some((name) => isText(l, name)));
+
 /** A line of the tooltip this note ends. */
 export const inTooltip = (line: ScreenLine, note: ScreenLine) => line.y < note.y && centre(line) >= note.x && centre(line) <= note.x + note.width;
 
